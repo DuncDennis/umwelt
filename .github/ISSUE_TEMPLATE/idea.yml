@@ -1,0 +1,22 @@
+name: Idea
+description: Suggest something for the game
+labels: [idea]
+body:
+  - type: textarea
+    id: player
+    attributes:
+      label: What does the player do?
+      placeholder: On a walk, the player gets a challenge to find three different ferns.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why is it fun, and what does it teach?
+    validations:
+      required: true
+  - type: textarea
+    id: needs
+    attributes:
+      label: What data or art does it need?
+      description: Leave this empty if you are not sure.
