@@ -37,7 +37,8 @@ export function TreeView({ taxon, view, highlight, onOpen, onMore }: Props) {
     return () => observer.disconnect();
   }, []);
 
-  const pixel = box.width > 560 ? 3 : 2;
+  // Bigger art pixels only where the crown still has room for its leaves.
+  const pixel = box.width > 560 && box.height >= 500 ? 3 : 2;
 
   const { crown, members, hidden } = useMemo(() => {
     const direct = speciesTotal(view, taxon) <= FEW

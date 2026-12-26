@@ -169,8 +169,8 @@ h1 { padding: 0 16px; font: 600 34px/1.05 var(--pixel); text-wrap: balance; }
   .top { padding-inline: 24px; }
   .search { order: 0; flex: 0 1 340px; }
   main { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(360px, 1fr); max-width: 1500px; margin: 0 auto; }
-  .scene { position: sticky; top: 60px; align-self: start; height: calc(100dvh - 60px); display: flex; flex-direction: column; padding: 4px 12px 12px; }
-  .scene .tree { flex: 1; height: auto; clip-path: var(--stepped); }
+  .scene { position: sticky; top: 60px; align-self: start; min-height: calc(100dvh - 60px); display: flex; flex-direction: column; padding: 4px 12px 12px; }
+  .scene .tree { flex: 1 0 380px; height: auto; clip-path: var(--stepped); }
   .legend { padding: 8px 0 0; }
   .shortcuts { flex-wrap: wrap; }
   .list { padding: 40px 24px 48px 12px; }
