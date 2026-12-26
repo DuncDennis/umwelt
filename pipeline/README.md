@@ -40,7 +40,7 @@ Rarity is not stored. The app works it out from the record counts with `packages
 - **Open dataset, not the API:** iNaturalist asks for bulk use to go through its exports. The open dataset holds only records with a freely licensed photo, so the counts are lower than on the website.
 - **States:** each record is matched to a state outline. iNaturalist blurs the coordinates of threatened species by up to about 20 km, so near a border they can land in the neighbouring state. Records at sea are left out.
 - **Subspecies** count towards their species. Hybrids are left out.
-- **Photos:** picked automatically, so some are poor. Only licences that allow a cropped copy are used. The photographer's public name is stored where the licence requires a credit.
+- **Photos:** about 200 of the best-known species have a photo picked by eye, listed in `photo_choices.json`. Add a taxon id and photo id there to fix a bad one. The rest are picked automatically, so some are poor. Only licences that allow a cropped copy are used. The photographer's public name is stored where the licence requires a credit.
 
 ## Sources
 

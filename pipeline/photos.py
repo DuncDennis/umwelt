@@ -3,6 +3,7 @@
 The dataset says nothing about how good a photo is, so this step downloads the
 75-pixel version of a few candidates per species and keeps the one whose subject
 stands out best in the middle. It takes a few minutes and about 1 GB of traffic.
+photo_choices.json overrides it with photos picked by eye: taxon id to photo id.
 """
 
 import argparse
@@ -27,6 +28,7 @@ LICENCES = ("CC0", "CC-BY", "CC-BY-SA", "CC-BY-NC", "CC-BY-NC-SA")
 # More candidates for the species that players will meet most.
 WELL_KNOWN = 50
 MANY, FEW = 12, 4
+CHOICES = {int(k): v for k, v in json.loads((Path(__file__).parent / "photo_choices.json").read_text()).items()}
 
 SIDE = 75
 rows, columns = np.mgrid[0:SIDE, 0:SIDE]
@@ -55,7 +57,9 @@ def score(pixels: np.ndarray) -> float:
 
 
 def rate(candidate: tuple) -> tuple[float, tuple] | None:
-    _, photo, extension, *_ = candidate
+    taxon, photo, extension, *_ = candidate
+    if CHOICES.get(taxon) == photo:
+        return math.inf, candidate
     try:
         with urllib.request.urlopen(f"{HOST}/{photo}/square.{extension}", timeout=20) as response:
             image = Image.open(io.BytesIO(response.read())).convert("RGB").resize((SIDE, SIDE))
@@ -74,15 +78,23 @@ def candidates(data: Path) -> list[tuple]:
     """A few photos per species, at most one per observer: free licences and cropped pictures first."""
     db = duckdb.connect()
     return db.execute(f"""
-        WITH photos AS (
-          SELECT o.taxon_id, p.photo_id, p.extension, p.license, o.observer_id,
+        WITH species AS (
+          -- Subspecies and varieties stand in for their species, as in build.py.
+          SELECT taxon_id::INTEGER AS id, taxon_id::INTEGER AS species_id
+          FROM {read_table(data / "taxa.csv.gz")} WHERE rank = 'species'
+          UNION ALL
+          SELECT taxon_id::INTEGER, unnest(string_split(ancestry, '/')[-2:])::INTEGER
+          FROM {read_table(data / "taxa.csv.gz")} WHERE rank IN ('subspecies', 'variety', 'form')
+        ), photos AS (
+          SELECT s.species_id AS taxon_id, p.photo_id, p.extension, p.license, o.observer_id,
                  greatest(p.width, p.height) / least(p.width, p.height) AS ratio,
                  -- Proportions that no camera uses mean that someone cropped the picture.
                  NOT (abs(ratio - 4 / 3) < 0.01 OR abs(ratio - 3 / 2) < 0.01) AS cropped,
                  p.license IN ('CC0', 'CC-BY') AS free,
-                 count(*) OVER (PARTITION BY o.taxon_id) AS available
+                 count(*) OVER (PARTITION BY s.species_id) AS available
           FROM '{data / "region_photos.parquet"}' p
           JOIN '{data / "region_observations.parquet"}' o USING (uuid)
+          JOIN species s ON s.id = o.taxon_id
           WHERE p.license IN {LICENCES} AND least(p.width, p.height) >= 500 AND ratio < 1.6
         ), one_each AS (
           SELECT * FROM photos QUALIFY row_number() OVER (
@@ -91,6 +103,8 @@ def candidates(data: Path) -> list[tuple]:
           SELECT * FROM one_each QUALIFY row_number() OVER (
             PARTITION BY taxon_id ORDER BY free DESC, cropped DESC, hash(photo_id))
             <= CASE WHEN available >= {WELL_KNOWN} THEN {MANY} ELSE {FEW} END
+          UNION
+          SELECT * FROM photos WHERE photo_id IN {tuple(CHOICES.values())}
         )
         SELECT s.taxon_id, s.photo_id, s.extension, s.license, coalesce(nullif(w.name, ''), w.login)
         FROM short_list s LEFT JOIN {read_table(data / "observers.csv.gz")} w
