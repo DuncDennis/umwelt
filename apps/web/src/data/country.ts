@@ -1,0 +1,245 @@
+import { TIERS, assignTiers, rarityBits, type Tier } from "@umwelt/game-core";
+
+/** The file written by pipeline/build.py. Taxa are columns, with parents before children. */
+export interface CountryFile {
+  country: { id: string; name: string; local: string };
+  ranks: string[];
+  taxa: { id: number[]; parent: number[]; rank: number[]; name: string[]; en: string[]; de: string[] };
+  areas: { id: string; name: string; local: string; species: number[]; records: number[] }[];
+}
+
+export interface PhotoFile {
+  licences: string[];
+  id: number[];
+  extension: string[];
+  licence: number[];
+  credit: string[];
+}
+
+export type Language = "en" | "de";
+
+/** Position of the invisible node above all kingdoms. */
+export const ROOT = -1;
+
+/** Groups within which species are compared, by iNaturalist taxon id. */
+const GROUPS: ReadonlyMap<number, { label: string; record: string }> = new Map([
+  [3, { label: "Birds", record: "bird" }],
+  [40151, { label: "Mammals", record: "mammal" }],
+  [26036, { label: "Reptiles", record: "reptile" }],
+  [20978, { label: "Amphibians", record: "amphibian" }],
+  [47178, { label: "Fishes", record: "fish" }],
+  [47158, { label: "Insects", record: "insect" }],
+  [47119, { label: "Arachnids", record: "arachnid" }],
+  [47115, { label: "Molluscs", record: "mollusc" }],
+  [47126, { label: "Plants", record: "plant" }],
+  [47170, { label: "Fungi", record: "fungus" }],
+]);
+
+const OTHER_GROUP = { label: "Everything else", record: "other" };
+
+export interface Country {
+  file: CountryFile;
+  size: number;
+  /** Position of the first species. Every taxon from here on is a species. */
+  firstSpecies: number;
+  childrenOf: (taxon: number) => readonly number[];
+  positionOf: ReadonlyMap<number, number>;
+  /** Taxon id of the comparison group of each taxon, or 0. */
+  group: Int32Array;
+  /** Familiar groups found in this country, as positions. */
+  shortcuts: { taxon: number; label: string }[];
+  areas: { id: string; name: string; local: string }[];
+}
+
+/** One area's counts and tiers, rolled up the tree. */
+export interface AreaView {
+  id: string;
+  records: Uint32Array;
+  species: Uint32Array;
+  /** Index into TIERS, for species with records. */
+  tier: Uint8Array;
+  /** Species per tier below each taxon: five numbers per taxon. */
+  tierCounts: Uint32Array;
+  /** One record in this many of the species' group. */
+  oneIn: Float64Array;
+  /** The best-recorded species at or below each taxon, used for its picture. */
+  best: Int32Array;
+  totals: { records: number; species: number; tiers: number[] };
+}
+
+export function indexCountry(file: CountryFile): Country {
+  const { id, parent, rank } = file.taxa;
+  const size = id.length;
+  const speciesRank = file.ranks.indexOf("species");
+  const firstSpecies = rank.indexOf(speciesRank);
+  const children: number[][] = Array.from({ length: size + 1 }, () => []);
+  const group = new Int32Array(size);
+  for (let taxon = 0; taxon < size; taxon++) {
+    const above = parent[taxon]!;
+    children[above + 1]!.push(taxon);
+    const own = id[taxon]!;
+    group[taxon] = GROUPS.has(own) ? own : above === ROOT ? 0 : group[above]!;
+  }
+  const positionOf = new Map(id.map((value, position) => [value, position]));
+  const shortcuts = [...GROUPS].flatMap(([taxonId, { label }]) => {
+    const taxon = positionOf.get(taxonId);
+    return taxon === undefined ? [] : [{ taxon, label }];
+  });
+  return {
+    file,
+    size,
+    firstSpecies,
+    childrenOf: (taxon) => children[taxon + 1]!,
+    positionOf,
+    group,
+    shortcuts,
+    areas: [file.country, ...file.areas].map(({ id, name, local }) => ({ id, name, local })),
+  };
+}
+
+function areaRecords(country: Country, areaId: string): Float64Array {
+  const records = new Float64Array(country.size);
+  for (const area of country.file.areas) {
+    if (areaId !== country.file.country.id && areaId !== area.id) continue;
+    let position = country.firstSpecies;
+    area.species.forEach((step, i) => {
+      position += step;
+      records[position]! += area.records[i]!;
+    });
+  }
+  return records;
+}
+
+export function viewArea(country: Country, areaId: string): AreaView {
+  const { size, firstSpecies, group } = country;
+  const { parent } = country.file.taxa;
+  const local = areaRecords(country, areaId);
+  const national = areaId === country.file.country.id ? local : areaRecords(country, country.file.country.id);
+
+  const groupTotals = new Map<number, { local: number; national: number }>();
+  for (let taxon = firstSpecies; taxon < size; taxon++) {
+    const key = group[taxon]!;
+    const total = groupTotals.get(key) ?? { local: 0, national: 0 };
+    total.local += local[taxon]!;
+    total.national += national[taxon]!;
+    groupTotals.set(key, total);
+  }
+
+  const bits = new Map<number, Map<number, number>>();
+  const oneIn = new Float64Array(size);
+  for (let taxon = firstSpecies; taxon < size; taxon++) {
+    if (!local[taxon]) continue;
+    const key = group[taxon]!;
+    const total = groupTotals.get(key)!;
+    const surprise = rarityBits({
+      species: local[taxon]!,
+      group: total.local,
+      regionalShare: national[taxon]! / total.national,
+    });
+    oneIn[taxon] = 2 ** surprise;
+    if (!bits.has(key)) bits.set(key, new Map());
+    bits.get(key)!.set(taxon, surprise);
+  }
+
+  const tier = new Uint8Array(size);
+  const tierCounts = new Uint32Array(size * TIERS.length);
+  const records = Uint32Array.from(local);
+  const species = new Uint32Array(size);
+  const best = new Int32Array(size).fill(ROOT);
+  for (const members of bits.values()) {
+    for (const [taxon, name] of assignTiers(members)) {
+      tier[taxon] = TIERS.indexOf(name);
+      species[taxon] = 1;
+      best[taxon] = taxon;
+      tierCounts[taxon * TIERS.length + tier[taxon]!] = 1;
+    }
+  }
+
+  const totals = { records: 0, species: 0, tiers: TIERS.map(() => 0) };
+  for (let taxon = size - 1; taxon >= 0; taxon--) {
+    const above = parent[taxon]!;
+    if (above === ROOT) {
+      totals.records += records[taxon]!;
+      totals.species += species[taxon]!;
+      TIERS.forEach((_, t) => (totals.tiers[t]! += tierCounts[taxon * TIERS.length + t]!));
+      continue;
+    }
+    records[above]! += records[taxon]!;
+    species[above]! += species[taxon]!;
+    const candidate = best[taxon]!;
+    if (candidate !== ROOT && (best[above] === ROOT || local[candidate]! > local[best[above]!]!)) {
+      best[above] = candidate;
+    }
+    TIERS.forEach((_, t) => {
+      tierCounts[above * TIERS.length + t]! += tierCounts[taxon * TIERS.length + t]!;
+    });
+  }
+  return { id: areaId, records, species, tier, tierCounts, oneIn, best, totals };
+}
+
+export function isSpecies(country: Country, taxon: number): boolean {
+  return taxon >= country.firstSpecies;
+}
+
+export function tierOf(view: AreaView, taxon: number): Tier {
+  return TIERS[view.tier[taxon]!]!;
+}
+
+export function speciesTotal(view: AreaView, taxon: number): number {
+  return taxon === ROOT ? view.totals.species : view.species[taxon]!;
+}
+
+export function tierTotals(view: AreaView, taxon: number): number[] {
+  if (taxon === ROOT) return view.totals.tiers;
+  return [...view.tierCounts.subarray(taxon * TIERS.length, (taxon + 1) * TIERS.length)];
+}
+
+/** Children with records in this area, largest branch first. */
+export function presentChildren(country: Country, view: AreaView, taxon: number): number[] {
+  return country
+    .childrenOf(taxon)
+    .filter((child) => view.species[child]! > 0)
+    .sort((a, b) => view.species[b]! - view.species[a]! || view.records[b]! - view.records[a]!);
+}
+
+/** All species below a taxon with records in this area, most recorded first. */
+export function speciesBelow(country: Country, view: AreaView, taxon: number): number[] {
+  const found: number[] = [];
+  const open = [taxon];
+  while (open.length > 0) {
+    const next = open.pop()!;
+    if (next !== ROOT && isSpecies(country, next)) {
+      if (view.species[next]) found.push(next);
+    } else {
+      open.push(...country.childrenOf(next));
+    }
+  }
+  return found.sort((a, b) => view.records[b]! - view.records[a]! || view.oneIn[a]! - view.oneIn[b]!);
+}
+
+/** Skips ranks that hold only one branch, so that every step offers a choice. */
+export function settle(country: Country, view: AreaView, taxon: number): number {
+  let current = taxon;
+  for (;;) {
+    const children = presentChildren(country, view, current);
+    if (children.length !== 1 || isSpecies(country, children[0]!)) return current;
+    current = children[0]!;
+  }
+}
+
+export function lineage(country: Country, taxon: number): number[] {
+  const path: number[] = [];
+  for (let at = taxon; at !== ROOT; at = country.file.taxa.parent[at]!) path.unshift(at);
+  return path;
+}
+
+export function commonName(country: Country, taxon: number, language: Language): string {
+  if (taxon === ROOT) return language === "de" ? "Alles Leben" : "All life";
+  const { en, de, name } = country.file.taxa;
+  const [first, second] = language === "de" ? [de, en] : [en, de];
+  return first[taxon] || second[taxon] || name[taxon]!;
+}
+
+export function groupOf(country: Country, taxon: number) {
+  return GROUPS.get(country.group[taxon]!) ?? OTHER_GROUP;
+}

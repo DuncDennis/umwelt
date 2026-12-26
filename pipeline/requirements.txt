@@ -1,0 +1,5 @@
+duckdb>=2.0
+numpy>=2.0
+pillow>=12
+pyshp>=3.0
+shapely>=2.1

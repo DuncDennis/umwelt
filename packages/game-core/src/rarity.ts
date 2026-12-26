@@ -1,8 +1,11 @@
 export const TIERS = ["common", "uncommon", "rare", "epic", "legendary"] as const;
 export type Tier = (typeof TIERS)[number];
 
-/** Share of a group's species that falls at or below each tier. */
-const TIER_LIMITS: readonly number[] = [0.4, 0.7, 0.88, 0.97, 1];
+/**
+ * The rarest tiers' share of a group's records: one bird record in 1,000 is of a
+ * legendary species, one in 100 is of an epic or legendary one, and so on.
+ */
+export const RARER_THAN = { legendary: 0.001, epic: 0.01, rare: 0.05, uncommon: 0.2 } as const;
 
 export interface LocalCount {
   /** Records of the species in this area and month. */
@@ -31,16 +34,33 @@ export function rarityBits(count: LocalCount, smoothing = 50): number {
 }
 
 /**
- * Sorts the species of one group into tiers by rank, so that every group has
- * common and legendary species. Species with equal rarity share a tier.
+ * Sorts the species of one group into tiers by how many of the group's records
+ * go to rarer species. A tier is therefore a chance of encounter and
+ * not a fixed number of species: a few common birds make up most bird records.
+ * Species with equal rarity share a tier.
  */
 export function assignTiers(bitsBySpecies: ReadonlyMap<number, number>): Map<number, Tier> {
-  const sorted = [...bitsBySpecies.values()].sort((a, b) => a - b);
-  const tiers = new Map<number, Tier>();
-  for (const [taxonId, bits] of bitsBySpecies) {
-    const rank = (sorted.indexOf(bits) + 1) / sorted.length;
-    const index = TIER_LIMITS.findIndex((limit) => rank <= limit);
-    tiers.set(taxonId, TIERS[index]!);
+  const countAt = new Map<number, number>();
+  let total = 0;
+  for (const bits of bitsBySpecies.values()) {
+    countAt.set(bits, (countAt.get(bits) ?? 0) + 1);
+    total += 2 ** -bits;
   }
-  return tiers;
+  const tierAt = new Map<number, Tier>();
+  let rarer = 0;
+  for (const [bits, count] of [...countAt].sort(([a], [b]) => b - a)) {
+    const share = 2 ** -bits / total;
+    // Half of its own share, so that the only species of a group is common.
+    tierAt.set(bits, tierFor(rarer + share / 2));
+    rarer += share * count;
+  }
+  return new Map([...bitsBySpecies].map(([taxonId, bits]) => [taxonId, tierAt.get(bits)!]));
+}
+
+function tierFor(rarerShare: number): Tier {
+  if (rarerShare < RARER_THAN.legendary) return "legendary";
+  if (rarerShare < RARER_THAN.epic) return "epic";
+  if (rarerShare < RARER_THAN.rare) return "rare";
+  if (rarerShare < RARER_THAN.uncommon) return "uncommon";
+  return "common";
 }
