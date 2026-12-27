@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ComponentProps } from "react";
 import { LEVELS, STORY, type Goal, type Season } from "@umwelt/game-core";
-import { ROOT, commonName, isSpecies, lineage, settle, shortName, speciesTotal, type Language } from "../data/country";
+import { ROOT, commonName, isSpecies, lineage, settle, shortName, speciesTotal, type Country, type Language } from "../data/country";
 import { useCountry, type Loaded } from "../data/load";
 import { prepareDefaultPhotos } from "../data/defaultPhoto";
 import { ONLINE } from "../host";
@@ -49,8 +49,12 @@ type Panel =
 
 function Play({ country, photos, plan, language, onLanguage }: Loaded & { language: Language; onLanguage: () => void }) {
   const t = TEXTS[language];
-  const game = useGame(country);
-  const { viewOf, journey, unlocked, found, celebrations, celebrated } = game;
+  const own = useGame(country);
+  // For testing during development. It lasts until the page reloads and touches no finds, XP or saved data.
+  const [allOpen, setAllOpen] = useState(false);
+  const unlocked = useMemo(() => (allOpen ? withAllGroups(country, own.unlocked) : own.unlocked), [country, own.unlocked, allOpen]);
+  const game = { ...own, unlocked };
+  const { viewOf, journey, found, celebrations, celebrated } = game;
   const [tab, setTab] = useState<Tab>(tabNow);
   const [wanted, setFocus] = useState(ROOT);
   // Another username or a deleted record can lock the group on the map again. Then the closest one above it shows.
@@ -93,10 +97,11 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
   const open = useCallback((branch: number) => {
     if (!unlocked.has(branch)) return setPanel({ kind: "locked", taxon: branch });
     const taxon = whole.species[branch] === 1 ? whole.best[branch]! : branch;
-    if (!unlocked.has(taxon)) setPanel({ kind: "locked", taxon });
+    // The only species may still be unknown, while its groups are not.
+    if (!unlocked.has(taxon)) openGroup(lineage(country, taxon).findLast((step) => unlocked.has(step))!);
     else if (isSpecies(country, taxon)) openSpecies(taxon);
     else setFocus(settle(country, whole, taxon, (inner) => unlocked.has(inner)));
-  }, [country, whole, unlocked, openSpecies]);
+  }, [country, whole, unlocked, openSpecies, openGroup]);
 
   return (
     <AtlasContext value={atlas}>
@@ -120,6 +125,11 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
 
         <main>
           <section className="view" aria-label={t.game.tree}>
+            {import.meta.env.DEV && (
+              <button type="button" className="test-only" aria-pressed={allOpen} onClick={() => setAllOpen(!allOpen)}>
+                {allOpen ? t.game.testOff : t.game.testOn}
+              </button>
+            )}
             <LevelBar taxon={focus} view={whole} onOpen={setFocus} />
             <div className="here">
               {up !== undefined && (
@@ -180,7 +190,7 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
         />
       )}
       {panel?.kind === "season" && <SeasonCard season={panel.season} game={game} onSpecies={openSpecies} onClose={() => setPanel(null)} />}
-      {panel?.kind === "goal" && <GoalCard goal={panel.goal} game={game} onSpecies={openSpecies} onClose={() => setPanel(null)} />}
+      {panel?.kind === "goal" && <GoalCard goal={panel.goal} game={own} onSpecies={openSpecies} onClose={() => setPanel(null)} />}
       {panel?.kind === "species" && <SpeciesCard key={panel.species} species={panel.species} game={game} onGroup={openGroup} onClose={() => setPanel(null)} />}
       {panel?.kind === "group" && unlocked.has(panel.taxon) && (
         <GroupCard key={panel.taxon} taxon={panel.taxon} game={game} onGroup={openGroup} onClose={() => setPanel(null)} />
@@ -188,6 +198,13 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
       {panel?.kind === "locked" && <LockedCard taxon={panel.taxon} game={game} onClose={() => setPanel(null)} />}
     </AtlasContext>
   );
+}
+
+/** The unlocked taxa and every group. Species stay as they are. */
+function withAllGroups(country: Country, unlocked: ReadonlySet<number>): Set<number> {
+  const all = new Set(unlocked);
+  for (const taxon of country.positionOf.values()) if (!isSpecies(country, taxon)) all.add(taxon);
+  return all;
 }
 
 /** The map and its branches. It remembers what the pointer is on, so that hovering renders nothing else. */
