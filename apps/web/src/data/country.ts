@@ -193,6 +193,18 @@ export function speciesTotal(view: AreaView, taxon: number): number {
   return taxon === ROOT ? view.totals.species : view.species[taxon]!;
 }
 
+/** Genera with records in this area at or below a group. None for a genus itself. */
+export function genusTotal(country: Country, view: AreaView, taxon: number): number {
+  const genus = country.file.ranks.indexOf("genus");
+  if (country.file.taxa.rank[taxon] === genus) return 0;
+  const genera = new Set<number>();
+  for (const species of speciesBelow(country, view, taxon)) {
+    const above = lineage(country, species).find((step) => country.file.taxa.rank[step] === genus);
+    if (above !== undefined) genera.add(above);
+  }
+  return genera.size;
+}
+
 export function tierTotals(view: AreaView, taxon: number): number[] {
   if (taxon === ROOT) return view.totals.tiers;
   return [...view.tierCounts.subarray(taxon * TIERS.length, (taxon + 1) * TIERS.length)];

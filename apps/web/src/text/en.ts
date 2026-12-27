@@ -201,6 +201,34 @@ export const en = {
     nobody: (place: string) => `Nobody has a confirmed record of it ${place} yet.`,
   },
 
+  group: {
+    allLife: "Animals, plants and fungi are the three kingdoms in the game. Each continent is one of them.",
+    more: "More",
+    adapted: "Shortened from",
+    translated: "Translated and shortened from",
+    article: "this Wikipedia article",
+    noText: (rank: number) => `There is no text on this ${en.ranks[rank]} yet.`,
+    /** Leads to the text on a larger group. */
+    instead: (rank: number, name: string): string => `It belongs to the ${en.ranks[rank]} ${name}:`,
+    failed: "The text could not be loaded. Check your connection.",
+    reported: (species: number, genera: number) =>
+      genera === 0
+        ? `${number(species)} species recorded in Germany.`
+        : `${number(species)} species from ${number(genera)} ${genera === 1 ? "genus" : "genera"} recorded in Germany.`,
+    found: (count: number): string => (count === 0 ? "You have not found a species of it yet." : `You have found ${number(count)} of them.`),
+    branch: "Its branch",
+    page: "Page of the group on iNaturalist",
+    /** One per rank above the species. */
+    what: [
+      { title: "What is a kingdom?", text: "Kingdoms are the largest groups of life in the game. All animals form one, all plants another and all fungi a third." },
+      { title: "What is a phylum?", text: "A phylum brings together classes that share the same basic body plan. Arthropods, molluscs and chordates are phyla of the animals. For plants and fungi, a phylum is also called a division." },
+      { title: "What is a class?", text: "Classes are the large groups within a phylum. Birds, mammals and insects are one class each." },
+      { title: "What is an order?", text: "An order brings together related families. Beetles, owls and spiders are one order each. How large an order is differs widely: some have a single species, others hundreds of thousands." },
+      { title: "What is a family?", text: "A family brings together closely related genera. With some practice you can recognise many families at first sight, such as ladybirds or tits. Scientific family names end in -idae for animals and in -aceae for plants and fungi." },
+      { title: "What is a genus?", text: "A genus brings together the species that are most closely related. It gives them the first part of their scientific name: the great tit is called Parus major and belongs to the genus Parus." },
+    ],
+  },
+
   atlas: {
     region: "Region",
     back: "Back",

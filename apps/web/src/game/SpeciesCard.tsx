@@ -1,14 +1,20 @@
 import { useMemo } from "react";
-import { commonName, lineage, shortName } from "../data/country";
+import { commonName } from "../data/country";
 import { useAtlas } from "../ui/atlas";
 import { Gallery } from "./Gallery";
+import { Lineage } from "./Lineage";
 import { ObservationList } from "./ObservationList";
 import { Rarity } from "./Rarity";
 import { Sheet } from "./Sheet";
 import type { Game } from "./useGame";
 
 /** One species: photos, the player's observations, rarity on both levels and its lineage. */
-export function SpeciesCard({ species, game, onClose }: { species: number; game: Game; onClose: () => void }) {
+export function SpeciesCard({ species, game, onGroup, onClose }: {
+  species: number;
+  game: Game;
+  onGroup: (taxon: number) => void;
+  onClose: () => void;
+}) {
   const { country, language, t } = useAtlas();
   const { taxa } = country.file;
   const name = commonName(country, species, language);
@@ -35,14 +41,7 @@ export function SpeciesCard({ species, game, onClose }: { species: number; game:
       {game.login && own.length > 0 && <ObservationList own={own} title={t.card.observations(own.length)} />}
       <Rarity species={species} area={game.area} viewOf={game.viewOf} />
       <h3>{t.card.branch}</h3>
-      <ol className="branch">
-        {lineage(country, species).map((taxon) => (
-          <li key={taxon} className={game.unlocked.has(taxon) ? "lit" : undefined}>
-            <small>{t.ranks[taxa.rank[taxon]!]}</small>
-            {shortName(commonName(country, taxon, language), language)}
-          </li>
-        ))}
-      </ol>
+      <Lineage taxon={species} unlocked={game.unlocked} onGroup={onGroup} />
     </Sheet>
   );
 }

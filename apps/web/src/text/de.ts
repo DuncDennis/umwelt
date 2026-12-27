@@ -196,6 +196,32 @@ export const de: Texts = {
     nobody: (place) => `Bisher gibt es ${place} keine bestätigte Beobachtung daraus.`,
   },
 
+  group: {
+    allLife: "Tiere, Pflanzen und Pilze sind die drei Reiche im Spiel. Jeder Kontinent ist eines davon.",
+    more: "Mehr",
+    adapted: "Gekürzt aus",
+    translated: "Übersetzt und gekürzt aus",
+    article: "diesem Wikipedia-Artikel",
+    noText: (rank) => `Zu ${["diesem Reich", "diesem Stamm", "dieser Klasse", "dieser Ordnung", "dieser Familie", "dieser Gattung"][rank]} gibt es noch keinen deutschen Text.`,
+    instead: (rank, name) => `Die Gruppe gehört ${["zum Reich", "zum Stamm", "zur Klasse", "zur Ordnung", "zur Familie", "zur Gattung"][rank]} ${name}:`,
+    failed: "Der Text konnte nicht geladen werden. Prüfe deine Verbindung.",
+    reported: (species, genera) =>
+      genera === 0
+        ? `${number(species)} ${species === 1 ? "Art" : "Arten"} in Deutschland gemeldet.`
+        : `${number(species)} ${species === 1 ? "Art" : "Arten"} aus ${number(genera)} ${genera === 1 ? "Gattung" : "Gattungen"} in Deutschland gemeldet.`,
+    found: (count) => (count === 0 ? "Du hast noch keine Art daraus gefunden." : `Du hast ${number(count)} davon gefunden.`),
+    branch: "Ihr Zweig",
+    page: "Seite der Gruppe auf iNaturalist",
+    what: [
+      { title: "Was ist ein Reich?", text: "Reiche sind die größten Gruppen des Lebens im Spiel. Alle Tiere bilden eines, alle Pflanzen ein zweites und alle Pilze ein drittes." },
+      { title: "Was ist ein Stamm?", text: "Ein Stamm fasst Klassen mit demselben Grundbauplan zusammen. Gliederfüßer, Weichtiere und Chordatiere sind Stämme der Tiere. Bei Pflanzen und Pilzen heißt diese Ebene auch Abteilung." },
+      { title: "Was ist eine Klasse?", text: "Klassen sind die großen Gruppen innerhalb eines Stamms. Vögel, Säugetiere und Insekten sind je eine Klasse." },
+      { title: "Was ist eine Ordnung?", text: "Eine Ordnung fasst verwandte Familien zusammen. Käfer, Eulen und Webspinnen sind je eine Ordnung. Wie groß eine Ordnung ist, ist sehr verschieden: Manche haben eine einzige Art, andere Hunderttausende." },
+      { title: "Was ist eine Familie?", text: "Eine Familie fasst nah verwandte Gattungen zusammen. Mit etwas Übung erkennst du viele Familien auf den ersten Blick, zum Beispiel Marienkäfer oder Meisen. Wissenschaftliche Familiennamen enden bei Tieren auf -idae, bei Pflanzen und Pilzen auf -aceae." },
+      { title: "Was ist eine Gattung?", text: "Eine Gattung fasst die Arten zusammen, die am engsten miteinander verwandt sind. Sie gibt ihnen den ersten Teil ihres wissenschaftlichen Namens: Die Kohlmeise heißt Parus major und gehört zur Gattung Parus." },
+    ],
+  },
+
   atlas: {
     region: "Region",
     back: "Zurück",
