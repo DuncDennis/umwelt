@@ -118,7 +118,9 @@ export function useGame(country: Country) {
         onProgress: (done, all) => !abort.signal.aborted && setSync({ state: "reading", login, done, all }),
       });
       if (abort.signal.aborted) return;
-      setRecords(next);
+      // Most visits bring nothing new. The same list then saves working out the whole game again.
+      const same = old !== null && JSON.stringify(old.finds) === JSON.stringify(next.finds);
+      setRecords(same ? { ...next, finds: old.finds } : next);
       setSave((save) => ({ ...save, login, practice: [] }));
       setSync({ state: "idle" });
       const fresh = old ? newlyConfirmed(old.finds, next.finds) : [];
