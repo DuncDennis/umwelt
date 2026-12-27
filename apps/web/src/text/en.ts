@@ -58,8 +58,15 @@ export const en = {
     found: "found",
     notFound: "not found yet",
     more: (count: number) => `${number(count)} more`,
-    legend: "One hexagon is one species. The more of its groups you have unlocked, the brighter it is. Each group has a shade of the group above it.",
-    dark: "dark",
+    legend: "One hexagon is one species. A species you find unlocks every group it belongs to, and nothing else. The other regions stay dark and nameless.",
+    locked: "locked",
+    unlocked: "unlocked",
+    lockedRegion: "Locked region",
+    unknownSpecies: "Unknown species",
+    oneSpecies: "one species unlocks it",
+    lockedCount: (count: number) => `${number(count)} locked ${count === 1 ? "region" : "regions"}`,
+    unknownCount: (count: number) => `${number(count)} unknown species`,
+    oneSpeciesEach: "One species unlocks each",
     tapAgain: "Tap again to open",
   },
 
@@ -126,7 +133,7 @@ export const en = {
   reveal: {
     label: (name: string) => `New find: ${name}`,
     new: "new",
-    onlyTo: (rank: string) => `Identified to ${rank}. A more exact name lights up the rest of the branch.`,
+    unlisted: "This species is not on our list for Germany, so it has no hexagon. It still unlocks its groups.",
     branches: (count: number) => `${count} new ${count === 1 ? "branch" : "branches"}`,
     rarity: "Rarity",
     again: "Seen again",
@@ -146,6 +153,10 @@ export const en = {
     empty: "Every living thing you identify shows up here.",
     waiting: (count: number) => `${number(count)} ${count === 1 ? "record waits" : "records wait"} for confirmation on iNaturalist.`,
     more: "Show more",
+    unlisted: (count: number) => `${number(count)} ${count === 1 ? "observation" : "observations"} of species without a hexagon`,
+    unlistedWhy: "These species are not on our list for Germany. They unlock their groups but are missing from the number of species.",
+    groupsOnly: (count: number) => `${number(count)} ${count === 1 ? "observation" : "observations"} without a species`,
+    groupsOnlyWhy: "On iNaturalist only the group is identified so far. Nothing is unlocked before a species is identified.",
     onlyPractice: "These are practice finds. Enter your iNaturalist username to see your own world.",
     startOver: "Remove practice finds",
     atlas: "Open the full atlas, without locks",
@@ -183,10 +194,10 @@ export const en = {
   },
 
   locked: {
-    species: "You have not found this species yet. One find lights up its hexagon and all its groups.",
-    group: (rank: number): string => `This ${en.ranks[rank]} is still dark. A single find from it lights it up.`,
-    recorded: (count: number, place: string, best: string) =>
-      `${number(count)} of its species ${count === 1 ? "has" : "have"} been recorded ${place}. The most reported one is: ${best}.`,
+    species: "You have not found this species yet. One find unlocks it and all its groups.",
+    group: (rank: number): string => `This ${en.ranks[rank]} is still locked. A single species from it unlocks it.`,
+    recorded: (count: number, place: string) =>
+      `${number(count)} of its species ${count === 1 ? "has" : "have"} been recorded ${place}.`,
     nobody: (place: string) => `Nobody has a confirmed record of it ${place} yet.`,
   },
 

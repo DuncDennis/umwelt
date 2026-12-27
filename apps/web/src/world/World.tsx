@@ -2,18 +2,18 @@ import {
   memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode,
 } from "react";
 import {
-  ROOT, commonName, isSpecies, lineage, presentChildren, settle, shortName, speciesBelow, type AreaView, type Country,
+  ROOT, commonName, isSpecies, presentChildren, settle, shortName, speciesBelow, type AreaView, type Country,
 } from "../data/country";
 import { tilesOf, type Tile } from "../hex/FacetPhoto";
 import { cellOf as gridAt } from "../hex/grid";
-import { HexIcon, HexText } from "../hex/HexShape";
+import { HexIcon, HexLock, HexText } from "../hex/HexShape";
 import { useAtlas } from "../ui/atlas";
 import { between, frame, middleOf, type Camera } from "./camera";
 import { INK, drawRegion, drawWorld } from "./draw";
 import { SHEET, STEPS, X, Y, cellAtGrid } from "./grid";
 import type { Layout } from "./layout";
 import { outlineOf } from "./outline";
-import { FOUND, glowOf, groundOf, tintsOf } from "./light";
+import { FOUND, glowOf, groundOf, isNamed, regionsOf, tintsOf } from "./light";
 
 interface Props {
   view: AreaView;
@@ -68,13 +68,6 @@ interface Label {
   size: number;
 }
 
-/** The region that a species belongs to, seen from a group: a branch of the group, or of the first one around both. */
-export function regionOf(country: Country, focus: number, species: number): number {
-  const path = lineage(country, species);
-  const inside = new Set(lineage(country, focus));
-  return path.find((taxon) => !inside.has(taxon)) ?? species;
-}
-
 /** The tree of life as a world. Every hexagon of land is one species, and every group is one region. */
 export function World({ view, layout, focus, unlocked, found, pointed, onPoint, onOpen }: Props) {
   const { country, photos, language, t } = useAtlas();
@@ -101,7 +94,8 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
   useLayoutEffect(placeSignpost);
 
   const tints = useMemo(() => tintsOf(country, view, layout), [country, view, layout]);
-  const glow = useMemo(() => glowOf(country, unlocked), [country, unlocked]);
+  const regions = useMemo(() => regionsOf(country, focus), [country, focus]);
+  const glow = useMemo(() => glowOf(country, regions, unlocked), [country, regions, unlocked]);
   const grounds = useMemo(() => {
     const { id, parent } = country.file.taxa;
     const all: ReturnType<typeof groundOf>[] = [];
@@ -199,7 +193,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
 
     const next: Shot = { canvas: document.createElement("canvas"), camera, glow };
     [next.canvas.width, next.canvas.height] = [wide, tall];
-    drawWorld(next.canvas.getContext("2d")!, density(), { layout, camera, grounds, glow, tints, pictureSize, pictureOf, ...scene });
+    drawWorld(next.canvas.getContext("2d")!, density(), { layout, camera, grounds, glow, land: regions, tints, pictureSize, pictureOf, ...scene });
 
     const last = shown.current;
     shown.current = next;
@@ -259,7 +253,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
     };
     running = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(running);
-  }, [country, photos, layout, scene, camera, glow, tints, grounds, pictured, width, height, loaded]);
+  }, [country, photos, layout, scene, camera, regions, glow, tints, grounds, pictured, width, height, loaded]);
 
   const outlines = useRef(new Map<number, Path2D>());
   useEffect(() => outlines.current.clear(), [country, view, layout]);
@@ -299,7 +293,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
     if (start < 0) return null;
     const cell = nearestLand(layout, start, Math.round((FINGER * scale) / 1.6));
     if (cell === null) return null;
-    return regionOf(country, focus, layout.speciesAt[cell]!);
+    return regions[layout.speciesAt[cell]!]!;
   };
 
   const point = (event: ReactPointerEvent) => {
@@ -343,12 +337,15 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
       <Names key={focus} labels={labels} focus={focus} unlocked={unlocked} />
       {pointed !== null && by && !moving && (
         <div ref={signpost} className="signpost" role="status">
-          <b>{commonName(country, pointed, language)}</b>
+          <b>
+            {isNamed(country, unlocked, pointed) ? commonName(country, pointed, language)
+              : isSpecies(country, pointed) ? t.world.unknownSpecies : t.world.lockedRegion}
+          </b>
           <span>
             {t.ranks[country.file.taxa.rank[pointed]!]},{" "}
             {isSpecies(country, pointed)
               ? unlocked.has(pointed) ? t.world.found : t.world.notFound
-              : t.speciesOutOf(found.get(pointed) ?? 0, view.species[pointed]!)}
+              : unlocked.has(pointed) ? t.speciesOutOf(found.get(pointed) ?? 0, view.species[pointed]!) : t.world.oneSpecies}
           </span>
           {by === "finger" && <span>{t.world.tapAgain}</span>}
         </div>
@@ -357,7 +354,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
   );
 }
 
-/** The names on the map. They stay as they are while the pointer moves. */
+/** The names on the map. A locked region has a lock instead. They stay as they are while the pointer moves. */
 const Names = memo(function Names({ labels, focus, unlocked }: { labels: Label[]; focus: number; unlocked: ReadonlySet<number> }) {
   const { country, language } = useAtlas();
   return (
@@ -367,10 +364,11 @@ const Names = memo(function Names({ labels, focus, unlocked }: { labels: Label[]
         const known = unlocked.has(taxon);
         const style = { left: x, top: y, "--size": `${size}px` } as CSSProperties;
         const name = shortName(commonName(country, taxon, language), language);
-        let face: ReactNode = <b>{name}</b>;
-        if (species) face = known ? face : <i>?</i>;
+        let face: ReactNode;
+        if (!isNamed(country, unlocked, taxon)) face = species ? <i>?</i> : <HexLock />;
+        else if (species) face = <b>{name}</b>;
         else if (focus === ROOT) face = <HexText text={name.split(" & ")[0]!} rows={15} />;
-        else face = <>{size > 34 && <HexIcon taxon={taxon} rows={15} />}{face}</>;
+        else face = <>{size > 34 && <HexIcon taxon={taxon} rows={15} />}<b>{name}</b></>;
         return (
           <div key={taxon} className={`${known ? "known" : "locked"} ${species ? "species" : focus === ROOT ? "continent" : ""}`} style={style}>
             {face}

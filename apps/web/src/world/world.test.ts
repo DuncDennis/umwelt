@@ -3,15 +3,15 @@ import { expect, test } from "vitest";
 import plan from "../../public/data/DE-world.json?raw";
 import raw from "../../public/data/DE.json?raw";
 import {
-  KINGDOMS, ROOT, indexCountry, isSpecies, lineage, presentChildren, speciesBelow, viewArea, type CountryFile,
+  KINGDOMS, ROOT, indexCountry, isSpecies, lineage, presentChildren, settle, speciesBelow, viewArea, type CountryFile,
 } from "../data/country";
 import { between, frame } from "./camera";
 import { STEPS, X, Y } from "./grid";
 import { layoutOf } from "./layout";
-import { FOUND, glowOf, tintsOf } from "./light";
+import { FOUND, LOCKED, OPEN, glowOf, isNamed, regionsOf, tintsOf } from "./light";
 import { outlineOf } from "./outline";
 import { planWorld } from "./plan";
-import { pickPictures, regionOf } from "./World";
+import { pickPictures } from "./World";
 
 const country = indexCountry(JSON.parse(raw) as CountryFile, KINGDOMS);
 const view = viewArea(country, country.file.country.id);
@@ -54,18 +54,36 @@ test("a region is a branch of the focus, or of the first group around both", () 
   const [animals, plants] = presentChildren(country, view, ROOT) as [number, number];
   const species = view.best[plants]!;
   const path = lineage(country, species);
-  expect(regionOf(country, ROOT, species)).toBe(plants);
-  expect(regionOf(country, animals, species)).toBe(plants);
-  expect(regionOf(country, path[2]!, species)).toBe(path[3]);
-  expect(regionOf(country, path.at(-2)!, species)).toBe(species);
+  expect(regionsOf(country, ROOT)[species]).toBe(plants);
+  expect(regionsOf(country, animals)[species]).toBe(plants);
+  expect(regionsOf(country, path[2]!)[species]).toBe(path[3]);
+  expect(regionsOf(country, path.at(-2)!)[species]).toBe(species);
 });
 
-test("a hexagon gets brighter with every unlocked group", () => {
+test("a find unlocks its own branch at every level, and nothing beside it", () => {
   const path = lineage(country, view.best[presentChildren(country, view, ROOT)[0]!]!);
   const species = path.at(-1)!;
+  const unlocked = new Set(path);
   expect(path).toHaveLength(RANKS.length);
-  expect(path.map((_, i) => glowOf(country, new Set(path.slice(0, i)))[species])).toEqual(path.map((_, i) => i));
-  expect(glowOf(country, new Set(path))[species]).toBe(FOUND);
+  [ROOT, ...path.slice(0, -1)].forEach((focus, i) => {
+    const glow = glowOf(country, regionsOf(country, focus), unlocked);
+    for (const region of presentChildren(country, view, focus)) {
+      const states = new Set(speciesBelow(country, view, region).filter((one) => one !== species).map((one) => glow[one]!));
+      if (region === path[i]) expect([...states].every((state) => state === OPEN)).toBe(true);
+      else expect([...states]).toEqual([LOCKED]);
+      expect(isNamed(country, unlocked, region)).toBe(focus === ROOT || region === path[i]);
+    }
+    expect(glow[species]).toBe(FOUND);
+  });
+});
+
+test("a zoom stops in front of a locked branch", () => {
+  const { parent } = country.file.taxa;
+  const only = parent.findIndex((above, taxon) =>
+    above !== ROOT && !isSpecies(country, taxon) && view.species[taxon]! > 0 && presentChildren(country, view, above).length === 1);
+  const above = parent[only]!;
+  expect(settle(country, view, above)).not.toBe(above);
+  expect(settle(country, view, above, () => false)).toBe(above);
 });
 
 test("the camera holds a whole group and moves without a jump", () => {
@@ -118,7 +136,7 @@ test("neighbouring groups differ in colour, the more the higher their rank", () 
 test("pictures show only finds and never overlap, and up close every find has one", () => {
   const beetles = speciesBelow(country, view, country.positionOf.get(47208)!);
   const camera = frame(beetles.map((species) => layout.cellOf[species]!), 1);
-  const glow = glowOf(country, new Set(beetles.filter((_, i) => i % 10 === 0)));
+  const glow = glowOf(country, regionsOf(country, ROOT), new Set(beetles.filter((_, i) => i % 10 === 0)));
   expect(pickPictures(layout, glow, camera, 1, 1).size).toBe(Math.ceil(beetles.length / 10));
   const large = [...pickPictures(layout, glow, camera, 1, 3)];
   expect(large.length).toBeGreaterThan(20);

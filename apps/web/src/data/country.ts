@@ -221,12 +221,12 @@ export function speciesBelow(country: Country, view: AreaView, taxon: number): n
   return found.sort((a, b) => view.records[b]! - view.records[a]! || view.oneIn[a]! - view.oneIn[b]!);
 }
 
-/** Skips ranks that hold only one branch, so that every step offers a choice. */
-export function settle(country: Country, view: AreaView, taxon: number): number {
+/** Skips ranks that hold only one branch, so that every step offers a choice. It stops at a branch that may not be entered. */
+export function settle(country: Country, view: AreaView, taxon: number, enter: (branch: number) => boolean = () => true): number {
   let current = taxon;
   for (;;) {
     const children = presentChildren(country, view, current);
-    if (children.length !== 1 || isSpecies(country, children[0]!)) return current;
+    if (children.length !== 1 || isSpecies(country, children[0]!) || !enter(children[0]!)) return current;
     current = children[0]!;
   }
 }

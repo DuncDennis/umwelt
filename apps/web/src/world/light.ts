@@ -1,51 +1,65 @@
-import { RANKS } from "@umwelt/game-core";
 import { ROOT, isSpecies, lineage, presentChildren, type AreaView, type Country } from "../data/country";
 import { lch } from "../hex/color";
 import { STEPS } from "./grid";
 import type { Layout } from "./layout";
 
-/** The brightest a hexagon can be: its species was found. */
-export const FOUND = RANKS.length;
+/** What a hexagon can be: part of a locked region, part of an unlocked one, or a species that was found. */
+export const LOCKED = 0;
+export const OPEN = 1;
+export const FOUND = 2;
 
-/** The colours of a continent, in dusk and in full light. */
+/** The colours of a continent, locked and in daylight. */
 export interface Ground {
-  light: readonly [dusk: number, day: number];
-  chroma: readonly [dusk: number, day: number];
+  light: readonly [night: number, day: number];
+  chroma: readonly [night: number, day: number];
   /** The hue in the middle. Groups vary it, see tintsOf. */
   hue: number;
 }
 
-const PLANTS: Ground = { light: [0.38, 0.78], chroma: [0.05, 0.18], hue: 145 };
+const PLANTS: Ground = { light: [0.3, 0.7], chroma: [0.035, 0.16], hue: 145 };
 /** By kingdom: animals are orange and yellow, plants green, fungi brown. */
 const GROUNDS: Record<number, Ground> = {
-  1: { light: [0.7, 0.87], chroma: [0.11, 0.175], hue: 80 },
+  1: { light: [0.32, 0.81], chroma: [0.035, 0.16], hue: 80 },
   47126: PLANTS,
-  47170: { light: [0.34, 0.64], chroma: [0.035, 0.1], hue: 70 },
+  47170: { light: [0.27, 0.58], chroma: [0.025, 0.09], hue: 70 },
 };
 
 export function groundOf(kingdom: number): Ground {
   return GROUNDS[kingdom] ?? PLANTS;
 }
 
-/** The colour of land. The more groups of a species are unlocked, the more daylight it gets. */
+/** The colour of land. */
 export function shade({ light, chroma }: Ground, glow: number, hue: number, lift = 0): string {
   if (glow === FOUND) return lch(0.97, 0.03, 95);
-  const day = (glow / (FOUND - 1)) ** 1.2;
-  return lch(light[0] + (light[1] - light[0]) * day + lift, chroma[0] + (chroma[1] - chroma[0]) * day, hue);
+  return lch(light[glow]! + lift, chroma[glow]!, hue);
 }
 
 /**
- * How bright each species is, by position: the lowest rank at which one of its groups is unlocked.
- * 0 is dark, 1 means that only its kingdom is known, and FOUND that the species itself is.
+ * The region that each taxon belongs to on the map of a group, by position: a branch of the group, or of
+ * the first one around both. The group itself and those above it are in no region.
  */
-export function glowOf(country: Country, unlocked: ReadonlySet<number>): Uint8Array {
-  const { parent, rank } = country.file.taxa;
-  const glow = new Uint8Array(country.size);
+export function regionsOf(country: Country, focus: number): Int32Array {
+  const { parent } = country.file.taxa;
+  const around = new Set([ROOT, ...lineage(country, focus)]);
+  const region = new Int32Array(country.size).fill(ROOT);
   for (let taxon = 0; taxon < country.size; taxon++) {
-    const above = parent[taxon]!;
-    glow[taxon] = unlocked.has(taxon) ? rank[taxon]! + 1 : above === ROOT ? 0 : glow[above]!;
+    if (!around.has(taxon)) region[taxon] = around.has(parent[taxon]!) ? taxon : region[parent[taxon]!]!;
+  }
+  return region;
+}
+
+/** LOCKED, OPEN or FOUND for each species, by position. A find unlocks the regions it is in, and none beside them. */
+export function glowOf(country: Country, regions: Int32Array, unlocked: ReadonlySet<number>): Uint8Array {
+  const glow = new Uint8Array(country.size);
+  for (let species = country.firstSpecies; species < country.size; species++) {
+    glow[species] = unlocked.has(species) ? FOUND : unlocked.has(regions[species]!) ? OPEN : LOCKED;
   }
   return glow;
+}
+
+/** Whether the player may know what a taxon is. The kingdoms are never a secret. */
+export function isNamed(country: Country, unlocked: ReadonlySet<number>, taxon: number): boolean {
+  return taxon === ROOT || country.file.taxa.parent[taxon] === ROOT || unlocked.has(taxon);
 }
 
 /** How the colour of each species differs from the usual one of its continent, by position. */

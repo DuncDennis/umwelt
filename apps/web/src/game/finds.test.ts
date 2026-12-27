@@ -91,7 +91,7 @@ const NOW = Date.parse("2026-12-27T12:00:00Z");
 
 const observation = (id: number, name: string, more: Partial<Observation> = {}): Observation => ({
   id, observed_on: "2019-05-01", updated_at: "2026-12-20T10:00:00+01:00", quality_grade: "research",
-  taxon: { id: taxa.id[named(name)]!, ancestor_ids: [] }, place_ids: [7207, PLACES["DE-BY"]!],
+  taxon: { id: taxa.id[named(name)]!, name, rank_level: 10, ancestor_ids: [] }, place_ids: [7207, PLACES["DE-BY"]!],
   place_guess: "Isar, München", obscured: false, photos: [], ...more,
 });
 
@@ -141,14 +141,33 @@ describe("iNaturalist observations", () => {
   it("ignores kingdoms that are not in play", () => {
     expect(viewOf("DE").records[named("Fuligo septica")]).toBe(0);
     expect(toSaved(country, observation(1, "Fuligo septica", {
-      taxon: { id: taxa.id[named("Fuligo septica")]!, ancestor_ids: [48460, 47686] },
+      taxon: { id: taxa.id[named("Fuligo septica")]!, name: "Fuligo septica", rank_level: 10, ancestor_ids: [48460, 47686] },
     }))).toBeNull();
   });
 
   it("uses the closest taxon that is known", () => {
-    const subspecies = { id: 999999999, ancestor_ids: [48460, 1, 2, 355675, 3, 7251, 15977, 12705, 12716, 999999999] };
-    expect(toSaved(country, observation(1, "Turdus merula", { taxon: subspecies }))!.taxon).toBe(12716);
+    const subspecies = { id: 999999999, name: "Turdus merula novus", rank_level: 5, ancestor_ids: [48460, 1, 2, 355675, 3, 7251, 15977, 12705, 12716, 999999999] };
+    expect(toSaved(country, observation(1, "Turdus merula", { taxon: subspecies }))).toMatchObject({ taxon: 12716 });
+    expect(toSaved(country, observation(1, "Turdus merula", { taxon: subspecies }))).not.toHaveProperty("unlisted");
     expect(pathOf(country, named("Aves")).filter((step) => step !== null)).toHaveLength(3);
+  });
+});
+
+describe("what a record unlocks", () => {
+  const thrushes = taxa.id[named("Turdus")]!;
+  const unlockedBy = (taxon: Observation["taxon"]) =>
+    play([toFind(country, viewOf, toSaved(country, observation(1, "Turdus merula", { taxon }))!)]).unlocked;
+
+  it("is nothing when only the group is known", () => {
+    expect(unlockedBy({ id: thrushes, name: "Turdus", rank_level: 20, ancestor_ids: [1] }).size).toBe(0);
+    // A species complex is not a species yet.
+    expect(unlockedBy({ id: 999999998, name: "Turdus merula", rank_level: 11, ancestor_ids: [1, thrushes] }).size).toBe(0);
+  });
+
+  it("is every group of a species, also when it is missing from our list", () => {
+    const stranger = { id: 999999999, name: "Turdus novus", rank_level: 10, ancestor_ids: [1, thrushes, 999999999] };
+    expect(toSaved(country, observation(1, "Turdus merula", { taxon: stranger }))).toMatchObject({ taxon: thrushes, unlisted: "Turdus novus" });
+    expect([...unlockedBy(stranger)]).toEqual(pathOf(country, named("Turdus")).filter((step) => step !== null));
   });
 });
 
@@ -178,7 +197,7 @@ describe("reading a player's records", () => {
     expect(urls.map(({ searchParams }) => searchParams.get("per_page"))).toEqual(["200", "200", "200", "1"]);
     expect(next.changed).toBe("2026-12-27T10:00:00Z");
     expect(next).toMatchObject(await readRecords(country, "some one", null, site(records).connection));
-    expect(newlyConfirmed(old.finds, next.finds).map(({ observation: id }) => id)).toEqual([5, 451]);
+    expect(newlyConfirmed(country, old.finds, next.finds).map(({ observation: id }) => id)).toEqual([5, 451]);
   });
 
   it("notices records that were deleted or no longer qualify", async () => {
@@ -209,7 +228,7 @@ describe("reading a player's records", () => {
   it("celebrates only what is confirmed for the first time", () => {
     const at = (id: number, more: Partial<SavedFind> = {}) => saved("Turdus merula", { observation: id, ...more });
     const old = [at(1, { confirmed: false }), at(2), at(3)];
-    const now = [at(1), at(2), at(3, { taxon: 13094 }), at(4), at(5, { confirmed: false })];
-    expect(newlyConfirmed(old, now).map(({ observation: id }) => id)).toEqual([1, 3, 4]);
+    const now = [at(1), at(2), at(3, { taxon: 13094 }), at(4), at(5, { confirmed: false }), at(6, { taxon: 3 }), at(7, { taxon: 3, unlisted: "Avis nova" })];
+    expect(newlyConfirmed(country, old, now).map(({ observation: id }) => id)).toEqual([1, 3, 4, 7]);
   });
 });

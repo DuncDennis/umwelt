@@ -6,6 +6,8 @@ import { STORY, type Chapter, type Goal } from "./story";
 
 export interface Find {
   path: Path;
+  /** Whether it was identified to a species, even if the species itself has no place in the path. Other finds change nothing. */
+  toSpecies: boolean;
   /** Day of the observation, as in 2026-12-27, or null when iNaturalist does not show it. */
   on: string | null;
   /** Finds that the iNaturalist community has not confirmed light up the tree but earn no XP and fill no goals. */
@@ -59,7 +61,7 @@ export function play(
   let chapter = 0;
 
   for (const find of finds) {
-    const taxa = find.path.filter((taxon) => taxon !== null);
+    const taxa = find.toSpecies ? find.path.filter((taxon) => taxon !== null) : [];
     const opened = taxa.filter((taxon) => !unlocked.has(taxon));
     for (const taxon of taxa) unlocked.add(taxon);
     const own = at(find.path, "species");
@@ -74,7 +76,7 @@ export function play(
       level: { before: levelAt(xp), after: levelAt(xp) },
     };
     outcomes.push(outcome);
-    if (!find.counts) continue;
+    if (!find.counts || !find.toSpecies) continue;
 
     // A branch pays with its first confirmed find, even if an unconfirmed one unlocked it before.
     const fresh = taxa.filter((taxon) => !earned.has(taxon));

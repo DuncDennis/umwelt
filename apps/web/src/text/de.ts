@@ -56,8 +56,15 @@ export const de: Texts = {
     found: "gefunden",
     notFound: "noch nicht gefunden",
     more: (count) => `${number(count)} weitere`,
-    legend: "Ein Sechseck ist eine Art. Je mehr ihrer Gruppen du freigeschaltet hast, desto heller leuchtet es. Jede Gruppe hat einen Farbton der Gruppe über ihr.",
-    dark: "dunkel",
+    legend: "Ein Sechseck ist eine Art. Eine gefundene Art schaltet alle Gruppen frei, zu denen sie gehört, und sonst nichts. Die anderen Gebiete bleiben dunkel und namenlos.",
+    locked: "gesperrt",
+    unlocked: "freigeschaltet",
+    lockedRegion: "Gesperrtes Gebiet",
+    unknownSpecies: "Unbekannte Art",
+    oneSpecies: "eine Art schaltet es frei",
+    lockedCount: (count) => `${number(count)} ${count === 1 ? "gesperrtes Gebiet" : "gesperrte Gebiete"}`,
+    unknownCount: (count) => `${number(count)} unbekannte ${count === 1 ? "Art" : "Arten"}`,
+    oneSpeciesEach: "Je eine Art genügt",
     tapAgain: "Zum Öffnen nochmal tippen",
   },
 
@@ -122,7 +129,7 @@ export const de: Texts = {
   reveal: {
     label: (name) => `Neuer Fund: ${name}`,
     new: "neu",
-    onlyTo: (rank) => `Bestimmt bis zur Ebene ${rank}. Ein genauerer Name bringt den Rest des Zweigs zum Leuchten.`,
+    unlisted: "Diese Art fehlt in unserer Liste für Deutschland und hat deshalb kein Sechseck. Ihre Gruppen schaltet sie trotzdem frei.",
     branches: (count) => `${count} ${count === 1 ? "neuer Zweig" : "neue Zweige"}`,
     rarity: "Seltenheit",
     again: "Wiedergesehen",
@@ -142,6 +149,10 @@ export const de: Texts = {
     empty: "Hier erscheint jedes Lebewesen, das du bestimmst.",
     waiting: (count) => `${number(count)} ${count === 1 ? "Beobachtung wartet" : "Beobachtungen warten"} auf Bestätigung bei iNaturalist.`,
     more: "Mehr anzeigen",
+    unlisted: (count) => `${number(count)} ${count === 1 ? "Beobachtung" : "Beobachtungen"} von Arten ohne Sechseck`,
+    unlistedWhy: "Diese Arten fehlen in unserer Liste für Deutschland. Sie schalten ihre Gruppen frei, fehlen aber in der Zahl der Arten.",
+    groupsOnly: (count) => `${number(count)} ${count === 1 ? "Beobachtung" : "Beobachtungen"} ohne Art`,
+    groupsOnlyWhy: "Auf iNaturalist ist bisher nur die Gruppe bestimmt. Erst mit einer Art wird etwas freigeschaltet.",
     onlyPractice: "Das sind Übungsfunde. Gib deinen Benutzernamen bei iNaturalist ein, um deine eigene Welt zu sehen.",
     startOver: "Übungsfunde entfernen",
     atlas: "Den ganzen Atlas ohne Sperren öffnen",
@@ -177,11 +188,11 @@ export const de: Texts = {
   },
 
   locked: {
-    species: "Du hast diese Art noch nicht gefunden. Ein Fund bringt ihr Sechseck und alle ihre Gruppen zum Leuchten.",
+    species: "Du hast diese Art noch nicht gefunden. Ein Fund schaltet sie und alle ihre Gruppen frei.",
     group: (rank) =>
-      `${["Dieses Reich", "Dieser Stamm", "Diese Klasse", "Diese Ordnung", "Diese Familie", "Diese Gattung"][rank]} ist noch dunkel. Ein einziger Fund genügt, und es wird hell.`,
-    recorded: (count, place, best) =>
-      `${number(count)} ${count === 1 ? "Art daraus wurde" : "Arten daraus wurden"} ${place} schon gemeldet. Am häufigsten: ${best}.`,
+      `${["Dieses Reich", "Dieser Stamm", "Diese Klasse", "Diese Ordnung", "Diese Familie", "Diese Gattung"][rank]} ist noch gesperrt. Eine einzige Art daraus genügt zum Freischalten.`,
+    recorded: (count, place) =>
+      `${number(count)} ${count === 1 ? "Art daraus wurde" : "Arten daraus wurden"} ${place} schon gemeldet.`,
     nobody: (place) => `Bisher gibt es ${place} keine bestätigte Beobachtung daraus.`,
   },
 

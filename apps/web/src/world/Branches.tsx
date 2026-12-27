@@ -1,13 +1,13 @@
 import { memo, useState } from "react";
 import { commonName, isSpecies, lineage, presentChildren, shortName, type AreaView } from "../data/country";
-import { HexIcon } from "../hex/HexShape";
+import { HexIcon, HexLock } from "../hex/HexShape";
 import { cellAt, hexPath } from "../hex/grid";
 import { useAtlas } from "../ui/atlas";
-import { FOUND, groundOf, shade } from "./light";
+import { groundOf, isNamed, shade } from "./light";
 
 const FIRST = 20;
 
-/** The branches of a group as buttons, so that small ones can be reached as easily as large ones. */
+/** The unlocked branches of a group as buttons, so that small ones can be reached as easily as large ones. The locked ones are only counted. */
 export const Branches = memo(function Branches({ view, focus, unlocked, found, onPoint, onOpen }: {
   view: AreaView;
   focus: number;
@@ -20,7 +20,9 @@ export const Branches = memo(function Branches({ view, focus, unlocked, found, o
   const { country, language, t } = useAtlas();
   const [all, setAll] = useState(false);
   const children = presentChildren(country, view, focus);
-  const shown = all ? children : children.slice(0, FIRST);
+  const named = children.filter((taxon) => isNamed(country, unlocked, taxon));
+  const shown = all ? named : named.slice(0, FIRST);
+  const locked = children.length - named.length;
   return (
     <ul className="branches" aria-label={t.world.branches}>
       {shown.map((taxon) => {
@@ -46,8 +48,17 @@ export const Branches = memo(function Branches({ view, focus, unlocked, found, o
           </li>
         );
       })}
-      {children.length > shown.length && (
-        <li><button type="button" onClick={() => setAll(true)}>{t.world.more(children.length - shown.length)}</button></li>
+      {named.length > shown.length && (
+        <li><button type="button" onClick={() => setAll(true)}>{t.world.more(named.length - shown.length)}</button></li>
+      )}
+      {locked > 0 && (
+        <li className="rest">
+          <HexLock />
+          <span>
+            {isSpecies(country, children[0]!) ? t.world.unknownCount(locked) : t.world.lockedCount(locked)}
+            <small>{isSpecies(country, children[0]!) ? t.world.notFound : t.world.oneSpeciesEach}</small>
+          </span>
+        </li>
       )}
     </ul>
   );
@@ -59,7 +70,7 @@ export function Legend({ focus }: { focus: number }) {
   // In the colours of the continent on the map, or of the plants when all are.
   const kingdom = lineage(country, focus)[0];
   const ground = groundOf(kingdom === undefined ? 47126 : country.file.taxa.id[kingdom]!);
-  const steps = [t.world.dark, ...t.ranks.slice(0, -1), t.world.found];
+  const steps = [t.world.locked, t.world.unlocked, t.world.found];
   return (
     <figure className="legend">
       <figcaption>{t.world.legend}</figcaption>
@@ -67,7 +78,7 @@ export function Legend({ focus }: { focus: number }) {
         {steps.map((step, i) => (
           <li key={step}>
             <svg viewBox="-1 -1 2 2" aria-hidden="true"><path d={hexPath([cellAt(0, 0)])} fill={shade(ground, i, ground.hue)} /></svg>
-            {i === 0 || i === FOUND ? <b>{step}</b> : step}
+            {step}
           </li>
         ))}
       </ol>

@@ -123,7 +123,7 @@ export function useGame(country: Country) {
       setRecords(same ? { ...next, finds: old.finds } : next);
       setSave((save) => ({ ...save, login, practice: [] }));
       setSync({ state: "idle" });
-      const fresh = old ? newlyConfirmed(old.finds, next.finds) : [];
+      const fresh = old ? newlyConfirmed(country, old.finds, next.finds) : [];
       if (fresh.length > 0) celebrate(next.finds.filter((find) => !fresh.includes(find)), fresh);
     } catch (error) {
       if (!abort.signal.aborted) setSync({ state: error instanceof UnknownPlayer ? "unknown" : "failed", login });

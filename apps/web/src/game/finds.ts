@@ -11,8 +11,10 @@ export interface OwnPhoto {
 
 /** A find as it is kept on the device. Everything else about the game is worked out from these. */
 export interface SavedFind {
-  /** iNaturalist taxon id. */
+  /** iNaturalist taxon id. The closest group that we know if the species is not on our list. */
   taxon: number;
+  /** The scientific name of a species that is not on our list. */
+  unlisted?: string;
   /** Day of the observation, as in 2026-12-27. Null when iNaturalist hides it. */
   on: string | null;
   /** iNaturalist observation id. Practice finds have none. */
@@ -33,6 +35,11 @@ export function pathOf(country: Country, taxon: number): Path {
   const path: (number | null)[] = RANKS.map(() => null);
   for (const step of lineage(country, taxon)) path[rank[step]!] = id[step]!;
   return path;
+}
+
+/** Only finds with a species unlock anything. It does not have to be on our list. */
+export function hasSpecies(country: Country, { taxon, unlisted }: SavedFind): boolean {
+  return unlisted !== undefined || isSpecies(country, country.positionOf.get(taxon)!);
 }
 
 export type ViewOf = (area: string) => AreaView;
@@ -56,7 +63,7 @@ export function tiersOf(country: Country, viewOf: ViewOf, taxon: number, area: s
 export function toFind(country: Country, viewOf: ViewOf, saved: SavedFind): Find {
   const taxon = country.positionOf.get(saved.taxon)!;
   const { typical, ...tiers } = tiersOf(country, viewOf, taxon, saved.area);
-  return { path: pathOf(country, taxon), on: saved.on, counts: saved.confirmed, tiers, typical };
+  return { path: pathOf(country, taxon), toSpecies: hasSpecies(country, saved), on: saved.on, counts: saved.confirmed, tiers, typical };
 }
 
 /** Draws species at random, each as likely as its share of all records in the region. */

@@ -3,6 +3,8 @@ import { commonName, isSpecies } from "../data/country";
 import { FacetPhoto } from "../hex/FacetPhoto";
 import { ONLINE } from "../host";
 import { useAtlas } from "../ui/atlas";
+import { hasSpecies } from "./finds";
+import { ObservationList } from "./ObservationList";
 import type { Game } from "./useGame";
 
 const STEP = 60;
@@ -14,6 +16,9 @@ export function FindList({ game, onSpecies }: { game: Game; onSpecies: (species:
   const [shown, setShown] = useState(STEP);
   const species = [...new Set(finds.map(({ taxon }) => country.positionOf.get(taxon)!).reverse())]
     .filter((taxon) => isSpecies(country, taxon));
+  /** Neither of these adds to the number of species, so the player has to see where they are. */
+  const unlisted = finds.filter(({ unlisted }) => unlisted !== undefined).reverse();
+  const groupsOnly = finds.filter((find) => !hasSpecies(country, find)).reverse();
   const waiting = finds.filter(({ confirmed }) => !confirmed).length;
   return (
     <section className="finds" aria-label={t.finds.label}>
@@ -32,6 +37,18 @@ export function FindList({ game, onSpecies }: { game: Game; onSpecies: (species:
         ))}
       </ul>
       {species.length > shown && <button type="button" className="quiet" onClick={() => setShown(shown + STEP)}>{t.finds.more}</button>}
+      {unlisted.length > 0 && (
+        <div className="without-hexagon">
+          <ObservationList own={unlisted} title={t.finds.unlisted(unlisted.length)} named />
+          <p className="aside">{t.finds.unlistedWhy}</p>
+        </div>
+      )}
+      {groupsOnly.length > 0 && (
+        <div className="without-hexagon">
+          <ObservationList own={groupsOnly} title={t.finds.groupsOnly(groupsOnly.length)} named />
+          <p className="aside">{t.finds.groupsOnlyWhy}</p>
+        </div>
+      )}
       <div className="housekeeping">
         {(login || finds.length > 0) && (
           <button type="button" className="quiet" onClick={leave}>{login ? t.add.leave : t.finds.startOver}</button>
