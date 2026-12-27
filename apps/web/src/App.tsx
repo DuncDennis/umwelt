@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  ROOT, commonName, indexCountry, isSpecies, settle, shortName, speciesTotal, tierTotals, viewArea,
-  type AreaView, type Country, type CountryFile, type Language, type PhotoFile,
+  ROOT, commonName, isSpecies, settle, shortName, speciesTotal, tierTotals, viewArea,
+  type AreaView, type Country, type Language, type PhotoFile,
 } from "./data/country";
+import { useCountry } from "./data/load";
 import { formatPlace, parsePlace, type Place } from "./data/location";
 import { clampPage, outside, pageTowards, type Focus } from "./map/levels";
 import { AtlasContext } from "./ui/atlas";
@@ -12,23 +13,11 @@ import { BranchList, SpeciesList } from "./ui/Lists";
 import { Search } from "./ui/Search";
 import { SpeciesSheet } from "./ui/SpeciesSheet";
 import { TierLegend } from "./ui/TierLegend";
-
-async function load<T>(file: string): Promise<T> {
-  const response = await fetch(`${import.meta.env.BASE_URL}data/${file}`);
-  if (!response.ok) throw new Error(`${file}: ${response.status}`);
-  return response.json() as Promise<T>;
-}
+import "./style.css";
 
 export function App() {
-  const [data, setData] = useState<{ country: Country; photos: PhotoFile }>();
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    Promise.all([load<CountryFile>("DE.json"), load<PhotoFile>("DE-photos.json")]).then(
-      ([file, photos]) => setData({ country: indexCountry(file), photos }),
-      () => setFailed(true),
-    );
-  }, []);
-  if (failed) return <p className="notice">The species data did not load. Check your connection and reload the page.</p>;
+  const data = useCountry();
+  if (data === "failed") return <p className="notice">The species data did not load. Check your connection and reload the page.</p>;
   if (!data) return <p className="notice">Loading the tree of life…</p>;
   return <Explorer {...data} />;
 }
@@ -103,7 +92,7 @@ function Explorer({ country, photos }: { country: Country; photos: PhotoFile }) 
   return (
     <AtlasContext value={atlas}>
       <header className="top">
-        <span className="brand">Umwelt</span>
+        <a className="brand" href="#eye">Umwelt</a>
         <label className="area">
           <span className="hidden">Region</span>
           <select value={place.area} onChange={(event) => go({ area: event.target.value, page: 0 })}>

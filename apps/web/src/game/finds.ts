@@ -1,0 +1,66 @@
+import { RANKS, TIERS, isTypical, type Find, type Path } from "@umwelt/game-core";
+import { ROOT, isSpecies, lineage, type AreaView, type Country } from "../data/country";
+
+/** A find as it is saved. Everything else about the game is worked out from these. */
+export interface SavedFind {
+  /** iNaturalist taxon id. */
+  taxon: number;
+  /** Day of the observation, as in 2026-12-27. */
+  on: string;
+  /** Practice finds are pretend ones for trying the game. */
+  from: "practice" | "inaturalist";
+  /** iNaturalist observation id. */
+  observation?: number;
+  /** The state it was found in, or null if that is not known. */
+  area: string | null;
+  /** Before the journey, waiting for the community to confirm it, or counting. */
+  status: "before" | "waiting" | "counts";
+}
+
+export function pathOf(country: Country, taxon: number): Path {
+  const { id, rank } = country.file.taxa;
+  const path: (number | null)[] = RANKS.map(() => null);
+  for (const step of lineage(country, taxon)) path[rank[step]!] = id[step]!;
+  return path;
+}
+
+export type ViewOf = (area: string) => AreaView;
+
+/** How rare a species is in the whole country and in one state, both within its own group. */
+export interface TwoTiers {
+  country: Find["tiers"]["country"];
+  state: Find["tiers"]["state"];
+  typical: boolean;
+}
+
+export function tiersOf(country: Country, viewOf: ViewOf, taxon: number, area: string | null): TwoTiers {
+  if (taxon === ROOT || !isSpecies(country, taxon)) return { country: null, state: null, typical: false };
+  const whole = viewOf(country.file.country.id);
+  const local = area === null ? null : viewOf(area);
+  const tier = (view: AreaView | null) => (view && view.records[taxon]! > 0 ? TIERS[view.tier[taxon]!]! : null);
+  const typical = tier(local) !== null && isTypical(whole.oneIn[taxon]!, local!.oneIn[taxon]!, local!.records[taxon]!);
+  return { country: tier(whole), state: tier(local), typical };
+}
+
+export function toFind(country: Country, viewOf: ViewOf, saved: SavedFind): Find {
+  const taxon = country.positionOf.get(saved.taxon)!;
+  const { typical, ...tiers } = tiersOf(country, viewOf, taxon, saved.area);
+  return { path: pathOf(country, taxon), counts: saved.status === "counts", tiers, typical };
+}
+
+/** Draws species at random, each as likely as its share of all records in the region. */
+export function walk(country: Country, view: AreaView, count: number, random: () => number = Math.random): number[] {
+  const drawn = new Set<number>();
+  const wanted = Math.min(count, view.totals.species);
+  while (drawn.size < wanted) {
+    let left = random() * view.totals.records;
+    for (let taxon = country.firstSpecies; taxon < country.size; taxon++) {
+      left -= view.records[taxon]!;
+      if (left < 0) {
+        drawn.add(taxon);
+        break;
+      }
+    }
+  }
+  return [...drawn];
+}

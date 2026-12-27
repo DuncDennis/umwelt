@@ -4,7 +4,7 @@ Umwelt is a playful, educational game built around your iNaturalist account. You
 
 An animal's *Umwelt* is the world as that animal perceives it, a term from the biologist Jakob von Uexküll.
 
-**Status:** you can explore the tree of life for Germany and its 16 states and see which species are common or rare. The game itself is not playable yet.
+**Status:** playable prototype. You start in the dark, and every living thing you identify lights up its branch of the tree of life. The first region is Germany.
 
 Umwelt is a non-commercial project. It is not affiliated with or endorsed by iNaturalist.
 

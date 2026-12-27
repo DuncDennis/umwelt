@@ -2,11 +2,44 @@
 
 ## Core loop
 
-1. **Connect.** The player signs in with iNaturalist.
-2. **Fill the index.** Past observations unlock species. Proposed: they give no XP, so everyone starts at level 1.
-3. **Observe.** The player posts a new observation in iNaturalist.
-4. **Catch.** The species appears as unconfirmed. XP is paid once the iNaturalist community confirms it.
-5. **Learn.** The card teaches one feature to recognise the species by, its place in the taxonomy, and a similar species.
+1. **Start in the dark.** The whole tree of life is locked. The player is a Wiesenkrümel, level 0.
+2. **Observe.** The player posts an observation with the iNaturalist app and enters their username in Umwelt.
+3. **Unlock.** An identified find lights up its species and every branch above it, up to the kingdom.
+4. **Follow the story or wander.** The story has fixed chapters. Free finds of anything alive also unlock branches, give XP and count towards goals, even those of later chapters.
+5. **Learn.** Goals say how to recognise a species. Its card shows the photo, its rarity and its lineage.
+
+## Finds
+
+| Record on iNaturalist | Lights the tree | XP and goals |
+| --- | --- | --- |
+| Research grade, made since the journey started | yes | yes |
+| Still needs identification | yes | once the community confirms it |
+| Made before the journey started | yes | no |
+| Not wild, undated or unidentified | no | no |
+
+A find that is only identified to a genus or family unlocks the branch down to there. Practice finds are pretend ones for trying the game. They are marked and can be removed.
+
+## XP and levels
+
+- A new branch of any rank gives 10 XP. A first bird gives 70, a second one from the same genus gives 10. Variety pays more than numbers.
+- Each rarity step above common gives 5 XP, for the country and for the state. That is little on purpose, so that nobody has a reason to disturb a rare animal.
+- A story goal gives 20 XP, a chapter 60, a species seen again 1.
+- There are ten levels, listed in `packages/game-core/src/levels.ts`. Playing only the story gives about one level per chapter.
+- A higher level has more facets in its eye, from 169 to 2,437, and sees every species more sharply.
+
+## Story
+
+Nine chapters in `packages/game-core/src/story.ts`: trees, small plants, fungi and lichens, first animals, birds, insects, species that are special in the player's state, neglected branches, and the whole eye. A test checks that every goal can be reached in every state. The hints also work in winter where possible.
+
+## Look
+
+An insect sees the world through facets, and so does the game. Its pixels are hexagons.
+
+- **The eye** is the tree of life. Every branch has an area, and every facet stands for a run of closely related species. A find lights its facet fully. Its relatives glow, weaker with every rank between them.
+- **Zooming in** opens a branch as an eye of its own, with at most eight areas.
+- **Species pictures** are drawn from photos with as many facets as the player's level has, in 31 fixed inks. This gives every species pixel art without drawing 21,000 pictures.
+- **Icons and lettering** for level names are made of hexagons too. Running text is not, so that it stays readable outdoors.
+- The dark spot in the eye follows the finger, as the pseudopupil of a real compound eye follows the onlooker.
 
 ## Rarity
 
@@ -24,7 +57,9 @@ A tier is a chance of encounter. Within each group, such as birds or plants:
 
 So a tier does not hold a fixed number of species. Of the birds recorded in Germany, two in five have fewer than 25 records each, and many of those are lost migrants or escaped pets.
 
-The result measures how rarely a species is reported, not how rare it is in nature.
+Every species has two tiers: one for Germany and one for the state. For a third to over half of the species recorded in a state, depending on the state, the two differ. A species is **typical** of a state when it makes up at least twice as much of its group's records there as in the whole country, with at least 20 records. White-tailed eagles in Mecklenburg-Vorpommern are an example.
+
+The result measures how rarely a species is reported, not how rare it is in nature. That is intended.
 
 ## Fair play
 
@@ -34,7 +69,7 @@ The result measures how rarely a species is reported, not how rare it is in natu
 
 ## Exploring the tree
 
-The first screen that works without an account. The player picks a region and zooms through the tree of life by tapping circles.
+The atlas at `#DE-0` shows everything without locks. It is linked from the Finds page. The player picks a region and zooms through the tree of life by tapping circles.
 
 - Every circle is a branch, and the circles inside it are its next level. At most eight show at once. The smaller branches wait behind a "more" circle.
 - A bigger circle has more species. A species circle is bigger when it is recorded more often.

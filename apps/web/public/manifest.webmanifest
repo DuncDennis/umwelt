@@ -3,7 +3,7 @@
   "short_name": "Umwelt",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#1f3d2b",
-  "theme_color": "#1f3d2b",
+  "background_color": "#d8c9ef",
+  "theme_color": "#d8c9ef",
   "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
 }

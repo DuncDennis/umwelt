@@ -1,11 +1,21 @@
-import { StrictMode } from "react";
+import { StrictMode, Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
-import { App } from "./App";
+import { parsePlace } from "./data/location";
 import "@fontsource-variable/atkinson-hyperlegible-next";
-import "./style.css";
+
+// The game and the atlas have separate styles, so moving between them loads the page again.
+const isAtlas = () => parsePlace(location.hash) !== null;
+const opened = isAtlas();
+addEventListener("hashchange", () => isAtlas() !== opened && location.reload());
+
+const Screen = opened
+  ? lazy(async () => ({ default: (await import("./App")).App }))
+  : lazy(async () => ({ default: (await import("./game/Game")).Game }));
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <Suspense>
+      <Screen />
+    </Suspense>
   </StrictMode>,
 );

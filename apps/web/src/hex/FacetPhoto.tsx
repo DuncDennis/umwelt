@@ -1,0 +1,98 @@
+import { useEffect, useRef, useState } from "react";
+import type { Country, PhotoFile } from "../data/country";
+import { photoUrl } from "../data/photos";
+import { loadPixels, type Pixels } from "../host";
+import { useAtlas } from "../ui/atlas";
+import { inkFor, type Rgb } from "./color";
+import { rings, traceHex } from "./grid";
+
+const cache = new Map<number, Promise<Pixels>>();
+
+/** The small photo of a species with readable pixels. Rejects when there is none. */
+function pixelsOf(country: Country, photos: PhotoFile, species: number): Promise<Pixels> {
+  if (!cache.has(species)) {
+    const url = photoUrl(country, photos, species, "square");
+    const loading = url ? loadPixels(url, species - country.firstSpecies) : Promise.reject(new Error("no photo"));
+    loading.catch(() => cache.delete(species));
+    cache.set(species, loading);
+  }
+  return cache.get(species)!;
+}
+
+const SAMPLES = 2;
+/** With fewer rings than this, a dither reads as a pattern and not as a shade. */
+const DITHER_FROM = 13;
+
+/** The colours an eye with this many rings of facets sees, one per cell. */
+function see({ image, x, y, size }: Pixels, count: number): Rgb[] {
+  const cells = rings(count);
+  const side = (2 * count + 1) * SAMPLES * 2;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = side;
+  const context = canvas.getContext("2d", { willReadFrequently: true })!;
+  context.imageSmoothingQuality = "high";
+  context.drawImage(image, x, y, size, size, 0, 0, side, side);
+  const { data } = context.getImageData(0, 0, side, side);
+  const reach = Math.sqrt(3) * (count + 0.5);
+  const half = Math.max(1, Math.round((side / (2 * reach)) * 0.75));
+  return cells.map((cell) => {
+    const [cx, cy] = [cell.x, cell.y].map((at) => ((at / reach + 1) / 2) * side) as [number, number];
+    const sum = [0, 0, 0];
+    let seen = 0;
+    for (let py = Math.max(0, Math.round(cy - half)); py < Math.min(side, cy + half); py++) {
+      for (let px = Math.max(0, Math.round(cx - half)); px < Math.min(side, cx + half); px++) {
+        const i = (py * side + px) * 4;
+        for (const channel of [0, 1, 2]) sum[channel]! += data[i + channel]!;
+        seen++;
+      }
+    }
+    return sum.map((value) => value / Math.max(1, seen)) as unknown as Rgb;
+  });
+}
+
+function paint(canvas: HTMLCanvasElement, colours: readonly Rgb[], count: number) {
+  const context = canvas.getContext("2d")!;
+  const side = Math.round(canvas.clientWidth * Math.min(3, devicePixelRatio || 1));
+  if (side === 0) return;
+  canvas.width = canvas.height = side;
+  const scale = side / (Math.sqrt(3) * (2 * count + 1));
+  rings(count).forEach((cell, i) => {
+    context.beginPath();
+    traceHex(context, side / 2 + cell.x * scale, side / 2 + cell.y * scale, scale * (count > 14 ? 1.02 : 0.95));
+    context.fillStyle = inkFor(colours[i]!, cell.q, cell.r, count >= DITHER_FROM);
+    context.fill();
+  });
+}
+
+/** A species as seen by an eye with a limited number of facets. */
+export function FacetPhoto({ species, rings: count, label }: { species: number; rings: number; label?: string }) {
+  const { country, photos } = useAtlas();
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [missing, setMissing] = useState(false);
+  useEffect(() => {
+    let current = true;
+    let stop = () => {};
+    setMissing(false);
+    pixelsOf(country, photos, species).then(
+      (pixels) => {
+        if (!current || !canvas.current) return;
+        const colours = see(pixels, count);
+        const draw = () => canvas.current && paint(canvas.current, colours, count);
+        const resized = new ResizeObserver(draw);
+        resized.observe(canvas.current);
+        stop = () => resized.disconnect();
+      },
+      () => current && setMissing(true),
+    );
+    return () => {
+      current = false;
+      stop();
+    };
+  }, [country, photos, species, count]);
+  return (
+    <span className="facet-photo" role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
+      <canvas ref={canvas} />
+      {missing && <small>No photo</small>}
+    </span>
+  );
+}
