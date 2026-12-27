@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { LEVELS, STORY, type Goal } from "@umwelt/game-core";
-import { ROOT, commonName, shortName, speciesTotal, type Language } from "../data/country";
+import { ROOT, commonName, isSpecies, settle, shortName, speciesTotal, type Language } from "../data/country";
 import { useCountry, type Loaded } from "../data/load";
 import { Eye } from "../eye/Eye";
-import { CELLS } from "../eye/territories";
+import { Branches, Legend } from "../eye/Branches";
+import { layOut } from "../eye/layout";
 import { HexText } from "../hex/HexShape";
 import { cellAt, hexPath } from "../hex/grid";
-import { outside, pageTowards, type Focus } from "../map/levels";
+import { outside } from "../map/levels";
 import { AtlasContext } from "../ui/atlas";
 import { LevelBar } from "../ui/LevelBar";
 import { AddFind } from "./AddFind";
@@ -46,7 +47,7 @@ function Play({ country, photos }: Loaded) {
   const { save, update, viewOf, journey, unlocked, found } = game;
   const [tab, setTab] = useState<Tab>(tabNow);
   const [language, setLanguage] = useState<Language>("en");
-  const [focus, setFocus] = useState<Focus>({ taxon: ROOT, page: 0 });
+  const [focus, setFocus] = useState(ROOT);
   const [panel, setPanel] = useState<Panel | null>(null);
   // The eye keeps the old light until the celebration is over, and then spreads the new one.
   const [seen, setSeen] = useState(unlocked);
@@ -66,8 +67,15 @@ function Play({ country, photos }: Loaded) {
   const chapter = STORY[journey.chapter];
   const openGoal = (goal: Goal) => setPanel({ kind: "goal", goal });
   const openSpecies = useCallback((species: number) => setPanel({ kind: "species", species }), []);
-  const up = outside(country, whole, focus);
-  const goUp = (taxon: number) => setFocus({ taxon, page: pageTowards(country, whole, taxon, focus.taxon) });
+  const layout = useMemo(() => layOut(country, whole), [country, whole]);
+  const up = outside(country, whole, { taxon: focus, page: 0 })?.taxon;
+  /** Zooms into an unlocked group. A species, or a group with a single one, opens a card instead. */
+  const open = (branch: number) => {
+    const taxon = whole.species[branch] === 1 ? whole.best[branch]! : branch;
+    if (!unlocked.has(taxon)) setPanel({ kind: "locked", taxon });
+    else if (isSpecies(country, taxon)) openSpecies(taxon);
+    else setFocus(settle(country, whole, taxon));
+  };
 
   return (
     <AtlasContext value={atlas}>
@@ -95,29 +103,31 @@ function Play({ country, photos }: Loaded) {
 
         <main>
           <section className="view" aria-label="Tree of life">
-            <LevelBar taxon={focus.taxon} view={whole} onOpen={goUp} />
+            <LevelBar taxon={focus} view={whole} onOpen={setFocus} />
             <div className="here">
-              {up && (
+              {up !== undefined && (
                 <button type="button" aria-label="Back out" onClick={() => setFocus(up)}>
                   <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12.500 4-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2.800" /></svg>
                 </button>
               )}
-              <h2>{shortName(commonName(country, focus.taxon, language))}</h2>
+              <h2>{shortName(commonName(country, focus, language))}</h2>
               <p>
-                {(focus.taxon === ROOT ? journey.species.size : found.get(focus.taxon) ?? 0).toLocaleString("en")} of{" "}
-                {speciesTotal(whole, focus.taxon).toLocaleString("en")} species
+                {(focus === ROOT ? journey.species.size : found.get(focus) ?? 0).toLocaleString("en")} of{" "}
+                {speciesTotal(whole, focus).toLocaleString("en")} species
               </p>
             </div>
             <Eye
               view={whole}
+              layout={layout}
               focus={focus}
               unlocked={seen}
               found={found}
+              rings={LEVELS[journey.level]!.rings}
               onFocus={setFocus}
-              onSpecies={openSpecies}
-              onLocked={(taxon) => setPanel({ kind: "locked", taxon })}
+              onOpen={open}
             />
-            <p className="scale">{scaleOf(speciesTotal(whole, focus.taxon))}</p>
+            <Branches key={focus} view={whole} focus={focus} unlocked={seen} found={found} onOpen={open} />
+            <Legend />
             {chapter && (
               <div className="next">
                 <p><a href="#story">Chapter {journey.chapter + 1}: {chapter.title}</a></p>
@@ -144,7 +154,7 @@ function Play({ country, photos }: Loaded) {
           onClose={() => setPanel(null)}
           onAdded={(finds, count) => {
             update({ finds });
-            setFocus({ taxon: ROOT, page: 0 });
+            setFocus(ROOT);
             const queue = finds.map((_, i) => i).slice(finds.length - count);
             setPanel({ kind: "reveal", queue: queue.slice(-MOST_REVEALS) });
           }}
@@ -169,13 +179,6 @@ function Play({ country, photos }: Loaded) {
       {panel?.kind === "locked" && <LockedCard taxon={panel.taxon} game={game} onClose={() => setPanel(null)} />}
     </AtlasContext>
   );
-}
-
-function scaleOf(species: number): string {
-  const each = Math.round(species / CELLS.length);
-  return each > 1
-    ? `One facet stands for about ${each} related species. The brightest ones hold your finds.`
-    : "The brightest facets hold your finds.";
 }
 
 const XP_CELLS = 18;

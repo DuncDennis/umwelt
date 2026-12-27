@@ -82,21 +82,35 @@ h1 .hex-text { height: 25px; }
 /* The eye */
 .eye { position: relative; width: min(100%, max(400px, 100svh - 330px)); margin: 0 auto; left: 0; aspect-ratio: 1; container-type: inline-size; }
 @media (max-width: 899px) { .eye { left: 50%; translate: -50%; margin: 0; width: min(100% + 16px, 74svh); } }
-.scale { margin-top: 6px; text-align: center; font-size: 14px; color: var(--soft); }
 .eye canvas { display: block; width: 100%; height: 100%; border-radius: 50%; cursor: pointer; touch-action: pan-y; }
-.eye-labels { animation: appear 260ms 300ms both; }
-.eye-labels button {
-  position: absolute; translate: -50% -50%; display: grid; justify-items: center; gap: 0; pointer-events: none;
-  width: max(76px, calc(var(--share) * 78cqi)); line-height: 1.1; text-align: center; color: #fff; font-size: 13px;
+.eye-labels { animation: appear 260ms 420ms backwards; }
+.eye-labels { position: absolute; inset: 0; overflow: hidden; border-radius: 50%; pointer-events: none; }
+.eye-labels > div {
+  position: absolute; translate: -50% -50%; display: grid; justify-items: center;
+  width: clamp(76px, calc(var(--size) * 1.7), 180px); line-height: 1.1; text-align: center; color: #fff; font-size: 13px;
 }
-.eye-labels .hex-icon { width: clamp(26px, calc(var(--share) * 19cqi), 46px); height: auto; margin-bottom: 3px; }
+.eye-labels .hex-icon { width: clamp(24px, calc(var(--size) * 0.5), 46px); height: auto; margin-bottom: 3px; }
 .eye-labels :is(b, small) { padding: 1px 5px; background: #190b26d9; color: #fff; max-width: 100%; }
-.eye-labels b { font-weight: 700; }
 .eye-labels small { font-size: 12px; }
 .eye-labels .known .hex-icon { filter: drop-shadow(0 0 1px var(--eye)) drop-shadow(0 0 2px var(--eye)); }
-.eye-labels .locked { color: #8e74b3; }
+.eye-labels .species { width: calc(var(--size) * 1.7); font-size: 12px; }
+.eye-labels .species.known { translate: -50% calc(var(--size) * 0.12); }
+.eye-labels .locked { color: #9c84be; }
+.eye-labels .species.locked { color: #190b26; font-size: 16px; }
 .eye-labels i { font-style: normal; font-weight: 700; }
-.eye-labels button:focus-visible { outline-color: #fff; }
+
+.branches { display: flex; gap: 6px; margin: 10px -16px 0; padding: 2px 16px 6px; overflow-x: auto; scrollbar-width: thin; }
+.branches li { flex: none; }
+.branches button { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 4px 14px 4px 10px; background: var(--paper); font-weight: 600; line-height: 1.15; color: var(--soft); }
+.branches .known { background: var(--ink); color: #fff; }
+.branches small { display: block; font-weight: 400; }
+.branches .known small { color: #d8c9ef; }
+.branches .hex-icon { flex: none; width: 26px; height: 26px; }
+
+.legend { margin: 10px 0 0; font-size: 14px; color: var(--soft); }
+.legend ol { display: grid; grid-template-columns: repeat(8, 1fr); margin-top: 6px; font-size: 11px; text-align: center; }
+.legend svg { display: block; height: 20px; margin: 0 auto 2px; }
+.legend b { color: var(--ink); }
 @keyframes appear { from { opacity: 0; } }
 
 .next { margin-top: 10px; }

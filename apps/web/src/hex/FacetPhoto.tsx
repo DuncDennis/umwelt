@@ -4,7 +4,7 @@ import { photoUrl } from "../data/photos";
 import { loadPixels, type Pixels } from "../host";
 import { useAtlas } from "../ui/atlas";
 import { inkFor, type Rgb } from "./color";
-import { rings, traceHex } from "./grid";
+import { rings, traceHex, type Cell } from "./grid";
 
 const cache = new Map<number, Promise<Pixels>>();
 
@@ -23,9 +23,8 @@ const SAMPLES = 2;
 /** With fewer rings than this, a dither reads as a pattern and not as a shade. */
 const DITHER_FROM = 13;
 
-/** The colours an eye with this many rings of facets sees, one per cell. */
-function see({ image, x, y, size }: Pixels, count: number): Rgb[] {
-  const cells = rings(count);
+/** The colours of a photo at each cell of an eye with this many rings of facets. */
+function see({ image, x, y, size }: Pixels, cells: readonly Cell[], count: number): Rgb[] {
   const side = (2 * count + 1) * SAMPLES * 2;
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = side;
@@ -64,6 +63,25 @@ function paint(canvas: HTMLCanvasElement, colours: readonly Rgb[], count: number
   });
 }
 
+/** One facet of a picture that fills a hexagon with a point at the top and corners 1 away from the middle. */
+export interface Tile {
+  x: number;
+  y: number;
+  ink: string;
+}
+
+/** The picture of a species, for drawing into its own hexagon on the map. */
+export async function tilesOf(country: Country, photos: PhotoFile, species: number, count: number): Promise<Tile[]> {
+  const pixels = await pixelsOf(country, photos, species);
+  // Rings of cells with a point at the top form a hexagon with a flat top, so everything turns by a quarter.
+  const cells = rings(count).map((cell) => ({ ...cell, x: -cell.y, y: cell.x }));
+  const reach = Math.sqrt(3) * (count + 0.5);
+  return see(pixels, cells, count).map((colour, i) => {
+    const { x, y, q, r } = cells[i]!;
+    return { x: x / reach, y: y / reach, ink: inkFor(colour, q, r, count >= DITHER_FROM) };
+  });
+}
+
 /** A species as seen by an eye with a limited number of facets. */
 export function FacetPhoto({ species, rings: count, label }: { species: number; rings: number; label?: string }) {
   const { country, photos } = useAtlas();
@@ -76,7 +94,7 @@ export function FacetPhoto({ species, rings: count, label }: { species: number; 
     pixelsOf(country, photos, species).then(
       (pixels) => {
         if (!current || !canvas.current) return;
-        const colours = see(pixels, count);
+        const colours = see(pixels, rings(count), count);
         const draw = () => canvas.current && paint(canvas.current, colours, count);
         const resized = new ResizeObserver(draw);
         resized.observe(canvas.current);

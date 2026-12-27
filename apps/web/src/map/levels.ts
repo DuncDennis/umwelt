@@ -57,15 +57,10 @@ export function pageTowards(country: Country, view: AreaView, taxon: number, des
   return page;
 }
 
-/** The branches shown on their own, and the smaller ones that share one place. */
-export function branchesOf(country: Country, view: AreaView, { taxon, page }: Focus) {
+export function circlesOf(country: Country, view: AreaView, { taxon, page }: Focus): Circle[] {
   const members = membersOf(country, view, taxon).slice(pageStart(page));
-  const own = members.length > MOST ? MOST - 1 : members.length;
-  return { shown: members.slice(0, own), rest: members.slice(own) };
-}
-
-export function circlesOf(country: Country, view: AreaView, focus: Focus): Circle[] {
-  const { shown, rest: { length: rest } } = branchesOf(country, view, focus);
+  const shown = members.length > MOST ? members.slice(0, MOST - 1) : members;
+  const rest = members.length - shown.length;
   // A species is as large as it is common, and a branch as large as it is rich in species.
   const size = (member: number) => (isSpecies(country, member) ? view.records[member]! : view.species[member]!);
   const largest = Math.max(1, ...shown.map(size));

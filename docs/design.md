@@ -37,8 +37,12 @@ Nine chapters in `packages/game-core/src/story.ts`: trees, small plants, fungi a
 
 An insect sees the world through facets, and so does the game. Its pixels are hexagons.
 
-- **The eye** is the tree of life. Every branch has an area, and every facet stands for a run of closely related species. A find lights its facet fully. Its relatives glow, weaker with every rank between them.
-- **Zooming in** opens a branch as an eye of its own, with at most eight areas.
+- **The eye** is the tree of life, and every hexagon is exactly one species, at every zoom level. Every group, from kingdom to genus, is one connected area, so its size is its number of species. `apps/web/src/eye/layout.ts` places them, and a test checks both rules.
+- **A species keeps its place.** Zooming in moves the view closer on the same map, and the neighbours of a group stay visible around it.
+- **Brightness** shows how many of the seven groups of a species are unlocked, from dark to found. A find is brightest, its genus is a little darker, and so on up to the kingdom. A legend below the eye says so.
+- **Colour** shows kinship. Each kingdom has its own part of the colour wheel, and close relatives have similar colours. It says nothing about rarity.
+- **Small groups** are too small to tap from afar. The row of buttons below the eye opens every branch, however small.
+- From afar a hexagon is only two or three pixels wide on a phone, so finds are drawn larger there. Close up, a found species shows its picture inside its hexagon.
 - **Species pictures** are drawn from photos with as many facets as the player's level has, in 31 fixed inks. This gives every species pixel art without drawing 21,000 pictures.
 - **Icons and lettering** for level names are made of hexagons too. Running text is not, so that it stays readable outdoors.
 - The dark spot in the eye follows the finger, as the pseudopupil of a real compound eye follows the onlooker.

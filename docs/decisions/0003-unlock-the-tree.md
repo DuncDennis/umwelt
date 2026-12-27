@@ -7,6 +7,7 @@ Date: 2026-12-27
 - Rarity stays a measure of how much a species is represented on iNaturalist. It is worked out for the country and for the state.
 - The tree of life starts locked. An identification unlocks the species and all its parents.
 - There is one main story with fixed challenges, starting with common trees at level 0 (Wiesenkrümel). Free finds count as well.
+- In the picture of the tree, one hexagon is one species. The hexagons are grouped by the structure of the tree.
 - Only animals, plants and fungi take part for now. The other kingdoms are hard to photograph and may come later or at a higher level.
 
 ## Starting point, open to change

@@ -1,234 +1,254 @@
-import { useEffect, useMemo, useRef, type CSSProperties, type PointerEvent } from "react";
-import { commonName, isSpecies, shortName, type AreaView } from "../data/country";
-import { lch } from "../hex/color";
-import { NEIGHBOURS, CORNERS, cellOf, keyOf, traceHex } from "../hex/grid";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import {
+  ROOT, commonName, isSpecies, lineage, presentChildren, settle, shortName, speciesBelow, type AreaView,
+} from "../data/country";
+import { tilesOf, type Tile } from "../hex/FacetPhoto";
+import { CORNERS, cellOf, keyOf, traceHex } from "../hex/grid";
 import { HexIcon } from "../hex/HexShape";
-import { inside, type Focus } from "../map/levels";
 import { useAtlas } from "../ui/atlas";
-import { CELLS, FOUND, RADIUS, glowOf, lineUp, territoriesOf, type Territory } from "./territories";
+import { between, frame, middleOf, type Camera } from "./camera";
+import type { Layout } from "./layout";
+import { FOUND, glowOf, huesOf, shade } from "./light";
 
 interface Props {
   view: AreaView;
-  focus: Focus;
+  layout: Layout;
+  /** The group that fills the eye. */
+  focus: number;
   /** Unlocked taxa, as positions. */
   unlocked: ReadonlySet<number>;
   /** Found species at or below each taxon. */
   found: ReadonlyMap<number, number>;
-  onFocus: (focus: Focus) => void;
-  onSpecies: (species: number) => void;
-  onLocked: (taxon: number) => void;
+  /** How finely the player sees a species. */
+  rings: number;
+  onFocus: (taxon: number) => void;
+  /** Opens a branch of the focus: zooms in, or shows a card. */
+  onOpen: (taxon: number) => void;
 }
 
-/** Middle hue of each kingdom, by scientific name. */
-const HUES: Record<string, number> = {
-  Animalia: 32, Plantae: 155, Fungi: 88, Chromista: 215, Protozoa: 330, Bacteria: 275, Viruses: 0,
-};
-const LIGHT = [0.225, 0.34, 0.38, 0.43, 0.5, 0.59, 0.68, 0.87];
-const CHROMA = [0.018, 0.06, 0.075, 0.09, 0.11, 0.13, 0.15, 0.17];
 const GROUND = "#190b26";
-const ZOOM_MS = 520;
+const ZOOM_MS = 620;
 const WAVE_MS = 1100;
+/** Hexagons with corners at least this many pixels from the middle show the picture of their species. */
+const PICTURE_FROM = 11;
+/** And from here on also its name. */
+const NAME_FROM = 34;
 
-interface Scene {
-  key: string;
-  territories: Territory[];
-  /** Territory of each cell. */
-  owner: Int16Array;
-  hue: Float32Array;
-  glow: Uint8Array;
-  /** What the glow was before the last find, while the light spreads. */
-  before: Uint8Array;
-  borders: Path2D;
-}
-
-interface Shown {
-  scene: Scene;
-  focus: Focus;
-  earlier: Shown | null;
-}
-
-const cellAtKey = new Map(CELLS.map(({ q, r }, i) => [keyOf(q, r), i]));
-const speckle = CELLS.map(({ q, r }) => (Math.sin(q * 127.1 + r * 311.7) * 43758.5453) % 1);
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-const ease = (t: number) => 1 - (1 - t) ** 3;
+const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
+const density = () => Math.min(3, devicePixelRatio || 1);
 
-/** The tree of life as an insect's compound eye. Every facet stands for a few related species. */
-export function Eye({ view, focus, unlocked, found, onFocus, onSpecies, onLocked }: Props) {
-  const { country, language } = useAtlas();
+/** A finished drawing of one part of the map. */
+interface Shot {
+  canvas: HTMLCanvasElement;
+  camera: Camera;
+  glow: Uint8Array;
+}
+
+interface Label {
+  taxon: number;
+  /** Position in the eye, as a share of its width from the middle. */
+  x: number;
+  y: number;
+  /** Radius of the area in pixels. */
+  size: number;
+}
+
+/** The tree of life as an insect's eye. Every hexagon is one species, and every group is one connected area. */
+export function Eye({ view, layout, focus, unlocked, found, rings, onFocus, onOpen }: Props) {
+  const { country, photos, language } = useAtlas();
   const canvas = useRef<HTMLCanvasElement>(null);
-  const last = useRef<Shown | null>(null);
-  const pupil = useRef<[number, number]>([-5, -7]);
-  const repaint = useRef(() => {});
-  const lineup = useMemo(() => lineUp(country, view), [country, view]);
+  const [width, setWidth] = useState(0);
+  const shown = useRef<Shot | null>(null);
+  const running = useRef(0);
+  const pupil = useRef<readonly [number, number]>([-0.12, -0.17]);
+  const pictures = useRef(new Map<string, Tile[] | null>());
+  const [loaded, setLoaded] = useState(0);
 
-  const scene = useMemo((): Scene => {
-    const territories = territoriesOf(country, view, focus);
-    const owner = new Int16Array(CELLS.length).fill(-1);
-    const hue = new Float32Array(CELLS.length);
-    territories.forEach(({ cells, taxa }, t) => {
-      let kingdom = taxa[0]!;
-      while (country.file.taxa.parent[kingdom]! >= 0) kingdom = country.file.taxa.parent[kingdom]!;
-      const atRoot = focus.taxon === -1;
-      const middle = HUES[country.file.taxa.name[kingdom]!] ?? 300;
-      // Relatives share a hue. Inside one kingdom, neighbouring branches fan out around it.
-      const step = atRoot ? 0 : (((t * 0.618) % 1) - 0.5) * 110;
-      cells.forEach((cell, i) => {
-        owner[cell] = t;
-        hue[cell] = middle + step + (i / cells.length - 0.5) * (atRoot ? 70 : 26);
-      });
+  const hues = useMemo(() => huesOf(country, view), [country, view]);
+  const glow = useMemo(() => glowOf(country, unlocked), [country, unlocked]);
+
+  /** The branches of the focus and their cells. */
+  const scene = useMemo(() => {
+    const branch = new Int32Array(layout.cells.length).fill(-1);
+    const twig = new Int32Array(layout.cells.length).fill(-1);
+    const children = presentChildren(country, view, focus);
+    const areas = children.map((child) => {
+      const area = speciesBelow(country, view, child).map((species) => layout.cellOf[species]!);
+      for (const cell of area) branch[cell] = child;
+      const inner = settle(country, view, child);
+      if (!isSpecies(country, inner)) {
+        for (const grandchild of presentChildren(country, view, inner)) {
+          for (const species of speciesBelow(country, view, grandchild)) twig[layout.cellOf[species]!] = grandchild;
+        }
+      }
+      return { taxon: child, area, middle: middleOf(layout, area) };
     });
-    const glow = glowOf(country, lineup, territories, unlocked);
-    return { key: `${focus.taxon}/${focus.page}`, territories, owner, hue, glow, before: glow, borders: bordersOf(owner) };
-  }, [country, view, lineup, focus, unlocked]);
+    const camera = focus === ROOT
+      ? { x: 0, y: 0, reach: layout.radius * 1.03 }
+      : frame(layout, areas.flatMap(({ area }) => area));
+    const single = children.every((child) => isSpecies(country, child));
+    return { branch, twig, single, areas, camera };
+  }, [country, view, layout, focus]);
+
+  useLayoutEffect(() => {
+    const target = canvas.current!;
+    const resized = new ResizeObserver(() => setWidth(target.clientWidth));
+    resized.observe(target);
+    setWidth(target.clientWidth);
+    return () => resized.disconnect();
+  }, []);
 
   useEffect(() => {
+    if (width === 0) return;
+    const { camera, branch, twig, single } = scene;
     const target = canvas.current!;
-    // React runs effects twice while developing. The second run then starts from the same scene.
-    const previous = last.current?.scene === scene ? last.current.earlier : last.current;
-    let from: { scene: Scene; x: number; y: number; scale: number; inward: boolean } | null = null;
-    if (previous && previous.scene.key !== scene.key) {
-      const inward = previous.scene.territories.find((one) => leadsTo(one, focus, previous.focus, country.file.taxa.parent));
-      const outward = scene.territories.find((one) => leadsTo(one, previous.focus, focus, country.file.taxa.parent));
-      const door = inward ?? outward;
-      from = {
-        scene: previous.scene,
-        x: door?.middle.x ?? 0,
-        y: door?.middle.y ?? 0,
-        scale: Math.sqrt((door?.cells.length ?? CELLS.length) / CELLS.length),
-        inward: Boolean(inward) || !outward,
-      };
-    } else if (previous) {
-      scene.before = previous.scene.glow;
-    }
-    last.current = { scene, focus, earlier: previous && { ...previous, earlier: null } };
-    const changed = scene.before.some((value, i) => value !== scene.glow[i]);
-    const length = calm() ? 0 : from ? ZOOM_MS : changed ? WAVE_MS : 0;
-    // The light spreads from the first newly found facet.
-    const source = CELLS[Math.max(0, scene.glow.findIndex((value, i) => value === FOUND && scene.before[i] !== FOUND))]!;
+    const side = Math.round(width * density());
+    if (target.width !== side) target.width = target.height = side;
+    const pixels = width / 2 / camera.reach;
+
+    const wanted = pixels >= PICTURE_FROM ? Math.max(3, Math.min(rings, Math.round(pixels / 2.6))) : 0;
+    const pictureOf = (species: number) => {
+      if (wanted === 0) return null;
+      const key = `${species}/${wanted}`;
+      if (!pictures.current.has(key)) {
+        pictures.current.set(key, null);
+        tilesOf(country, photos, species, wanted).then(
+          (tiles) => {
+            pictures.current.set(key, tiles);
+            setLoaded((count) => count + 1);
+          },
+          () => {},
+        );
+      }
+      return pictures.current.get(key) ?? null;
+    };
+
+    const next: Shot = { canvas: document.createElement("canvas"), camera, glow };
+    next.canvas.width = next.canvas.height = side;
+    drawMap(next.canvas.getContext("2d")!, { layout, camera, pixels, glow, hues, branch, twig, single, pictureOf });
+
+    const last = shown.current;
+    shown.current = next;
+    const same = last !== null && last.camera.x === camera.x && last.camera.y === camera.y && last.camera.reach === camera.reach;
+    const fresh = same ? layout.speciesAt.findIndex((species) => glow[species] === FOUND && last.glow[species] !== FOUND) : -1;
+    const length = last === null || calm() ? 0 : !same ? ZOOM_MS : fresh >= 0 ? WAVE_MS : 0;
+    const context = target.getContext("2d")!;
+
+    /** Draws a finished part of the map as seen from another camera. */
+    const place = (shot: Shot, from: Camera) => {
+      const scale = side / 2 / from.reach;
+      const half = shot.camera.reach * scale;
+      const [x, y] = [side / 2 + (shot.camera.x - from.x) * scale, side / 2 + (shot.camera.y - from.y) * scale];
+      context.drawImage(shot.canvas, x - half, y - half, 2 * half, 2 * half);
+    };
 
     const draw = (time: number) => {
-      const context = target.getContext("2d")!;
-      const side = target.width;
-      const unit = side / (2 * (RADIUS + 1.6));
-      context.setTransform(1, 0, 0, 1, 0, 0);
+      const done = length === 0 ? 1 : Math.min(1, time / length);
+      context.globalAlpha = 1;
       context.clearRect(0, 0, side, side);
       context.save();
-      context.translate(side / 2, side / 2);
-      context.scale(unit, unit);
       context.beginPath();
-      context.arc(0, 0, RADIUS + 1.5, 0, 7);
+      context.arc(side / 2, side / 2, side / 2, 0, 7);
       context.fillStyle = GROUND;
       context.fill();
       context.clip();
-      const done = length === 0 ? 1 : Math.min(1, time / length);
-      if (from && done < 1) {
+      if (done === 1) {
+        place(next, camera);
+      } else if (!same) {
         const t = ease(done);
-        const [outer, inner] = from.inward ? [from.scene, scene] : [scene, from.scene];
-        const near = from.inward ? t : 1 - t;
-        const zoom = (1 / from.scale) ** near;
-        context.save();
-        context.globalAlpha = Math.min(1, 1.6 * (1 - near));
-        context.scale(zoom, zoom);
-        context.translate(-from.x * near, -from.y * near);
-        paint(context, outer, pupil.current, () => 1);
-        context.restore();
-        context.globalAlpha = Math.max(0, 1.6 * near - 0.6);
-        context.scale(zoom, zoom);
-        context.translate(from.x * (1 - near), from.y * (1 - near));
-        context.scale(from.scale, from.scale);
-        paint(context, inner, pupil.current, () => 1);
+        const now = between(last!.camera, camera, t);
+        // The wider drawing stays underneath, so that nothing is missing at the edge.
+        const inward = camera.reach < last!.camera.reach;
+        place(inward ? last! : next, now);
+        context.globalAlpha = inward ? t : 1 - t;
+        place(inward ? next : last!, now);
       } else {
-        const front = done * (2 * RADIUS + 8);
-        paint(context, scene, pupil.current, (i) => {
-          if (done === 1) return 1;
-          return Math.min(1, Math.max(0, (front - Math.hypot(CELLS[i]!.x - source.x, CELLS[i]!.y - source.y)) / 6));
-        });
+        // The light of a new find spreads from its hexagon.
+        place(last!, camera);
+        const { x, y } = layout.cells[fresh]!;
+        const scale = side / 2 / camera.reach;
+        context.beginPath();
+        context.arc(side / 2 + (x - camera.x) * scale, side / 2 + (y - camera.y) * scale, done ** 1.6 * side * 1.05, 0, 7);
+        context.clip();
+        place(next, camera);
       }
+      // Real compound eyes show a dark spot that follows the onlooker. This one does too.
+      context.globalAlpha = 1;
+      const [px, py] = [side * (0.5 + pupil.current[0]), side * (0.5 + pupil.current[1])];
+      const spot = context.createRadialGradient(px, py, 0, px, py, side * 0.16);
+      spot.addColorStop(0, "#190b2670");
+      spot.addColorStop(1, "#190b2600");
+      context.fillStyle = spot;
+      context.fillRect(0, 0, side, side);
       context.restore();
       return done < 1;
     };
 
-    let frame = 0;
     let started = 0;
     const loop = (now: number) => {
       started ||= now;
-      if (draw(now - started)) frame = requestAnimationFrame(loop);
-      else frame = 0;
+      running.current = draw(now - started) ? requestAnimationFrame(loop) : 0;
     };
-    frame = requestAnimationFrame(loop);
-    repaint.current = () => {
-      if (frame === 0) frame = requestAnimationFrame(() => {
-        frame = 0;
+    cancelAnimationFrame(running.current);
+    running.current = requestAnimationFrame(loop);
+    const follow = (event: PointerEvent) => {
+      if (calm()) return;
+      const box = target.getBoundingClientRect();
+      pupil.current = [(event.clientX - box.left) / box.width - 0.5, (event.clientY - box.top) / box.height - 0.5];
+      if (running.current === 0) running.current = requestAnimationFrame(() => {
+        running.current = 0;
         draw(Infinity);
       });
     };
-    const resized = new ResizeObserver(() => {
-      const side = Math.round(target.clientWidth * Math.min(3, devicePixelRatio || 1));
-      if (target.width !== side) target.width = target.height = side;
-      repaint.current();
-    });
-    resized.observe(target);
+    target.addEventListener("pointermove", follow);
     return () => {
-      cancelAnimationFrame(frame);
-      resized.disconnect();
+      cancelAnimationFrame(running.current);
+      running.current = 0;
+      target.removeEventListener("pointermove", follow);
     };
-  }, [scene]);
+  }, [country, photos, layout, scene, glow, hues, width, rings, loaded]);
 
-  const locate = (event: PointerEvent) => {
+  const labels = useMemo(() => {
+    const scale = width / 2 / scene.camera.reach;
+    const all = scene.areas.map(({ taxon, area, middle }): Label => {
+      const size = Math.sqrt((area.length * 2.6) / Math.PI) * scale;
+      const { x, y } = layout.cells[size < 25 || scene.single ? middle : clearSpot(layout, area, middle, glow, scale)]!;
+      return { taxon, x: (x - scene.camera.x) / (2 * scene.camera.reach), y: (y - scene.camera.y) / (2 * scene.camera.reach), size };
+    });
+    // Species have equal hexagons with room for a name each. Groups differ in size, and the largest go first.
+    if (scene.single) return all.filter(({ size }) => size >= NAME_FROM);
+    return withoutOverlap(all.filter(({ size }) => size >= 25), width);
+  }, [country, layout, scene, glow, width]);
+
+  const click = (event: MouseEvent) => {
     const box = canvas.current!.getBoundingClientRect();
-    const unit = box.width / (2 * (RADIUS + 1.6));
-    return [(event.clientX - box.left - box.width / 2) / unit, (event.clientY - box.top - box.height / 2) / unit] as const;
-  };
-
-  const open = ({ taxon }: Territory) => {
-    if (taxon !== null && isSpecies(country, taxon) && unlocked.has(taxon)) return onSpecies(taxon);
-    if (taxon !== null && !unlocked.has(taxon)) return onLocked(taxon);
-    const next = inside(country, view, focus, { key: "", taxon, count: 0, x: 0, y: 0, r: 0 });
-    if (next) onFocus(next);
+    const { x, y, reach } = scene.camera;
+    const scale = (2 * reach) / box.width;
+    const { q, r } = cellOf(x + (event.clientX - box.left - box.width / 2) * scale, y + (event.clientY - box.top - box.height / 2) * scale);
+    const cell = layout.at.get(keyOf(q, r));
+    if (cell === undefined) return;
+    if (scene.branch[cell]! >= 0) return onOpen(scene.branch[cell]!);
+    // Outside the group: back out to the smallest group that holds both.
+    const path = new Set(lineage(country, layout.speciesAt[cell]!));
+    onFocus(lineage(country, focus).findLast((taxon) => path.has(taxon)) ?? ROOT);
   };
 
   return (
     <div className="eye">
-      <canvas
-        ref={canvas}
-        onPointerMove={(event) => {
-          if (calm()) return;
-          const [x, y] = locate(event);
-          pupil.current = [x, y];
-          repaint.current();
-        }}
-        onClick={(event) => {
-          const [x, y] = locate(event as unknown as PointerEvent);
-          const { q, r } = cellOf(x, y);
-          const cell = cellAtKey.get(keyOf(q, r));
-          if (cell !== undefined && scene.owner[cell]! >= 0) open(scene.territories[scene.owner[cell]!]!);
-        }}
-      />
-      <div className="eye-labels" key={scene.key}>
-        {scene.territories.map((territory) => {
-          const { key, taxon, middle, cells, species, taxa } = territory;
-          const known = taxon === null ? taxa.some((one) => unlocked.has(one)) : unlocked.has(taxon);
-          const name = taxon === null ? `${taxa.length} more` : shortName(commonName(country, taxon, language));
-          const seen = taxa.reduce((sum, one) => sum + (found.get(one) ?? 0), 0);
-          const style = {
-            left: `${50 + (middle.x / (2 * (RADIUS + 1.6))) * 100}%`,
-            top: `${50 + (middle.y / (2 * (RADIUS + 1.6))) * 100}%`,
-            "--share": Math.sqrt(cells.length / CELLS.length),
-          } as CSSProperties;
+      <canvas ref={canvas} onClick={click} />
+      <div className="eye-labels" key={focus} aria-hidden="true">
+        {labels.map(({ taxon, x, y, size }) => {
+          const known = unlocked.has(taxon);
+          const species = isSpecies(country, taxon);
+          const style = { left: `${50 + x * 100}%`, top: `${50 + y * 100}%`, "--size": `${size}px` } as CSSProperties;
           return (
-            <button
-              key={key}
-              type="button"
-              className={known ? "known" : "locked"}
-              style={style}
-              aria-label={known ? `${name}, ${seen} of ${species} species found` : `${name}, locked`}
-              onClick={() => open(territory)}
-            >
-              {taxon !== null && <HexIcon taxon={taxon} rows={cells.length > 60 ? 17 : 15} />}
-              {(known || taxon === null) && <b>{name}</b>}
-              {known && taxon !== null && !isSpecies(country, taxon) && <small>{seen} of {species.toLocaleString("en")}</small>}
-              {!known && taxon !== null && <i>?</i>}
-            </button>
+            <div key={taxon} className={`${known ? "known" : "locked"} ${species ? "species" : ""}`} style={style}>
+              {!species && <HexIcon taxon={taxon} rows={size > 45 ? 17 : 15} />}
+              {known && <b>{shortName(commonName(country, taxon, language))}</b>}
+              {known && !species && <small>{found.get(taxon) ?? 0} of {view.species[taxon]!.toLocaleString("en")}</small>}
+              {!known && <i>?</i>}
+            </div>
           );
         })}
       </div>
@@ -236,52 +256,148 @@ export function Eye({ view, focus, unlocked, found, onFocus, onSpecies, onLocked
   );
 }
 
-function leadsTo(territory: Territory, to: Focus, within: Focus, parent: readonly number[]): boolean {
-  if (to.taxon === within.taxon) return to.page > within.page && territory.taxon === null;
-  for (let at = to.taxon; at >= 0; at = parent[at]!) if (territory.taxa.includes(at)) return true;
-  return false;
+/** Half the width and height of a usual label, in pixels. */
+const LABEL = [52, 38] as const;
+
+/** The cell for a label: close to the middle of the area, but off the finds and off the border. */
+function clearSpot({ cells, speciesAt, at }: Layout, area: readonly number[], middle: number, glow: Uint8Array, scale: number): number {
+  const [wide, high] = [LABEL[0] / scale, LABEL[1] / scale];
+  const inside = new Set(area);
+  const finds = area.filter((cell) => glow[speciesAt[cell]!] === FOUND).map((cell) => cells[cell]!);
+  const cost = (cell: number) => {
+    const { x, y } = cells[cell]!;
+    const covered = finds.filter((find) => Math.abs(find.x - x) < wide && Math.abs(find.y - y) < high).length;
+    const over = [[-1, -1], [1, -1], [-1, 1], [1, 1]].filter(([dx, dy]) => {
+      const corner = cellOf(x + dx! * wide, y + dy! * high);
+      return !inside.has(at.get(keyOf(corner.q, corner.r)) ?? -1);
+    }).length;
+    return Math.hypot(x - cells[middle]!.x, y - cells[middle]!.y) * scale + covered * 35 + over * 70;
+  };
+  const step = Math.ceil(area.length / 200);
+  let best = middle;
+  let least = cost(middle);
+  for (let i = 0; i < area.length; i += step) {
+    const price = cost(area[i]!);
+    if (price < least) [best, least] = [area[i]!, price];
+  }
+  return best;
 }
 
-/** The lines between branches. */
-function bordersOf(owner: Int16Array): Path2D {
-  const path = new Path2D();
-  CELLS.forEach(({ q, r, x, y }, i) => {
-    NEIGHBOURS.forEach(([dq, dr], side) => {
-      const other = cellAtKey.get(keyOf(q + dq, r + dr));
-      if (other === undefined || other < i || owner[other] === owner[i]) return;
-      const [a, b] = [CORNERS[side]!, CORNERS[(side + 1) % 6]!];
-      path.moveTo(x + a[0], y + a[1]);
-      path.lineTo(x + b[0], y + b[1]);
+/** Keeps the labels of the largest areas and drops those that would cover them. */
+function withoutOverlap(labels: Label[], width: number): Label[] {
+  const kept: Label[] = [];
+  for (const label of labels.sort((a, b) => b.size - a.size)) {
+    const free = kept.every(({ x, y, size }) => {
+      const room = Math.min(48, size) + Math.min(48, label.size);
+      return Math.abs(x - label.x) * width > room || Math.abs(y - label.y) * width > Math.min(56, room);
     });
-  });
-  return path;
+    if (free) kept.push(label);
+  }
+  return kept;
 }
 
-function paint(
+interface Scene {
+  layout: Layout;
+  camera: Camera;
+  /** Pixels per unit of the map. */
+  pixels: number;
+  glow: Uint8Array;
+  hues: Float32Array;
+  /** The branch of the focus that each cell belongs to, or -1 outside the focus. */
+  branch: Int32Array;
+  /** The next smaller group of each cell. */
+  twig: Int32Array;
+  /** Whether all branches are species. */
+  single: boolean;
+  pictureOf: (species: number) => Tile[] | null;
+}
+
+function drawMap(
   context: CanvasRenderingContext2D,
-  { glow, before, hue, borders }: Scene,
-  [px, py]: readonly [number, number],
-  lit: (cell: number) => number,
+  { layout: { cells, speciesAt, beside }, camera, pixels, glow, hues, branch, twig, single, pictureOf }: Scene,
 ) {
-  CELLS.forEach(({ x, y }, i) => {
-    const t = lit(i);
-    const mix = (scale: readonly number[]) => scale[before[i]!]! + (scale[glow[i]!]! - scale[before[i]!]!) * t;
-    const flash = t > 0 && t < 1 && glow[i] !== before[i] ? 0.12 * Math.sin(Math.PI * t) : 0;
-    // Real compound eyes show a dark spot that follows the onlooker. This one does too.
-    const spot = Math.exp(-((x - px) ** 2 + (y - py) ** 2) / 26);
-    const light = mix(LIGHT) + speckle[i]! * 0.022 + flash - spot * 0.055;
-    const chroma = mix(CHROMA);
-    context.fillStyle = lch(light, chroma, hue[i]!);
-    context.beginPath();
-    traceHex(context, x, y, 0.93);
-    context.fill();
-    context.fillStyle = lch(light + (glow[i] === FOUND ? 0.1 : 0.045), chroma * 0.8, hue[i]!);
-    context.beginPath();
-    traceHex(context, x - 0.2, y - 0.26, 0.4);
-    context.fill();
+  const side = context.canvas.width;
+  const visible: number[] = [];
+  cells.forEach(({ x, y }, i) => {
+    if (Math.hypot(x - camera.x, y - camera.y) <= camera.reach + 1) visible.push(i);
   });
-  context.strokeStyle = GROUND;
-  context.lineWidth = 0.62;
-  context.lineCap = "round";
-  context.stroke(borders);
+  context.fillStyle = GROUND;
+  context.fillRect(0, 0, side, side);
+  context.translate(side / 2, side / 2);
+  context.scale(side / 2 / camera.reach, side / 2 / camera.reach);
+  context.translate(-camera.x, -camera.y);
+
+  // Cells of one colour are filled together, which is what makes 21,000 of them fast.
+  const batches = new Map<string, { style: string; shine: string; cells: number[] }>();
+  for (const cell of visible) {
+    const species = speciesAt[cell]!;
+    const hue = Math.round(hues[species]! / 4) * 4;
+    const lift = (((cell * 7919) % 3) - 1) * 0.012 - (branch[cell]! < 0 ? 0.15 : 0);
+    const key = `${glow[species]}/${hue}/${lift}`;
+    let batch = batches.get(key);
+    if (!batch) {
+      batch = { style: shade(glow[species]!, hue, lift), shine: shade(glow[species]!, hue, lift + 0.05), cells: [] };
+      batches.set(key, batch);
+    }
+    batch.cells.push(cell);
+  }
+  const fill = (style: string, batch: readonly number[], size: number, shift = 0) => {
+    context.beginPath();
+    for (const cell of batch) traceHex(context, cells[cell]!.x - shift * 0.75, cells[cell]!.y - shift, size);
+    context.fillStyle = style;
+    context.fill();
+  };
+  for (const { style, shine, cells: batch } of batches.values()) {
+    fill(style, batch, pixels < 3 ? 0.9 : 0.93);
+    if (pixels >= 5) fill(shine, batch, 0.4, 0.26);
+  }
+
+  const outline = (group: Int32Array, width: number) => {
+    context.beginPath();
+    for (const cell of visible) {
+      for (let i = 0; i < 6; i++) {
+        const other = beside[cell * 6 + i]!;
+        if (group[cell]! < 0 || (other >= 0 && (group[other] === group[cell] || (group[other]! >= 0 && other < cell)))) continue;
+        const [a, b] = [CORNERS[i]!, CORNERS[(i + 1) % 6]!];
+        context.moveTo(cells[cell]!.x + a[0], cells[cell]!.y + a[1]);
+        context.lineTo(cells[cell]!.x + b[0], cells[cell]!.y + b[1]);
+      }
+    }
+    context.strokeStyle = GROUND;
+    context.lineWidth = width;
+    context.lineCap = "round";
+    context.stroke();
+  };
+  outline(twig, Math.max(0.9 / pixels, 0.16));
+  // Single species need no border between them, only one around their group.
+  outline(branch, single ? 0.16 : Math.max(2.4 / pixels, 0.42));
+  outline(branch.map((group) => Math.min(group, 0)), Math.max(2.4 / pixels, 0.42));
+
+  // Finds come last. From afar they are drawn a little larger, or they would be too small to see.
+  for (const cell of visible) {
+    const species = speciesAt[cell]!;
+    if (glow[species] !== FOUND) continue;
+    const { x, y } = cells[cell]!;
+    const tiles = pictureOf(species);
+    if (!tiles) {
+      if (pixels < 3) fill(shade(FOUND, hues[species]!, branch[cell]! < 0 ? -0.2 : 0), [cell], 2.7 / pixels);
+      continue;
+    }
+    fill(GROUND, [cell], 0.97);
+    const size = 0.9;
+    const rings = (Math.sqrt(12 * tiles.length - 3) - 3) / 6;
+    context.globalAlpha = branch[cell]! < 0 ? 0.35 : 1;
+    for (const tile of tiles) {
+      const reach = (size / (Math.sqrt(3) * (rings + 0.5))) * 1.02;
+      context.beginPath();
+      CORNERS.forEach(([dx, dy], i) => {
+        const [px, py] = [x + tile.x * size - dy * reach, y + tile.y * size + dx * reach];
+        if (i === 0) context.moveTo(px, py);
+        else context.lineTo(px, py);
+      });
+      context.fillStyle = tile.ink;
+      context.fill();
+    }
+    context.globalAlpha = 1;
+  }
 }
