@@ -1,11 +1,10 @@
 import { lch } from "../hex/color";
 import { CORNERS, traceHex } from "../hex/grid";
 import type { Tile } from "../hex/FacetPhoto";
-import type { Badge } from "./World";
 import type { Camera } from "./camera";
 import { STEPS, X, Y, cellsWithin } from "./grid";
 import { DEEP, type Layout } from "./layout";
-import { FOUND, shade, type Ground } from "./light";
+import { FOUND, shade, type Ground, type Tints } from "./light";
 import { hills } from "./noise";
 
 export const INK = "#190b26";
@@ -21,17 +20,15 @@ export interface Scene {
   /** The ground of each species. */
   grounds: readonly Ground[];
   glow: Uint8Array;
-  hues: Float32Array;
+  tints: Tints;
   /** The branch of the focus that each cell belongs to, or -1 outside the focus. */
   branch: Int32Array;
   /** The next smaller group of each cell. */
   twig: Int32Array;
   /** Whether all branches are species. */
   single: boolean;
-  /** The finds with a picture. */
-  badges: readonly Badge[];
-  /** Null while the picture loads. */
-  pictureOf: (badge: Badge) => Tile[] | null;
+  /** Null while the picture loads, and when finds are shown as white dots. */
+  pictureOf: (species: number) => Tile[] | null;
 }
 
 /** Fits the context to a camera, so that drawing uses the units of the world. Returns the pixels per unit. */
@@ -50,7 +47,7 @@ function visible({ x, y, reach }: Camera, { width, height }: HTMLCanvasElement):
 export function drawWorld(
   context: CanvasRenderingContext2D,
   density: number,
-  { layout: { speciesAt, depth }, camera, grounds, glow, hues, branch, twig, single, badges, pictureOf }: Scene,
+  { layout: { speciesAt, depth }, camera, grounds, glow, tints, branch, twig, single, pictureOf }: Scene,
 ) {
   context.fillStyle = SEA;
   context.fillRect(0, 0, context.canvas.width, context.canvas.height);
@@ -87,13 +84,13 @@ export function drawWorld(
     const species = speciesAt[cell]!;
     const [x, y] = [X[cell]!, Y[cell]!];
     const ground = grounds[species]!;
-    const hue = Math.round(hues[species]! / 3) * 3;
+    const hue = Math.round(tints.hue[species]!);
     // Light from the upper left on hills gives the land its relief.
     const slope = hills(x / 13, y / 13, 81) - hills((x - 2) / 13, (y - 2) / 13, 81);
-    const relief = Math.max(-2, Math.min(2, Math.round(slope * 9)));
-    const lift = relief * 0.022 - (branch[cell]! < 0 ? 0.13 : 0);
+    const relief = Math.max(-1, Math.min(1, Math.round(slope * 6)));
+    const lift = Math.round((tints.light[species]! + relief * 0.008 - (branch[cell]! < 0 ? 0.13 : 0)) * 1000) / 1000;
     const own = glow[species] === FOUND ? FOUND - 1 : glow[species]!;
-    const key = `${ground.hues[0]}/${own}/${hue}/${lift}`;
+    const key = `${ground.hue}/${own}/${hue}/${lift}`;
     let batch = batches.get(key);
     if (!batch) {
       batch = { style: shade(ground, own, hue, lift), shine: shade(ground, own, hue, lift + 0.05), cells: [] };
@@ -137,17 +134,15 @@ export function drawWorld(
   for (const cell of land) {
     const species = speciesAt[cell]!;
     if (glow[species] !== FOUND) continue;
+    const tiles = pictureOf(species);
     context.globalAlpha = branch[cell]! < 0 ? 0.55 : 1;
-    fill(INK, [cell], dot + 1.2 / pixels);
-    fill(shade(grounds[species]!, FOUND, 0), [cell], dot);
-  }
-  for (const badge of badges) {
-    const { cell, size } = badge;
-    const tiles = pictureOf(badge);
-    if (!tiles) continue;
-    context.globalAlpha = branch[cell]! < 0 ? 0.55 : 1;
-    fill(INK, [cell], size * 0.97);
-    drawPicture(context, tiles, X[cell]!, Y[cell]!, size === 1 ? 0.9 : size * 0.97 - 1.4 / pixels);
+    if (tiles) {
+      fill(INK, [cell], 0.97);
+      drawPicture(context, tiles, X[cell]!, Y[cell]!, 0.9);
+    } else {
+      fill(INK, [cell], dot + 1.2 / pixels);
+      fill(shade(grounds[species]!, FOUND, 0), [cell], dot);
+    }
   }
   context.globalAlpha = 1;
 }
@@ -168,34 +163,12 @@ function drawPicture(context: CanvasRenderingContext2D, tiles: readonly Tile[], 
 }
 
 /** Lights up a region while the pointer is on it. */
-export function drawRegion(context: CanvasRenderingContext2D, density: number, camera: Camera, region: ReadonlySet<number>) {
+export function drawRegion(context: CanvasRenderingContext2D, density: number, camera: Camera, outline: Path2D) {
   const pixels = aim(context, camera) / density;
-  const inView = visible(camera, context.canvas).filter((cell) => region.has(cell));
-  context.beginPath();
-  for (const cell of inView) traceHex(context, X[cell]!, Y[cell]!, 1);
   context.fillStyle = "#fff8e62e";
-  context.fill();
-  context.beginPath();
-  for (const cell of inView) {
-    STEPS.forEach((step, i) => {
-      if (region.has(cell + step)) return;
-      const [a, b] = [CORNERS[i]!, CORNERS[(i + 1) % 6]!];
-      context.moveTo(X[cell]! + a[0], Y[cell]! + a[1]);
-      context.lineTo(X[cell]! + b[0], Y[cell]! + b[1]);
-    });
-  }
-  context.lineCap = "round";
+  context.fill(outline, "evenodd");
+  context.lineJoin = "round";
   context.strokeStyle = "#fff8e6";
   context.lineWidth = Math.max(2 / pixels, 0.14);
-  context.stroke();
-}
-
-/** Lights up a picture while the pointer is on it. */
-export function drawFrame(context: CanvasRenderingContext2D, density: number, camera: Camera, { cell, size }: Badge) {
-  const pixels = aim(context, camera) / density;
-  context.beginPath();
-  traceHex(context, X[cell]!, Y[cell]!, size);
-  context.strokeStyle = "#fff8e6";
-  context.lineWidth = 2.5 / pixels;
-  context.stroke();
+  context.stroke(outline);
 }

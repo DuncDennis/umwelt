@@ -85,7 +85,7 @@ h1 .hex-text { height: 25px; }
 .world canvas { display: block; width: 100%; height: 100%; clip-path: polygon(22px 0, calc(100% - 22px) 0, 100% 13px, 100% calc(100% - 13px), calc(100% - 22px) 100%, 22px 100%, 0 calc(100% - 13px), 0 13px); touch-action: pan-y; }
 .world .pointing { cursor: pointer; }
 .world .overlay { position: absolute; inset: 0; pointer-events: none; }
-.places { position: absolute; inset: 0; overflow: hidden; pointer-events: none; animation: appear 260ms 480ms backwards; }
+.places { position: absolute; inset: 0; will-change: transform; overflow: hidden; pointer-events: none; animation: appear 260ms 480ms backwards; }
 .places > div {
   position: absolute; translate: -50% -50%; display: grid; justify-items: center; gap: 2px; width: clamp(76px, calc(var(--size) * 1.7), 150px);
   color: #fff; font-size: 13px; line-height: 1.1; text-align: center;
@@ -105,7 +105,7 @@ h1 .hex-text { height: 25px; }
 .places .species.locked { color: #190b26; font-size: 16px; }
 .places i { font-style: normal; font-weight: 700; }
 .signpost {
-  position: absolute; z-index: 1; translate: -50% calc(-100% - 14px); display: grid; width: max-content; max-width: 224px; padding: 7px 14px 8px;
+  position: absolute; z-index: 1; top: 0; left: 0; translate: -50% calc(-100% - 14px); will-change: transform; display: grid; width: max-content; max-width: 224px; padding: 7px 14px 8px;
   background: var(--paper); color: var(--ink); font-size: 13px; line-height: 1.25; text-align: center; pointer-events: none;
   clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 50%, calc(100% - 9px) 100%, 9px 100%, 0 50%);
 }

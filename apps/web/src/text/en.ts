@@ -58,7 +58,7 @@ export const en = {
     found: "found",
     notFound: "not found yet",
     more: (count: number) => `${number(count)} more`,
-    legend: "One hexagon is one species. The more of its groups you have unlocked, the brighter it is.",
+    legend: "One hexagon is one species. The more of its groups you have unlocked, the brighter it is. Each group has a shade of the group above it.",
     dark: "dark",
     tapAgain: "Tap again to open",
   },

@@ -56,10 +56,11 @@ The pixels of the game are hexagons.
 - **Every hexagon is exactly one species**, at every zoom level. Every group from class to genus is one connected area, so its size is its number of species. A test checks both rules.
 - **A species keeps its place.** Zooming in moves the view closer on the same map, and the neighbours of a group stay visible around it.
 - **Names** show on hover with a mouse. On a touch screen the first tap shows the name and the second tap opens the region.
-- **Colour** shows kinship. Plants are green, animals orange-yellow and fungi brown, and close relatives have similar colours. It says nothing about rarity.
+- **Colour** shows the hierarchy. Plants are green, animals orange-yellow and fungi brown. Every class, order, family and genus varies the colour of the group above it, with smaller steps from rank to rank. Siblings that touch on the map get clearly different steps. See `tintsOf` in `apps/web/src/world/light.ts`. Colour says nothing about rarity.
 - **Brightness** shows how many of the seven groups of a species are unlocked. A find is white, its genus is brightest after that, and so on up to the kingdom. A legend below the map says so.
 - **Small groups** are too small to tap from afar. The row of buttons below the map opens every branch, however small.
-- From afar a hexagon is only two or three pixels wide on a phone, so finds are drawn larger there, like towns on a map. As many as fit without overlap show their picture, the newest find first. The others are white dots. Close up, every found species shows its picture inside its hexagon. A picture opens the card of its species.
+- From afar a hexagon is only two or three pixels wide on a phone, so finds are drawn larger there, like towns on a map. From the level of families down, every found species shows its picture inside its hexagon, and the picture opens its card. Higher up, finds are white dots.
+- **Hovering** must stay cheap. The lit region is one outline (`outline.ts`) instead of thousands of hexagons, and moving the pointer renders only the signpost.
 - **Species pictures** are the default photos of iNaturalist, redrawn as hexagons in 31 fixed inks. This gives every species pixel art without drawing 21,000 pictures. Where the licence of the default photo forbids changes, the picture comes from the freely licensed photo in `DE-photos.json`.
 - **Only found species have a picture.** All others show a dark hexagon with the icon of their group. An observation that iNaturalist has not confirmed yet is enough.
 - **The card of a species** shows ordinary photos: the default one of iNaturalist first, then those of the player's observations. Each one names its author and licence.

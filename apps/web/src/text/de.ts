@@ -56,7 +56,7 @@ export const de: Texts = {
     found: "gefunden",
     notFound: "noch nicht gefunden",
     more: (count) => `${number(count)} weitere`,
-    legend: "Ein Sechseck ist eine Art. Je mehr ihrer Gruppen du freigeschaltet hast, desto heller leuchtet es.",
+    legend: "Ein Sechseck ist eine Art. Je mehr ihrer Gruppen du freigeschaltet hast, desto heller leuchtet es. Jede Gruppe hat einen Farbton der Gruppe über ihr.",
     dark: "dunkel",
     tapAgain: "Zum Öffnen nochmal tippen",
   },
