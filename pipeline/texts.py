@@ -2,6 +2,7 @@
 
 iNaturalist keeps the introduction of the Wikipedia article on each taxon. This step asks its API
 for them, checks that an article is really about the group, and shortens it to a few sentences.
+German articles that iNaturalist does not know are looked up on German Wikipedia.
 text_choices.json fills gaps in German with sentences translated from the English article, and
 lists texts to accept or to leave out. Groups without a text are left out of the files too.
 
@@ -14,6 +15,7 @@ import html
 import json
 import re
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -26,6 +28,14 @@ LANGUAGES = ("en", "de")
 # Animals, plants and fungi, as KINGDOMS in apps/web/src/data/country.ts.
 KINGDOMS = (1, 47126, 47170)
 BATCH = 30
+# iNaturalist knows only some of the German articles.
+WIKIPEDIA = "https://de.wikipedia.org/w/api.php"
+# The most titles and the most introductions in one answer of Wikipedia. Most titles have no article.
+TITLES = 50
+ARTICLES = 20
+# Lines about a group on a German page that lists the meanings of a word.
+GROUP_LINE = re.compile(r"[Gg]attung|[Ff]amilie der|[Oo]rdnung|[Kk]lasse|[Ss]tamm\b|[Aa]bteilung")
+AGENT = {"User-Agent": "umwelt-pipeline/1.0 (one request at a time) python-urllib"}
 CHOICES = json.loads((Path(__file__).parent / "text_choices.json").read_text("utf-8"))
 
 # A text ends with the first sentence that takes it past ENOUGH, unless that makes it longer than MOST.
@@ -71,6 +81,61 @@ def ask(data: Path, language: str, wanted: list[int]) -> dict[str, list | None]:
         path.write_text(json.dumps(known, ensure_ascii=False), "utf-8")
         # iNaturalist asks for at most about one request per second.
         time.sleep(1)
+    return known
+
+
+def fetch(address: str) -> dict:
+    """An answer of Wikipedia. It says how long to wait when it is asked too often."""
+    for attempt in range(12):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(address, headers=AGENT), timeout=60) as response:
+                answer = json.load(response)
+            if "error" not in answer:
+                return answer
+            if answer["error"]["code"] != "maxlag":
+                raise RuntimeError(answer["error"])
+            wait = 5
+        except urllib.error.HTTPError as error:
+            if error.code not in (429, 503):
+                raise
+            wait = int(error.headers.get("Retry-After") or 5)
+        time.sleep(wait + attempt)
+    raise RuntimeError("Wikipedia does not answer. Run this step again later: it goes on where it stopped.")
+
+
+def look_up(data: Path, wanted: list[str]) -> dict[str, list | None]:
+    """The German article under each title: its real title, its introduction, and whether it only lists meanings."""
+    path = data / "articles_de.json"
+    known = json.loads(path.read_text("utf-8")) if path.exists() else {}
+    missing = [title for title in dict.fromkeys(wanted) if title not in known]
+    for start in range(0, len(missing), TITLES):
+        batch = missing[start:start + TITLES]
+        query = {
+            "action": "query", "format": "json", "formatversion": 2, "redirects": 1, "maxlag": 5,
+            "prop": "extracts|pageprops", "ppprop": "disambiguation",
+            "exintro": 1, "explaintext": 1, "exlimit": ARTICLES, "titles": "|".join(batch),
+        }
+        moved, pages, more = {}, {}, {}
+        while True:
+            answer = fetch(f"{WIKIPEDIA}?{urllib.parse.urlencode(query | more)}")
+            for step in ("normalized", "redirects"):
+                # A redirect can lead to a section, which is not an article on the group.
+                moved |= {one["from"]: (one["to"], "tofragment" in one) for one in answer["query"].get(step, [])}
+            for page in answer["query"].get("pages", []):
+                pages[page["title"]] = pages.get(page["title"], {}) | page
+            time.sleep(1)
+            if "continue" not in answer:
+                break
+            more = answer["continue"]
+        for title in batch:
+            end, section = title, False
+            for _ in range(3):
+                if end in moved:
+                    end, part = moved[end]
+                    section = section or part
+            page = pages.get(end, {})
+            known[title] = [end, page["extract"], "pageprops" in page] if page.get("extract") and not section else None
+        path.write_text(json.dumps(known, ensure_ascii=False), "utf-8")
     return known
 
 
@@ -170,6 +235,24 @@ def names(text: str, tree: Tree, n: int, language: str) -> bool:
     return tree.taxa["name"][n] in text or (len(common) > 3 and re.search(rf"(?i)\b{re.escape(common)}", text) is not None)
 
 
+def subject(text: str) -> str:
+    """What a German article is on: the words before its first verb."""
+    return re.split(r"\b(?:ist|sind|waren|bilden|bildet|stellt|stellen|wird)\b", text, maxsplit=1)[0]
+
+
+def on_larger(text: str, tree: Tree, n: int) -> bool:
+    """Whether a German article is on a group above this one, and does not say that this is the only one in it."""
+    names_of = tree.taxa["name"]
+    first = subject(text)
+    return names_of[n] not in re.findall(r"\w+", first) and "einzig" not in text and any(names_of[one] in first for one in tree.above(n))
+
+
+def on_species(text: str, genus: str) -> bool:
+    """Whether a German article is on a species, and does not say that it is the only one of its genus."""
+    found = re.search(rf"(?:^|\(|\. )(?:[^()]*\b)?{re.escape(genus)} (?!oder|auch|sensu|von|mit|gehört|genannt|werden|umfasst|bezeichnet)[a-z-]{{3,}}", subject(text))
+    return found is not None and not re.search(r"einzige|monotyp", text)
+
+
 def about(text: str, tree: Tree, n: int, language: str) -> bool:
     """Whether an article is on this group, and not on a goddess or on a plant with the same name."""
     taxa = tree.taxa
@@ -188,6 +271,53 @@ def about(text: str, tree: Tree, n: int, language: str) -> bool:
         or (re.search(RANK_WORDS[language][taxa["rank"][n]], text) is not None and taxa["name"][n] in text)
         or (taxa["rank"][n] <= RANKS.index("class") and fits.search(text) is not None)
     )
+
+
+def meanings(name: str, page: str) -> list[str]:
+    """Titles of the articles on groups that a page lists, as in "Aelia (Gattung), eine Gattung der Wanzen"."""
+    word, title = r"[A-ZÄÖÜ][\w-]+", r"[A-ZÄÖÜ][^,;.()]+(?: \([^)\d]+\))?"
+    titles = []
+    for line in page.split("\n"):
+        if GROUP_LINE.search(line):
+            titles += re.findall(rf"{re.escape(name)} \([^)\d]+\)", line)
+            for pattern in (rf"siehe (?:auch )?({title})$", rf"^({title}), ", rf"[Gg]attung ({word})", rf"\(({word})\)"):
+                titles += re.findall(pattern, line)
+    return [one.strip() for one in titles if one.strip() != name]
+
+
+def from_wikipedia(data: Path, tree: Tree, groups: list[int]) -> dict[int, list[str]]:
+    """German texts straight from Wikipedia, which knows most groups under their scientific name too."""
+    taxa = tree.taxa
+
+    def fitting(n: int, titles: list[str]) -> list[str] | None:
+        for title in titles:
+            article = articles.get(title)
+            if article and not article[2]:
+                text = plain(article[1])
+                short = shorten(text)
+                # The scientific name tells the plant genus Cormus from the Kormus, the body of a plant.
+                if (short and short.count("(") == short.count(")")
+                        and taxa["name"][n] in text and about(text, tree, n, "de") and not on_larger(text, tree, n)
+                        # A translation on the genus says more than the article on one of its species.
+                        and not (str(taxa["id"][n]) in CHOICES["translated"] and on_species(text, taxa["name"][n]))):
+                    return [short, article[0]]
+        return None
+
+    texts, candidates = {}, {}
+    articles = look_up(data, [taxa["name"][n] for n in groups])
+    for n in groups:
+        name = taxa["name"][n]
+        if text := fitting(n, [name]):
+            texts[taxa["id"][n]] = text
+        else:
+            article = articles[name]
+            other = [] if not article else meanings(name, article[1]) if article[2] else [f"{name} (Gattung)"]
+            candidates[n] = other + ([taxa["de"][n]] if taxa["de"][n] else [])
+    articles = look_up(data, [title for titles in candidates.values() for title in titles])
+    for n, titles in candidates.items():
+        if text := fitting(n, titles):
+            texts[taxa["id"][n]] = text
+    return texts
 
 
 def choose(data: Path, out: Path) -> None:
@@ -210,6 +340,7 @@ def choose(data: Path, out: Path) -> None:
             else:
                 doubtful.append((ids[n], tree.taxa["name"][n], text[:150]))
         if language == "de":
+            texts |= from_wikipedia(data, tree, [n for n in groups if ids[n] not in texts and ids[n] not in leave_out])
             english = ask(data, "en", [ids[n] for n in groups])
             for taxon, text in CHOICES["translated"].items():
                 texts.setdefault(int(taxon), [text, title_of(english[taxon][0]), "en"])
