@@ -2,15 +2,15 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { LEVELS, STORY, type Goal } from "@umwelt/game-core";
 import { ROOT, commonName, isSpecies, settle, shortName, speciesTotal, type Language } from "../data/country";
 import { useCountry, type Loaded } from "../data/load";
-import { Eye } from "../eye/Eye";
-import { Branches, Legend } from "../eye/Branches";
-import { layOut } from "../eye/layout";
 import { HexText } from "../hex/HexShape";
 import { cellAt, hexPath } from "../hex/grid";
 import { outside } from "../map/levels";
 import { TEXTS, areaName, chapterText, useLanguage } from "../text";
 import { AtlasContext, useAtlas } from "../ui/atlas";
 import { LevelBar } from "../ui/LevelBar";
+import { Branches, Legend } from "../world/Branches";
+import { layoutOf } from "../world/layout";
+import { World } from "../world/World";
 import { AddFind } from "./AddFind";
 import { Finds } from "./Finds";
 import { LockedCard } from "./LockedCard";
@@ -28,9 +28,9 @@ export function Game() {
   return <Play {...data} language={language} onLanguage={toggleLanguage} />;
 }
 
-const TABS = ["eye", "story", "finds"] as const;
+const TABS = ["world", "story", "finds"] as const;
 type Tab = (typeof TABS)[number];
-const tabNow = () => TABS.find((tab) => `#${tab}` === location.hash) ?? "eye";
+const tabNow = () => TABS.find((tab) => `#${tab}` === location.hash) ?? "world";
 
 type Panel =
   | { kind: "add" }
@@ -43,14 +43,15 @@ type Panel =
 /** More finds than this at once are added without a show for each. */
 const MOST_REVEALS = 5;
 
-function Play({ country, photos, language, onLanguage }: Loaded & { language: Language; onLanguage: () => void }) {
+function Play({ country, photos, plan, language, onLanguage }: Loaded & { language: Language; onLanguage: () => void }) {
   const t = TEXTS[language];
   const game = useGame(country);
   const { save, update, viewOf, journey, unlocked, found } = game;
   const [tab, setTab] = useState<Tab>(tabNow);
   const [focus, setFocus] = useState(ROOT);
+  const [pointed, setPointed] = useState<number | null>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
-  // The eye keeps the old light until the celebration is over, and then spreads the new one.
+  // The world keeps the old light until the celebration is over, and then spreads the new one.
   const [seen, setSeen] = useState(unlocked);
   const revealing = panel?.kind === "reveal";
   useEffect(() => {
@@ -68,10 +69,11 @@ function Play({ country, photos, language, onLanguage }: Loaded & { language: La
   const chapter = STORY[journey.chapter];
   const openGoal = (goal: Goal) => setPanel({ kind: "goal", goal });
   const openSpecies = useCallback((species: number) => setPanel({ kind: "species", species }), []);
-  const layout = useMemo(() => layOut(country, whole), [country, whole]);
+  const layout = useMemo(() => layoutOf(country, plan), [country, plan]);
   const up = outside(country, whole, { taxon: focus, page: 0 })?.taxon;
   /** Zooms into an unlocked group. A species, or a group with a single one, opens a card instead. */
   const open = (branch: number) => {
+    setPointed(null);
     const taxon = whole.species[branch] === 1 ? whole.best[branch]! : branch;
     if (!unlocked.has(taxon)) setPanel({ kind: "locked", taxon });
     else if (isSpecies(country, taxon)) openSpecies(taxon);
@@ -112,18 +114,19 @@ function Play({ country, photos, language, onLanguage }: Loaded & { language: La
                 {t.speciesOutOf(focus === ROOT ? journey.species.size : found.get(focus) ?? 0, speciesTotal(whole, focus))}
               </p>
             </div>
-            <Eye
+            <World
               view={whole}
               layout={layout}
               focus={focus}
               unlocked={seen}
               found={found}
               rings={LEVELS[journey.level]!.rings}
-              onFocus={setFocus}
+              pointed={pointed}
+              onPoint={setPointed}
               onOpen={open}
             />
-            <Branches key={focus} view={whole} focus={focus} unlocked={seen} found={found} onOpen={open} />
-            <Legend />
+            <Branches key={focus} view={whole} focus={focus} unlocked={seen} found={found} onPoint={setPointed} onOpen={open} />
+            <Legend focus={focus} />
             {chapter && (
               <div className="next">
                 <p><a href="#story">{t.game.chapter(journey.chapter + 1, chapterText(t, chapter).title)}</a></p>
@@ -166,7 +169,7 @@ function Play({ country, photos, language, onLanguage }: Loaded & { language: La
           onClose={() => {
             if (panel.queue.length > 1) return setPanel({ kind: "reveal", queue: panel.queue.slice(1) });
             setPanel(null);
-            if (tab !== "eye") location.hash = "#eye";
+            if (tab !== "world") location.hash = "#world";
           }}
         />
       )}

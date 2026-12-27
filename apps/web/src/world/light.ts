@@ -5,12 +5,35 @@ import { lch } from "../hex/color";
 /** The brightest a hexagon can be: its species was found. */
 export const FOUND = RANKS.length;
 
-/** Lightness and chroma for each number of unlocked groups, from none to the species itself. */
-const LIGHT = [0.305, 0.365, 0.405, 0.455, 0.515, 0.595, 0.68, 0.9];
-const CHROMA = [0.032, 0.055, 0.07, 0.085, 0.105, 0.125, 0.145, 0.16];
+/** The colours of a continent, in dusk and in full light. */
+export interface Ground {
+  light: readonly [dusk: number, day: number];
+  chroma: readonly [dusk: number, day: number];
+  /** Relatives have similar hues within this range. */
+  hues: readonly [number, number];
+}
 
-export function shade(glow: number, hue: number, lift = 0): string {
-  return lch(LIGHT[glow]! + lift, CHROMA[glow]!, hue);
+const PLANTS: Ground = { light: [0.38, 0.78], chroma: [0.05, 0.18], hues: [122, 166] };
+/** By kingdom: animals are orange and yellow, plants green, fungi brown. */
+const GROUNDS: Record<number, Ground> = {
+  1: { light: [0.7, 0.87], chroma: [0.11, 0.175], hues: [66, 100] },
+  47126: PLANTS,
+  47170: { light: [0.34, 0.64], chroma: [0.035, 0.1], hues: [54, 78] },
+};
+
+export function groundOf(kingdom: number): Ground {
+  return GROUNDS[kingdom] ?? PLANTS;
+}
+
+export function middleHue({ hues }: Ground): number {
+  return (hues[0] + hues[1]) / 2;
+}
+
+/** The colour of land. The more groups of a species are unlocked, the more daylight it gets. */
+export function shade({ light, chroma }: Ground, glow: number, hue: number, lift = 0): string {
+  if (glow === FOUND) return lch(0.97, 0.03, 95);
+  const day = (glow / (FOUND - 1)) ** 1.2;
+  return lch(light[0] + (light[1] - light[0]) * day + lift, chroma[0] + (chroma[1] - chroma[0]) * day, hue);
 }
 
 /**
@@ -27,18 +50,13 @@ export function glowOf(country: Country, unlocked: ReadonlySet<number>): Uint8Ar
   return glow;
 }
 
-/** Hues in degrees, by scientific name. Each kingdom keeps to its own part of the colour wheel. */
-const HUES: Record<string, readonly [number, number]> = {
-  Animalia: [-18, 78], Plantae: [118, 192], Fungi: [262, 322],
-};
-
 /** Degrees between neighbouring genera, so that they can be told apart inside a family. */
-const GENUS_STEP = 9;
+const GENUS_STEP = 6;
 
 /** Relatives have similar hues. The hues of a genus are close to the one of its family. */
 export function huesOf(country: Country, view: AreaView): Float32Array {
   const hues = new Float32Array(country.size);
-  const { name, rank } = country.file.taxa;
+  const { id, rank } = country.file.taxa;
   const family = country.file.ranks.indexOf("family");
   const spread = (taxon: number, from: number, to: number) => {
     hues[taxon] = (from + to) / 2;
@@ -57,6 +75,6 @@ export function huesOf(country: Country, view: AreaView): Float32Array {
       start += width;
     });
   };
-  for (const kingdom of presentChildren(country, view, ROOT)) spread(kingdom, ...(HUES[name[kingdom]!] ?? [200, 250]));
+  for (const kingdom of presentChildren(country, view, ROOT)) spread(kingdom, ...groundOf(id[kingdom]!).hues);
   return hues;
 }

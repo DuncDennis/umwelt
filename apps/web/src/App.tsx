@@ -99,7 +99,7 @@ function Explorer({ country, photos, language, onLanguage }: {
   return (
     <AtlasContext value={atlas}>
       <header className="top">
-        <a className="brand" href="#eye">Umwelt</a>
+        <a className="brand" href="#world">Umwelt</a>
         <label className="area">
           <span className="hidden">{t.atlas.region}</span>
           <select value={place.area} onChange={(event) => go({ area: event.target.value, page: 0 })}>

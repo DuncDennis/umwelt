@@ -9,7 +9,7 @@ const date = (day: string) =>
 export const de: Texts = {
   number,
 
-  loading: "Das Auge öffnet sich…",
+  loading: "Das Land steigt aus dem Meer…",
   loadingAtlas: "Der Baum des Lebens lädt…",
   failed: "Die Artendaten konnten nicht geladen werden. Prüfe deine Verbindung und lade die Seite neu.",
   switchLanguage: "Switch to English",
@@ -35,7 +35,7 @@ export const de: Texts = {
   openOnINaturalist: "Auf iNaturalist öffnen",
 
   game: {
-    tabs: { eye: "Auge", story: "Geschichte", finds: "Funde" },
+    tabs: { world: "Welt", story: "Geschichte", finds: "Funde" },
     main: "Hauptmenü",
     addFind: "Neuer Fund",
     yourState: "Dein Bundesland",
@@ -48,13 +48,14 @@ export const de: Texts = {
     xp: (xp) => `${number(xp)} XP`,
   },
 
-  eye: {
+  world: {
     branches: "Zweige",
     found: "gefunden",
     notFound: "noch nicht gefunden",
     more: (count) => `${number(count)} weitere`,
     legend: "Ein Sechseck ist eine Art. Je mehr ihrer Gruppen du freigeschaltet hast, desto heller leuchtet es.",
     dark: "dunkel",
+    tapAgain: "Zum Öffnen nochmal tippen",
   },
 
   levelBar: {
@@ -67,7 +68,7 @@ export const de: Texts = {
     done: "geschafft",
     goalDone: "Geschafft",
     stillDark: "Noch dunkel",
-    end: "Hier endet der markierte Weg. Den Rest des Auges bringst du selbst zum Leuchten.",
+    end: "Hier endet der markierte Weg. Den Rest der Welt bringst du selbst zum Leuchten.",
     anyFind: "Jeder Fund zählt, ob geplant oder nicht. Eine Amsel auf dem Weg zu deiner ersten Birke wartet auf ihr Kapitel.",
     mostReported: (place) => `Am häufigsten gemeldet ${place}`,
     tapForPhoto: "Tippe eine Art an, um ihr Foto zu sehen.",
@@ -109,7 +110,7 @@ export const de: Texts = {
     grew: (before, after) =>
       `Dein Auge ist von ${number(before)} auf ${number(after)} Facetten gewachsen. Du siehst jetzt jede Art schärfer.`,
     next: (count) => `Nächster Fund, noch ${count}`,
-    back: "Zurück zum Auge",
+    back: "Zurück zur Welt",
   },
 
   finds: {
@@ -222,7 +223,7 @@ export const de: Texts = {
       intro: "Dein Auge hat jetzt viele Facetten, aber die meisten blicken in dieselbe Richtung. Wende dich den Zweigen zu, die niemand beachtet.",
     },
     "whole-eye": {
-      title: "Das ganze Auge",
+      title: "Die ganze Welt",
       intro: "Bis hierher ist der Weg markiert. Von nun an siehst du weiter, als die meisten Menschen je schauen.",
     },
   },

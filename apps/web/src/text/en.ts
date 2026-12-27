@@ -9,7 +9,7 @@ const date = (day: string) =>
 export const en = {
   number,
 
-  loading: "Opening the eye…",
+  loading: "The land rises from the sea…",
   loadingAtlas: "Loading the tree of life…",
   failed: "The species data did not load. Check your connection and reload the page.",
   switchLanguage: "Auf Deutsch umschalten",
@@ -35,7 +35,7 @@ export const en = {
   openOnINaturalist: "Open on iNaturalist",
 
   game: {
-    tabs: { eye: "Eye", story: "Story", finds: "Finds" },
+    tabs: { world: "World", story: "Story", finds: "Finds" },
     main: "Main",
     addFind: "Add a find",
     yourState: "Your state",
@@ -50,13 +50,14 @@ export const en = {
     xp: (xp: number) => `${number(xp)} XP`,
   },
 
-  eye: {
+  world: {
     branches: "Branches",
     found: "found",
     notFound: "not found yet",
     more: (count: number) => `${number(count)} more`,
     legend: "One hexagon is one species. The more of its groups you have unlocked, the brighter it is.",
     dark: "dark",
+    tapAgain: "Tap again to open",
   },
 
   levelBar: {
@@ -69,7 +70,7 @@ export const en = {
     done: "done",
     goalDone: "Done",
     stillDark: "Still dark",
-    end: "The marked path ends here. The rest of the eye is yours to light.",
+    end: "The marked path ends here. The rest of the world is yours to light.",
     anyFind: "Any find counts, planned or not. A blackbird on the way to your first birch waits for its chapter.",
     mostReported: (place: string) => `Most reported ${place}`,
     tapForPhoto: "Tap one for its photo.",
@@ -111,7 +112,7 @@ export const en = {
     grew: (before: number, after: number) =>
       `Your eye grew from ${number(before)} to ${number(after)} facets, so you see every species more sharply.`,
     next: (count: number) => `Next find, ${count} more`,
-    back: "Back to the eye",
+    back: "Back to the world",
   },
 
   finds: {
@@ -226,7 +227,7 @@ export const en = {
       intro: "Your eye has many facets now, but most still face the same way. Turn to the branches where nobody looks.",
     },
     "whole-eye": {
-      title: "The whole eye",
+      title: "The whole world",
       intro: "This is as far as the path is marked. From here you see further than most people ever look.",
     },
   },

@@ -31,21 +31,30 @@ A find that is only identified to a genus or family unlocks the branch down to t
 
 ## Story
 
-Nine chapters in `packages/game-core/src/story.ts`: trees, small plants, fungi and lichens, first animals, birds, insects, species that are special in the player's state, neglected branches, and the whole eye. A test checks that every goal can be reached in every state. The hints also work in winter where possible.
+Nine chapters in `packages/game-core/src/story.ts`: trees, small plants, fungi and lichens, first animals, birds, insects, species that are special in the player's state, neglected branches, and the whole world. A test checks that every goal can be reached in every state. The hints also work in winter where possible.
 
 ## Look
 
 An insect sees the world through facets, and so does the game. Its pixels are hexagons.
 
-- **The eye** is the tree of life, and every hexagon is exactly one species, at every zoom level. Every group, from kingdom to genus, is one connected area, so its size is its number of species. `apps/web/src/eye/layout.ts` places them, and a test checks both rules.
+- **The world map** is the tree of life. Animals, plants and fungi are one continent each, made of a main land and islands. Every phylum and every class is land of its own with sea around it. The orders, families and genera are the countries, provinces and districts on it.
+- **Every hexagon is exactly one species**, at every zoom level. Every group from class to genus is one connected area, so its size is its number of species. A test checks both rules.
 - **A species keeps its place.** Zooming in moves the view closer on the same map, and the neighbours of a group stay visible around it.
-- **Brightness** shows how many of the seven groups of a species are unlocked, from dark to found. A find is brightest, its genus is a little darker, and so on up to the kingdom. A legend below the eye says so.
-- **Colour** shows kinship. Each kingdom has its own part of the colour wheel, and close relatives have similar colours. It says nothing about rarity.
-- **Small groups** are too small to tap from afar. The row of buttons below the eye opens every branch, however small.
-- From afar a hexagon is only two or three pixels wide on a phone, so finds are drawn larger there. Close up, a found species shows its picture inside its hexagon.
+- **Names** show on hover with a mouse. On a touch screen the first tap shows the name and the second tap opens the region.
+- **Colour** shows kinship. Plants are green, animals orange-yellow and fungi brown, and close relatives have similar colours. It says nothing about rarity.
+- **Brightness** shows how many of the seven groups of a species are unlocked. A find is white, its genus is brightest after that, and so on up to the kingdom. A legend below the map says so.
+- **Small groups** are too small to tap from afar. The row of buttons below the map opens every branch, however small.
+- From afar a hexagon is only two or three pixels wide on a phone, so finds are drawn larger there, like towns on a map. Close up, a found species shows its picture inside its hexagon.
 - **Species pictures** are drawn from photos with as many facets as the player's level has, in 31 fixed inks. This gives every species pixel art without drawing 21,000 pictures.
 - **Icons and lettering** for level names are made of hexagons too. Running text is not, so that it stays readable outdoors.
-- The dark spot in the eye follows the finger, as the pseudopupil of a real compound eye follows the onlooker.
+
+### The shape of the world
+
+`apps/web/src/world/plan.ts` grows the continents. It takes about a second, so the result is stored in `apps/web/public/data/DE-world.json`. Run this after a change to the species data or to the shape, or a test fails:
+
+```sh
+npm run world -w @umwelt/web
+```
 
 ## Rarity
 

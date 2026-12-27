@@ -1,65 +1,9 @@
-import { ROOT, isSpecies, presentChildren, speciesTotal, type AreaView, type Country } from "../data/country";
-import { NEIGHBOURS, keyOf, rings, type Cell } from "../hex/grid";
-
-/** One hexagon per species. A species keeps its place, whatever part of the map is shown. */
-export interface Layout {
-  cells: readonly Cell[];
-  /** The species on each cell. */
-  speciesAt: Int32Array;
-  /** The cell of each species, or -1. */
-  cellOf: Int32Array;
-  /** Six neighbours per cell in the order of NEIGHBOURS, or -1 at the edge. */
-  beside: Int32Array;
-  /** The cell at a grid position. */
-  at: ReadonlyMap<string, number>;
-  /** Distance from the middle to the outer edge. */
-  radius: number;
-}
-
-/** The cells closest to the middle, which together form a disc. */
-function discOf(count: number): Cell[] {
-  const reach = Math.ceil(Math.sqrt(count) * 0.62) + 3;
-  const off = ({ x, y }: Cell) => x * x + y * y;
-  return rings(reach).sort((a, b) => off(a) - off(b) || a.r - b.r || a.q - b.q).slice(0, count);
-}
-
-/**
- * Places all species so that every group of the tree, from kingdom to genus, is one connected
- * area with exactly one cell per species. The disc is cut in two again and again. Each
- * cut follows the tree and takes the straight line that leaves the shortest border.
- */
-export function layOut(country: Country, view: AreaView): Layout {
-  const count = speciesTotal(view, ROOT);
-  const cells = discOf(count);
-  const at = new Map(cells.map(({ q, r }, i) => [keyOf(q, r), i]));
-  const beside = Int32Array.from(cells.flatMap(({ q, r }) => NEIGHBOURS.map(([dq, dr]) => at.get(keyOf(q + dq, r + dr)) ?? -1)));
-  const speciesAt = new Int32Array(count).fill(-1);
-  const cellOf = new Int32Array(country.size).fill(-1);
-  const split = cutter(cells, beside);
-
-  const place = (taxa: readonly number[], area: Int32Array) => {
-    if (taxa.length > 1) {
-      const sizes = taxa.map((taxon) => view.species[taxon]!);
-      let first = 1;
-      let size = sizes[0]!;
-      while (first < taxa.length - 1 && size + sizes[first]! / 2 < area.length / 2) size += sizes[first++]!;
-      const [one, other] = split(area, size);
-      place(taxa.slice(0, first), one);
-      place(taxa.slice(first), other);
-    } else if (isSpecies(country, taxa[0]!)) {
-      speciesAt[area[0]!] = taxa[0]!;
-      cellOf[taxa[0]!] = area[0]!;
-    } else {
-      place(presentChildren(country, view, taxa[0]!), area);
-    }
-  };
-  if (count > 0) place(presentChildren(country, view, ROOT), Int32Array.from(cells, (_, i) => i));
-  const last = cells[count - 1];
-  return { cells, speciesAt, cellOf, beside, at, radius: last ? Math.hypot(last.x, last.y) + 1 : 1 };
-}
+import { SHEET, STEPS, X, Y } from "./grid";
 
 /** Worse than any border, for a cut that leaves loose cells. */
 const BROKEN = 1e6;
+/** Directions to try for each cut. */
+const ANGLES = 24;
 
 /** The value that has `rank` smaller ones. Reorders the list. */
 function smallest(list: Float64Array, rank: number): number {
@@ -83,15 +27,16 @@ function smallest(list: Float64Array, rank: number): number {
   return list[rank]!;
 }
 
-/** Cuts an area into a part of the wanted size and the rest, both connected wherever that is possible. */
-function cutter(cells: readonly Cell[], beside: Int32Array) {
+/**
+ * Cuts an area into a part of the wanted size and the rest, both connected wherever that is possible.
+ * `bend` pushes the line about, so that borders wind like those on a map.
+ */
+export function cutter(bend: (cell: number, size: number) => number) {
   /** Which part a cell belongs to during one cut: 1, 2, or 0 for outside. */
-  const part = new Uint8Array(cells.length);
-  const seen = new Uint32Array(cells.length);
+  const part = new Uint8Array(SHEET);
+  const seen = new Uint32Array(SHEET);
   let round = 0;
-  const stack = new Int32Array(cells.length);
-  const xs = Float64Array.from(cells, ({ x }) => x);
-  const ys = Float64Array.from(cells, ({ y }) => y);
+  const stack = new Int32Array(SHEET);
 
   /** The size of the connected piece around a cell. Its cells stay marked with the current round. */
   const flood = (start: number): number => {
@@ -102,8 +47,8 @@ function cutter(cells: readonly Cell[], beside: Int32Array) {
       const cell = stack[--top]!;
       size++;
       for (let side = 0; side < 6; side++) {
-        const next = beside[cell * 6 + side]!;
-        if (next < 0 || seen[next] === round || part[next] !== part[cell]) continue;
+        const next = cell + STEPS[side]!;
+        if (seen[next] === round || part[next] !== part[cell]) continue;
         seen[next] = round;
         stack[top++] = next;
       }
@@ -141,22 +86,22 @@ function cutter(cells: readonly Cell[], beside: Int32Array) {
     let length = 0;
     for (const cell of area) {
       for (let side = 0; side < 3; side++) {
-        const next = beside[cell * 6 + side]!;
-        if (next >= 0 && part[next] !== 0 && part[next] !== part[cell]) length++;
+        const next = cell + STEPS[side]!;
+        if (part[next] !== 0 && part[next] !== part[cell]) length++;
       }
     }
     return length;
   };
 
   return (area: Int32Array, size: number): [Int32Array, Int32Array] => {
-    const angles = area.length > 3000 ? 5 : 12;
     const along = new Float64Array(area.length);
+    const bends = Float64Array.from(area, (cell) => bend(cell, area.length));
     let best: { score: number; first: Uint8Array } | null = null;
-    for (let i = 0; i < angles; i++) {
-      const angle = (Math.PI * (i + 0.27)) / angles;
+    for (let i = 0; i < ANGLES; i++) {
+      const angle = (2 * Math.PI * (i + 0.27)) / ANGLES;
       const [ax, ay] = [Math.cos(angle), Math.sin(angle)];
       // The tiny last term decides between cells on the same line.
-      for (let j = 0; j < area.length; j++) along[j] = xs[area[j]!]! * ax + ys[area[j]!]! * ay + area[j]! * 1e-9;
+      for (let j = 0; j < area.length; j++) along[j] = X[area[j]!]! * ax + Y[area[j]!]! * ay + bends[j]! + area[j]! * 1e-9;
       const limit = smallest(along.slice(), size);
       for (let j = 0; j < area.length; j++) part[area[j]!] = along[j]! < limit ? 1 : 2;
       const length = border(area);
@@ -183,10 +128,7 @@ function cutter(cells: readonly Cell[], beside: Int32Array) {
       let least = Infinity;
       for (const cell of area) {
         if (cell === stray || part[cell] === own) continue;
-        const touches = NEIGHBOURS.some((_, side) => {
-          const next = beside[cell * 6 + side]!;
-          return next >= 0 && part[next] === own && !cut.includes(next);
-        });
+        const touches = STEPS.some((step) => part[cell + step] === own && !cut.includes(cell + step));
         if (!touches) continue;
         part[cell] = own;
         const left = strays(area).length;
