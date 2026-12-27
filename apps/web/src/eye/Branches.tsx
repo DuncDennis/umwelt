@@ -15,12 +15,12 @@ export function Branches({ view, focus, unlocked, found, onOpen }: {
   found: ReadonlyMap<number, number>;
   onOpen: (taxon: number) => void;
 }) {
-  const { country, language } = useAtlas();
+  const { country, language, t } = useAtlas();
   const [all, setAll] = useState(false);
   const children = presentChildren(country, view, focus);
   const shown = all ? children : children.slice(0, FIRST);
   return (
-    <ul className="branches" aria-label="Branches">
+    <ul className="branches" aria-label={t.eye.branches}>
       {shown.map((taxon) => {
         const known = unlocked.has(taxon);
         const species = isSpecies(country, taxon);
@@ -29,31 +29,29 @@ export function Branches({ view, focus, unlocked, found, onOpen }: {
             <button type="button" className={known ? "known" : undefined} onClick={() => onOpen(taxon)}>
               {!species && <HexIcon taxon={taxon} rows={15} />}
               <span>
-                {shortName(commonName(country, taxon, language))}
-                <small>{species ? (known ? "found" : "not found yet") : `${found.get(taxon) ?? 0} of ${view.species[taxon]!.toLocaleString("en")}`}</small>
+                {shortName(commonName(country, taxon, language), language)}
+                <small>{species ? (known ? t.eye.found : t.eye.notFound) : t.outOf(found.get(taxon) ?? 0, view.species[taxon]!)}</small>
               </span>
             </button>
           </li>
         );
       })}
       {children.length > shown.length && (
-        <li><button type="button" onClick={() => setAll(true)}>{children.length - shown.length} more</button></li>
+        <li><button type="button" onClick={() => setAll(true)}>{t.eye.more(children.length - shown.length)}</button></li>
       )}
     </ul>
   );
 }
 
-const STEPS = ["dark", "kingdom", "phylum", "class", "order", "family", "genus", "found"];
-
 /** What a hexagon and its brightness mean. */
 export function Legend() {
+  const { t } = useAtlas();
+  const steps = [t.eye.dark, ...t.ranks.slice(0, -1), t.eye.found];
   return (
     <figure className="legend">
-      <figcaption>
-        One hexagon is one species. The more of its groups you have unlocked, the brighter it is.
-      </figcaption>
+      <figcaption>{t.eye.legend}</figcaption>
       <ol>
-        {STEPS.map((step, i) => (
+        {steps.map((step, i) => (
           <li key={step}>
             <svg viewBox="-1 -1 2 2" aria-hidden="true"><path d={hexPath([cellAt(0, 0)])} fill={shade(i, 160)} /></svg>
             {i === 0 || i === FOUND ? <b>{step}</b> : step}

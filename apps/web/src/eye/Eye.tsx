@@ -56,7 +56,7 @@ interface Label {
 
 /** The tree of life as an insect's eye. Every hexagon is one species, and every group is one connected area. */
 export function Eye({ view, layout, focus, unlocked, found, rings, onFocus, onOpen }: Props) {
-  const { country, photos, language } = useAtlas();
+  const { country, photos, language, t } = useAtlas();
   const canvas = useRef<HTMLCanvasElement>(null);
   const [width, setWidth] = useState(0);
   const shown = useRef<Shot | null>(null);
@@ -213,7 +213,7 @@ export function Eye({ view, layout, focus, unlocked, found, rings, onFocus, onOp
     const scale = width / 2 / scene.camera.reach;
     const all = scene.areas.map(({ taxon, area, middle }): Label => {
       const size = Math.sqrt((area.length * 2.6) / Math.PI) * scale;
-      const { x, y } = layout.cells[size < 25 || scene.single ? middle : clearSpot(layout, area, middle, glow, scale)]!;
+      const { x, y } = layout.cells[size < 25 || scene.single ? middle : clearSpot(layout, area, middle, glow, scene.camera, scale)]!;
       return { taxon, x: (x - scene.camera.x) / (2 * scene.camera.reach), y: (y - scene.camera.y) / (2 * scene.camera.reach), size };
     });
     // Species have equal hexagons with room for a name each. Groups differ in size, and the largest go first.
@@ -245,8 +245,8 @@ export function Eye({ view, layout, focus, unlocked, found, rings, onFocus, onOp
           return (
             <div key={taxon} className={`${known ? "known" : "locked"} ${species ? "species" : ""}`} style={style}>
               {!species && <HexIcon taxon={taxon} rows={size > 45 ? 17 : 15} />}
-              {known && <b>{shortName(commonName(country, taxon, language))}</b>}
-              {known && !species && <small>{found.get(taxon) ?? 0} of {view.species[taxon]!.toLocaleString("en")}</small>}
+              {known && <b>{shortName(commonName(country, taxon, language), language)}</b>}
+              {known && !species && <small>{t.outOf(found.get(taxon) ?? 0, view.species[taxon]!)}</small>}
               {!known && <i>?</i>}
             </div>
           );
@@ -260,18 +260,29 @@ export function Eye({ view, layout, focus, unlocked, found, rings, onFocus, onOp
 const LABEL = [52, 38] as const;
 
 /** The cell for a label: close to the middle of the area, but off the finds and off the border. */
-function clearSpot({ cells, speciesAt, at }: Layout, area: readonly number[], middle: number, glow: Uint8Array, scale: number): number {
+function clearSpot(
+  { cells, speciesAt, at }: Layout,
+  area: readonly number[],
+  middle: number,
+  glow: Uint8Array,
+  camera: Camera,
+  scale: number,
+): number {
   const [wide, high] = [LABEL[0] / scale, LABEL[1] / scale];
   const inside = new Set(area);
   const finds = area.filter((cell) => glow[speciesAt[cell]!] === FOUND).map((cell) => cells[cell]!);
   const cost = (cell: number) => {
     const { x, y } = cells[cell]!;
     const covered = finds.filter((find) => Math.abs(find.x - x) < wide && Math.abs(find.y - y) < high).length;
-    const over = [[-1, -1], [1, -1], [-1, 1], [1, 1]].filter(([dx, dy]) => {
-      const corner = cellOf(x + dx! * wide, y + dy! * high);
-      return !inside.has(at.get(keyOf(corner.q, corner.r)) ?? -1);
-    }).length;
-    return Math.hypot(x - cells[middle]!.x, y - cells[middle]!.y) * scale + covered * 35 + over * 70;
+    let price = covered * 35;
+    for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
+      const [cx, cy] = [x + dx * wide, y + dy * high];
+      const corner = cellOf(cx, cy);
+      // A name that crosses a border is a small flaw, but one that is cut off at the edge of the eye is useless.
+      if (Math.hypot(cx - camera.x, cy - camera.y) > camera.reach) price += 400;
+      else if (!inside.has(at.get(keyOf(corner.q, corner.r)) ?? -1)) price += 70;
+    }
+    return Math.hypot(x - cells[middle]!.x, y - cells[middle]!.y) * scale + price;
   };
   const step = Math.ceil(area.length / 200);
   let best = middle;

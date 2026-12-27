@@ -85,3 +85,10 @@ The atlas at `#DE-0` shows everything without locks. It is linked from the Finds
 - Ranks with only one branch are skipped, so every tap offers a choice.
 - A state's tiers come from that state's records, so the same species can be common in one and epic in another.
 - The look is neutral on purpose. A theme for the levels is still to be chosen.
+
+## Languages
+
+The whole app is in English and German. It starts in the language of the browser, and the button at the top right switches and remembers the choice.
+
+- Texts are in `apps/web/src/text/`, one file per language. The German file has the type of the English one, so a missing text does not compile. The game rules in `packages/game-core` hold no texts except the names of the levels, which stay German.
+- Names of species and groups come from iNaturalist and are never translated by us. Where the chosen language has no name, the scientific one is shown.

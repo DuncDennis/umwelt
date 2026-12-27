@@ -14,8 +14,8 @@ const find = (path: Path, more: Partial<Find> = {}): Find => ({
 });
 
 const story: Chapter[] = [
-  { id: "a", title: "", intro: "", goals: [{ id: "oak", title: "", hint: "", within: [6], rank: "species", count: 2 }] },
-  { id: "b", title: "", intro: "", goals: [{ id: "bird", title: "", hint: "", within: [20], rank: "species", count: 1 }] },
+  { id: "a", goals: [{ id: "oak", within: [6], rank: "species", count: 2 }] },
+  { id: "b", goals: [{ id: "bird", within: [20], rank: "species", count: 1 }] },
 ];
 
 describe("play", () => {
@@ -62,7 +62,7 @@ describe("play", () => {
 });
 
 describe("matches", () => {
-  const goal = { id: "", title: "", hint: "", within: [0], rank: "genus", count: 1 } as const;
+  const goal = { id: "", within: [0], rank: "genus", count: 1 } as const;
   it("counts taxa of the wanted rank", () => {
     expect(matches(goal, find(OAK))).toBe(6);
     expect(matches(goal, find([1, 2, 3, null, null, null, null]))).toBeNull();

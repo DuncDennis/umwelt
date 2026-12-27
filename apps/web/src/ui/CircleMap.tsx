@@ -207,10 +207,10 @@ interface FaceProps {
 }
 
 function CircleFace({ circle, view, highlight, ghost }: FaceProps) {
-  const { country, language } = useAtlas();
+  const { country, language, t } = useAtlas();
   const { taxon } = circle;
   const className = ghost ? `face ghost ${ghost}` : "face";
-  const name = taxon === null ? `${circle.count} more` : shortName(commonName(country, taxon, language));
+  const name = taxon === null ? t.atlas.more(circle.count) : shortName(commonName(country, taxon, language), language);
   // The longest word decides how large the name can be.
   const letters = Math.max(...name.split(/[ -]/).map((word) => word.length));
   const width = { "--r": circle.r, "--letters": letters } as CSSProperties;
@@ -240,7 +240,7 @@ function CircleFace({ circle, view, highlight, ghost }: FaceProps) {
       {pictured === undefined ? <Photo taxon={taxon} view={view} /> : <GroupIcon taxon={pictured} />}
       <span className="face-name">{name}</span>
       <span className="face-count">
-        {highlight !== null && <TierIcon tier={TIERS[highlight]!} size={10} />} {total.toLocaleString("en")}
+        {highlight !== null && <TierIcon tier={TIERS[highlight]!} size={10} />} {t.number(total)}
       </span>
     </span>
   );

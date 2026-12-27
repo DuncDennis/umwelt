@@ -93,6 +93,7 @@ h1 .hex-text { height: 25px; }
 .eye-labels :is(b, small) { padding: 1px 5px; background: #190b26d9; color: #fff; max-width: 100%; }
 .eye-labels small { font-size: 12px; }
 .eye-labels .known .hex-icon { filter: drop-shadow(0 0 1px var(--eye)) drop-shadow(0 0 2px var(--eye)); }
+.eye-labels b, .tiles button, .goal span, .sheet h2, .here h2 { hyphens: auto; }
 .eye-labels .species { width: calc(var(--size) * 1.7); font-size: 12px; }
 .eye-labels .species.known { translate: -50% calc(var(--size) * 0.12); }
 .eye-labels .locked { color: #9c84be; }
@@ -148,6 +149,7 @@ nav {
 nav a { display: grid; place-items: center; min-height: 48px; padding: 0 14px; font-weight: 600; text-decoration: none; color: #d8c9ef; }
 nav [aria-current] { color: #fff; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 7px; }
 nav .primary { margin-left: 8px; }
+@media (max-width: 420px) { nav { gap: 0; padding-inline: 8px; } nav a { flex: none; padding: 0 11px; } nav .primary { margin-left: 4px; } }
 nav a:focus-visible { outline-color: #fff; }
 nav .primary:focus-visible { box-shadow: inset 0 0 0 4px #fff; }
 
@@ -204,7 +206,7 @@ nav .primary:focus-visible { box-shadow: inset 0 0 0 4px #fff; }
 .result dl div { display: flex; justify-content: space-between; padding: 3px 0; }
 .result .sum { font-weight: 700; border-top: 2px solid #45305f; }
 .goals-done li { padding: 8px 12px; background: #f8f4fc; color: var(--ink); font-weight: 600; margin-bottom: 4px; }
-.goals-done li::before { content: "Goal reached: "; font-weight: 400; }
+.goals-done span { font-weight: 400; }
 .level-up { padding: 16px; background: var(--hot); }
 .level-up .hex-text { height: 34px; margin-bottom: 8px; }
 .reveal .typical { background: #45305f; }

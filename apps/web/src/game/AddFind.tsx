@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { commonName } from "../data/country";
 import { ONLINE } from "../host";
+import { inArea } from "../text";
 import { useAtlas } from "../ui/atlas";
 import { walk, type SavedFind } from "./finds";
 import { merge, readObservations } from "./inaturalist";
@@ -20,10 +21,10 @@ export function AddFind({ game, onAdded, onClose }: {
   onAdded: (finds: SavedFind[], reveal: number) => void;
   onClose: () => void;
 }) {
-  const { country, language } = useAtlas();
+  const { country, language, t } = useAtlas();
   const { save, update, viewOf } = game;
   const local = viewOf(save.area);
-  const { name: state } = country.areas.find(({ id }) => id === save.area)!;
+  const place = inArea(country.areas.find(({ id }) => id === save.area)!, language);
   const [login, setLogin] = useState(save.login);
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -41,7 +42,7 @@ export function AddFind({ game, onAdded, onClose }: {
     const name = login.trim().replace(/^@/, "");
     if (!name || busy) return;
     setBusy(true);
-    setStatus("Reading your observations. This takes a few seconds.");
+    setStatus(t.add.readingLong);
     try {
       // Another player's records do not mix with the ones that are already here.
       const old = name === save.login ? save.finds : save.finds.filter(({ from }) => from === "practice");
@@ -54,14 +55,11 @@ export function AddFind({ game, onAdded, onClose }: {
       const earlier = finds.filter((find) => find.status === "before").length;
       const waiting = finds.filter((find) => find.status === "waiting").length;
       setStatus(
-        all === 0
-          ? `${name} has no identified wild observations in Germany yet.`
-          : `Read ${all.toLocaleString("en")} observations. ${earlier.toLocaleString("en")} are from before your journey and light the tree without XP, ` +
-            `${waiting} wait for confirmation.${synced.complete ? "" : " Older ones beyond the latest 1,000 are left out for now."}`,
+        all === 0 ? t.add.none(name) : t.add.result({ all, earlier, waiting, complete: synced.complete }),
       );
     } catch {
       // For an unknown name, the browser hides the answer from us. It looks like a failed connection.
-      setStatus(`iNaturalist did not answer for ${name}. Check the spelling of the name and your connection.`);
+      setStatus(t.add.noAnswer(name));
     } finally {
       setBusy(false);
     }
@@ -80,27 +78,27 @@ export function AddFind({ game, onAdded, onClose }: {
   }, [query, country, viewOf]);
 
   return (
-    <Sheet label="Add a find" onClose={onClose}>
-      <h2>From iNaturalist</h2>
+    <Sheet label={t.game.addFind} onClose={onClose}>
+      <h2>{t.add.fromINaturalist}</h2>
       {ONLINE ? (
         <form onSubmit={sync}>
-          <p>Photograph something alive with the iNaturalist app. Then read your public observations here.</p>
-          <label htmlFor="login">Your iNaturalist username</label>
+          <p>{t.add.howTo}</p>
+          <label htmlFor="login">{t.add.username}</label>
           <div className="row">
             <input id="login" value={login} onChange={(event) => setLogin(event.target.value)} autoCapitalize="none" autoCorrect="off" spellCheck={false} />
-            <button type="submit" className="primary" disabled={busy || !login.trim()}>{busy ? "Reading" : "Read"}</button>
+            <button type="submit" className="primary" disabled={busy || !login.trim()}>{busy ? t.add.reading : t.add.read}</button>
           </div>
         </form>
       ) : (
-        <p>This preview cannot reach iNaturalist. In the app, your username is enough to read your public observations.</p>
+        <p>{t.add.offline}</p>
       )}
       {status && <p role="status">{status}</p>}
 
-      <h2>Practice</h2>
-      <p>Try the game from your sofa. A walk draws {WALK} species, each as likely as people report it in {state}.</p>
-      <button type="button" className="primary" onClick={() => practise(walk(country, local, WALK))}>Take a practice walk</button>
-      <label htmlFor="pretend">Or pretend that you found</label>
-      <input id="pretend" type="search" placeholder="Name in English, German or Latin" value={query} onChange={(event) => setQuery(event.target.value)} />
+      <h2>{t.add.practice}</h2>
+      <p>{t.add.walkText(WALK, place)}</p>
+      <button type="button" className="primary" onClick={() => practise(walk(country, local, WALK))}>{t.add.walk}</button>
+      <label htmlFor="pretend">{t.add.pretend}</label>
+      <input id="pretend" type="search" placeholder={t.add.pretendHint} value={query} onChange={(event) => setQuery(event.target.value)} />
       <ul className="hits">
         {hits.map((taxon) => (
           <li key={taxon}>
