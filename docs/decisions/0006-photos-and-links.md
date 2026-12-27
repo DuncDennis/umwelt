@@ -5,7 +5,7 @@ Date: 2026-12-27
 ## Decided
 
 - The "your eye" view is gone. Pictures no longer depend on the level.
-- The map shows the iNaturalist photo of a species as hexagonal pixels, from the level of families down. Higher up, finds are white dots.
+- The map shows the iNaturalist photo of a species as hexagonal pixels, as soon as families are the regions on the map. Higher up, finds are white dots. Hovering still lights up the group, not the species.
 - The colours of the map follow the hierarchy: every group varies the colour of the group above it.
 - Pixelated photos appear only for species that the player has identified.
 - The card of a species shows the default photo of iNaturalist first and then the photos of the player's observations.

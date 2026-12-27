@@ -33,6 +33,8 @@ interface Props {
 
 const ZOOM_MS = 700;
 const WAVE_MS = 1100;
+/** Pictures have at least this many pixels from the middle to a corner. In large orders they cover some hexagons around theirs. */
+const PICTURE_FROM = 9;
 /** Rings of facets in a picture, and pixels per ring. */
 const LEAST_RINGS = 4;
 const MOST_RINGS = 28;
@@ -110,8 +112,8 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
     return all;
   }, [country]);
 
-  /** From the families down, finds show their picture. Higher up they are white dots. */
-  const pictured = focus !== ROOT && country.file.taxa.rank[focus]! >= country.file.ranks.indexOf("family");
+  /** Once families are the regions on the map, finds show their picture. Higher up they are white dots. */
+  const pictured = focus !== ROOT && country.file.taxa.rank[focus]! >= country.file.ranks.indexOf("order");
 
   /** The branches of the focus and their cells. */
   const scene = useMemo(() => {
@@ -173,9 +175,11 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
     if (target.width !== wide || target.height !== tall) [target.width, target.height] = [wide, tall];
     const pixels = width / 2 / camera.reach;
 
-    const wanted = Math.max(LEAST_RINGS, Math.min(MOST_RINGS, Math.round(pixels / RING)));
+    const pictureSize = Math.max(1, PICTURE_FROM / pixels);
+    const wanted = Math.max(LEAST_RINGS, Math.min(MOST_RINGS, Math.round((pictureSize * pixels) / RING)));
+    const withPicture = pictured ? pickPictures(layout, glow, camera, height / width, pictureSize) : null;
     const pictureOf = (species: number) => {
-      if (!pictured) return null;
+      if (!withPicture?.has(species)) return null;
       const key = `${species}/${wanted}`;
       if (!pictures.current.has(key)) {
         pictures.current.set(key, null);
@@ -195,7 +199,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
 
     const next: Shot = { canvas: document.createElement("canvas"), camera, glow };
     [next.canvas.width, next.canvas.height] = [wide, tall];
-    drawWorld(next.canvas.getContext("2d")!, density(), { layout, camera, grounds, glow, tints, pictureOf, ...scene });
+    drawWorld(next.canvas.getContext("2d")!, density(), { layout, camera, grounds, glow, tints, pictureSize, pictureOf, ...scene });
 
     const last = shown.current;
     shown.current = next;
@@ -283,7 +287,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
     drawRegion(context, density(), camera, outline);
   }, [country, view, layout, camera, pointed, moving, width, height]);
 
-  /** The species whose picture is under the pointer, else the region there, or next to it when the pointer is at sea. */
+  /** The region under the pointer, or the one next to it when the pointer is at sea. */
   const regionAt = (event: { clientX: number; clientY: number }): number | null => {
     if (!camera) return null;
     const box = canvas.current!.getBoundingClientRect();
@@ -295,8 +299,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
     if (start < 0) return null;
     const cell = nearestLand(layout, start, Math.round((FINGER * scale) / 1.6));
     if (cell === null) return null;
-    const species = layout.speciesAt[cell]!;
-    return pictured && glow[species] === FOUND ? species : regionOf(country, focus, species);
+    return regionOf(country, focus, layout.speciesAt[cell]!);
   };
 
   const point = (event: ReactPointerEvent) => {
@@ -377,6 +380,24 @@ const Names = memo(function Names({ labels, focus, unlocked }: { labels: Label[]
     </div>
   );
 });
+
+/** The finds in view that show a picture. None covers another one, and those without room stay dots. */
+export function pickPictures({ cellOf }: Layout, glow: Uint8Array, camera: Camera, aspect: number, size: number): Set<number> {
+  const picked = new Set<number>();
+  // Hexagons with a point at the top touch at this distance, measured across the closest pair of sides.
+  const apart = Math.sqrt(3) * size * 0.99;
+  const gap = (dx: number, dy: number) => Math.max(Math.abs(dx), Math.abs(dx) / 2 + (Math.abs(dy) * Math.sqrt(3)) / 2);
+  const middles: [x: number, y: number][] = [];
+  cellOf.forEach((cell, species) => {
+    if (cell < 0 || glow[species] !== FOUND) return;
+    const [x, y] = [X[cell]!, Y[cell]!];
+    if (Math.abs(x - camera.x) > camera.reach + size || Math.abs(y - camera.y) > camera.reach * aspect + size) return;
+    if (size > 1 && middles.some(([mx, my]) => gap(mx - x, my - y) < apart)) return;
+    middles.push([x, y]);
+    picked.add(species);
+  });
+  return picked;
+}
 
 function nearestLand({ speciesAt }: Layout, start: number, reach: number): number | null {
   const seen = new Set([start]);

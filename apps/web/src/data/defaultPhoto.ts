@@ -99,10 +99,21 @@ export function defaultPhoto(taxon: number): Promise<OnlinePhoto | null> {
   const known = copy.photos[taxon];
   if (known) return Promise.resolve(known);
   let answer = asked.get(taxon);
+  const waiting = queue.get(taxon);
+  if (waiting) {
+    // Asked for again, so it is on the screen now and goes to the front.
+    queue.delete(taxon);
+    queue.set(taxon, waiting);
+  }
   if (!answer) {
     answer = new Promise((resolve, reject) => queue.set(taxon, { resolve, reject }));
     asked.set(taxon, answer);
     if (!busy) void work();
   }
   return answer;
+}
+
+/** Asks for the photos of many taxa ahead of time. Whatever the player looks at meanwhile still goes first. */
+export function prepareDefaultPhotos(taxa: Iterable<number>) {
+  for (const taxon of taxa) defaultPhoto(taxon).catch(() => {});
 }

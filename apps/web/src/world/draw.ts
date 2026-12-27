@@ -27,6 +27,8 @@ export interface Scene {
   twig: Int32Array;
   /** Whether all branches are species. */
   single: boolean;
+  /** From the middle of a picture to a corner, with 1 for a hexagon of the map. */
+  pictureSize: number;
   /** Null while the picture loads, and when finds are shown as white dots. */
   pictureOf: (species: number) => Tile[] | null;
 }
@@ -47,7 +49,7 @@ function visible({ x, y, reach }: Camera, { width, height }: HTMLCanvasElement):
 export function drawWorld(
   context: CanvasRenderingContext2D,
   density: number,
-  { layout: { speciesAt, depth }, camera, grounds, glow, tints, branch, twig, single, pictureOf }: Scene,
+  { layout: { speciesAt, depth }, camera, grounds, glow, tints, branch, twig, single, pictureSize, pictureOf }: Scene,
 ) {
   context.fillStyle = SEA;
   context.fillRect(0, 0, context.canvas.width, context.canvas.height);
@@ -131,18 +133,24 @@ export function drawWorld(
 
   // Finds come last. From afar they are drawn larger, like the towns on a map, or they would be too small to see.
   const dot = Math.max(0.8, 2.6 / pixels);
-  for (const cell of land) {
+  const pictures: [cell: number, tiles: Tile[]][] = [];
+  // The photo asked for last arrives first, so the neighbours of the focus go before it.
+  const finds = land.filter((cell) => glow[speciesAt[cell]!] === FOUND);
+  for (const cell of [...finds.filter((cell) => branch[cell]! < 0), ...finds.filter((cell) => branch[cell]! >= 0)]) {
     const species = speciesAt[cell]!;
-    if (glow[species] !== FOUND) continue;
     const tiles = pictureOf(species);
-    context.globalAlpha = branch[cell]! < 0 ? 0.55 : 1;
     if (tiles) {
-      fill(INK, [cell], 0.97);
-      drawPicture(context, tiles, X[cell]!, Y[cell]!, 0.9);
-    } else {
-      fill(INK, [cell], dot + 1.2 / pixels);
-      fill(shade(grounds[species]!, FOUND, 0), [cell], dot);
+      pictures.push([cell, tiles]);
+      continue;
     }
+    context.globalAlpha = branch[cell]! < 0 ? 0.55 : 1;
+    fill(INK, [cell], dot + 1.2 / pixels);
+    fill(shade(grounds[species]!, FOUND, 0), [cell], dot);
+  }
+  for (const [cell, tiles] of pictures) {
+    context.globalAlpha = branch[cell]! < 0 ? 0.55 : 1;
+    fill(INK, [cell], pictureSize * 0.97);
+    drawPicture(context, tiles, X[cell]!, Y[cell]!, pictureSize * 0.9);
   }
   context.globalAlpha = 1;
 }

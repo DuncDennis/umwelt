@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ComponentProps } from "
 import { LEVELS, STORY, type Goal, type Season } from "@umwelt/game-core";
 import { ROOT, commonName, isSpecies, settle, shortName, speciesTotal, type Language } from "../data/country";
 import { useCountry, type Loaded } from "../data/load";
+import { prepareDefaultPhotos } from "../data/defaultPhoto";
 import { ONLINE } from "../host";
 import { HexText } from "../hex/HexShape";
 import { cellAt, hexPath } from "../hex/grid";
@@ -70,6 +71,9 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
     addEventListener("hashchange", follow);
     return () => removeEventListener("hashchange", follow);
   }, []);
+
+  // The map shows the photos of all finds sooner or later.
+  useEffect(() => prepareDefaultPhotos(journey.species), [journey.species]);
 
   const atlas = useMemo(() => ({ country, photos, language, t }), [country, photos, language, t]);
   const whole = viewOf(country.file.country.id);
