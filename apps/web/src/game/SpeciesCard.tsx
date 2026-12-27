@@ -21,7 +21,8 @@ export function SpeciesCard({ species, game, onClose }: { species: number; game:
   const credit = photoCredit(country, photos, species);
   const url = photoUrl(country, photos, species, "medium");
   const { rings } = LEVELS[game.journey.level]!;
-  const own = game.save.finds.filter(({ taxon }) => taxon === taxa.id[species]);
+  const own = game.finds.filter(({ taxon }) => taxon === taxa.id[species]);
+  const days = own.flatMap(({ on }) => on ?? []).sort();
   return (
     <Sheet label={name} onClose={onClose}>
       <div className="portrait">
@@ -40,11 +41,11 @@ export function SpeciesCard({ species, game, onClose }: { species: number; game:
       </p>
       <p>
         {own.length === 0 && t.card.notYet}
-        {own.length > 0 && t.card.found(own.length, own[0]!.on)}
-        {own.length > 0 && own.every(({ from }) => from === "practice") && ` ${t.card.practiceOnly}`}
-        {own.length > 0 && own.every(({ status }) => status === "waiting") && ` ${t.card.waiting}`}
+        {own.length > 0 && t.card.found(own.length, days[0] ?? null)}
+        {own.length > 0 && !game.login && ` ${t.card.practiceOnly}`}
+        {own.length > 0 && own.every(({ confirmed }) => !confirmed) && ` ${t.card.waiting}`}
       </p>
-      <Rarity species={species} area={game.save.area} viewOf={game.viewOf} />
+      <Rarity species={species} area={game.area} viewOf={game.viewOf} />
       <h3>{t.card.branch}</h3>
       <ol className="branch">
         {lineage(country, species).map((taxon) => (

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import type { Chapter, Goal } from "@umwelt/game-core";
+import type { Chapter, Goal, Season } from "@umwelt/game-core";
 import type { Language } from "../data/country";
 import { de } from "./de";
 import { en, type Texts } from "./en";
@@ -41,6 +41,8 @@ export function useLanguage(): readonly [Language, () => void] {
 
 export const chapterText = (t: Texts, { id }: Chapter) => t.chapters[id as keyof Texts["chapters"]];
 export const goalText = (t: Texts, { id }: Goal) => t.goals[id as keyof Texts["goals"]];
+
+export const seasonText = (t: Texts, { id }: Season) => t.seasons.texts[id as keyof Texts["seasons"]["texts"]];
 
 export interface Area {
   id: string;

@@ -1,20 +1,18 @@
 import { RANKS, TIERS, isTypical, type Find, type Path } from "@umwelt/game-core";
 import { ROOT, isSpecies, lineage, type AreaView, type Country } from "../data/country";
 
-/** A find as it is saved. Everything else about the game is worked out from these. */
+/** A find as it is kept on the device. Everything else about the game is worked out from these. */
 export interface SavedFind {
   /** iNaturalist taxon id. */
   taxon: number;
-  /** Day of the observation, as in 2026-12-27. */
-  on: string;
-  /** Practice finds are pretend ones for trying the game. */
-  from: "practice" | "inaturalist";
-  /** iNaturalist observation id. */
+  /** Day of the observation, as in 2026-12-27. Null when iNaturalist hides it. */
+  on: string | null;
+  /** iNaturalist observation id. Practice finds have none. */
   observation?: number;
   /** The state it was found in, or null if that is not known. */
   area: string | null;
-  /** Before the journey, waiting for the community to confirm it, or counting. */
-  status: "before" | "waiting" | "counts";
+  /** Whether the iNaturalist community agrees on what it is. */
+  confirmed: boolean;
 }
 
 export function pathOf(country: Country, taxon: number): Path {
@@ -45,7 +43,7 @@ export function tiersOf(country: Country, viewOf: ViewOf, taxon: number, area: s
 export function toFind(country: Country, viewOf: ViewOf, saved: SavedFind): Find {
   const taxon = country.positionOf.get(saved.taxon)!;
   const { typical, ...tiers } = tiersOf(country, viewOf, taxon, saved.area);
-  return { path: pathOf(country, taxon), counts: saved.status === "counts", tiers, typical };
+  return { path: pathOf(country, taxon), on: saved.on, counts: saved.confirmed, tiers, typical };
 }
 
 /** Draws species at random, each as likely as its share of all records in the region. */

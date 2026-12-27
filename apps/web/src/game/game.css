@@ -134,7 +134,12 @@ h1 .hex-text { height: 25px; }
 .goal small { text-align: right; }
 .goal.done span { color: var(--soft); text-decoration: line-through; }
 
-/* Story */
+/* Seasons and story */
+.seasons { margin-bottom: 28px; }
+.seasons h2 { font-size: 22px; }
+.seasons > p { margin: 4px 0 8px; }
+.seasons summary { padding: 12px 0; font-weight: 600; cursor: pointer; }
+.seasons details .goal { grid-template-columns: minmax(0, 1fr) auto; padding: 6px 0; }
 .story > ol > li { position: relative; padding: 0 0 20px 52px; }
 .story > ol > li:not(:last-child)::before { content: ""; position: absolute; left: 17px; top: 20px; bottom: 0; width: 2px; background: var(--faint); }
 .number {
@@ -227,10 +232,12 @@ nav .primary:focus-visible { box-shadow: inset 0 0 0 4px #fff; }
 
 label { display: block; font-weight: 600; }
 input { width: 100%; height: 48px; margin-top: 6px; padding: 0 14px; border: 2px solid var(--ink); border-radius: 0; background: #fff; font-size: 16px; }
+form label { margin-top: 12px; }
 .row { display: flex; gap: 8px; align-items: end; }
 .row .primary { flex: none; }
 .sheet h2:not(:first-of-type) { margin-top: 28px; }
 .sheet-body > .primary { margin-top: 12px; }
+.choices { display: grid; gap: 8px; margin-top: 20px; }
 .hits button { width: 100%; min-height: 44px; border-bottom: 1px solid var(--faint); }
 .hits i { color: var(--soft); }
 

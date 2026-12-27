@@ -1,11 +1,11 @@
 import type { Country } from "../data/country";
 import type { SavedFind } from "./finds";
 
-const HOST = "https://www.inaturalist.org";
+const API = "https://api.inaturalist.org/v2/observations";
 const PER_PAGE = 200;
-/** iNaturalist asks for about one request per second and small volumes. */
-const PAGES = 5;
-const PAUSE_MS = 1000;
+const HOUR_MS = 3_600_000;
+/** After this long, everything is read again. It catches what the list of changes leaves out. */
+const REREAD_MS = 7 * 24 * HOUR_MS;
 
 const GERMANY = 7207;
 
@@ -15,92 +15,118 @@ export const PLACES: Record<string, number> = {
   "DE-HE": 12875, "DE-NI": 13378, "DE-MV": 7852, "DE-NW": 12876, "DE-RP": 12877, "DE-SL": 12878,
   "DE-SN": 12879, "DE-ST": 12880, "DE-SH": 8247, "DE-TH": 12881,
 };
+const STATE_AT = new Map(Object.entries(PLACES).map(([state, place]) => [place, state]));
 
 export interface Observation {
   id: number;
   observed_on: string | null;
+  updated_at: string;
   quality_grade: "research" | "needs_id" | "casual";
-  taxon: { id: number; ancestry: string | null } | null;
+  taxon: { id: number; ancestor_ids: number[] } | null;
+  place_ids: number[] | null;
 }
 
-type Fetch = (url: string) => Promise<Response>;
+const FIELDS = "(id:!t,observed_on:!t,updated_at:!t,quality_grade:!t,place_ids:!t,taxon:(id:!t,ancestor_ids:!t))";
 
-async function read(login: string, place: number, get: Fetch, wait: () => Promise<void>) {
-  const all: Observation[] = [];
-  for (let page = 1; page <= PAGES; page++) {
-    if (page > 1) await wait();
-    const query = new URLSearchParams({
-      place_id: String(place), per_page: String(PER_PAGE), page: String(page), order_by: "observed_on", order: "desc",
-    });
-    const response = await get(`${HOST}/observations/${encodeURIComponent(login)}.json?${query}`);
-    if (!response.ok) throw new Error(`iNaturalist answered ${response.status}`);
-    const batch = (await response.json()) as Observation[];
-    all.push(...batch);
-    if (batch.length < PER_PAGE) return { all, complete: true };
-  }
-  return { all, complete: false };
-}
-
-const pause = () => new Promise<void>((resolve) => setTimeout(resolve, PAUSE_MS));
-
-export interface Synced {
+/** A copy of a player's records. Reading them again from iNaturalist gives the same. */
+export interface Records {
+  login: string;
+  /** In the order of their upload. */
   finds: SavedFind[];
-  /** False when the player has more observations than one visit reads. */
-  complete: boolean;
+  /** The latest change that is included, on the clock of iNaturalist. */
+  changed: string | null;
+  /** When everything was last read, in milliseconds. */
+  readAt: number;
 }
 
-/** Reads a player's public observations in Germany. This needs no sign-in. */
-export async function readObservations(
-  country: Country,
-  login: string,
-  area: string,
-  started: string,
-  get: Fetch = (url) => fetch(url),
-  wait = pause,
-): Promise<Synced> {
-  const home = await read(login, PLACES[area]!, get, wait);
-  await wait();
-  const whole = await read(login, GERMANY, get, wait);
-  const atHome = new Set(home.all.map(({ id }) => id));
-  const every = new Map([...whole.all, ...home.all].map((one) => [one.id, one]));
-  const finds = [...every.values()].flatMap((one) => {
-    const find = toSaved(country, one, atHome.has(one.id) ? area : null, started);
-    return find ? [find] : [];
-  });
-  finds.sort((a, b) => a.on.localeCompare(b.on) || a.observation! - b.observation!);
-  return { finds, complete: home.complete && whole.complete };
-}
+export class UnknownPlayer extends Error {}
 
-/** Null for observations that are not wild, not dated or not identified. */
-export function toSaved(country: Country, one: Observation, area: string | null, started: string): SavedFind | null {
-  if (one.quality_grade === "casual" || !one.taxon || !one.observed_on) return null;
-  // Subspecies count as their species, and taxa we do not know as the closest parent that we do.
-  const steps = [...(one.taxon.ancestry ?? "").split("/").map(Number), one.taxon.id];
-  const taxon = steps.findLast((id) => country.positionOf.has(id));
-  if (taxon === undefined) return null;
-  const status = one.observed_on < started ? "before" : one.quality_grade === "research" ? "counts" : "waiting";
-  return { taxon, on: one.observed_on, from: "inaturalist", observation: one.id, area, status };
+export interface Connection {
+  get: (url: string) => Promise<Response>;
+  /** Called between two requests, to keep them apart. */
+  wait: () => Promise<void>;
+  now: () => number;
+  /** Called after each page with the number of records read so far and the number to read. */
+  onProgress: (done: number, all: number) => void;
 }
 
 /**
- * Adds what is new. A find that got confirmed or renamed since the last visit counts as new,
- * so that it is celebrated now. Observations that were deleted disappear.
+ * Reads a player's public, wild and identified observations in Germany. This needs no sign-in.
+ * With an earlier copy it asks only for what changed since. When the numbers then disagree,
+ * something was deleted or no longer qualifies, and it reads everything again.
  */
-export function merge(saved: readonly SavedFind[], { finds, complete }: Synced): { finds: SavedFind[]; counting: number } {
-  const incoming = new Map(finds.map((find) => [find.observation!, find]));
-  const kept = saved.flatMap((find) => {
-    if (find.from !== "inaturalist") return [find];
-    const now = incoming.get(find.observation!);
-    if (!now) return complete ? [] : [find];
-    if (now.taxon !== find.taxon || now.status !== find.status) return [];
-    incoming.delete(find.observation!);
-    // The player may have moved to the state where this was found.
-    return [now.area === null ? find : now];
-  });
-  const fresh = [...incoming.values()];
-  const counting = fresh.filter(({ status }) => status === "counts");
-  return {
-    finds: [...kept, ...fresh.filter(({ status }) => status !== "counts"), ...counting],
-    counting: counting.length,
+export async function readRecords(country: Country, login: string, old: Records | null, connection: Connection): Promise<Records> {
+  const { get, wait, now, onProgress } = connection;
+  let first = true;
+
+  const request = async (more: Record<string, string>) => {
+    if (!first) await wait();
+    first = false;
+    const query = new URLSearchParams({
+      user_id: login, place_id: String(GERMANY), verifiable: "true", taxon_id: country.kingdoms.join(","),
+      order_by: "id", order: "asc", per_page: String(PER_PAGE), fields: FIELDS, ...more,
+    });
+    const response = await get(`${API}?${query}`);
+    if (response.status === 422 && (await response.text()).includes("Unknown user_id")) throw new UnknownPlayer(login);
+    if (!response.ok) throw new Error(`iNaturalist answered ${response.status}`);
+    return (await response.json()) as { total_results: number; results: Observation[] };
   };
+
+  const readAll = async (more: Record<string, string>, report: boolean) => {
+    const all: Observation[] = [];
+    let total = 0;
+    for (;;) {
+      const last = all.at(-1);
+      const page = await request(last ? { ...more, id_above: String(last.id) } : more);
+      if (!last) total = page.total_results;
+      all.push(...page.results);
+      if (report) onProgress(all.length, Math.max(total, all.length));
+      if (page.results.length < PER_PAGE) return all;
+    }
+  };
+
+  const collect = (into: Map<number, SavedFind>, observations: Observation[], changed: string | null) => {
+    for (const one of observations) {
+      const find = toSaved(country, one);
+      if (find) into.set(one.id, find);
+      if (changed === null || Date.parse(one.updated_at) > Date.parse(changed)) changed = one.updated_at;
+    }
+    return { finds: [...into.values()].sort((a, b) => a.observation! - b.observation!), changed };
+  };
+
+  if (old?.changed && old.login === login && now() - old.readAt < REREAD_MS) {
+    // Changes may reach the search a little late, so the last hour is asked for again.
+    const since = new Date(Date.parse(old.changed) - HOUR_MS).toISOString();
+    const news = await readAll({ updated_since: since }, false);
+    const next = collect(new Map(old.finds.map((find) => [find.observation!, find])), news, old.changed);
+    const { total_results } = await request({ per_page: "1", fields: "(id:!t)" });
+    if (total_results === next.finds.length) return { ...old, ...next };
+  }
+  const readAt = now();
+  return { login, readAt, ...collect(new Map(), await readAll({}, true), null) };
+}
+
+/** Null for observations that are not wild or not identified. */
+export function toSaved(country: Country, one: Observation): SavedFind | null {
+  if (one.quality_grade === "casual" || !one.taxon) return null;
+  // Subspecies count as their species, and taxa we do not know as the closest parent that we do.
+  const taxon = [...one.taxon.ancestor_ids, one.taxon.id].findLast((id) => country.positionOf.has(id));
+  if (taxon === undefined) return null;
+  const place = one.place_ids?.find((id) => STATE_AT.has(id));
+  return {
+    taxon,
+    on: one.observed_on,
+    observation: one.id,
+    area: place === undefined ? null : STATE_AT.get(place)!,
+    confirmed: one.quality_grade === "research",
+  };
+}
+
+/** The confirmed finds that were not there before, or were unconfirmed or something else. */
+export function newlyConfirmed(old: readonly SavedFind[], now: readonly SavedFind[]): SavedFind[] {
+  const before = new Map(old.map((find) => [find.observation!, find]));
+  return now.filter((find) => {
+    const was = before.get(find.observation!);
+    return find.confirmed && !(was?.confirmed && was.taxon === find.taxon);
+  });
 }

@@ -10,9 +10,9 @@ export interface Goal {
   /** Counts different taxa of this rank. */
   rank: Rank;
   count: number;
-  /** Only species that are at least uncommon in the player's state. */
+  /** Only species that are at least uncommon in the state where they were found. */
   uncommon?: true;
-  /** Only species that are typical of the player's state. */
+  /** Only species that are typical of the state where they were found. */
   typical?: true;
 }
 

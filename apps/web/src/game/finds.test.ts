@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { STORY, TREES, matches, play } from "@umwelt/game-core";
+import { EARLY_BLOOMERS, SEASONS, STORY, TREES, matches, play } from "@umwelt/game-core";
 import { KINGDOMS, indexCountry, viewArea, type AreaView } from "../data/country";
 import { pathOf, tiersOf, toFind, walk, type SavedFind } from "./finds";
-import { PLACES, merge, readObservations, toSaved, type Observation } from "./inaturalist";
+import { PLACES, UnknownPlayer, newlyConfirmed, readRecords, toSaved, type Observation } from "./inaturalist";
 import raw from "../../public/data/DE.json?raw";
 
 const country = indexCountry(JSON.parse(raw), KINGDOMS);
@@ -14,11 +14,11 @@ const viewOf = (area: string) => {
 const { taxa } = country.file;
 const named = (name: string) => taxa.name.indexOf(name);
 const saved = (name: string, more: Partial<SavedFind> = {}): SavedFind => ({
-  taxon: taxa.id[named(name)]!, on: "2026-12-27", from: "practice", area: "DE-BY", status: "counts", ...more,
+  taxon: taxa.id[named(name)]!, on: "2026-12-27", area: "DE-BY", confirmed: true, ...more,
 });
 
-describe("the story", () => {
-  const goals = STORY.flatMap((chapter) => chapter.goals);
+describe("the story and the seasons", () => {
+  const goals = [...STORY.flatMap((chapter) => chapter.goals), ...SEASONS];
 
   it("names the right taxa", () => {
     const expected: Record<string, string> = {
@@ -26,11 +26,18 @@ describe("the story", () => {
       nettle: "Urtica dioica", moss: "Bryophyta", "orange-lichen": "Xanthoria parietina", mushroom: "Agaricomycetes",
       blackbird: "Turdus merula", snail: "Gastropoda", spider: "Araneae", insect: "Insecta", "great-tit": "Parus major",
       mallard: "Anas platyrhynchos", ladybird: "Coccinella septempunctata", bumblebee: "Bombus", butterfly: "Lepidoptera",
-      mammal: "Mammalia", fern: "Polypodiopsida",
+      mammal: "Mammalia", fern: "Polypodiopsida", "winter-birds": "Aves", "autumn-mushrooms": "Agaricomycetes",
     };
     for (const [id, name] of Object.entries(expected)) {
       expect(goals.find((goal) => goal.id === id)!.within, id).toEqual([taxa.id[named(name)]]);
     }
+    const names = (ids: readonly number[]) => ids.map((id) => taxa.name[country.positionOf.get(id)!]);
+    expect(names(EARLY_BLOOMERS)).toEqual([
+      "Anemonoides", "Ficaria", "Corydalis", "Pulmonaria", "Galanthus", "Leucojum", "Tussilago", "Viola", "Primula",
+      "Gagea", "Scilla", "Hepatica", "Petasites", "Adoxa", "Lathraea", "Chrysosplenium", "Caltha",
+    ]);
+    expect(names(goals.find(({ id }) => id === "summer-butterflies")!.within))
+      .toEqual(["Papilionidae", "Pieridae", "Nymphalidae", "Lycaenidae", "Hesperiidae", "Riodinidae"]);
     for (const tree of TREES) expect(taxa.rank[country.positionOf.get(tree)!]).toBe(country.file.ranks.indexOf("genus"));
   });
 
@@ -40,7 +47,7 @@ describe("the story", () => {
       const reached = new Map(goals.map(({ id }) => [id, new Set<number>()]));
       for (let species = country.firstSpecies; species < country.size; species++) {
         if (!view.records[species]) continue;
-        const find = toFind(country, viewOf, { taxon: taxa.id[species]!, on: "", from: "practice", area, status: "counts" });
+        const find = toFind(country, viewOf, { taxon: taxa.id[species]!, on: null, area, confirmed: true });
         for (const goal of goals) {
           const taxon = matches(goal, find);
           if (taxon !== null) reached.get(goal.id)!.add(taxon);
@@ -79,70 +86,121 @@ describe("a practice walk", () => {
   });
 });
 
-describe("iNaturalist observations", () => {
-  const observation = (id: number, name: string, more: Partial<Observation> = {}): Observation => ({
-    id, observed_on: "2026-12-27", quality_grade: "research", taxon: { id: taxa.id[named(name)]!, ancestry: null }, ...more,
-  });
-  const today = "2026-12-27";
+const DAY = 24 * 3_600_000;
+const NOW = Date.parse("2026-12-27T12:00:00Z");
 
-  it("sorts them by what they are worth", () => {
-    const status = (more: Partial<Observation>) => toSaved(country, observation(1, "Turdus merula", more), null, today)?.status;
-    expect(status({})).toBe("counts");
-    expect(status({ quality_grade: "needs_id" })).toBe("waiting");
-    expect(status({ observed_on: "2026-12-26" })).toBe("before");
-    expect(status({ quality_grade: "casual" })).toBeUndefined();
-    expect(status({ taxon: null })).toBeUndefined();
+const observation = (id: number, name: string, more: Partial<Observation> = {}): Observation => ({
+  id, observed_on: "2019-05-01", updated_at: "2026-12-20T10:00:00+01:00", quality_grade: "research",
+  taxon: { id: taxa.id[named(name)]!, ancestor_ids: [] }, place_ids: [7207, PLACES["DE-BY"]!], ...more,
+});
+
+/** Answers like iNaturalist for one player whose records the test can change. */
+function site(records: Observation[]) {
+  const urls: URL[] = [];
+  let pauses = 0;
+  const connection = {
+    now: () => NOW,
+    wait: async () => void pauses++,
+    onProgress: () => {},
+    get: async (url: string) => {
+      const asked = new URL(url);
+      urls.push(asked);
+      const query = asked.searchParams;
+      if (query.get("user_id") !== "some one") return Response.json({ error: "Unknown user_id" }, { status: 422 });
+      const since = Date.parse(query.get("updated_since") ?? "1970-01-01");
+      const hits = records
+        .filter((one) => one.id > Number(query.get("id_above") ?? 0) && Date.parse(one.updated_at) >= since)
+        .sort((a, b) => a.id - b.id);
+      return Response.json({ total_results: hits.length, results: hits.slice(0, Number(query.get("per_page"))) });
+    },
+  };
+  return { connection, urls, pauses: () => pauses };
+}
+
+describe("iNaturalist observations", () => {
+  it("count from the whole history, once they are confirmed", () => {
+    const of = (more: Partial<Observation>) => toSaved(country, observation(1, "Turdus merula", more));
+    expect(of({ observed_on: "1998-05-01" })).toEqual({ taxon: 12716, on: "1998-05-01", observation: 1, area: "DE-BY", confirmed: true });
+    expect(of({ observed_on: null })).toMatchObject({ on: null, confirmed: true });
+    expect(of({ quality_grade: "needs_id" })!.confirmed).toBe(false);
+    expect(of({ place_ids: [7207] })!.area).toBeNull();
+    expect(of({ quality_grade: "casual" })).toBeNull();
+    expect(of({ taxon: null })).toBeNull();
   });
 
   it("ignores kingdoms that are not in play", () => {
     expect(viewOf("DE").records[named("Fuligo septica")]).toBe(0);
     expect(toSaved(country, observation(1, "Fuligo septica", {
-      taxon: { id: taxa.id[named("Fuligo septica")]!, ancestry: "48460/47686" },
-    }), null, today)).toBeNull();
+      taxon: { id: taxa.id[named("Fuligo septica")]!, ancestor_ids: [48460, 47686] },
+    }))).toBeNull();
   });
 
   it("uses the closest taxon that is known", () => {
-    const subspecies = { id: 999999999, ancestry: "48460/1/2/355675/3/7251/15977/12705/12716" };
-    expect(toSaved(country, observation(1, "Turdus merula", { taxon: subspecies }), null, today)!.taxon).toBe(12716);
+    const subspecies = { id: 999999999, ancestor_ids: [48460, 1, 2, 355675, 3, 7251, 15977, 12705, 12716, 999999999] };
+    expect(toSaved(country, observation(1, "Turdus merula", { taxon: subspecies }))!.taxon).toBe(12716);
     expect(pathOf(country, named("Aves")).filter((step) => step !== null)).toHaveLength(3);
   });
+});
 
-  it("reads all pages, marks what is from the player's state and pauses between requests", async () => {
-    const full = Array.from({ length: 200 }, (_, i) => observation(i + 10, "Parus major"));
-    const urls: string[] = [];
-    let pauses = 0;
-    const get = async (url: string) => {
-      urls.push(url);
-      const page = new URL(url).searchParams;
-      const home = page.get("place_id") === String(PLACES["DE-BY"]);
-      return Response.json(home ? [observation(1, "Turdus merula")] : page.get("page") === "1" ? full : [observation(1, "Turdus merula")]);
-    };
-    const { finds, complete } = await readObservations(country, "some one", "DE-BY", today, get, async () => void pauses++);
-    expect(urls).toHaveLength(3);
-    expect(urls[0]).toContain("/observations/some%20one.json?");
-    expect(pauses).toBe(2);
-    expect(complete).toBe(true);
-    expect(finds).toHaveLength(201);
-    expect(finds.filter(({ area }) => area === "DE-BY").map(({ observation: id }) => id)).toEqual([1]);
+describe("reading a player's records", () => {
+  const many = () => Array.from({ length: 450 }, (_, i) => observation(i + 1, "Parus major"));
+
+  it("reads all pages, however many, and pauses between requests", async () => {
+    const { connection, urls, pauses } = site(many());
+    const steps: number[][] = [];
+    const { finds, readAt, changed } = await readRecords(country, "some one", null, {
+      ...connection, onProgress: (done, all) => void steps.push([done, all]),
+    });
+    expect(finds.map(({ observation: id }) => id)).toEqual(many().map(({ id }) => id));
+    expect({ readAt, changed }).toEqual({ readAt: NOW, changed: "2026-12-20T10:00:00+01:00" });
+    expect(urls.map(({ searchParams }) => searchParams.get("id_above"))).toEqual([null, "200", "400"]);
+    expect(urls[0]!.searchParams.get("taxon_id")).toBe("1,47170,47126");
+    expect(pauses()).toBe(2);
+    expect(steps).toEqual([[200, 450], [400, 450], [450, 450]]);
   });
 
-  it("fails when iNaturalist refuses", async () => {
-    const get = async () => new Response("", { status: 404 });
-    await expect(readObservations(country, "nobody", "DE-BY", today, get, async () => {})).rejects.toThrow("404");
+  it("asks a known player only for changes", async () => {
+    const records = many();
+    const old = await readRecords(country, "some one", null, site(records).connection);
+    records[4] = observation(5, "Turdus merula", { updated_at: "2026-12-27T09:00:00Z" });
+    records.push(observation(451, "Cyanistes caeruleus", { updated_at: "2026-12-27T10:00:00Z" }));
+    const { connection, urls } = site(records);
+    const next = await readRecords(country, "some one", old, connection);
+    expect(urls.map(({ searchParams }) => searchParams.get("per_page"))).toEqual(["200", "200", "200", "1"]);
+    expect(next.changed).toBe("2026-12-27T10:00:00Z");
+    expect(next).toMatchObject(await readRecords(country, "some one", null, site(records).connection));
+    expect(newlyConfirmed(old.finds, next.finds).map(({ observation: id }) => id)).toEqual([5, 451]);
   });
 
-  it("keeps practice, moves confirmed finds to the end and drops deleted ones", () => {
-    const inat = (id: number, status: SavedFind["status"]) =>
-      saved("Turdus merula", { from: "inaturalist", observation: id, status });
-    const old = [inat(1, "waiting"), saved("Parus major"), inat(2, "counts"), inat(3, "counts")];
-    const next = merge(old, { finds: [inat(1, "counts"), inat(2, "counts"), inat(4, "waiting")], complete: true });
-    expect(next.finds.map(({ observation: id }) => id)).toEqual([undefined, 2, 4, 1]);
-    expect(next.counting).toBe(1);
-    expect(merge(old, { finds: [], complete: false })).toEqual({ finds: old, counting: 0 });
+  it("notices records that were deleted or no longer qualify", async () => {
+    const records = many();
+    const old = await readRecords(country, "some one", null, site(records).connection);
+    records.splice(10, 1);
+    const next = await readRecords(country, "some one", old, site(records).connection);
+    expect(next.finds).toHaveLength(449);
+    expect(next.finds.some(({ observation: id }) => id === 11)).toBe(false);
   });
 
-  it("learns the state of a find after the player moved there", () => {
-    const old = saved("Turdus merula", { from: "inaturalist", observation: 1, area: null });
-    expect(merge([old], { finds: [{ ...old, area: "DE-BE" }], complete: true })).toEqual({ finds: [{ ...old, area: "DE-BE" }], counting: 0 });
+  it("reads everything again after a week, or for another player", async () => {
+    const { connection, urls } = site([observation(1, "Parus major")]);
+    const old = await readRecords(country, "some one", null, connection);
+    urls.length = 0;
+    await readRecords(country, "some one", { ...old, readAt: NOW - 8 * DAY }, connection);
+    await readRecords(country, "some one", { ...old, login: "other" }, connection);
+    expect(urls.map(({ searchParams }) => searchParams.has("updated_since"))).toEqual([false, false]);
+  });
+
+  it("tells an unknown player from a failure", async () => {
+    const { connection } = site([]);
+    await expect(readRecords(country, "nobody", null, connection)).rejects.toThrow(UnknownPlayer);
+    const refuse = { ...connection, get: async () => new Response("", { status: 429 }) };
+    await expect(readRecords(country, "some one", null, refuse)).rejects.toThrow("429");
+  });
+
+  it("celebrates only what is confirmed for the first time", () => {
+    const at = (id: number, more: Partial<SavedFind> = {}) => saved("Turdus merula", { observation: id, ...more });
+    const old = [at(1, { confirmed: false }), at(2), at(3)];
+    const now = [at(1), at(2), at(3, { taxon: 13094 }), at(4), at(5, { confirmed: false })];
+    expect(newlyConfirmed(old, now).map(({ observation: id }) => id)).toEqual([1, 3, 4]);
   });
 });
