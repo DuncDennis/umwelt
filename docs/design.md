@@ -116,6 +116,10 @@ The atlas at `#DE-0` shows everything without locks. It is linked from the Finds
 - A state's tiers come from that state's records, so the same species can be common in one and epic in another.
 - The look is neutral on purpose. A theme for the levels is still to be chosen.
 
+## Testing the map
+
+With `npm run dev` the world page has a button above the rank bar that unlocks every region, to look at the map and the info texts. Species stay unknown. It changes no finds, XP or saved data, ends with a second press or a reload, and is missing from the built app.
+
 ## Languages
 
 The whole app is in English and German. It starts in the language of the browser, and the button at the top right switches and remembers the choice.

@@ -44,6 +44,9 @@ export const en = {
     yourState: "Your state",
     tree: "Tree of life",
     backOut: "Back out",
+    /** Only shown during development. */
+    testOn: "Test: unlock all regions",
+    testOff: "Test: back to my own world",
     chapter: (count: number, title: string) => `Chapter ${count}: ${title}`,
     you: "You",
     /** What the German names of the levels mean, shown after the number of the level. */

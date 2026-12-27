@@ -73,6 +73,9 @@ h1 .hex-text { height: 25px; }
 .levels .current { font-weight: 700; }
 .levels .current > ::before { background: var(--hot); scale: 1.4; }
 
+.test-only { display: block; min-height: 44px; margin-bottom: 8px; padding: 4px 14px; border: 2px dashed var(--soft); font-size: 14px; font-weight: 600; }
+.test-only[aria-pressed="true"] { background: var(--ink); color: #fff; }
+
 .here { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .here button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-left: -12px; }
 .here button svg { width: 24px; }

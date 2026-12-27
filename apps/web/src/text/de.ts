@@ -44,6 +44,8 @@ export const de: Texts = {
     yourState: "Dein Bundesland",
     tree: "Baum des Lebens",
     backOut: "Zurück nach außen",
+    testOn: "Test: alle Regionen freischalten",
+    testOff: "Test: zurück zu meiner Welt",
     chapter: (count, title) => `Kapitel ${count}: ${title}`,
     you: "Du",
     level: (level) => `Level ${level}`,
