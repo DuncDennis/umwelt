@@ -13,7 +13,7 @@ import { Branches, Legend } from "../world/Branches";
 import { layoutOf } from "../world/layout";
 import { World } from "../world/World";
 import { AddFind } from "./AddFind";
-import { Finds } from "./Finds";
+import { FindList } from "./FindList";
 import { LockedCard } from "./LockedCard";
 import { Reveal } from "./Reveal";
 import { SpeciesCard } from "./SpeciesCard";
@@ -148,7 +148,7 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
             </div>
           </section>
           <div className="side">
-            {tab === "finds" ? <Finds game={game} onSpecies={openSpecies} /> : (
+            {tab === "finds" ? <FindList game={game} onSpecies={openSpecies} /> : (
               <>
                 <Seasons game={game} onSeason={openSeason} />
                 <Story game={game} onGoal={openGoal} />

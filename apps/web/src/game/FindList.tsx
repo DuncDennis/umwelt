@@ -9,7 +9,7 @@ import type { Game } from "./useGame";
 const STEP = 60;
 
 /** Everything found so far, newest first. */
-export function Finds({ game, onSpecies }: { game: Game; onSpecies: (species: number) => void }) {
+export function FindList({ game, onSpecies }: { game: Game; onSpecies: (species: number) => void }) {
   const { country, language, t } = useAtlas();
   const { finds, login, leave, journey } = game;
   const [shown, setShown] = useState(STEP);
