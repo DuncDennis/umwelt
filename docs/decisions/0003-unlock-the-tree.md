@@ -1,0 +1,17 @@
+# 3. Unlock the tree of life
+
+Date: 2026-12-27
+
+## Decided
+
+- Rarity stays a measure of how much a species is represented on iNaturalist. It is worked out for the country and for the state.
+- The tree of life starts locked. An identification unlocks the species and all its parents.
+- There is one main story with fixed challenges, starting with common trees at level 0 (Wiesenkrümel). Free finds count as well.
+
+## Starting point, open to change
+
+- Everything is drawn from hexagons, like the facets of an insect's eye. The level sets how many facets the player sees with.
+- XP values, level thresholds and names, and the texts of the nine chapters.
+- Records from before the journey unlock the tree but give no XP.
+- Progress is stored on the device. The app reads public observations by username from `www.inaturalist.org`, up to the latest 1,000 per region, and needs no server.
+- The explorer from decision 2 remains as an atlas without locks.
