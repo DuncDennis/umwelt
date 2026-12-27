@@ -10,8 +10,8 @@ import type { Game } from "./useGame";
 /** What the player learns about a branch that is still dark: a name and a blurred glimpse. */
 export function LockedCard({ taxon, game, onClose }: { taxon: number; game: Game; onClose: () => void }) {
   const { country, language, t } = useAtlas();
-  const local = game.viewOf(game.save.area);
-  const place = inArea(country.areas.find(({ id }) => id === game.save.area)!, language);
+  const local = game.viewOf(game.area);
+  const place = inArea(country.areas.find(({ id }) => id === game.area)!, language);
   const here = speciesTotal(local, taxon);
   const best = (here > 0 ? local : game.viewOf(country.file.country.id)).best[taxon]!;
   const name = commonName(country, taxon, language);
@@ -22,7 +22,7 @@ export function LockedCard({ taxon, game, onClose }: { taxon: number; game: Game
       {isSpecies(country, taxon) ? (
         <>
           <p>{t.locked.species}</p>
-          <Rarity species={taxon} area={game.save.area} viewOf={game.viewOf} />
+          <Rarity species={taxon} area={game.area} viewOf={game.viewOf} />
         </>
       ) : (
         <>

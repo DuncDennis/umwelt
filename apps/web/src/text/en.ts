@@ -2,6 +2,8 @@ import type { Tier } from "@umwelt/game-core";
 
 const number = (value: number, digits = 0) =>
   value.toLocaleString("en", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const dayOfYear = (day: string) =>
+  new Date(`2028-${day}T12:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
 const date = (day: string) =>
   new Date(`${day}T12:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
@@ -77,24 +79,47 @@ export const en = {
   },
 
   add: {
-    fromINaturalist: "From iNaturalist",
-    howTo: "Photograph something alive with the iNaturalist app. Then read your public observations here.",
+    yourWorld: "Your world",
+    howTo: "Your world grows from your public observations on iNaturalist. All of them count, old ones too. Your username is enough, and this device remembers it.",
     username: "Your iNaturalist username",
-    read: "Read",
+    open: "Open",
     reading: "Reading",
-    readingLong: "Reading your observations. This takes a few seconds.",
-    offline: "This preview cannot reach iNaturalist. In the app, your username is enough to read your public observations.",
-    none: (login: string) => `${login} has no identified wild observations in Germany yet.`,
-    result: ({ all, earlier, waiting, complete }: { all: number; earlier: number; waiting: number; complete: boolean }) =>
-      `Read ${number(all)} ${all === 1 ? "observation" : "observations"}. From before your journey, lighting the tree without XP: ${number(earlier)}. ` +
-      `Waiting for confirmation: ${number(waiting)}.${complete ? "" : " Older ones beyond the latest 1,000 are left out for now."}`,
-    noAnswer: (login: string) => `iNaturalist did not answer for ${login}. Check the spelling of the name and your connection.`,
+    asking: "Asking iNaturalist…",
+    progress: (done: number, all: number) => `Read ${number(done)} of ${number(all)} observations.`,
+    offline: "This preview cannot reach iNaturalist. In the app, your username is enough to open your world.",
+    failed: "iNaturalist did not answer. Check your connection and try again.",
+    unknown: (login: string) => `iNaturalist knows nobody called ${login}. Check the spelling of the name.`,
+    worldOf: (login: string) => `The world of ${login}`,
+    none: "No identified wild observations in Germany yet.",
+    result: (records: number, species: number) =>
+      `${number(records)} ${records === 1 ? "observation" : "observations"} in Germany, ${number(species)} species.`,
+    next: "Photograph something alive with the iNaturalist app. It shows up here once it is uploaded.",
+    look: "Look for new finds",
+    leave: "Use another username",
     practice: "Practice",
     walkText: (count: number, place: string) =>
       `Try the game from your sofa. A walk draws ${count} species, each as likely as people report it ${place}.`,
     walk: "Take a practice walk",
     pretend: "Or pretend that you found",
     pretendHint: "Name in English, German or Latin",
+  },
+
+  seasons: {
+    label: "This season",
+    all: "All seasons",
+    until: (day: string) => `Open until ${date(day)}.`,
+    /** Days of the year, as in 12-01. */
+    window: (from: string, to: string) => (to === "02-29" ? `${dayOfYear(from)} to the end of February` : `${dayOfYear(from)} to ${dayOfYear(to)}`),
+    rule: "The day of the observation counts. The challenge comes back every year, and past years count too.",
+    won: (count: number) => `${number(count)}× done`,
+    wonIn: (years: string[]) => `Done in ${years.join(", ")}.`,
+    /** By season id. */
+    texts: {
+      "winter-birds": { title: "Ten winter birds", hint: "Bare trees hide nothing. Start at a feeder or a lake, where birds from the north spend the winter." },
+      "early-bloomers": { title: "Five early bloomers", hint: "Wood anemones, violets, primroses and lungworts flower before the trees above them close their leaves. Five different genera count." },
+      "summer-butterflies": { title: "Six summer butterflies", hint: "Look at flowers on warm, still days. Moths do not count here." },
+      "autumn-mushrooms": { title: "Five autumn mushrooms", hint: "Five different genera, a few days after rain. Photograph the underside too, and leave the mushroom where it grows." },
+    },
   },
 
   reveal: {
@@ -106,8 +131,8 @@ export const en = {
     again: "Seen again",
     goals: (count: number): string => (count === 1 ? "Story goal" : "Story goals"),
     chapters: (count: number): string => (count === 1 ? "Chapter done" : "Chapters done"),
+    season: "Season challenge",
     waiting: "XP follows once the iNaturalist community confirms it.",
-    before: "From before your journey, so it lights the tree without XP.",
     goalReached: "Goal reached:",
     grew: (before: number, after: number) =>
       `Your eye grew from ${number(before)} to ${number(after)} facets, so you see every species more sharply.`,
@@ -122,9 +147,8 @@ export const en = {
     empty: "Every living thing you identify shows up here, as sharp as your eye can see it.",
     waiting: (count: number) => `${number(count)} ${count === 1 ? "record waits" : "records wait"} for confirmation on iNaturalist.`,
     more: "Show more",
-    removePractice: (count: number) => `Remove ${number(count)} practice ${count === 1 ? "find" : "finds"}`,
-    startOver: "Start over",
-    sure: "Yes, delete all progress on this device",
+    onlyPractice: "These are practice finds. Enter your iNaturalist username to see your own world.",
+    startOver: "Remove practice finds",
     atlas: "Open the full atlas, without locks",
     about: "Rarity says how often people report a species on iNaturalist compared with its own group, not how many exist. Records and photos come from the iNaturalist open dataset, November 2026.",
     /** Followed by links to game-icons.net and its licence. */
@@ -138,7 +162,10 @@ export const en = {
     yourEye: (facets: number) => `Your eye, ${number(facets)} facets`,
     humanEye: "Human eye",
     notYet: "You have not found it yet.",
-    found: (count: number, first: string) => `Found ${count === 1 ? "once" : `${number(count)} times`}, first on ${date(first)}.`,
+    found: (count: number, first: string | null) => {
+      const often = count === 1 ? "once" : `${number(count)} times`;
+      return first === null ? `Found ${often}.` : `Found ${often}, first on ${date(first)}.`;
+    },
     practiceOnly: "Practice only.",
     waiting: "Waiting for the iNaturalist community to confirm it.",
     branch: "Its branch",
@@ -257,8 +284,8 @@ export const en = {
     "bumblebee": { title: "A bumblebee", hint: "Round and furry. Queens fly from the first warm days of the year." },
     "butterfly": { title: "A butterfly or moth", hint: "Moths are the larger half by far. A lit wall on a mild night attracts them." },
     "insect-orders": { title: "Five insect orders", hint: "Beetles, flies, bees, bugs, butterflies, dragonflies and grasshoppers are seven of them." },
-    "typical": { title: "A species typical of your state", hint: "It is reported at least twice as often in your state as in Germany as a whole." },
-    "uncommon": { title: "Five species that are not common here", hint: "Uncommon or rarer in your state. Look closely at small and plain things that others walk past." },
+    "typical": { title: "A species typical of its state", hint: "It is reported at least twice as often in the state where you find it as in Germany as a whole." },
+    "uncommon": { title: "Five species that are not common", hint: "Uncommon or rarer in the state where you find them. Look closely at small and plain things that others walk past." },
     "fifty": { title: "Fifty species in total", hint: "Anything alive counts." },
     "mammal": { title: "A mammal", hint: "Tracks, droppings and molehills are valid records too." },
     "frog-or-lizard": { title: "An amphibian or a reptile", hint: "Ponds in early spring, sunny walls in summer. Look, but do not pick them up." },

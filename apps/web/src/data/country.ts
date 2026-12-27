@@ -35,6 +35,8 @@ export type Group = (typeof GROUPS)[number] | 0;
 
 export interface Country {
   file: CountryFile;
+  /** Taxon ids of the kingdoms in play. */
+  kingdoms: readonly number[];
   size: number;
   /** Position of the first species. Every taxon from here on is a species. */
   firstSpecies: number;
@@ -88,6 +90,7 @@ export function indexCountry(file: CountryFile, kingdoms?: readonly number[]): C
   });
   return {
     file,
+    kingdoms: id.filter((_, taxon) => parent[taxon] === ROOT && inPlay[taxon]),
     size,
     firstSpecies,
     childrenOf: (taxon) => children[taxon + 1]!,

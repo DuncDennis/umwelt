@@ -4,24 +4,23 @@ import { commonName, isSpecies } from "../data/country";
 import { FacetPhoto } from "../hex/FacetPhoto";
 import { ONLINE } from "../host";
 import { useAtlas } from "../ui/atlas";
-import { today, type Game } from "./useGame";
+import type { Game } from "./useGame";
 
 const STEP = 60;
 
 /** Everything found so far, newest first. */
 export function Finds({ game, onSpecies }: { game: Game; onSpecies: (species: number) => void }) {
   const { country, language, t } = useAtlas();
-  const { save, update, journey } = game;
+  const { finds, login, leave, journey } = game;
   const [shown, setShown] = useState(STEP);
-  const [sure, setSure] = useState(false);
   const { rings } = LEVELS[journey.level]!;
-  const species = [...new Set(save.finds.map(({ taxon }) => country.positionOf.get(taxon)!).reverse())]
+  const species = [...new Set(finds.map(({ taxon }) => country.positionOf.get(taxon)!).reverse())]
     .filter((taxon) => isSpecies(country, taxon));
-  const practice = save.finds.filter(({ from }) => from === "practice").length;
-  const waiting = save.finds.filter(({ status }) => status === "waiting").length;
+  const waiting = finds.filter(({ confirmed }) => !confirmed).length;
   return (
     <section className="finds" aria-label={t.finds.label}>
       <h2>{species.length === 0 ? t.finds.nothing : t.finds.count(species.length)}</h2>
+      {!login && finds.length > 0 && <p>{t.finds.onlyPractice}</p>}
       {species.length === 0 && <p>{t.finds.empty}</p>}
       {waiting > 0 && <p>{t.finds.waiting(waiting)}</p>}
       <ul className="tiles">
@@ -36,14 +35,9 @@ export function Finds({ game, onSpecies }: { game: Game; onSpecies: (species: nu
       </ul>
       {species.length > shown && <button type="button" className="quiet" onClick={() => setShown(shown + STEP)}>{t.finds.more}</button>}
       <div className="housekeeping">
-        {practice > 0 && (
-          <button type="button" className="quiet" onClick={() => update({ finds: save.finds.filter(({ from }) => from !== "practice") })}>
-            {t.finds.removePractice(practice)}
-          </button>
+        {(login || finds.length > 0) && (
+          <button type="button" className="quiet" onClick={leave}>{login ? t.add.leave : t.finds.startOver}</button>
         )}
-        {save.finds.length > 0 && (sure
-          ? <button type="button" className="quiet" onClick={() => { update({ finds: [], login: "", started: today() }); setSure(false); }}>{t.finds.sure}</button>
-          : <button type="button" className="quiet" onClick={() => setSure(true)}>{t.finds.startOver}</button>)}
         {ONLINE && <a className="quiet" href="#DE-0">{t.finds.atlas}</a>}
       </div>
       <p className="aside">

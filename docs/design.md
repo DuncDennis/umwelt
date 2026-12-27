@@ -3,35 +3,51 @@
 ## Core loop
 
 1. **Start in the dark.** The whole tree of life is locked. The player is a Wiesenkrümel, level 0.
-2. **Observe.** The player posts an observation with the iNaturalist app and enters their username in Umwelt.
+2. **Observe.** The player posts an observation with the iNaturalist app and enters their username in Umwelt once.
 3. **Unlock.** An identified find lights up its species and every branch above it, up to the kingdom.
 4. **Follow the story or wander.** The story has fixed chapters. Free finds of anything alive also unlock branches, give XP and count towards goals, even those of later chapters.
 5. **Learn.** Goals say how to recognise a species. Its card shows the photo, its rarity and its lineage.
 
 Only animals, plants and fungi are in play for now. Slime moulds, brown algae, diatoms, bacteria and viruses are hard to photograph. They may return in a later version or as a reward for a high level. Their data stays in `DE.json`, and `KINGDOMS` in `apps/web/src/data/country.ts` decides which kingdoms take part, in the atlas too.
 
-## Finds
+## Status from public records
+
+The state of a game is a function of the player's public iNaturalist records and nothing else. The same username gives the same world on every device. `play` in `packages/game-core` is that function.
+
+- **The whole history counts,** however old a record is.
+- **On the device** are only the username, the home state, the language and a copy of the records. The copy makes later visits fast and can be deleted without loss.
+- **The home state** decides which species the game suggests. Rarity uses the state in which each find was made, so changing the home state changes no XP.
+- **Progress can shrink** when a record is deleted or gets another name. It then matches iNaturalist again.
+- **Anyone can open anyone's world,** because the records are public.
 
 | Record on iNaturalist | Lights the tree | XP and goals |
 | --- | --- | --- |
-| Research grade, made since the journey started | yes | yes |
+| Research grade | yes | yes |
+| Research grade, but the day is hidden | yes | yes, except for seasons |
 | Still needs identification | yes | once the community confirms it |
-| Made before the journey started | yes | no |
-| Not wild, undated or unidentified | no | no |
+| Not wild or unidentified | no | no |
 
-A find that is only identified to a genus or family unlocks the branch down to there. Practice finds are pretend ones for trying the game. They are marked and can be removed.
+A find that is only identified to a genus or family unlocks the branch down to there. Without a username there is a practice world with pretend finds. It ends when a username is entered.
+
+### Reading the records
+
+`apps/web/src/game/inaturalist.ts` reads up to 200 records per request and starts at most one request per second, as iNaturalist asks. The first visit reads everything. Later visits ask only for records that changed, and then compare the total number. If it differs, something was deleted, and everything is read again. This also happens once a week. The app looks for news when it is opened, and when the player returns to it after at least five minutes.
 
 ## XP and levels
 
 - A new branch of any rank gives 10 XP. A first bird gives 70, a second one from the same genus gives 10. Variety pays more than numbers.
 - Each rarity step above common gives 5 XP, for the country and for the state. That is little on purpose, so that nobody has a reason to disturb a rare animal.
-- A story goal gives 20 XP, a chapter 60, a species seen again 1.
+- A story goal gives 20 XP, a chapter 60, a season challenge 40, a species seen again 1.
 - There are ten levels, listed in `packages/game-core/src/levels.ts`. Playing only the story gives about one level per chapter.
 - A higher level has more facets in its eye, from 169 to 2,437, and sees every species more sharply.
 
 ## Story
 
-Nine chapters in `packages/game-core/src/story.ts`: trees, small plants, fungi and lichens, first animals, birds, insects, species that are special in the player's state, neglected branches, and the whole world. A test checks that every goal can be reached in every state. The hints also work in winter where possible.
+Nine chapters in `packages/game-core/src/story.ts`: trees, small plants, fungi and lichens, first animals, birds, insects, species that are special in one state, neglected branches, and the whole world. A test checks that every goal can be reached in every state. The hints also work in winter where possible.
+
+## Seasons
+
+Four challenges in `packages/game-core/src/seasons.ts` have a time window and come back every year: ten bird species in winter, five early bloomers in spring, six butterflies in summer and five mushrooms in autumn. One is always open. The day of the observation decides, not the day of the upload. Every past year counts as well, and each completed one pays.
 
 ## Look
 

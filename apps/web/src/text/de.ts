@@ -2,6 +2,8 @@ import type { Texts } from "./en";
 
 const number = (value: number, digits = 0) =>
   value.toLocaleString("de-DE", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const dayOfYear = (day: string) =>
+  new Date(`2028-${day}T12:00`).toLocaleDateString("de-DE", { day: "numeric", month: "long" });
 const date = (day: string) =>
   new Date(`${day}T12:00`).toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" });
 
@@ -75,24 +77,45 @@ export const de: Texts = {
   },
 
   add: {
-    fromINaturalist: "Von iNaturalist",
-    howTo: "Fotografiere etwas Lebendiges mit der iNaturalist-App. Lies danach hier deine öffentlichen Beobachtungen ein.",
+    yourWorld: "Deine Welt",
+    howTo: "Deine Welt wächst aus deinen öffentlichen Beobachtungen auf iNaturalist. Alle zählen, auch alte. Dein Benutzername genügt, und dieses Gerät merkt ihn sich.",
     username: "Dein Benutzername bei iNaturalist",
-    read: "Einlesen",
+    open: "Öffnen",
     reading: "Liest ein",
-    readingLong: "Deine Beobachtungen werden eingelesen. Das dauert ein paar Sekunden.",
-    offline: "Diese Vorschau erreicht iNaturalist nicht. In der App genügt dein Benutzername, um deine öffentlichen Beobachtungen einzulesen.",
-    none: (login) => `${login} hat in Deutschland noch keine bestimmten Beobachtungen wilder Lebewesen.`,
-    result: ({ all, earlier, waiting, complete }) =>
-      `${number(all)} ${all === 1 ? "Beobachtung" : "Beobachtungen"} eingelesen. Aus der Zeit vor deiner Reise, daher Licht ohne XP: ${number(earlier)}. ` +
-      `Noch nicht bestätigt: ${number(waiting)}.${complete ? "" : " Ältere als die letzten 1.000 bleiben vorerst außen vor."}`,
-    noAnswer: (login) => `iNaturalist hat für ${login} nicht geantwortet. Prüfe die Schreibweise des Namens und deine Verbindung.`,
+    asking: "iNaturalist wird gefragt…",
+    progress: (done, all) => `${number(done)} von ${number(all)} Beobachtungen eingelesen.`,
+    offline: "Diese Vorschau erreicht iNaturalist nicht. In der App genügt dein Benutzername, um deine Welt zu öffnen.",
+    failed: "iNaturalist hat nicht geantwortet. Prüfe deine Verbindung und versuch es noch einmal.",
+    unknown: (login) => `Bei iNaturalist gibt es niemanden namens ${login}. Prüfe die Schreibweise.`,
+    worldOf: (login) => `Die Welt von ${login}`,
+    none: "In Deutschland gibt es noch keine bestimmten Beobachtungen wilder Lebewesen.",
+    result: (records, species) =>
+      `${number(records)} ${records === 1 ? "Beobachtung" : "Beobachtungen"} in Deutschland, ${number(species)} ${species === 1 ? "Art" : "Arten"}.`,
+    next: "Fotografiere etwas Lebendiges mit der iNaturalist-App. Nach dem Hochladen erscheint es hier.",
+    look: "Nach neuen Funden suchen",
+    leave: "Anderen Benutzernamen verwenden",
     practice: "Üben",
     walkText: (count, place) =>
       `Probiere das Spiel vom Sofa aus. Ein Spaziergang zieht ${count} Arten. Je öfter eine Art ${place} gemeldet wird, desto eher triffst du sie.`,
     walk: "Übungsspaziergang machen",
     pretend: "Oder tu so, als hättest du das gefunden",
     pretendHint: "Name auf Deutsch, Englisch oder Latein",
+  },
+
+  seasons: {
+    label: "Diese Jahreszeit",
+    all: "Alle Jahreszeiten",
+    until: (day) => `Offen bis zum ${date(day)}.`,
+    window: (from, to) => (to === "02-29" ? `${dayOfYear(from)} bis Ende Februar` : `${dayOfYear(from)} bis ${dayOfYear(to)}`),
+    rule: "Es zählt der Tag der Beobachtung. Die Aufgabe kommt jedes Jahr wieder, und vergangene Jahre zählen auch.",
+    won: (count) => `${number(count)}× geschafft`,
+    wonIn: (years) => `Geschafft: ${years.join(", ")}.`,
+    texts: {
+      "winter-birds": { title: "Zehn Wintervögel", hint: "Kahle Bäume verstecken nichts. Fang an einem Futterhaus an oder an einem See, an dem Vögel aus dem Norden überwintern." },
+      "early-bloomers": { title: "Fünf Frühblüher", hint: "Buschwindröschen, Veilchen, Primeln und Lungenkraut blühen, bevor sich das Laub der Bäume über ihnen schließt. Es zählen fünf verschiedene Gattungen." },
+      "summer-butterflies": { title: "Sechs Tagfalter im Sommer", hint: "Schau an warmen, windstillen Tagen auf Blüten. Nachtfalter zählen hier nicht." },
+      "autumn-mushrooms": { title: "Fünf Herbstpilze", hint: "Fünf verschiedene Gattungen, am besten ein paar Tage nach dem Regen. Fotografiere auch die Unterseite und lass den Pilz stehen." },
+    },
   },
 
   reveal: {
@@ -104,8 +127,8 @@ export const de: Texts = {
     again: "Wiedergesehen",
     goals: (count) => (count === 1 ? "Ziel der Geschichte" : "Ziele der Geschichte"),
     chapters: () => "Kapitel geschafft",
+    season: "Aufgabe der Jahreszeit",
     waiting: "XP gibt es, sobald die iNaturalist-Community den Fund bestätigt.",
-    before: "Aus der Zeit vor deiner Reise, deshalb leuchtet der Baum, aber es gibt keine XP.",
     goalReached: "Ziel erreicht:",
     grew: (before, after) =>
       `Dein Auge ist von ${number(before)} auf ${number(after)} Facetten gewachsen. Du siehst jetzt jede Art schärfer.`,
@@ -120,9 +143,8 @@ export const de: Texts = {
     empty: "Hier erscheint jedes Lebewesen, das du bestimmst, so scharf, wie dein Auge es sehen kann.",
     waiting: (count) => `${number(count)} ${count === 1 ? "Beobachtung wartet" : "Beobachtungen warten"} auf Bestätigung bei iNaturalist.`,
     more: "Mehr anzeigen",
-    removePractice: (count) => `${number(count)} ${count === 1 ? "Übungsfund" : "Übungsfunde"} entfernen`,
-    startOver: "Neu anfangen",
-    sure: "Ja, den ganzen Fortschritt auf diesem Gerät löschen",
+    onlyPractice: "Das sind Übungsfunde. Gib deinen Benutzernamen bei iNaturalist ein, um deine eigene Welt zu sehen.",
+    startOver: "Übungsfunde entfernen",
     atlas: "Den ganzen Atlas ohne Sperren öffnen",
     about: "Die Seltenheit sagt, wie oft eine Art im Vergleich zu ihrer eigenen Gruppe auf iNaturalist gemeldet wird, nicht, wie viele es von ihr gibt. Beobachtungen und Fotos stammen aus dem offenen Datensatz von iNaturalist, Stand November 2026.",
     icons: "Die meisten Symbole beruhen auf",
@@ -135,7 +157,10 @@ export const de: Texts = {
     yourEye: (facets) => `Dein Auge, ${number(facets)} Facetten`,
     humanEye: "Menschenauge",
     notYet: "Du hast diese Art noch nicht gefunden.",
-    found: (count, first) => `${count === 1 ? "Einmal" : `${number(count)}-mal`} gefunden, zuerst am ${date(first)}.`,
+    found: (count, first) => {
+      const often = count === 1 ? "Einmal" : `${number(count)}-mal`;
+      return first === null ? `${often} gefunden.` : `${often} gefunden, zuerst am ${date(first)}.`;
+    },
     practiceOnly: "Nur zur Übung.",
     waiting: "Die iNaturalist-Community muss den Fund noch bestätigen.",
     branch: "Ihr Zweig",
@@ -252,8 +277,8 @@ export const de: Texts = {
     "bumblebee": { title: "Eine Hummel", hint: "Rund und pelzig. Die Königinnen fliegen schon an den ersten warmen Tagen des Jahres." },
     "butterfly": { title: "Ein Schmetterling", hint: "Nachtfalter zählen auch und sind weit in der Überzahl. Eine beleuchtete Wand in einer milden Nacht lockt sie an." },
     "insect-orders": { title: "Fünf Insektenordnungen", hint: "Käfer, Fliegen, Bienen, Wanzen, Schmetterlinge, Libellen und Heuschrecken gehören zu sieben verschiedenen." },
-    "typical": { title: "Eine Art, die für dein Bundesland typisch ist", hint: "Sie wird in deinem Bundesland mindestens doppelt so oft gemeldet wie in ganz Deutschland." },
-    "uncommon": { title: "Fünf Arten, die hier nicht häufig sind", hint: "In deinem Bundesland höchstens gelegentlich gemeldet. Schau dir kleine und unscheinbare Dinge genau an, an denen andere vorbeigehen." },
+    "typical": { title: "Eine Art, die für ihr Bundesland typisch ist", hint: "Sie wird in dem Bundesland, in dem du sie findest, mindestens doppelt so oft gemeldet wie in ganz Deutschland." },
+    "uncommon": { title: "Fünf Arten, die nicht häufig sind", hint: "In dem Bundesland, in dem du sie findest, höchstens gelegentlich gemeldet. Schau dir kleine und unscheinbare Dinge genau an, an denen andere vorbeigehen." },
     "fifty": { title: "Fünfzig Arten insgesamt", hint: "Alles Lebendige zählt." },
     "mammal": { title: "Ein Säugetier", hint: "Spuren, Kot und Maulwurfshügel gelten auch als Fund." },
     "frog-or-lizard": { title: "Ein Amphib oder Reptil", hint: "Teiche im Vorfrühling, sonnige Mauern im Sommer. Schau hin, aber heb sie nicht auf." },

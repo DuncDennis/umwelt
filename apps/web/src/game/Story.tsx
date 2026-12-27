@@ -1,5 +1,5 @@
-import { STORY, matches, type Goal } from "@umwelt/game-core";
-import { commonName } from "../data/country";
+import { STORY, matches, type Chapter, type Find, type Goal } from "@umwelt/game-core";
+import { commonName, type Country } from "../data/country";
 import { FacetPhoto } from "../hex/FacetPhoto";
 import { cellAt, hexPath } from "../hex/grid";
 import { chapterText, goalText, inArea } from "../text";
@@ -21,18 +21,28 @@ export function GoalPips({ goal, progress }: { goal: Goal; progress: number }) {
   );
 }
 
-export function GoalRow({ goal, game, onOpen }: { goal: Goal; game: Game; onOpen: (goal: Goal) => void }) {
+export function GoalRow({ goal, title, progress, onOpen }: { goal: Goal; title: string; progress: number; onOpen: () => void }) {
   const { t } = useAtlas();
-  const progress = game.journey.progress.get(goal.id)!;
   const done = progress >= goal.count;
   return (
     <li>
-      <button type="button" className={`goal ${done ? "done" : ""}`} onClick={() => onOpen(goal)}>
-        <span>{goalText(t, goal).title}</span>
+      <button type="button" className={`goal ${done ? "done" : ""}`} onClick={onOpen}>
+        <span>{title}</span>
         <GoalPips goal={goal} progress={progress} />
         <small>{done ? t.storyPage.done : t.outOf(progress, goal.count)}</small>
       </button>
     </li>
+  );
+}
+
+export function StoryGoals({ chapter, game, onGoal }: { chapter: Chapter; game: Game; onGoal: (goal: Goal) => void }) {
+  const { t } = useAtlas();
+  return (
+    <ul>
+      {chapter.goals.map((goal) => (
+        <GoalRow key={goal.id} goal={goal} title={goalText(t, goal).title} progress={game.journey.progress.get(goal.id)!} onOpen={() => onGoal(goal)} />
+      ))}
+    </ul>
   );
 }
 
@@ -54,7 +64,7 @@ export function Story({ game, onGoal }: { game: Game; onGoal: (goal: Goal) => vo
                 <details open={i === chapter}>
                   <summary><h3>{title}</h3>{i < chapter && <small>{t.storyPage.done}</small>}</summary>
                   <p>{intro}</p>
-                  <ul>{one.goals.map((goal) => <GoalRow key={goal.id} goal={goal} game={game} onOpen={onGoal} />)}</ul>
+                  <StoryGoals chapter={one} game={game} onGoal={onGoal} />
                 </details>
               )}
             </li>
@@ -69,22 +79,29 @@ export function Story({ game, onGoal }: { game: Game; onGoal: (goal: Goal) => vo
 
 const SUGGESTIONS = 4;
 
-/** The species in the player's state that would help with a goal, most reported first. */
-export function suggestionsFor(goal: Goal, game: Game, country: ReturnType<typeof useAtlas>["country"]): number[] {
-  const { viewOf, save, unlocked } = game;
-  const local = viewOf(save.area);
+/**
+ * The species in the player's state that would help with a goal, most reported first.
+ * `adds` says which taxon a find would add to the goal, or null if none.
+ */
+export function suggestionsFor(
+  game: Game,
+  country: Country,
+  adds: (find: Pick<Find, "path" | "tiers" | "typical">, species: number) => number | null,
+): number[] {
+  const { viewOf, area } = game;
+  const local = viewOf(area);
   const candidates: number[] = [];
   for (let species = country.firstSpecies; species < country.size; species++) {
-    if (local.records[species]! > 0 && !unlocked.has(species)) candidates.push(species);
+    if (local.records[species]! > 0) candidates.push(species);
   }
   candidates.sort((a, b) => local.records[b]! - local.records[a]!);
   const chosen: number[] = [];
   const taken = new Set<number>();
   for (const species of candidates) {
-    const { typical, ...tiers } = tiersOf(country, viewOf, species, save.area);
-    const taxon = matches(goal, { path: pathOf(country, species), counts: true, tiers, typical });
+    const { typical, ...tiers } = tiersOf(country, viewOf, species, area);
+    const taxon = adds({ path: pathOf(country, species), tiers, typical }, species);
     // One species per genus, family or order, whichever the goal counts.
-    if (taxon === null || taken.has(taxon) || (goal.count > 1 && unlocked.has(country.positionOf.get(taxon)!))) continue;
+    if (taxon === null || taken.has(taxon)) continue;
     taken.add(taxon);
     chosen.push(species);
     if (chosen.length === SUGGESTIONS) break;
@@ -100,9 +117,14 @@ export function GoalCard({ goal, game, onSpecies, onClose }: {
 }) {
   const { country, language, t } = useAtlas();
   const { title, hint } = goalText(t, goal);
+  const { unlocked } = game;
   const progress = game.journey.progress.get(goal.id)!;
-  const suggestions = progress < goal.count ? suggestionsFor(goal, game, country) : [];
-  const state = country.areas.find(({ id }) => id === game.save.area)!;
+  const suggestions = progress < goal.count ? suggestionsFor(game, country, (find, species) => {
+    const taxon = matches(goal, find);
+    if (taxon === null || unlocked.has(species) || (goal.count > 1 && unlocked.has(country.positionOf.get(taxon)!))) return null;
+    return taxon;
+  }) : [];
+  const state = country.areas.find(({ id }) => id === game.area)!;
   return (
     <Sheet label={title} onClose={onClose}>
       <h2>{title}</h2>

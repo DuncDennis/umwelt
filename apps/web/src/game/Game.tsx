@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { LEVELS, STORY, type Goal } from "@umwelt/game-core";
+import { LEVELS, STORY, type Goal, type Season } from "@umwelt/game-core";
 import { ROOT, commonName, isSpecies, settle, shortName, speciesTotal, type Language } from "../data/country";
 import { useCountry, type Loaded } from "../data/load";
+import { ONLINE } from "../host";
 import { HexText } from "../hex/HexShape";
 import { cellAt, hexPath } from "../hex/grid";
 import { outside } from "../map/levels";
@@ -16,8 +17,9 @@ import { Finds } from "./Finds";
 import { LockedCard } from "./LockedCard";
 import { Reveal } from "./Reveal";
 import { SpeciesCard } from "./SpeciesCard";
-import { GoalCard, GoalRow, Story } from "./Story";
-import { useGame, type Game as GameState } from "./useGame";
+import { SeasonCard, SeasonRow, Seasons } from "./Seasons";
+import { GoalCard, Story, StoryGoals } from "./Story";
+import { useGame, type Celebration, type Game as GameState } from "./useGame";
 import "./game.css";
 
 export function Game() {
@@ -35,28 +37,34 @@ const tabNow = () => TABS.find((tab) => `#${tab}` === location.hash) ?? "world";
 type Panel =
   | { kind: "add" }
   | { kind: "goal"; goal: Goal }
+  | { kind: "season"; season: Season }
   | { kind: "species"; species: number }
   | { kind: "locked"; taxon: number }
-  /** Positions of the finds to celebrate, next one first. */
-  | { kind: "reveal"; queue: number[] };
-
-/** More finds than this at once are added without a show for each. */
-const MOST_REVEALS = 5;
+  /** The finds to celebrate, next one first. */
+  | { kind: "reveal"; queue: Celebration[] };
 
 function Play({ country, photos, plan, language, onLanguage }: Loaded & { language: Language; onLanguage: () => void }) {
   const t = TEXTS[language];
   const game = useGame(country);
-  const { save, update, viewOf, journey, unlocked, found } = game;
+  const { viewOf, journey, unlocked, found, celebrations, celebrated } = game;
   const [tab, setTab] = useState<Tab>(tabNow);
   const [focus, setFocus] = useState(ROOT);
   const [pointed, setPointed] = useState<number | null>(null);
-  const [panel, setPanel] = useState<Panel | null>(null);
+  const [panel, setPanel] = useState<Panel | null>(() => (ONLINE && !game.login && game.finds.length === 0 ? { kind: "add" } : null));
   // The world keeps the old light until the celebration is over, and then spreads the new one.
   const [seen, setSeen] = useState(unlocked);
-  const revealing = panel?.kind === "reveal";
+  const revealing = panel?.kind === "reveal" || celebrations.length > 0;
   useEffect(() => {
     if (!revealing) setSeen(unlocked);
   }, [revealing, unlocked]);
+
+  // A visit to iNaturalist may end while the player reads a card. The celebration waits until that is closed.
+  useEffect(() => {
+    if (celebrations.length === 0 || (panel && panel.kind !== "add")) return;
+    setFocus(ROOT);
+    setPanel({ kind: "reveal", queue: celebrations });
+    celebrated();
+  }, [celebrations, panel, celebrated]);
 
   useEffect(() => {
     const follow = () => setTab(tabNow());
@@ -68,6 +76,7 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
   const whole = viewOf(country.file.country.id);
   const chapter = STORY[journey.chapter];
   const openGoal = (goal: Goal) => setPanel({ kind: "goal", goal });
+  const openSeason = (season: Season) => setPanel({ kind: "season", season });
   const openSpecies = useCallback((species: number) => setPanel({ kind: "species", species }), []);
   const layout = useMemo(() => layoutOf(country, plan), [country, plan]);
   const up = outside(country, whole, { taxon: focus, page: 0 })?.taxon;
@@ -87,7 +96,7 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
           <h1><HexText text="umwelt" rows={17} /></h1>
           <label>
             <span className="hidden">{t.game.yourState}</span>
-            <select id="state" value={save.area} onChange={(event) => update({ area: event.target.value })}>
+            <select id="state" value={game.area} onChange={(event) => game.setArea(event.target.value)}>
               {country.areas.slice(1).map((area) => (
                 <option key={area.id} value={area.id}>{areaName(area, language)}</option>
               ))}
@@ -130,12 +139,21 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
             {chapter && (
               <div className="next">
                 <p><a href="#story">{t.game.chapter(journey.chapter + 1, chapterText(t, chapter).title)}</a></p>
-                <ul>{chapter.goals.map((goal) => <GoalRow key={goal.id} goal={goal} game={game} onOpen={openGoal} />)}</ul>
+                <StoryGoals chapter={chapter} game={game} onGoal={openGoal} />
               </div>
             )}
+            <div className="next">
+              <p><a href="#story">{t.seasons.label}</a></p>
+              <ul><SeasonRow game={game} onOpen={openSeason} /></ul>
+            </div>
           </section>
           <div className="side">
-            {tab === "finds" ? <Finds game={game} onSpecies={openSpecies} /> : <Story game={game} onGoal={openGoal} />}
+            {tab === "finds" ? <Finds game={game} onSpecies={openSpecies} /> : (
+              <>
+                <Seasons game={game} onSeason={openSeason} />
+                <Story game={game} onGoal={openGoal} />
+              </>
+            )}
           </div>
         </main>
 
@@ -147,23 +165,12 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
         </nav>
       </div>
 
-      {panel?.kind === "add" && (
-        <AddFind
-          game={game}
-          onClose={() => setPanel(null)}
-          onAdded={(finds, count) => {
-            update({ finds });
-            setFocus(ROOT);
-            const queue = finds.map((_, i) => i).slice(finds.length - count);
-            setPanel({ kind: "reveal", queue: queue.slice(-MOST_REVEALS) });
-          }}
-        />
-      )}
-      {panel?.kind === "reveal" && journey.outcomes[panel.queue[0]!] && (
+      {panel?.kind === "add" && <AddFind game={game} onClose={() => setPanel(null)} />}
+      {panel?.kind === "reveal" && (
         <Reveal
-          key={panel.queue[0]}
-          find={save.finds[panel.queue[0]!]!}
-          outcome={journey.outcomes[panel.queue[0]!]!}
+          key={panel.queue.length}
+          find={panel.queue[0]!.find}
+          outcome={panel.queue[0]!.outcome}
           viewOf={viewOf}
           more={panel.queue.length - 1}
           onClose={() => {
@@ -173,6 +180,7 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
           }}
         />
       )}
+      {panel?.kind === "season" && <SeasonCard season={panel.season} game={game} onSpecies={openSpecies} onClose={() => setPanel(null)} />}
       {panel?.kind === "goal" && <GoalCard goal={panel.goal} game={game} onSpecies={openSpecies} onClose={() => setPanel(null)} />}
       {panel?.kind === "species" && <SpeciesCard key={panel.species} species={panel.species} game={game} onClose={() => setPanel(null)} />}
       {panel?.kind === "locked" && <LockedCard taxon={panel.taxon} game={game} onClose={() => setPanel(null)} />}

@@ -12,6 +12,6 @@ Date: 2026-12-26
 ## Starting point, open to change
 
 - A web app that players install on their phone, built with React, TypeScript and Vite.
-- Supabase for accounts and data, Cloudflare for hosting.
+- Supabase for accounts and data (not needed since decision 5), Cloudflare for hosting.
 - MIT licence for code and CC BY 4.0 for original artwork.
 - The app does not fork Seek. Its code is open, but its full species model is not, and it has no web version.

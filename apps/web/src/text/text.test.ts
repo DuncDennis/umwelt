@@ -1,4 +1,4 @@
-import { LEVELS, RANKS, STORY, TIERS } from "@umwelt/game-core";
+import { LEVELS, RANKS, SEASONS, STORY, TIERS } from "@umwelt/game-core";
 import { describe, expect, it } from "vitest";
 import raw from "../../public/data/DE.json?raw";
 import { GROUPS, ROOT, commonName, indexCountry, shortName, type CountryFile } from "../data/country";
@@ -13,6 +13,10 @@ describe.each(["en", "de"] as const)("texts in %s", (language) => {
   it("cover the whole story and nothing else", () => {
     expect(Object.keys(t.chapters)).toEqual(STORY.map(({ id }) => id));
     expect(Object.keys(t.goals)).toEqual(STORY.flatMap(({ goals }) => goals.map(({ id }) => id)));
+  });
+
+  it("cover all seasons", () => {
+    expect(Object.keys(t.seasons.texts)).toEqual(SEASONS.map(({ id }) => id));
   });
 
   it("cover all ranks, tiers, groups and levels", () => {

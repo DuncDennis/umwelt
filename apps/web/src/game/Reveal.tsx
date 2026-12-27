@@ -3,7 +3,7 @@ import { LEVELS, XP, facets, total, type Outcome } from "@umwelt/game-core";
 import { commonName, isSpecies, lineage, shortName } from "../data/country";
 import { FacetPhoto } from "../hex/FacetPhoto";
 import { HexText } from "../hex/HexShape";
-import { goalText } from "../text";
+import { goalText, seasonText } from "../text";
 import { useAtlas } from "../ui/atlas";
 import type { SavedFind, ViewOf } from "./finds";
 import { Rarity } from "./Rarity";
@@ -46,6 +46,7 @@ export function Reveal({ find, outcome, viewOf, more, onClose }: {
     [t.reveal.again, xp.repeat],
     [t.reveal.goals(outcome.goals.length), xp.goals],
     [t.reveal.chapters(outcome.chapters.length), xp.chapters],
+    [t.reveal.season, xp.seasons],
   ];
 
   return (
@@ -66,7 +67,7 @@ export function Reveal({ find, outcome, viewOf, more, onClose }: {
           {isSpecies(country, taxon)
             ? <Rarity species={taxon} area={find.area} viewOf={viewOf} />
             : <p>{t.reveal.onlyTo(t.ranks[taxa.rank[taxon]!]!)}</p>}
-          {find.status === "counts" ? (
+          {find.confirmed ? (
             <dl>
               {earned.filter(([, value]) => value > 0).map(([label, value]) => (
                 <div key={label}><dt>{label}</dt><dd>+{value}</dd></div>
@@ -74,11 +75,12 @@ export function Reveal({ find, outcome, viewOf, more, onClose }: {
               <div className="sum"><dt>XP</dt><dd>+{total(outcome)}</dd></div>
             </dl>
           ) : (
-            <p>{find.status === "waiting" ? t.reveal.waiting : t.reveal.before}</p>
+            <p>{t.reveal.waiting}</p>
           )}
-          {outcome.goals.length > 0 && (
+          {outcome.goals.length + outcome.seasons.length > 0 && (
             <ul className="goals-done">
               {outcome.goals.map((goal) => <li key={goal.id}><span>{t.reveal.goalReached}</span> {goalText(t, goal).title}</li>)}
+              {outcome.seasons.map(({ season }) => <li key={season.id}><span>{t.reveal.goalReached}</span> {seasonText(t, season).title}</li>)}
             </ul>
           )}
           {up && (
