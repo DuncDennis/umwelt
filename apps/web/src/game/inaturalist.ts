@@ -1,4 +1,5 @@
 import type { Country } from "../data/country";
+import { licenceName } from "../data/photos";
 import type { SavedFind } from "./finds";
 
 const API = "https://api.inaturalist.org/v2/observations";
@@ -24,12 +25,20 @@ export interface Observation {
   quality_grade: "research" | "needs_id" | "casual";
   taxon: { id: number; ancestor_ids: number[] } | null;
   place_ids: number[] | null;
+  place_guess: string | null;
+  obscured: boolean;
+  photos: { url: string | null; license_code: string | null }[];
 }
 
-const FIELDS = "(id:!t,observed_on:!t,updated_at:!t,quality_grade:!t,place_ids:!t,taxon:(id:!t,ancestor_ids:!t))";
+const FIELDS =
+  "(id:!t,observed_on:!t,updated_at:!t,quality_grade:!t,place_ids:!t,place_guess:!t,obscured:!t,photos:(url:!t,license_code:!t),taxon:(id:!t,ancestor_ids:!t))";
+
+/** Goes up when a find holds more than before. Older copies are then read again. */
+export const RECORDS_VERSION = 2;
 
 /** A copy of a player's records. Reading them again from iNaturalist gives the same. */
 export interface Records {
+  version: typeof RECORDS_VERSION;
   login: string;
   /** In the order of their upload. */
   finds: SavedFind[];
@@ -42,9 +51,8 @@ export interface Records {
 export class UnknownPlayer extends Error {}
 
 export interface Connection {
+  /** Sends a request once it is its turn. */
   get: (url: string) => Promise<Response>;
-  /** Called between two requests, to keep them apart. */
-  wait: () => Promise<void>;
   now: () => number;
   /** Called after each page with the number of records read so far and the number to read. */
   onProgress: (done: number, all: number) => void;
@@ -56,12 +64,8 @@ export interface Connection {
  * something was deleted or no longer qualifies, and it reads everything again.
  */
 export async function readRecords(country: Country, login: string, old: Records | null, connection: Connection): Promise<Records> {
-  const { get, wait, now, onProgress } = connection;
-  let first = true;
-
+  const { get, now, onProgress } = connection;
   const request = async (more: Record<string, string>) => {
-    if (!first) await wait();
-    first = false;
     const query = new URLSearchParams({
       user_id: login, place_id: String(GERMANY), verifiable: "true", taxon_id: country.kingdoms.join(","),
       order_by: "id", order: "asc", per_page: String(PER_PAGE), fields: FIELDS, ...more,
@@ -103,7 +107,7 @@ export async function readRecords(country: Country, login: string, old: Records 
     if (total_results === next.finds.length) return { ...old, ...next };
   }
   const readAt = now();
-  return { login, readAt, ...collect(new Map(), await readAll({}, true), null) };
+  return { version: RECORDS_VERSION, login, readAt, ...collect(new Map(), await readAll({}, true), null) };
 }
 
 /** Null for observations that are not wild or not identified. */
@@ -119,6 +123,9 @@ export function toSaved(country: Country, one: Observation): SavedFind | null {
     observation: one.id,
     area: place === undefined ? null : STATE_AT.get(place)!,
     confirmed: one.quality_grade === "research",
+    ...(one.place_guess && { place: one.place_guess }),
+    ...(one.obscured && { rough: true }),
+    photos: one.photos.flatMap(({ url, license_code }) => (url ? { url, licence: licenceName(license_code) } : [])),
   };
 }
 

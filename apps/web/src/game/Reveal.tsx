@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { LEVELS, XP, facets, total, type Outcome } from "@umwelt/game-core";
+import { LEVELS, XP, total, type Outcome } from "@umwelt/game-core";
 import { commonName, isSpecies, lineage, shortName } from "../data/country";
-import { FacetPhoto } from "../hex/FacetPhoto";
+import { DarkHex } from "../hex/DarkHex";
+import { FacetPhoto, SHARP } from "../hex/FacetPhoto";
 import { HexText } from "../hex/HexShape";
 import { goalText, seasonText } from "../text";
 import { useAtlas } from "../ui/atlas";
@@ -35,9 +36,7 @@ export function Reveal({ find, outcome, viewOf, more, onClose }: {
   }, [step, done]);
 
   const name = commonName(country, taxon, language);
-  const { rings } = LEVELS[outcome.level.after]!;
-  const sharpness = done ? rings : 1 + Math.floor(((rings - 1) * step * step) / (path.length * path.length));
-  const picture = isSpecies(country, taxon) ? taxon : viewOf(country.file.country.id).best[taxon]!;
+  const sharpness = done ? SHARP : 1 + Math.floor(((SHARP - 1) * step * step) / (path.length * path.length));
   const { xp } = outcome;
   const up = outcome.level.after > outcome.level.before;
   const earned: [string, number][] = [
@@ -51,7 +50,7 @@ export function Reveal({ find, outcome, viewOf, more, onClose }: {
 
   return (
     <Sheet label={t.reveal.label(name)} className={`reveal ${done ? "done" : ""}`} onClose={onClose}>
-      <div className="portrait" onClick={() => setStep(path.length)}><FacetPhoto species={picture} rings={sharpness} /></div>
+      <div className="portrait" onClick={() => setStep(path.length)}>{isSpecies(country, taxon) ? <FacetPhoto species={taxon} rings={sharpness} /> : <DarkHex taxon={taxon} />}</div>
       <ol className="branch">
         {path.map((above, i) => (
           <li key={above} className={i < step ? "lit" : undefined}>
@@ -86,9 +85,7 @@ export function Reveal({ find, outcome, viewOf, more, onClose }: {
           {up && (
             <div className="level-up">
               <HexText text={LEVELS[outcome.level.after]!.title} />
-              <p>
-                {t.game.level(outcome.level.after)}. {t.reveal.grew(facets(LEVELS[outcome.level.before]!.rings), facets(rings))}
-              </p>
+              <p>{t.game.level(outcome.level.after)}</p>
             </div>
           )}
           <button type="button" className="primary" onClick={onClose}>{more > 0 ? t.reveal.next(more) : t.reveal.back}</button>

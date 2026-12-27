@@ -1,14 +1,14 @@
-import { useState } from "react";
+import { memo, useState } from "react";
 import { commonName, isSpecies, lineage, presentChildren, shortName, type AreaView } from "../data/country";
 import { HexIcon } from "../hex/HexShape";
 import { cellAt, hexPath } from "../hex/grid";
 import { useAtlas } from "../ui/atlas";
-import { FOUND, groundOf, middleHue, shade } from "./light";
+import { FOUND, groundOf, shade } from "./light";
 
 const FIRST = 20;
 
 /** The branches of a group as buttons, so that small ones can be reached as easily as large ones. */
-export function Branches({ view, focus, unlocked, found, onPoint, onOpen }: {
+export const Branches = memo(function Branches({ view, focus, unlocked, found, onPoint, onOpen }: {
   view: AreaView;
   focus: number;
   unlocked: ReadonlySet<number>;
@@ -51,7 +51,7 @@ export function Branches({ view, focus, unlocked, found, onPoint, onOpen }: {
       )}
     </ul>
   );
-}
+});
 
 /** What a hexagon and its brightness mean. */
 export function Legend({ focus }: { focus: number }) {
@@ -66,7 +66,7 @@ export function Legend({ focus }: { focus: number }) {
       <ol>
         {steps.map((step, i) => (
           <li key={step}>
-            <svg viewBox="-1 -1 2 2" aria-hidden="true"><path d={hexPath([cellAt(0, 0)])} fill={shade(ground, i, middleHue(ground))} /></svg>
+            <svg viewBox="-1 -1 2 2" aria-hidden="true"><path d={hexPath([cellAt(0, 0)])} fill={shade(ground, i, ground.hue)} /></svg>
             {i === 0 || i === FOUND ? <b>{step}</b> : step}
           </li>
         ))}

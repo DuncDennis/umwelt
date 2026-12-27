@@ -1,6 +1,6 @@
 import { STORY, matches, type Chapter, type Find, type Goal } from "@umwelt/game-core";
 import { commonName, type Country } from "../data/country";
-import { FacetPhoto } from "../hex/FacetPhoto";
+import { DarkHex } from "../hex/DarkHex";
 import { cellAt, hexPath } from "../hex/grid";
 import { chapterText, goalText, inArea } from "../text";
 import { useAtlas } from "../ui/atlas";
@@ -140,7 +140,7 @@ export function GoalCard({ goal, game, onSpecies, onClose }: {
             {suggestions.map((species) => (
               <li key={species}>
                 <button type="button" onClick={() => onSpecies(species)}>
-                  <FacetPhoto species={species} rings={22} />
+                  <DarkHex taxon={species} />
                   {commonName(country, species, language)}
                 </button>
               </li>

@@ -1,5 +1,5 @@
 import {
-  useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode,
+  memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode,
 } from "react";
 import {
   ROOT, commonName, isSpecies, lineage, presentChildren, settle, shortName, speciesBelow, type AreaView, type Country,
@@ -12,7 +12,8 @@ import { between, frame, middleOf, type Camera } from "./camera";
 import { INK, drawRegion, drawWorld } from "./draw";
 import { SHEET, STEPS, X, Y, cellAtGrid } from "./grid";
 import type { Layout } from "./layout";
-import { FOUND, glowOf, groundOf, huesOf } from "./light";
+import { outlineOf } from "./outline";
+import { FOUND, glowOf, groundOf, tintsOf } from "./light";
 
 interface Props {
   view: AreaView;
@@ -23,8 +24,6 @@ interface Props {
   unlocked: ReadonlySet<number>;
   /** Found species at or below each taxon. */
   found: ReadonlyMap<number, number>;
-  /** How finely the player sees a species. */
-  rings: number;
   /** The region that is lit up. The buttons below the map can set it too. */
   pointed: number | null;
   onPoint: (taxon: number | null) => void;
@@ -34,9 +33,15 @@ interface Props {
 
 const ZOOM_MS = 700;
 const WAVE_MS = 1100;
-/** Hexagons with corners at least this many pixels from the middle show the picture of their species. */
-const PICTURE_FROM = 11;
-/** And from here on also its name. */
+/** Pictures have at least this many pixels from the middle to a corner. In large orders they cover some hexagons around theirs. */
+const PICTURE_FROM = 9;
+/** Rings of facets in a picture, and pixels per ring. */
+const LEAST_RINGS = 4;
+const MOST_RINGS = 28;
+const RING = 2.6;
+/** Pictures that arrive within this time are drawn together. */
+const GATHER_MS = 150;
+/** Hexagons from this size on show the name of their species. */
 const NAME_FROM = 34;
 /** Regions need this radius in pixels for a name on the map. */
 const LABEL_FROM = 22;
@@ -71,19 +76,31 @@ export function regionOf(country: Country, focus: number, species: number): numb
 }
 
 /** The tree of life as a world. Every hexagon of land is one species, and every group is one region. */
-export function World({ view, layout, focus, unlocked, found, rings, pointed, onPoint, onOpen }: Props) {
+export function World({ view, layout, focus, unlocked, found, pointed, onPoint, onOpen }: Props) {
   const { country, photos, language, t } = useAtlas();
   const canvas = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
   const [{ width, height }, setSize] = useState({ width: 0, height: 0 });
   const shown = useRef<Shot | null>(null);
   const pictures = useRef(new Map<string, Tile[] | null>());
+  const [arrived, setArrived] = useState(0);
+  const gathering = useRef(0);
   const [loaded, setLoaded] = useState(0);
   const [moving, setMoving] = useState(false);
-  /** Where the pointer is, and whether it is a finger. Null when a button below the map lights up the region. */
-  const [pointer, setPointer] = useState<{ x: number; y: number; touch: boolean } | null>(null);
+  /** What points at the map. Null when a button below the map lights up the region. */
+  const [by, setBy] = useState<"mouse" | "finger" | null>(null);
+  const signpost = useRef<HTMLDivElement>(null);
+  const pointer = useRef({ x: 0, y: 0 });
+  /** Moves the signpost without a new render, because this happens with every movement of the mouse. */
+  const placeSignpost = () => {
+    const { x, y } = pointer.current;
+    if (!signpost.current) return;
+    signpost.current.style.transform = `translate(${Math.min(width - 112, Math.max(112, x))}px, ${y}px)`;
+    signpost.current.classList.toggle("below", y < 96);
+  };
+  useLayoutEffect(placeSignpost);
 
-  const hues = useMemo(() => huesOf(country, view), [country, view]);
+  const tints = useMemo(() => tintsOf(country, view, layout), [country, view, layout]);
   const glow = useMemo(() => glowOf(country, unlocked), [country, unlocked]);
   const grounds = useMemo(() => {
     const { id, parent } = country.file.taxa;
@@ -94,6 +111,9 @@ export function World({ view, layout, focus, unlocked, found, rings, pointed, on
     }
     return all;
   }, [country]);
+
+  /** Once families are the regions on the map, finds show their picture. Higher up they are white dots. */
+  const pictured = focus !== ROOT && country.file.taxa.rank[focus]! >= country.file.ranks.indexOf("order");
 
   /** The branches of the focus and their cells. */
   const scene = useMemo(() => {
@@ -128,6 +148,26 @@ export function World({ view, layout, focus, unlocked, found, rings, pointed, on
     return () => resized.disconnect();
   }, []);
 
+  // A new drawing would cut a zoom short, so pictures that arrive meanwhile wait for its end.
+  useEffect(() => {
+    if (!moving) setLoaded(arrived);
+  }, [moving, arrived]);
+  useEffect(() => () => clearTimeout(gathering.current), []);
+
+  const labels = useMemo(() => {
+    if (!camera) return [];
+    const scale = width / 2 / camera.reach;
+    const all = scene.regions.map(({ taxon, cells }): Label => {
+      const size = Math.sqrt((cells.length * 2.6) / Math.PI) * scale;
+      const middle = middleOf(cells);
+      const cell = size < LABEL_FROM || scene.single ? middle : clearSpot(layout, cells, middle, glow, camera, height / width, scale, focus === ROOT ? TITLE : LABEL);
+      return { taxon, x: width / 2 + (X[cell]! - camera.x) * scale, y: height / 2 + (Y[cell]! - camera.y) * scale, size };
+    });
+    // Species have equal hexagons with room for a name each. Groups differ in size, and the largest go first.
+    if (scene.single) return all.filter(({ size }) => size >= NAME_FROM);
+    return withoutOverlap(all.filter(({ size }) => size >= LABEL_FROM));
+  }, [layout, scene, focus, glow, camera, width, height]);
+
   useEffect(() => {
     if (!camera) return;
     const target = canvas.current!;
@@ -135,16 +175,21 @@ export function World({ view, layout, focus, unlocked, found, rings, pointed, on
     if (target.width !== wide || target.height !== tall) [target.width, target.height] = [wide, tall];
     const pixels = width / 2 / camera.reach;
 
-    const wanted = pixels >= PICTURE_FROM ? Math.max(3, Math.min(rings, Math.round(pixels / 2.6))) : 0;
+    const pictureSize = Math.max(1, PICTURE_FROM / pixels);
+    const wanted = Math.max(LEAST_RINGS, Math.min(MOST_RINGS, Math.round((pictureSize * pixels) / RING)));
+    const withPicture = pictured ? pickPictures(layout, glow, camera, height / width, pictureSize) : null;
     const pictureOf = (species: number) => {
-      if (wanted === 0) return null;
+      if (!withPicture?.has(species)) return null;
       const key = `${species}/${wanted}`;
       if (!pictures.current.has(key)) {
         pictures.current.set(key, null);
         tilesOf(country, photos, species, wanted).then(
           (tiles) => {
             pictures.current.set(key, tiles);
-            setLoaded((count) => count + 1);
+            gathering.current ||= window.setTimeout(() => {
+              gathering.current = 0;
+              setArrived((count) => count + 1);
+            }, GATHER_MS);
           },
           () => {},
         );
@@ -154,7 +199,7 @@ export function World({ view, layout, focus, unlocked, found, rings, pointed, on
 
     const next: Shot = { canvas: document.createElement("canvas"), camera, glow };
     [next.canvas.width, next.canvas.height] = [wide, tall];
-    drawWorld(next.canvas.getContext("2d")!, density(), { layout, camera, grounds, glow, hues, pictureOf, ...scene });
+    drawWorld(next.canvas.getContext("2d")!, density(), { layout, camera, grounds, glow, tints, pictureSize, pictureOf, ...scene });
 
     const last = shown.current;
     shown.current = next;
@@ -214,49 +259,55 @@ export function World({ view, layout, focus, unlocked, found, rings, pointed, on
     };
     running = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(running);
-  }, [country, photos, layout, scene, camera, glow, hues, grounds, width, height, rings, loaded]);
+  }, [country, photos, layout, scene, camera, glow, tints, grounds, pictured, width, height, loaded]);
+
+  const outlines = useRef(new Map<number, Path2D>());
+  useEffect(() => outlines.current.clear(), [country, view, layout]);
 
   useEffect(() => {
     const target = overlay.current!;
-    [target.width, target.height] = [Math.round(width * density()), Math.round(height * density())];
+    const [wide, tall] = [Math.round(width * density()), Math.round(height * density())];
+    if (target.width !== wide || target.height !== tall) [target.width, target.height] = [wide, tall];
+    const context = target.getContext("2d")!;
+    context.resetTransform();
+    context.clearRect(0, 0, wide, tall);
     if (pointed === null || moving || !camera) return;
-    const region = new Set(speciesBelow(country, view, pointed).map((species) => layout.cellOf[species]!));
-    drawRegion(target.getContext("2d")!, density(), camera, region);
+    let outline = outlines.current.get(pointed);
+    if (!outline) {
+      outline = new Path2D();
+      for (const loop of outlineOf(new Set(speciesBelow(country, view, pointed).map((species) => layout.cellOf[species]!)))) {
+        for (let i = 0; i < loop.length; i += 2) {
+          if (i === 0) outline.moveTo(loop[0]!, loop[1]!);
+          else outline.lineTo(loop[i]!, loop[i + 1]!);
+        }
+        outline.closePath();
+      }
+      outlines.current.set(pointed, outline);
+    }
+    drawRegion(context, density(), camera, outline);
   }, [country, view, layout, camera, pointed, moving, width, height]);
-
-  const labels = useMemo(() => {
-    if (!camera) return [];
-    const scale = width / 2 / camera.reach;
-    const all = scene.regions.map(({ taxon, cells }): Label => {
-      const size = Math.sqrt((cells.length * 2.6) / Math.PI) * scale;
-      const middle = middleOf(cells);
-      const cell = size < LABEL_FROM || scene.single ? middle : clearSpot(layout, cells, middle, glow, camera, height / width, scale, focus === ROOT ? TITLE : LABEL);
-      return { taxon, x: width / 2 + (X[cell]! - camera.x) * scale, y: height / 2 + (Y[cell]! - camera.y) * scale, size };
-    });
-    // Species have equal hexagons with room for a name each. Groups differ in size, and the largest go first.
-    if (scene.single) return all.filter(({ size }) => size >= NAME_FROM);
-    return withoutOverlap(all.filter(({ size }) => size >= LABEL_FROM));
-  }, [layout, scene, focus, glow, camera, width, height]);
 
   /** The region under the pointer, or the one next to it when the pointer is at sea. */
   const regionAt = (event: { clientX: number; clientY: number }): number | null => {
     if (!camera) return null;
     const box = canvas.current!.getBoundingClientRect();
     const scale = (2 * camera.reach) / box.width;
-    const { q, r } = gridAt(
-      camera.x + (event.clientX - box.left - box.width / 2) * scale,
-      camera.y + (event.clientY - box.top - box.height / 2) * scale,
-    );
+    const x = camera.x + (event.clientX - box.left - box.width / 2) * scale;
+    const y = camera.y + (event.clientY - box.top - box.height / 2) * scale;
+    const { q, r } = gridAt(x, y);
     const start = cellAtGrid(q, r);
     if (start < 0) return null;
     const cell = nearestLand(layout, start, Math.round((FINGER * scale) / 1.6));
-    return cell === null ? null : regionOf(country, focus, layout.speciesAt[cell]!);
+    if (cell === null) return null;
+    return regionOf(country, focus, layout.speciesAt[cell]!);
   };
 
   const point = (event: ReactPointerEvent) => {
     if (event.pointerType === "touch") return;
     const box = canvas.current!.getBoundingClientRect();
-    setPointer({ x: event.clientX - box.left, y: event.clientY - box.top, touch: false });
+    pointer.current = { x: event.clientX - box.left, y: event.clientY - box.top };
+    placeSignpost();
+    setBy("mouse");
     onPoint(regionAt(event));
   };
 
@@ -265,12 +316,13 @@ export function World({ view, layout, focus, unlocked, found, rings, pointed, on
     const region = regionAt(event);
     const touch = event.pointerType === "touch";
     if (region !== null && (!touch || region === pointed)) {
-      setPointer(null);
+      setBy(null);
       onOpen(region);
       return;
     }
     const box = canvas.current!.getBoundingClientRect();
-    setPointer({ x: event.clientX - box.left, y: event.clientY - box.top, touch });
+    pointer.current = { x: event.clientX - box.left, y: event.clientY - box.top };
+    setBy(touch ? "finger" : "mouse");
     onPoint(region);
   };
 
@@ -282,35 +334,15 @@ export function World({ view, layout, focus, unlocked, found, rings, pointed, on
         onPointerMove={point}
         onPointerLeave={(event) => {
           if (event.pointerType === "touch") return;
-          setPointer(null);
+          setBy(null);
           onPoint(null);
         }}
         onClick={(event) => press(event.nativeEvent as PointerEvent)}
       />
       <canvas ref={overlay} className="overlay" />
-      <div className="places" key={focus} aria-hidden="true">
-        {labels.map(({ taxon, x, y, size }) => {
-          const species = isSpecies(country, taxon);
-          const known = unlocked.has(taxon);
-          const style = { left: x, top: y, "--size": `${size}px` } as CSSProperties;
-          const name = shortName(commonName(country, taxon, language), language);
-          let face: ReactNode = <b>{name}</b>;
-          if (species) face = known ? face : <i>?</i>;
-          else if (focus === ROOT) face = <HexText text={name.split(" & ")[0]!} rows={15} />;
-          else face = <>{size > 34 && <HexIcon taxon={taxon} rows={15} />}{face}</>;
-          return (
-            <div key={taxon} className={`${known ? "known" : "locked"} ${species ? "species" : focus === ROOT ? "continent" : ""}`} style={style}>
-              {face}
-            </div>
-          );
-        })}
-      </div>
-      {pointed !== null && pointer && !moving && (
-        <div
-          className={`signpost ${pointer.y < 96 ? "below" : ""}`}
-          style={{ left: Math.min(width - 112, Math.max(112, pointer.x)), top: pointer.y }}
-          role="status"
-        >
+      <Names key={focus} labels={labels} focus={focus} unlocked={unlocked} />
+      {pointed !== null && by && !moving && (
+        <div ref={signpost} className="signpost" role="status">
           <b>{commonName(country, pointed, language)}</b>
           <span>
             {t.ranks[country.file.taxa.rank[pointed]!]},{" "}
@@ -318,11 +350,53 @@ export function World({ view, layout, focus, unlocked, found, rings, pointed, on
               ? unlocked.has(pointed) ? t.world.found : t.world.notFound
               : t.speciesOutOf(found.get(pointed) ?? 0, view.species[pointed]!)}
           </span>
-          {pointer.touch && <span>{t.world.tapAgain}</span>}
+          {by === "finger" && <span>{t.world.tapAgain}</span>}
         </div>
       )}
     </div>
   );
+}
+
+/** The names on the map. They stay as they are while the pointer moves. */
+const Names = memo(function Names({ labels, focus, unlocked }: { labels: Label[]; focus: number; unlocked: ReadonlySet<number> }) {
+  const { country, language } = useAtlas();
+  return (
+    <div className="places" aria-hidden="true">
+      {labels.map(({ taxon, x, y, size }) => {
+        const species = isSpecies(country, taxon);
+        const known = unlocked.has(taxon);
+        const style = { left: x, top: y, "--size": `${size}px` } as CSSProperties;
+        const name = shortName(commonName(country, taxon, language), language);
+        let face: ReactNode = <b>{name}</b>;
+        if (species) face = known ? face : <i>?</i>;
+        else if (focus === ROOT) face = <HexText text={name.split(" & ")[0]!} rows={15} />;
+        else face = <>{size > 34 && <HexIcon taxon={taxon} rows={15} />}{face}</>;
+        return (
+          <div key={taxon} className={`${known ? "known" : "locked"} ${species ? "species" : focus === ROOT ? "continent" : ""}`} style={style}>
+            {face}
+          </div>
+        );
+      })}
+    </div>
+  );
+});
+
+/** The finds in view that show a picture. None covers another one, and those without room stay dots. */
+export function pickPictures({ cellOf }: Layout, glow: Uint8Array, camera: Camera, aspect: number, size: number): Set<number> {
+  const picked = new Set<number>();
+  // Hexagons with a point at the top touch at this distance, measured across the closest pair of sides.
+  const apart = Math.sqrt(3) * size * 0.99;
+  const gap = (dx: number, dy: number) => Math.max(Math.abs(dx), Math.abs(dx) / 2 + (Math.abs(dy) * Math.sqrt(3)) / 2);
+  const middles: [x: number, y: number][] = [];
+  cellOf.forEach((cell, species) => {
+    if (cell < 0 || glow[species] !== FOUND) return;
+    const [x, y] = [X[cell]!, Y[cell]!];
+    if (Math.abs(x - camera.x) > camera.reach + size || Math.abs(y - camera.y) > camera.reach * aspect + size) return;
+    if (size > 1 && middles.some(([mx, my]) => gap(mx - x, my - y) < apart)) return;
+    middles.push([x, y]);
+    picked.add(species);
+  });
+  return picked;
 }
 
 function nearestLand({ speciesAt }: Layout, start: number, reach: number): number | null {

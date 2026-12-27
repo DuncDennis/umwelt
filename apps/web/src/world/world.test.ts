@@ -8,9 +8,10 @@ import {
 import { between, frame } from "./camera";
 import { STEPS, X, Y } from "./grid";
 import { layoutOf } from "./layout";
-import { FOUND, glowOf } from "./light";
+import { FOUND, glowOf, tintsOf } from "./light";
+import { outlineOf } from "./outline";
 import { planWorld } from "./plan";
-import { regionOf } from "./World";
+import { pickPictures, regionOf } from "./World";
 
 const country = indexCountry(JSON.parse(raw) as CountryFile, KINGDOMS);
 const view = viewArea(country, country.file.country.id);
@@ -79,4 +80,49 @@ test("the camera holds a whole group and moves without a jump", () => {
   expect(between(far, near, 0)).toEqual(far);
   expect(between(far, near, 1).x).toBeCloseTo(near.x);
   expect(between(far, near, 1).reach).toBeCloseTo(near.reach);
+});
+
+test("an outline goes once around an area and its lakes", () => {
+  const middle = layout.cellOf[country.firstSpecies]!;
+  const ring = STEPS.map((step) => middle + step);
+  expect(outlineOf(new Set([middle])).map(({ length }) => length / 2)).toEqual([6]);
+  expect(outlineOf(new Set([middle, ...ring])).map(({ length }) => length / 2)).toEqual([18]);
+  expect(outlineOf(new Set(ring)).map(({ length }) => length / 2).sort((a, b) => a - b)).toEqual([6, 18]);
+});
+
+test("neighbouring groups differ in colour, the more the higher their rank", () => {
+  const { hue, light } = tintsOf(country, view, layout);
+  const gaps = new Map<number, number[]>();
+  for (const cell of layout.cellOf) {
+    if (cell < 0) continue;
+    for (const step of STEPS) {
+      const [a, b] = [layout.speciesAt[cell]!, layout.speciesAt[cell + step]!];
+      if (b < 0) continue;
+      const [own, other] = [lineage(country, a), lineage(country, b)];
+      const split = own.findIndex((taxon, i) => taxon !== other[i]);
+      if (split < 0) continue;
+      const level = rank[own[split]!]!;
+      if (!gaps.has(level)) gaps.set(level, []);
+      gaps.get(level)!.push(Math.hypot((hue[a]! - hue[b]!) * 0.0028, light[a]! - light[b]!));
+    }
+  }
+  const typical = (name: "order" | "family" | "genus") => {
+    const all = gaps.get(RANKS.indexOf(name))!.sort((a, b) => a - b);
+    return all[all.length >> 1]!;
+  };
+  expect(typical("order")).toBeGreaterThan(typical("family"));
+  expect(typical("family")).toBeGreaterThan(typical("genus"));
+  expect(typical("genus")).toBeGreaterThan(0.015);
+});
+
+test("pictures show only finds and never overlap, and up close every find has one", () => {
+  const beetles = speciesBelow(country, view, country.positionOf.get(47208)!);
+  const camera = frame(beetles.map((species) => layout.cellOf[species]!), 1);
+  const glow = glowOf(country, new Set(beetles.filter((_, i) => i % 10 === 0)));
+  expect(pickPictures(layout, glow, camera, 1, 1).size).toBe(Math.ceil(beetles.length / 10));
+  const large = [...pickPictures(layout, glow, camera, 1, 3)];
+  expect(large.length).toBeGreaterThan(20);
+  expect(large.every((species) => glow[species] === FOUND)).toBe(true);
+  const middles = large.map((species) => layout.cellOf[species]!);
+  for (const a of middles) for (const b of middles) if (a !== b) expect(Math.hypot(X[a]! - X[b]!, Y[a]! - Y[b]!)).toBeGreaterThan(5.1);
 });

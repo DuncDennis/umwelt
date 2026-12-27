@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { XP, matches, play, total, type Find } from "./journey";
-import { LEVELS, facets, levelAt } from "./levels";
+import { LEVELS, levelAt } from "./levels";
 import type { Path } from "./ranks";
 import { SEASONS, editionOf, lastDay, type Season } from "./seasons";
 import { STORY, type Chapter } from "./story";
@@ -116,11 +116,7 @@ describe("levels", () => {
     expect(levelAt(1e9)).toBe(LEVELS.length - 1);
     LEVELS.slice(1).forEach((level, i) => {
       expect(level.from).toBeGreaterThan(LEVELS[i]!.from);
-      expect(level.rings).toBeGreaterThan(LEVELS[i]!.rings);
     });
-  });
-  it("count facets in rings", () => {
-    expect([0, 1, 2].map(facets)).toEqual([1, 7, 19]);
   });
 });
 

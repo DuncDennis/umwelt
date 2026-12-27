@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { play, type Outcome } from "@umwelt/game-core";
 import { viewArea, type AreaView, type Country } from "../data/country";
+import { turn } from "../data/pace";
 import { ONLINE } from "../host";
 import { toFind, type SavedFind, type ViewOf } from "./finds";
-import { UnknownPlayer, newlyConfirmed, readRecords, type Records } from "./inaturalist";
+import { RECORDS_VERSION, UnknownPlayer, newlyConfirmed, readRecords, type Records } from "./inaturalist";
 
 /** What the player chose on this device. Progress is not in here, because it follows from the finds. */
 export interface Save {
@@ -30,8 +31,6 @@ export interface Celebration {
 
 const SAVE_KEY = "umwelt.game";
 const RECORDS_KEY = "umwelt.records";
-/** iNaturalist asks for about one request per second. */
-const SPACING_MS = 1000;
 /** Coming back to the open app looks for new finds, but not more often than this. */
 const REFRESH_MS = 5 * 60_000;
 /** More finds than this at once are added without a show for each. */
@@ -70,7 +69,7 @@ function readSave(country: Country): Save {
 function readCopy(country: Country, login: string): Records | null {
   const saved = load(RECORDS_KEY) as Records | null;
   // A later taxonomy may have dropped a taxon. Then everything is read again.
-  return saved?.login === login && saved.finds.every(({ taxon }) => country.positionOf.has(taxon)) ? saved : null;
+  return saved?.version === RECORDS_VERSION && saved.login === login && saved.finds.every(({ taxon }) => country.positionOf.has(taxon)) ? saved : null;
 }
 
 export function useGame(country: Country) {
@@ -108,20 +107,20 @@ export function useGame(country: Country) {
     visit.current = { stop: () => abort.abort(), at: Date.now() };
     setSync({ state: "reading", login, done: 0, all: 0 });
     const old = latest.current?.login === login ? latest.current : null;
-    let asked = 0;
     try {
       const next = await readRecords(country, login, old, {
         // The browser would otherwise repeat an answer for five minutes and hide new finds.
-        get: (url) => {
-          asked = Date.now();
+        get: async (url) => {
+          await turn();
           return fetch(url, { signal: abort.signal, cache: "no-store" });
         },
-        wait: () => new Promise((resolve) => setTimeout(resolve, asked + SPACING_MS - Date.now())),
         now: Date.now,
         onProgress: (done, all) => !abort.signal.aborted && setSync({ state: "reading", login, done, all }),
       });
       if (abort.signal.aborted) return;
-      setRecords(next);
+      // Most visits bring nothing new. The same list then saves working out the whole game again.
+      const same = old !== null && JSON.stringify(old.finds) === JSON.stringify(next.finds);
+      setRecords(same ? { ...next, finds: old.finds } : next);
       setSave((save) => ({ ...save, login, practice: [] }));
       setSync({ state: "idle" });
       const fresh = old ? newlyConfirmed(old.finds, next.finds) : [];

@@ -1,6 +1,14 @@
 import { RANKS, TIERS, isTypical, type Find, type Path } from "@umwelt/game-core";
 import { ROOT, isSpecies, lineage, type AreaView, type Country } from "../data/country";
 
+/** A photo of an observation. Its author is the player. */
+export interface OwnPhoto {
+  /** The small square. */
+  url: string;
+  /** Null when all rights are reserved. */
+  licence: string | null;
+}
+
 /** A find as it is kept on the device. Everything else about the game is worked out from these. */
 export interface SavedFind {
   /** iNaturalist taxon id. */
@@ -13,6 +21,11 @@ export interface SavedFind {
   area: string | null;
   /** Whether the iNaturalist community agrees on what it is. */
   confirmed: boolean;
+  /** The place in the words of the public record. Missing when iNaturalist hides it. */
+  place?: string;
+  /** Set when iNaturalist gives only a rough place, to protect the species or the player. */
+  rough?: true;
+  photos?: OwnPhoto[];
 }
 
 export function pathOf(country: Country, taxon: number): Path {

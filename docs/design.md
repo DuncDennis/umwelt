@@ -6,7 +6,7 @@
 2. **Observe.** The player posts an observation with the iNaturalist app and enters their username in Umwelt once.
 3. **Unlock.** An identified find lights up its species and every branch above it, up to the kingdom.
 4. **Follow the story or wander.** The story has fixed chapters. Free finds of anything alive also unlock branches, give XP and count towards goals, even those of later chapters.
-5. **Learn.** Goals say how to recognise a species. Its card shows the photo, its rarity and its lineage.
+5. **Learn.** Goals say how to recognise a species. Its card shows photos, the player's observations with their links, its rarity and its lineage.
 
 Only animals, plants and fungi are in play for now. Slime moulds, brown algae, diatoms, bacteria and viruses are hard to photograph. They may return in a later version or as a reward for a high level. Their data stays in `DE.json`, and `KINGDOMS` in `apps/web/src/data/country.ts` decides which kingdoms take part, in the atlas too.
 
@@ -31,7 +31,7 @@ A find that is only identified to a genus or family unlocks the branch down to t
 
 ### Reading the records
 
-`apps/web/src/game/inaturalist.ts` reads up to 200 records per request and starts at most one request per second, as iNaturalist asks. The first visit reads everything. Later visits ask only for records that changed, and then compare the total number. If it differs, something was deleted, and everything is read again. This also happens once a week. The app looks for news when it is opened, and when the player returns to it after at least five minutes.
+`apps/web/src/game/inaturalist.ts` reads up to 200 records per request and starts at most one request per second, as iNaturalist asks. The first visit reads everything. Later visits ask only for records that changed, and then compare the total number. If it differs, something was deleted, and everything is read again. This also happens once a week. The copy holds the date, place and photo addresses of each record, as far as they are public. Where iNaturalist hides or blurs a place, Umwelt shows only what is left. The app looks for news when it is opened, and when the player returns to it after at least five minutes.
 
 ## XP and levels
 
@@ -39,7 +39,6 @@ A find that is only identified to a genus or family unlocks the branch down to t
 - Each rarity step above common gives 5 XP, for the country and for the state. That is little on purpose, so that nobody has a reason to disturb a rare animal.
 - A story goal gives 20 XP, a chapter 60, a season challenge 40, a species seen again 1.
 - There are ten levels, listed in `packages/game-core/src/levels.ts`. Playing only the story gives about one level per chapter.
-- A higher level has more facets in its eye, from 169 to 2,437, and sees every species more sharply.
 
 ## Story
 
@@ -51,17 +50,20 @@ Four challenges in `packages/game-core/src/seasons.ts` have a time window and co
 
 ## Look
 
-An insect sees the world through facets, and so does the game. Its pixels are hexagons.
+The pixels of the game are hexagons.
 
 - **The world map** is the tree of life. Animals, plants and fungi are one continent each, made of a main land and islands. Every phylum and every class is land of its own with sea around it. The orders, families and genera are the countries, provinces and districts on it.
 - **Every hexagon is exactly one species**, at every zoom level. Every group from class to genus is one connected area, so its size is its number of species. A test checks both rules.
 - **A species keeps its place.** Zooming in moves the view closer on the same map, and the neighbours of a group stay visible around it.
 - **Names** show on hover with a mouse. On a touch screen the first tap shows the name and the second tap opens the region.
-- **Colour** shows kinship. Plants are green, animals orange-yellow and fungi brown, and close relatives have similar colours. It says nothing about rarity.
+- **Colour** shows the hierarchy. Plants are green, animals orange-yellow and fungi brown. Every class, order, family and genus varies the colour of the group above it, with smaller steps from rank to rank. Siblings that touch on the map get clearly different steps. See `tintsOf` in `apps/web/src/world/light.ts`. Colour says nothing about rarity.
 - **Brightness** shows how many of the seven groups of a species are unlocked. A find is white, its genus is brightest after that, and so on up to the kingdom. A legend below the map says so.
 - **Small groups** are too small to tap from afar. The row of buttons below the map opens every branch, however small.
-- From afar a hexagon is only two or three pixels wide on a phone, so finds are drawn larger there, like towns on a map. Close up, a found species shows its picture inside its hexagon.
-- **Species pictures** are drawn from photos with as many facets as the player's level has, in 31 fixed inks. This gives every species pixel art without drawing 21,000 pictures.
+- From afar a hexagon is only two or three pixels wide on a phone, so finds are drawn larger there, like towns on a map. As soon as families are the regions on the map, found species show their picture. In large orders the hexagons are too small for that, so pictures cover their surroundings, and a find without room stays a dot. Higher up, all finds are white dots. A picture does not change what hovering or a click does: both mean the region of the current level.
+- **Hovering** must stay cheap. The lit region is one outline (`outline.ts`) instead of thousands of hexagons, and moving the pointer renders only the signpost.
+- **Species pictures** are the default photos of iNaturalist, redrawn as hexagons in 31 fixed inks. This gives every species pixel art without drawing 21,000 pictures. Where the licence of the default photo forbids changes, the picture comes from the freely licensed photo in `DE-photos.json`.
+- **Only found species have a picture.** All others show a dark hexagon with the icon of their group. An observation that iNaturalist has not confirmed yet is enough.
+- **The card of a species** shows ordinary photos: the default one of iNaturalist first, then those of the player's observations. Each one names its author and licence.
 - **Icons and lettering** for level names are made of hexagons too. Running text is not, so that it stays readable outdoors.
 
 ### The shape of the world

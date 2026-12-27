@@ -1,50 +1,38 @@
-import { useState } from "react";
-import { LEVELS, facets } from "@umwelt/game-core";
+import { useMemo } from "react";
 import { commonName, lineage, shortName } from "../data/country";
-import { creditText, photoCredit, photoUrl } from "../data/photos";
-import { FacetPhoto } from "../hex/FacetPhoto";
-import { ONLINE } from "../host";
 import { useAtlas } from "../ui/atlas";
+import { Gallery } from "./Gallery";
+import { ObservationList } from "./ObservationList";
 import { Rarity } from "./Rarity";
 import { Sheet } from "./Sheet";
 import type { Game } from "./useGame";
 
-/** One species: how the player's eye sees it, the real photo, rarity on both levels and its lineage. */
+/** One species: photos, the player's observations, rarity on both levels and its lineage. */
 export function SpeciesCard({ species, game, onClose }: { species: number; game: Game; onClose: () => void }) {
-  const { country, photos, language, t } = useAtlas();
+  const { country, language, t } = useAtlas();
   const { taxa } = country.file;
-  const known = game.unlocked.has(species);
-  const [real, setReal] = useState(!known);
   const name = commonName(country, species, language);
   // The local name helps an English speaker in Germany. Players in German see only German and scientific names.
   const other = language === "en" && taxa.de[species];
-  const credit = photoCredit(country, photos, species);
-  const url = photoUrl(country, photos, species, "medium");
-  const { rings } = LEVELS[game.journey.level]!;
-  const own = game.finds.filter(({ taxon }) => taxon === taxa.id[species]);
+  const id = taxa.id[species]!;
+  /** Newest first, and those without a date last. */
+  const own = useMemo(
+    () => game.finds.filter(({ taxon }) => taxon === id).sort((a, b) => (b.on ?? "").localeCompare(a.on ?? "") || (b.observation ?? 0) - (a.observation ?? 0)),
+    [game.finds, id],
+  );
   const days = own.flatMap(({ on }) => on ?? []).sort();
   return (
     <Sheet label={name} onClose={onClose}>
-      <div className="portrait">
-        {real && ONLINE && url
-          ? <img src={url} alt={name} />
-          : <FacetPhoto species={species} rings={real ? 40 : rings} label={name} />}
-      </div>
-      <div className="switch" role="group" aria-label={t.card.picture}>
-        <button type="button" aria-pressed={!real} onClick={() => setReal(false)}>{t.card.yourEye(facets(rings))}</button>
-        <button type="button" aria-pressed={real} onClick={() => setReal(true)}>{t.card.humanEye}</button>
-      </div>
+      <Gallery species={species} own={own} game={game} />
       <h2>{name}</h2>
       <p className="names">
         {taxa.name[species] !== name && <i>{taxa.name[species]}</i>}
         {other && other !== name && <span>{other}</span>}
       </p>
-      <p>
-        {own.length === 0 && t.card.notYet}
-        {own.length > 0 && t.card.found(own.length, days[0] ?? null)}
-        {own.length > 0 && !game.login && ` ${t.card.practiceOnly}`}
-        {own.length > 0 && own.every(({ confirmed }) => !confirmed) && ` ${t.card.waiting}`}
-      </p>
+      <p><SpeciesLink id={id} /></p>
+      {own.length === 0 && <p>{t.card.notYet}</p>}
+      {own.length > 0 && !game.login && <p>{t.card.found(own.length, days[0] ?? null)} {t.card.practiceOnly}</p>}
+      {game.login && own.length > 0 && <ObservationList own={own} />}
       <Rarity species={species} area={game.area} viewOf={game.viewOf} />
       <h3>{t.card.branch}</h3>
       <ol className="branch">
@@ -55,10 +43,12 @@ export function SpeciesCard({ species, game, onClose }: { species: number; game:
           </li>
         ))}
       </ol>
-      <p className="links">
-        <a href={`https://www.inaturalist.org/taxa/${taxa.id[species]}`} target="_blank" rel="noreferrer">{t.openOnINaturalist}</a>
-        {credit && <a href={credit.source} target="_blank" rel="noreferrer">{creditText(t, credit)}</a>}
-      </p>
     </Sheet>
   );
+}
+
+/** The page of a species on iNaturalist. */
+export function SpeciesLink({ id }: { id: number }) {
+  const { t } = useAtlas();
+  return <a href={`https://www.inaturalist.org/taxa/${id}`} target="_blank" rel="noreferrer">{t.card.speciesPage}</a>;
 }

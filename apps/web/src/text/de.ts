@@ -33,6 +33,7 @@ export const de: Texts = {
   outOf: (part, whole) => `${number(part)} von ${number(whole)}`,
   speciesOutOf: (part, whole) => `${number(part)} von ${number(whole)} Arten`,
   photoFree: "Foto: keine Rechte vorbehalten (CC0)",
+  photoReserved: (author) => `Foto © ${author}, alle Rechte vorbehalten`,
   photoCredit: (author, licence) => `Foto © ${author}, einige Rechte vorbehalten (${licence})`,
   openOnINaturalist: "Auf iNaturalist öffnen",
 
@@ -55,7 +56,7 @@ export const de: Texts = {
     found: "gefunden",
     notFound: "noch nicht gefunden",
     more: (count) => `${number(count)} weitere`,
-    legend: "Ein Sechseck ist eine Art. Je mehr ihrer Gruppen du freigeschaltet hast, desto heller leuchtet es.",
+    legend: "Ein Sechseck ist eine Art. Je mehr ihrer Gruppen du freigeschaltet hast, desto heller leuchtet es. Jede Gruppe hat einen Farbton der Gruppe über ihr.",
     dark: "dunkel",
     tapAgain: "Zum Öffnen nochmal tippen",
   },
@@ -130,8 +131,6 @@ export const de: Texts = {
     season: "Aufgabe der Jahreszeit",
     waiting: "XP gibt es, sobald die iNaturalist-Community den Fund bestätigt.",
     goalReached: "Ziel erreicht:",
-    grew: (before, after) =>
-      `Dein Auge ist von ${number(before)} auf ${number(after)} Facetten gewachsen. Du siehst jetzt jede Art schärfer.`,
     next: (count) => `Nächster Fund, noch ${count}`,
     back: "Zurück zur Welt",
   },
@@ -140,7 +139,7 @@ export const de: Texts = {
     label: "Funde",
     nothing: "Noch nichts gefunden",
     count: (count) => `${number(count)} ${count === 1 ? "Art" : "Arten"} gefunden`,
-    empty: "Hier erscheint jedes Lebewesen, das du bestimmst, so scharf, wie dein Auge es sehen kann.",
+    empty: "Hier erscheint jedes Lebewesen, das du bestimmst.",
     waiting: (count) => `${number(count)} ${count === 1 ? "Beobachtung wartet" : "Beobachtungen warten"} auf Bestätigung bei iNaturalist.`,
     more: "Mehr anzeigen",
     onlyPractice: "Das sind Übungsfunde. Gib deinen Benutzernamen bei iNaturalist ein, um deine eigene Welt zu sehen.",
@@ -153,16 +152,24 @@ export const de: Texts = {
   },
 
   card: {
-    picture: "Bild",
-    yourEye: (facets) => `Dein Auge, ${number(facets)} Facetten`,
-    humanEye: "Menschenauge",
+    pictures: "Fotos",
+    previous: "Voriges Foto",
+    next: "Nächstes Foto",
+    defaultPhoto: "Artfoto auf iNaturalist",
+    speciesPage: "Seite der Art auf iNaturalist",
+    observations: (count) => (count === 1 ? "Deine Beobachtung" : `Deine ${number(count)} Beobachtungen`),
+    on: date,
+    noDate: "Datum verborgen",
+    noPlace: "Ort verborgen",
+    rough: (place) => `${place} (ungefährer Ort)`,
+    unconfirmed: "noch nicht bestätigt",
+    showAll: (count) => `Alle ${number(count)} anzeigen`,
     notYet: "Du hast diese Art noch nicht gefunden.",
     found: (count, first) => {
       const often = count === 1 ? "Einmal" : `${number(count)}-mal`;
       return first === null ? `${often} gefunden.` : `${often} gefunden, zuerst am ${date(first)}.`;
     },
     practiceOnly: "Nur zur Übung.",
-    waiting: "Die iNaturalist-Community muss den Fund noch bestätigen.",
     branch: "Ihr Zweig",
     neverRecorded: "nie gemeldet",
     typical: (place, times) =>
@@ -173,8 +180,8 @@ export const de: Texts = {
     species: "Du hast diese Art noch nicht gefunden. Ein Fund bringt ihr Sechseck und alle ihre Gruppen zum Leuchten.",
     group: (rank) =>
       `${["Dieses Reich", "Dieser Stamm", "Diese Klasse", "Diese Ordnung", "Diese Familie", "Diese Gattung"][rank]} ist noch dunkel. Ein einziger Fund genügt, und es wird hell.`,
-    recorded: (count, place) =>
-      `${number(count)} ${count === 1 ? "Art daraus wurde" : "Arten daraus wurden"} ${place} schon gemeldet. Oben siehst du verschwommen die häufigste.`,
+    recorded: (count, place, best) =>
+      `${number(count)} ${count === 1 ? "Art daraus wurde" : "Arten daraus wurden"} ${place} schon gemeldet. Am häufigsten: ${best}.`,
     nobody: (place) => `Bisher gibt es ${place} keine bestätigte Beobachtung daraus.`,
   },
 
@@ -245,7 +252,7 @@ export const de: Texts = {
     },
     "far-branches": {
       title: "Ferne Zweige",
-      intro: "Dein Auge hat jetzt viele Facetten, aber die meisten blicken in dieselbe Richtung. Wende dich den Zweigen zu, die niemand beachtet.",
+      intro: "Du kennst jetzt viele Zweige, aber die meisten wachsen dicht beieinander. Wende dich den Zweigen zu, die niemand beachtet.",
     },
     "whole-eye": {
       title: "Die ganze Welt",

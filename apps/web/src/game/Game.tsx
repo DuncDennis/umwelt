@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ComponentProps } from "react";
 import { LEVELS, STORY, type Goal, type Season } from "@umwelt/game-core";
 import { ROOT, commonName, isSpecies, settle, shortName, speciesTotal, type Language } from "../data/country";
 import { useCountry, type Loaded } from "../data/load";
+import { prepareDefaultPhotos } from "../data/defaultPhoto";
 import { ONLINE } from "../host";
 import { HexText } from "../hex/HexShape";
 import { cellAt, hexPath } from "../hex/grid";
@@ -49,7 +50,6 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
   const { viewOf, journey, unlocked, found, celebrations, celebrated } = game;
   const [tab, setTab] = useState<Tab>(tabNow);
   const [focus, setFocus] = useState(ROOT);
-  const [pointed, setPointed] = useState<number | null>(null);
   const [panel, setPanel] = useState<Panel | null>(() => (ONLINE && !game.login && game.finds.length === 0 ? { kind: "add" } : null));
   // The world keeps the old light until the celebration is over, and then spreads the new one.
   const [seen, setSeen] = useState(unlocked);
@@ -72,6 +72,9 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
     return () => removeEventListener("hashchange", follow);
   }, []);
 
+  // The map shows the photos of all finds sooner or later.
+  useEffect(() => prepareDefaultPhotos(journey.species), [journey.species]);
+
   const atlas = useMemo(() => ({ country, photos, language, t }), [country, photos, language, t]);
   const whole = viewOf(country.file.country.id);
   const chapter = STORY[journey.chapter];
@@ -81,13 +84,12 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
   const layout = useMemo(() => layoutOf(country, plan), [country, plan]);
   const up = outside(country, whole, { taxon: focus, page: 0 })?.taxon;
   /** Zooms into an unlocked group. A species, or a group with a single one, opens a card instead. */
-  const open = (branch: number) => {
-    setPointed(null);
+  const open = useCallback((branch: number) => {
     const taxon = whole.species[branch] === 1 ? whole.best[branch]! : branch;
     if (!unlocked.has(taxon)) setPanel({ kind: "locked", taxon });
     else if (isSpecies(country, taxon)) openSpecies(taxon);
     else setFocus(settle(country, whole, taxon));
-  };
+  }, [country, whole, unlocked, openSpecies]);
 
   return (
     <AtlasContext value={atlas}>
@@ -123,18 +125,7 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
                 {t.speciesOutOf(focus === ROOT ? journey.species.size : found.get(focus) ?? 0, speciesTotal(whole, focus))}
               </p>
             </div>
-            <World
-              view={whole}
-              layout={layout}
-              focus={focus}
-              unlocked={seen}
-              found={found}
-              rings={LEVELS[journey.level]!.rings}
-              pointed={pointed}
-              onPoint={setPointed}
-              onOpen={open}
-            />
-            <Branches key={focus} view={whole} focus={focus} unlocked={seen} found={found} onPoint={setPointed} onOpen={open} />
+            <Explorer view={whole} layout={layout} focus={focus} unlocked={seen} found={found} onOpen={open} />
             <Legend focus={focus} />
             {chapter && (
               <div className="next">
@@ -185,6 +176,22 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
       {panel?.kind === "species" && <SpeciesCard key={panel.species} species={panel.species} game={game} onClose={() => setPanel(null)} />}
       {panel?.kind === "locked" && <LockedCard taxon={panel.taxon} game={game} onClose={() => setPanel(null)} />}
     </AtlasContext>
+  );
+}
+
+/** The map and its branches. It remembers what the pointer is on, so that hovering renders nothing else. */
+function Explorer({ onOpen, ...props }: Omit<ComponentProps<typeof World>, "pointed" | "onPoint">) {
+  const [pointed, setPointed] = useState<number | null>(null);
+  const open = useCallback((taxon: number) => {
+    setPointed(null);
+    onOpen(taxon);
+  }, [onOpen]);
+  const { view, focus, unlocked, found } = props;
+  return (
+    <>
+      <World {...props} pointed={pointed} onPoint={setPointed} onOpen={open} />
+      <Branches key={focus} view={view} focus={focus} unlocked={unlocked} found={found} onPoint={setPointed} onOpen={open} />
+    </>
   );
 }
 

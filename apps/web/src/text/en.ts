@@ -33,6 +33,7 @@ export const en = {
   outOf: (part: number, whole: number) => `${number(part)} of ${number(whole)}`,
   speciesOutOf: (part: number, whole: number) => `${number(part)} of ${number(whole)} species`,
   photoFree: "Photo: no rights reserved (CC0)",
+  photoReserved: (author: string) => `Photo © ${author}, all rights reserved`,
   photoCredit: (author: string, licence: string) => `Photo © ${author}, some rights reserved (${licence})`,
   openOnINaturalist: "Open on iNaturalist",
 
@@ -57,7 +58,7 @@ export const en = {
     found: "found",
     notFound: "not found yet",
     more: (count: number) => `${number(count)} more`,
-    legend: "One hexagon is one species. The more of its groups you have unlocked, the brighter it is.",
+    legend: "One hexagon is one species. The more of its groups you have unlocked, the brighter it is. Each group has a shade of the group above it.",
     dark: "dark",
     tapAgain: "Tap again to open",
   },
@@ -134,8 +135,6 @@ export const en = {
     season: "Season challenge",
     waiting: "XP follows once the iNaturalist community confirms it.",
     goalReached: "Goal reached:",
-    grew: (before: number, after: number) =>
-      `Your eye grew from ${number(before)} to ${number(after)} facets, so you see every species more sharply.`,
     next: (count: number) => `Next find, ${count} more`,
     back: "Back to the world",
   },
@@ -144,7 +143,7 @@ export const en = {
     label: "Finds",
     nothing: "Nothing found yet",
     count: (count: number) => `${number(count)} species found`,
-    empty: "Every living thing you identify shows up here, as sharp as your eye can see it.",
+    empty: "Every living thing you identify shows up here.",
     waiting: (count: number) => `${number(count)} ${count === 1 ? "record waits" : "records wait"} for confirmation on iNaturalist.`,
     more: "Show more",
     onlyPractice: "These are practice finds. Enter your iNaturalist username to see your own world.",
@@ -158,16 +157,25 @@ export const en = {
   },
 
   card: {
-    picture: "Picture",
-    yourEye: (facets: number) => `Your eye, ${number(facets)} facets`,
-    humanEye: "Human eye",
+    pictures: "Photos",
+    previous: "Previous photo",
+    next: "Next photo",
+    /** The photo that iNaturalist shows first for a species. */
+    defaultPhoto: "Species photo on iNaturalist",
+    speciesPage: "Species page on iNaturalist",
+    observations: (count: number) => (count === 1 ? "Your observation" : `Your ${number(count)} observations`),
+    on: date,
+    noDate: "Date hidden",
+    noPlace: "Place hidden",
+    rough: (place: string) => `${place} (rough place)`,
+    unconfirmed: "not confirmed yet",
+    showAll: (count: number) => `Show all ${number(count)}`,
     notYet: "You have not found it yet.",
     found: (count: number, first: string | null) => {
       const often = count === 1 ? "once" : `${number(count)} times`;
       return first === null ? `Found ${often}.` : `Found ${often}, first on ${date(first)}.`;
     },
     practiceOnly: "Practice only.",
-    waiting: "Waiting for the iNaturalist community to confirm it.",
     branch: "Its branch",
     neverRecorded: "never recorded",
     typical: (place: string, times: number) =>
@@ -177,8 +185,8 @@ export const en = {
   locked: {
     species: "You have not found this species yet. One find lights up its hexagon and all its groups.",
     group: (rank: number): string => `This ${en.ranks[rank]} is still dark. A single find from it lights it up.`,
-    recorded: (count: number, place: string) =>
-      `${number(count)} of its species ${count === 1 ? "has" : "have"} been recorded ${place}. The blur above is the one people report most.`,
+    recorded: (count: number, place: string, best: string) =>
+      `${number(count)} of its species ${count === 1 ? "has" : "have"} been recorded ${place}. The most reported one is: ${best}.`,
     nobody: (place: string) => `Nobody has a confirmed record of it ${place} yet.`,
   },
 
@@ -251,7 +259,7 @@ export const en = {
     },
     "far-branches": {
       title: "Far branches",
-      intro: "Your eye has many facets now, but most still face the same way. Turn to the branches where nobody looks.",
+      intro: "You know many branches now, but most of them grow close together. Turn to the branches where nobody looks.",
     },
     "whole-eye": {
       title: "The whole world",
