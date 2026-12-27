@@ -19,7 +19,7 @@ export function TierLegend({ counts, selected, onSelect }: Props) {
           disabled={!counts[i] && selected !== i}
           onClick={() => onSelect(selected === i ? null : i)}
         >
-          <TierIcon tier={tier} size={20} />
+          <TierIcon tier={tier} />
           <span>{tier}</span>
           <b>{counts[i]!.toLocaleString("en")}</b>
         </button>

@@ -6,6 +6,7 @@ Date: 2026-12-26
 
 - Posting observations from Umwelt is set aside for now.
 - The basics of the web app come first, starting with the taxonomy tree and rarity for each region.
+- The tree is shown as plain circles that zoom into each other. A drawn tree at every level was confusing. The theme is chosen later.
 
 ## Starting point, open to change
 

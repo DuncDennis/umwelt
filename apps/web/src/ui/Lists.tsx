@@ -4,6 +4,7 @@ import {
   commonName, groupOf, isSpecies, presentChildren, speciesBelow, tierOf, tierTotals, type AreaView,
 } from "../data/country";
 import { useAtlas } from "./atlas";
+import { GroupIcon, hasIcon } from "./GroupIcon";
 import { Photo } from "./Photo";
 import { TierBar } from "./TierBar";
 import { TierIcon } from "./TierIcon";
@@ -69,7 +70,7 @@ export function BranchList({ taxon, view, highlight, onOpen }: Props) {
         return (
           <li key={child}>
             <button type="button" className="row" onClick={() => onOpen(child)}>
-              <Photo taxon={child} view={view} />
+              {hasIcon(country.file.taxa.name[child]!) ? <GroupIcon taxon={child} /> : <Photo taxon={child} view={view} />}
               <Names taxon={child} note={country.file.ranks[country.file.taxa.rank[child]!]} />
               <span className="branch-size">
                 <span>{total.toLocaleString("en")} {kind}species</span>

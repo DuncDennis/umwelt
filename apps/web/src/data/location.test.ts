@@ -4,9 +4,9 @@ import { formatPlace, parsePlace } from "./location";
 describe("place in the address", () => {
   it("survives a round trip for a country and for a state", () => {
     for (const place of [
-      { area: "DE", taxon: 0, species: null },
-      { area: "DE-BY", taxon: 3, species: null },
-      { area: "DE-BY", taxon: 3, species: 12716 },
+      { area: "DE", taxon: 0, page: 0, species: null },
+      { area: "DE-BY", taxon: 3, page: 2, species: null },
+      { area: "DE-BY", taxon: 3, page: 0, species: 12716 },
     ]) {
       expect(parsePlace(formatPlace(place))).toEqual(place);
     }

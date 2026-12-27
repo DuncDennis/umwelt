@@ -240,6 +240,13 @@ export function commonName(country: Country, taxon: number, language: Language):
   return first[taxon] || second[taxon] || name[taxon]!;
 }
 
+/** "Gulls, Buttonquails, Sandpipers and Allies" is too long for a small circle. */
+export function shortName(name: string): string {
+  const plain = name.replace(/ \[.*\]$/, "").replace(/ including .*$/i, "");
+  const [first, ...others] = plain.split(",");
+  return others.length > 0 ? `${first} & allies` : first!;
+}
+
 export function groupOf(country: Country, taxon: number) {
   return GROUPS.get(country.group[taxon]!) ?? OTHER_GROUP;
 }

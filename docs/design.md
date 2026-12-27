@@ -34,9 +34,13 @@ The result measures how rarely a species is reported, not how rare it is in natu
 
 ## Exploring the tree
 
-The first screen that works without an account. The player picks a region and climbs a tree by tapping its branches.
+The first screen that works without an account. The player picks a region and zooms through the tree of life by tapping circles.
 
-- Every leaf is a species, or a fixed number of species where there are too many to draw. Its shape and colour show the tier.
-- Common leaves sit near the picture in the middle of a branch and rare ones at its edge.
+- Every circle is a branch, and the circles inside it are its next level. At most eight show at once. The smaller branches wait behind a "more" circle.
+- A bigger circle has more species. A species circle is bigger when it is recorded more often.
+- The higher levels have icons. Branches without one show a photo.
+- The outline of the large circle shows how its species are spread over the tiers.
+- A bar with the seven ranks shows the current level.
 - Ranks with only one branch are skipped, so every tap offers a choice.
 - A state's tiers come from that state's records, so the same species can be common in one and epic in another.
+- The look is neutral on purpose. A theme for the levels is still to be chosen.

@@ -4,12 +4,12 @@ import { photoCredit, photoUrl } from "../data/photos";
 import { useAtlas } from "./atlas";
 import { TierIcon } from "./TierIcon";
 
-/** A square photo of a species, or of the best-recorded species on a branch. */
-export function Photo({ taxon, view }: { taxon: number; view: AreaView }) {
+/** A photo of a species, or of the best-recorded species on a branch. The default is a tiny square. */
+export function Photo({ taxon, view, large = false }: { taxon: number; view: AreaView; large?: boolean }) {
   const { country, photos } = useAtlas();
   const [failed, setFailed] = useState<string>();
   const species = view.best[taxon]!;
-  const url = photoUrl(country, photos, species, "square");
+  const url = photoUrl(country, photos, species, large ? "medium" : "square");
   if (!url || url === failed) {
     return (
       <span className="photo empty">

@@ -8,3 +8,7 @@ Original artwork in this folder is under [CC BY 4.0](https://creativecommons.org
 - Do not copy the characters, sprites or logos of other games.
 
 Sprite size, palette and taxonomy frames are still to be decided. Agree on them before drawing in bulk.
+
+## Icons in the app
+
+The app shows icons from [game-icons.net](https://game-icons.net) by Lorc, Delapouite and contributors under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). `apps/web/icons/taxa.json` says which group has which icon. The icons in `apps/web/icons/own` are original and under CC BY 4.0.

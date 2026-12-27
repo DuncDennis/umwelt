@@ -1,5 +1,5 @@
 import { TIERS } from "@umwelt/game-core";
-import { TIER_COLOR } from "../tree/sprites";
+import { TIER_COLOR } from "./tiers";
 
 /** How the species of a branch divide into tiers. */
 export function TierBar({ counts }: { counts: number[] }) {
