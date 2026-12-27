@@ -41,6 +41,8 @@ const MOST_RINGS = 28;
 const RING = 2.6;
 /** Pictures that arrive within this time are drawn together. */
 const GATHER_MS = 150;
+/** Pictures of species that were not found load this many at a time. */
+const AT_ONCE = 12;
 /** Hexagons from this size on show the name of their species. */
 const NAME_FROM = 34;
 /** Regions need this radius in pixels for a name on the map. */
@@ -78,6 +80,9 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
   const pictures = useRef(new Map<string, Tile[] | null>());
   const [arrived, setArrived] = useState(0);
   const gathering = useRef(0);
+  /** Pictures in view that are still to load, most important last. Only the test button leads to these. */
+  const waiting = useRef<(() => Promise<void>)[]>([]);
+  const loading = useRef(0);
   const [loaded, setLoaded] = useState(0);
   const [moving, setMoving] = useState(false);
   /** What points at the map. Null when a button below the map lights up the region. */
@@ -154,13 +159,13 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
     const all = scene.regions.map(({ taxon, cells }): Label => {
       const size = Math.sqrt((cells.length * 2.6) / Math.PI) * scale;
       const middle = middleOf(cells);
-      const cell = size < LABEL_FROM || scene.single ? middle : clearSpot(layout, cells, middle, glow, camera, height / width, scale, focus === ROOT ? TITLE : LABEL);
+      const cell = size < LABEL_FROM || scene.single ? middle : clearSpot(layout, cells, middle, found, camera, height / width, scale, focus === ROOT ? TITLE : LABEL);
       return { taxon, x: width / 2 + (X[cell]! - camera.x) * scale, y: height / 2 + (Y[cell]! - camera.y) * scale, size };
     });
     // Species have equal hexagons with room for a name each. Groups differ in size, and the largest go first.
     if (scene.single) return all.filter(({ size }) => size >= NAME_FROM);
     return withoutOverlap(all.filter(({ size }) => size >= LABEL_FROM));
-  }, [layout, scene, focus, glow, camera, width, height]);
+  }, [layout, scene, focus, found, camera, width, height]);
 
   useEffect(() => {
     if (!camera) return;
@@ -172,12 +177,24 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
     const pictureSize = Math.max(1, PICTURE_FROM / pixels);
     const wanted = Math.max(LEAST_RINGS, Math.min(MOST_RINGS, Math.round((pictureSize * pixels) / RING)));
     const withPicture = pictured ? pickPictures(layout, glow, camera, height / width, pictureSize) : null;
+    // Whatever is no longer in view does not have to load.
+    waiting.current = [];
+    const loadNext = () => {
+      while (loading.current < AT_ONCE && waiting.current.length > 0) {
+        loading.current++;
+        void waiting.current.pop()!().finally(() => {
+          loading.current--;
+          loadNext();
+        });
+      }
+    };
     const pictureOf = (species: number) => {
       if (!withPicture?.has(species)) return null;
       const key = `${species}/${wanted}`;
-      if (!pictures.current.has(key)) {
+      const own = found.has(species);
+      const load = () => {
         pictures.current.set(key, null);
-        tilesOf(country, photos, species, wanted).then(
+        return tilesOf(country, photos, species, wanted, !own).then(
           (tiles) => {
             pictures.current.set(key, tiles);
             gathering.current ||= window.setTimeout(() => {
@@ -187,13 +204,18 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
           },
           () => {},
         );
+      };
+      if (!pictures.current.has(key)) {
+        if (own) void load();
+        else waiting.current.push(load);
       }
       return pictures.current.get(key) ?? null;
     };
 
     const next: Shot = { canvas: document.createElement("canvas"), camera, glow };
     [next.canvas.width, next.canvas.height] = [wide, tall];
-    drawWorld(next.canvas.getContext("2d")!, density(), { layout, camera, grounds, glow, land: regions, tints, pictureSize, pictureOf, ...scene });
+    drawWorld(next.canvas.getContext("2d")!, density(), { layout, camera, grounds, glow, land: regions, tints, pictureSize, pictureOf, isFind: (species) => found.has(species), ...scene });
+    loadNext();
 
     const last = shown.current;
     shown.current = next;
@@ -253,7 +275,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
     };
     running = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(running);
-  }, [country, photos, layout, scene, camera, regions, glow, tints, grounds, pictured, width, height, loaded]);
+  }, [country, photos, layout, scene, camera, regions, glow, found, tints, grounds, pictured, width, height, loaded]);
 
   const outlines = useRef(new Map<number, Path2D>());
   useEffect(() => outlines.current.clear(), [country, view, layout]);
@@ -344,7 +366,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
           <span>
             {t.ranks[country.file.taxa.rank[pointed]!]},{" "}
             {isSpecies(country, pointed)
-              ? unlocked.has(pointed) ? t.world.found : t.world.notFound
+              ? found.has(pointed) ? t.world.found : t.world.notFound
               : unlocked.has(pointed) ? t.speciesOutOf(found.get(pointed) ?? 0, view.species[pointed]!) : t.world.oneSpecies}
           </span>
           {by === "finger" && <span>{t.world.tapAgain}</span>}
@@ -426,7 +448,7 @@ function clearSpot(
   { speciesAt }: Layout,
   region: readonly number[],
   middle: number,
-  glow: Uint8Array,
+  found: ReadonlyMap<number, number>,
   camera: Camera,
   aspect: number,
   scale: number,
@@ -434,7 +456,7 @@ function clearSpot(
 ): number {
   const [wide, high] = [halfWidth / scale, halfHeight / scale];
   const inside = new Set(region);
-  const finds = region.filter((cell) => glow[speciesAt[cell]!] === FOUND);
+  const finds = region.filter((cell) => found.has(speciesAt[cell]!));
   const cost = (cell: number) => {
     const [x, y] = [X[cell]!, Y[cell]!];
     let price = 20 * finds.filter((find) => Math.abs(X[find]! - x) < wide && Math.abs(Y[find]! - y) < high).length;

@@ -24,9 +24,14 @@ async function find(country: Country, photos: PhotoFile, species: number): Promi
   } catch {
     // The photo file has one for nearly every species.
   }
+  return fromFile(country, photos, species);
+}
+
+/** The photo from our file. It needs no request to the API of iNaturalist. */
+async function fromFile(country: Country, photos: PhotoFile, species: number): Promise<Pixels> {
   const url = photoUrl(country, photos, species, "square");
   if (!url) throw new Error("no photo");
-  return loadPixels(url, row);
+  return loadPixels(url, species - country.firstSpecies);
 }
 
 /** Rejects when there is no photo. */
@@ -90,9 +95,9 @@ export interface Tile {
   ink: string;
 }
 
-/** The picture of a species, for drawing into its own hexagon on the map. */
-export async function tilesOf(country: Country, photos: PhotoFile, species: number, count: number): Promise<Tile[]> {
-  const pixels = await pixelsOf(country, photos, species);
+/** The picture of a species, for drawing into its own hexagon on the map. `quick` takes the photo from our file. */
+export async function tilesOf(country: Country, photos: PhotoFile, species: number, count: number, quick = false): Promise<Tile[]> {
+  const pixels = await (quick ? fromFile : pixelsOf)(country, photos, species);
   // Rings of cells with a point at the top form a hexagon with a flat top, so everything turns by a quarter.
   const cells = rings(count).map((cell) => ({ ...cell, x: -cell.y, y: cell.x }));
   const reach = Math.sqrt(3) * (count + 0.5);

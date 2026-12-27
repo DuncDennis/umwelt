@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ComponentProps } from "react";
 import { LEVELS, STORY, type Goal, type Season } from "@umwelt/game-core";
-import { ROOT, commonName, isSpecies, lineage, settle, shortName, speciesTotal, type Country, type Language } from "../data/country";
+import { ROOT, commonName, isSpecies, lineage, settle, shortName, speciesTotal, type Language } from "../data/country";
 import { useCountry, type Loaded } from "../data/load";
 import { prepareDefaultPhotos } from "../data/defaultPhoto";
 import { ONLINE } from "../host";
@@ -52,7 +52,7 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
   const own = useGame(country);
   // For testing during development. It lasts until the page reloads and touches no finds, XP or saved data.
   const [allOpen, setAllOpen] = useState(false);
-  const unlocked = useMemo(() => (allOpen ? withAllGroups(country, own.unlocked) : own.unlocked), [country, own.unlocked, allOpen]);
+  const unlocked = useMemo(() => (allOpen ? new Set(country.positionOf.values()) : own.unlocked), [country, own.unlocked, allOpen]);
   const game = { ...own, unlocked };
   const { viewOf, journey, found, celebrations, celebrated } = game;
   const [tab, setTab] = useState<Tab>(tabNow);
@@ -198,13 +198,6 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
       {panel?.kind === "locked" && <LockedCard taxon={panel.taxon} game={game} onClose={() => setPanel(null)} />}
     </AtlasContext>
   );
-}
-
-/** The unlocked taxa and every group. Species stay as they are. */
-function withAllGroups(country: Country, unlocked: ReadonlySet<number>): Set<number> {
-  const all = new Set(unlocked);
-  for (const taxon of country.positionOf.values()) if (!isSpecies(country, taxon)) all.add(taxon);
-  return all;
 }
 
 /** The map and its branches. It remembers what the pointer is on, so that hovering renders nothing else. */

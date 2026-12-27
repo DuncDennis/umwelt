@@ -45,7 +45,7 @@ export const en = {
     tree: "Tree of life",
     backOut: "Back out",
     /** Only shown during development. */
-    testOn: "Test: unlock all regions",
+    testOn: "Test: unlock everything",
     testOff: "Test: back to my own world",
     chapter: (count: number, title: string) => `Chapter ${count}: ${title}`,
     you: "You",

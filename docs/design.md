@@ -118,7 +118,7 @@ The atlas at `#DE-0` shows everything without locks. It is linked from the Finds
 
 ## Testing the map
 
-With `npm run dev` the world page has a button above the rank bar that unlocks every region, to look at the map and the info texts. Species stay unknown. It changes no finds, XP or saved data, ends with a second press or a reload, and is missing from the built app.
+With `npm run dev` the world page has a button above the rank bar that unlocks every region and every species, to look at the map, the info texts and the cards. White dots still mean real finds. The map loads pictures only for species in view, a few at a time, and takes them from `DE-photos.json` without asking the API of iNaturalist. The button changes no finds, XP or saved data, ends with a second press or a reload, and is missing from the built app.
 
 ## Languages
 
