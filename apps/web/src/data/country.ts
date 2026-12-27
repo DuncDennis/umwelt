@@ -21,6 +21,12 @@ export type Language = "en" | "de";
 /** Position of the invisible node above all kingdoms. */
 export const ROOT = -1;
 
+/**
+ * Animals, plants and fungi, by iNaturalist taxon id. The data file also holds slime moulds, algae
+ * outside the plants, bacteria and viruses. They are left out for now because they are hard to photograph.
+ */
+export const KINGDOMS: readonly number[] = [1, 47126, 47170];
+
 /** Groups within which species are compared, by iNaturalist taxon id. */
 const GROUPS: ReadonlyMap<number, { label: string; record: string }> = new Map([
   [3, { label: "Birds", record: "bird" }],
@@ -43,6 +49,7 @@ export interface Country {
   /** Position of the first species. Every taxon from here on is a species. */
   firstSpecies: number;
   childrenOf: (taxon: number) => readonly number[];
+  /** Only taxa of the kingdoms in play have a position. */
   positionOf: ReadonlyMap<number, number>;
   /** Taxon id of the comparison group of each taxon, or 0. */
   group: Int32Array;
@@ -67,20 +74,23 @@ export interface AreaView {
   totals: { records: number; species: number; tiers: number[] };
 }
 
-export function indexCountry(file: CountryFile): Country {
+/** Kingdoms that are not in play count as if nobody had recorded them. */
+export function indexCountry(file: CountryFile, kingdoms?: readonly number[]): Country {
   const { id, parent, rank } = file.taxa;
   const size = id.length;
   const speciesRank = file.ranks.indexOf("species");
   const firstSpecies = rank.indexOf(speciesRank);
   const children: number[][] = Array.from({ length: size + 1 }, () => []);
   const group = new Int32Array(size);
+  const inPlay = new Uint8Array(size);
   for (let taxon = 0; taxon < size; taxon++) {
     const above = parent[taxon]!;
     children[above + 1]!.push(taxon);
     const own = id[taxon]!;
+    inPlay[taxon] = above === ROOT ? Number(kingdoms?.includes(own) ?? true) : inPlay[above]!;
     group[taxon] = GROUPS.has(own) ? own : above === ROOT ? 0 : group[above]!;
   }
-  const positionOf = new Map(id.map((value, position) => [value, position]));
+  const positionOf = new Map(id.flatMap((value, position) => (inPlay[position] ? [[value, position] as const] : [])));
   const shortcuts = [...GROUPS].flatMap(([taxonId, { label }]) => {
     const taxon = positionOf.get(taxonId);
     return taxon === undefined ? [] : [{ taxon, label }];
@@ -104,7 +114,7 @@ function areaRecords(country: Country, areaId: string): Float64Array {
     let position = country.firstSpecies;
     area.species.forEach((step, i) => {
       position += step;
-      records[position]! += area.records[i]!;
+      if (country.positionOf.has(country.file.taxa.id[position]!)) records[position]! += area.records[i]!;
     });
   }
   return records;

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { indexCountry, type Country, type CountryFile, type PhotoFile } from "./country";
+import { KINGDOMS, indexCountry, type Country, type CountryFile, type PhotoFile } from "./country";
 
 export interface Loaded {
   country: Country;
@@ -17,7 +17,7 @@ export function useCountry(): Loaded | "failed" | null {
   const [data, setData] = useState<Loaded | "failed" | null>(null);
   useEffect(() => {
     Promise.all([load<CountryFile>("DE.json"), load<PhotoFile>("DE-photos.json")]).then(
-      ([file, photos]) => setData({ country: indexCountry(file), photos }),
+      ([file, photos]) => setData({ country: indexCountry(file, KINGDOMS), photos }),
       () => setData("failed"),
     );
   }, []);

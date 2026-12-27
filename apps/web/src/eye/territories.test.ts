@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { ROOT, indexCountry, lineage, settle, viewArea } from "../data/country";
+import { KINGDOMS, ROOT, indexCountry, lineage, settle, viewArea } from "../data/country";
 import { CELLS, FOUND, divide, glowOf, lineUp, piecesOf, territoriesOf } from "./territories";
 import raw from "../../public/data/DE.json?raw";
 
-const country = indexCountry(JSON.parse(raw));
+const country = indexCountry(JSON.parse(raw), KINGDOMS);
 const view = viewArea(country, "DE");
 const lineup = lineUp(country, view);
 const at = (id: number) => country.positionOf.get(id)!;

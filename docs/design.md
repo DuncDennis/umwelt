@@ -8,6 +8,8 @@
 4. **Follow the story or wander.** The story has fixed chapters. Free finds of anything alive also unlock branches, give XP and count towards goals, even those of later chapters.
 5. **Learn.** Goals say how to recognise a species. Its card shows the photo, its rarity and its lineage.
 
+Only animals, plants and fungi are in play for now. Slime moulds, brown algae, diatoms, bacteria and viruses are hard to photograph. They may return in a later version or as a reward for a high level. Their data stays in `DE.json`, and `KINGDOMS` in `apps/web/src/data/country.ts` decides which kingdoms take part, in the atlas too.
+
 ## Finds
 
 | Record on iNaturalist | Lights the tree | XP and goals |

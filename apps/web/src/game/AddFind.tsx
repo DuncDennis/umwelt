@@ -71,11 +71,11 @@ export function AddFind({ game, onAdded, onClose }: {
     const wanted = plain(query);
     if (wanted.length < 2) return [];
     const { en, de, name } = country.file.taxa;
+    const national = viewOf(country.file.country.id);
     const found: number[] = [];
     for (let taxon = country.firstSpecies; taxon < country.size; taxon++) {
-      if ([en[taxon]!, de[taxon]!, name[taxon]!].some((text) => plain(text).includes(wanted))) found.push(taxon);
+      if (national.records[taxon] && [en[taxon]!, de[taxon]!, name[taxon]!].some((text) => plain(text).includes(wanted))) found.push(taxon);
     }
-    const national = viewOf(country.file.country.id);
     return found.sort((a, b) => national.records[b]! - national.records[a]!).slice(0, HITS);
   }, [query, country, viewOf]);
 
