@@ -73,6 +73,10 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
   }, []);
 
   const atlas = useMemo(() => ({ country, photos, language, t }), [country, photos, language, t]);
+  const newest = useMemo(
+    () => [...new Set(game.finds.map(({ taxon }) => country.positionOf.get(taxon)!).reverse())].filter((taxon) => isSpecies(country, taxon)),
+    [country, game.finds],
+  );
   const whole = viewOf(country.file.country.id);
   const chapter = STORY[journey.chapter];
   const openGoal = (goal: Goal) => setPanel({ kind: "goal", goal });
@@ -129,7 +133,7 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
               focus={focus}
               unlocked={seen}
               found={found}
-              rings={LEVELS[journey.level]!.rings}
+              newest={newest}
               pointed={pointed}
               onPoint={setPointed}
               onOpen={open}

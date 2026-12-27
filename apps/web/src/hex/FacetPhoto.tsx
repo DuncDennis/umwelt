@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Country, PhotoFile } from "../data/country";
-import { photoUrl } from "../data/photos";
+import { defaultPhoto } from "../data/defaultPhoto";
+import { mayAdapt, photoUrl } from "../data/photos";
 import { loadPixels, type Pixels } from "../host";
 import { useAtlas } from "../ui/atlas";
 import { inkFor, type Rgb } from "./color";
@@ -8,11 +9,30 @@ import { rings, traceHex, type Cell } from "./grid";
 
 const cache = new Map<number, Promise<Pixels>>();
 
-/** The small photo of a species with readable pixels. Rejects when there is none. */
+/** Rings of facets in a large picture. */
+export const SHARP = 22;
+
+/**
+ * The small photo of a species with readable pixels: the default one of iNaturalist,
+ * or the one from our photo file where that may not be adapted or cannot be loaded.
+ */
+async function find(country: Country, photos: PhotoFile, species: number): Promise<Pixels> {
+  const row = species - country.firstSpecies;
+  try {
+    const photo = await defaultPhoto(country.file.taxa.id[species]!);
+    if (photo && mayAdapt(photo)) return await loadPixels(photo.url, row);
+  } catch {
+    // The photo file has one for nearly every species.
+  }
+  const url = photoUrl(country, photos, species, "square");
+  if (!url) throw new Error("no photo");
+  return loadPixels(url, row);
+}
+
+/** Rejects when there is no photo. */
 function pixelsOf(country: Country, photos: PhotoFile, species: number): Promise<Pixels> {
   if (!cache.has(species)) {
-    const url = photoUrl(country, photos, species, "square");
-    const loading = url ? loadPixels(url, species - country.firstSpecies) : Promise.reject(new Error("no photo"));
+    const loading = find(country, photos, species);
     loading.catch(() => cache.delete(species));
     cache.set(species, loading);
   }
@@ -23,7 +43,7 @@ const SAMPLES = 2;
 /** With fewer rings than this, a dither reads as a pattern and not as a shade. */
 const DITHER_FROM = 13;
 
-/** The colours of a photo at each cell of an eye with this many rings of facets. */
+/** The colours of a photo at each cell of a hexagon with this many rings of facets. */
 function see({ image, x, y, size }: Pixels, cells: readonly Cell[], count: number): Rgb[] {
   const side = (2 * count + 1) * SAMPLES * 2;
   const canvas = document.createElement("canvas");
@@ -82,7 +102,7 @@ export async function tilesOf(country: Country, photos: PhotoFile, species: numb
   });
 }
 
-/** A species as seen by an eye with a limited number of facets. */
+/** The photo of a species as a hexagon of hexagonal pixels. */
 export function FacetPhoto({ species, rings: count, label }: { species: number; rings: number; label?: string }) {
   const { country, photos } = useAtlas();
   const canvas = useRef<HTMLCanvasElement>(null);

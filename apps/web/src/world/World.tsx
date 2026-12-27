@@ -9,7 +9,7 @@ import { cellOf as gridAt } from "../hex/grid";
 import { HexIcon, HexText } from "../hex/HexShape";
 import { useAtlas } from "../ui/atlas";
 import { between, frame, middleOf, type Camera } from "./camera";
-import { INK, drawRegion, drawWorld } from "./draw";
+import { INK, drawFrame, drawRegion, drawWorld } from "./draw";
 import { SHEET, STEPS, X, Y, cellAtGrid } from "./grid";
 import type { Layout } from "./layout";
 import { FOUND, glowOf, groundOf, huesOf } from "./light";
@@ -23,8 +23,8 @@ interface Props {
   unlocked: ReadonlySet<number>;
   /** Found species at or below each taxon. */
   found: ReadonlyMap<number, number>;
-  /** How finely the player sees a species. */
-  rings: number;
+  /** Found species, the newest first. Where pictures would overlap, the newer one shows. */
+  newest: readonly number[];
   /** The region that is lit up. The buttons below the map can set it too. */
   pointed: number | null;
   onPoint: (taxon: number | null) => void;
@@ -34,9 +34,17 @@ interface Props {
 
 const ZOOM_MS = 700;
 const WAVE_MS = 1100;
-/** Hexagons with corners at least this many pixels from the middle show the picture of their species. */
-const PICTURE_FROM = 11;
-/** And from here on also its name. */
+/** Hexagons from this size on, in pixels from the middle to a corner, hold the picture of their species. */
+const PICTURE_FROM = 10;
+/** From afar, some finds show a larger picture. It has this size, which depends on the width of the map. */
+const pictureSize = (width: number) => Math.min(19, Math.max(14, width / 30));
+/** Rings of facets in a picture, and pixels per ring. */
+const LEAST_RINGS = 5;
+const MOST_RINGS = 28;
+const RING = 2.6;
+/** Pictures that arrive within this time are drawn together. */
+const GATHER_MS = 150;
+/** Hexagons from this size on show the name of their species. */
 const NAME_FROM = 34;
 /** Regions need this radius in pixels for a name on the map. */
 const LABEL_FROM = 22;
@@ -46,6 +54,14 @@ const FINGER = 14;
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
 const density = () => Math.min(3, devicePixelRatio || 1);
+
+/** A picture of a found species. From afar it is larger than the hexagon of the species. */
+export interface Badge {
+  species: number;
+  cell: number;
+  /** Distance from the middle to a corner, with 1 for a hexagon of the map. */
+  size: number;
+}
 
 /** A finished drawing of one part of the world. */
 interface Shot {
@@ -71,13 +87,15 @@ export function regionOf(country: Country, focus: number, species: number): numb
 }
 
 /** The tree of life as a world. Every hexagon of land is one species, and every group is one region. */
-export function World({ view, layout, focus, unlocked, found, rings, pointed, onPoint, onOpen }: Props) {
+export function World({ view, layout, focus, unlocked, found, newest, pointed, onPoint, onOpen }: Props) {
   const { country, photos, language, t } = useAtlas();
   const canvas = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
   const [{ width, height }, setSize] = useState({ width: 0, height: 0 });
   const shown = useRef<Shot | null>(null);
   const pictures = useRef(new Map<string, Tile[] | null>());
+  const [arrived, setArrived] = useState(0);
+  const gathering = useRef(0);
   const [loaded, setLoaded] = useState(0);
   const [moving, setMoving] = useState(false);
   /** Where the pointer is, and whether it is a finger. Null when a button below the map lights up the region. */
@@ -128,6 +146,38 @@ export function World({ view, layout, focus, unlocked, found, rings, pointed, on
     return () => resized.disconnect();
   }, []);
 
+  // A new drawing would cut a zoom short, so pictures that arrive meanwhile wait for its end.
+  useEffect(() => {
+    if (!moving) setLoaded(arrived);
+  }, [moving, arrived]);
+  useEffect(() => () => clearTimeout(gathering.current), []);
+
+  const labels = useMemo(() => {
+    if (!camera) return [];
+    const scale = width / 2 / camera.reach;
+    const all = scene.regions.map(({ taxon, cells }): Label => {
+      const size = Math.sqrt((cells.length * 2.6) / Math.PI) * scale;
+      const middle = middleOf(cells);
+      const cell = size < LABEL_FROM || scene.single ? middle : clearSpot(layout, cells, middle, glow, camera, height / width, scale, focus === ROOT ? TITLE : LABEL);
+      return { taxon, x: width / 2 + (X[cell]! - camera.x) * scale, y: height / 2 + (Y[cell]! - camera.y) * scale, size };
+    });
+    // Species have equal hexagons with room for a name each. Groups differ in size, and the largest go first.
+    if (scene.single) return all.filter(({ size }) => size >= NAME_FROM);
+    return withoutOverlap(all.filter(({ size }) => size >= LABEL_FROM));
+  }, [layout, scene, focus, glow, camera, width, height]);
+
+  const badges = useMemo(() => {
+    if (!camera) return [];
+    const scale = width / 2 / camera.reach;
+    if (scale >= PICTURE_FROM) return badgesFor(layout, newest, glow, camera, height / width, 1, []);
+    const [halfWidth, halfHeight] = focus === ROOT ? [1.25 * TITLE[0], TITLE[1]] : LABEL;
+    const names = labels.map(({ x, y }) => ({
+      x: camera.x + (x - width / 2) / scale, y: camera.y + (y - height / 2) / scale,
+      halfWidth: halfWidth / scale, halfHeight: halfHeight / scale,
+    }));
+    return badgesFor(layout, newest, glow, camera, height / width, pictureSize(width) / scale, names);
+  }, [layout, newest, glow, camera, labels, focus, width, height]);
+
   useEffect(() => {
     if (!camera) return;
     const target = canvas.current!;
@@ -135,16 +185,18 @@ export function World({ view, layout, focus, unlocked, found, rings, pointed, on
     if (target.width !== wide || target.height !== tall) [target.width, target.height] = [wide, tall];
     const pixels = width / 2 / camera.reach;
 
-    const wanted = pixels >= PICTURE_FROM ? Math.max(3, Math.min(rings, Math.round(pixels / 2.6))) : 0;
-    const pictureOf = (species: number) => {
-      if (wanted === 0) return null;
+    const pictureOf = ({ species, size }: Badge) => {
+      const wanted = Math.max(LEAST_RINGS, Math.min(MOST_RINGS, Math.round((size * pixels) / RING)));
       const key = `${species}/${wanted}`;
       if (!pictures.current.has(key)) {
         pictures.current.set(key, null);
         tilesOf(country, photos, species, wanted).then(
           (tiles) => {
             pictures.current.set(key, tiles);
-            setLoaded((count) => count + 1);
+            gathering.current ||= window.setTimeout(() => {
+              gathering.current = 0;
+              setArrived((count) => count + 1);
+            }, GATHER_MS);
           },
           () => {},
         );
@@ -154,7 +206,7 @@ export function World({ view, layout, focus, unlocked, found, rings, pointed, on
 
     const next: Shot = { canvas: document.createElement("canvas"), camera, glow };
     [next.canvas.width, next.canvas.height] = [wide, tall];
-    drawWorld(next.canvas.getContext("2d")!, density(), { layout, camera, grounds, glow, hues, pictureOf, ...scene });
+    drawWorld(next.canvas.getContext("2d")!, density(), { layout, camera, grounds, glow, hues, badges, pictureOf, ...scene });
 
     const last = shown.current;
     shown.current = next;
@@ -214,39 +266,28 @@ export function World({ view, layout, focus, unlocked, found, rings, pointed, on
     };
     running = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(running);
-  }, [country, photos, layout, scene, camera, glow, hues, grounds, width, height, rings, loaded]);
+  }, [country, photos, layout, scene, camera, glow, hues, grounds, badges, width, height, loaded]);
 
   useEffect(() => {
     const target = overlay.current!;
     [target.width, target.height] = [Math.round(width * density()), Math.round(height * density())];
     if (pointed === null || moving || !camera) return;
+    const badge = badges.find(({ species }) => species === pointed);
+    if (badge) return drawFrame(target.getContext("2d")!, density(), camera, badge);
     const region = new Set(speciesBelow(country, view, pointed).map((species) => layout.cellOf[species]!));
     drawRegion(target.getContext("2d")!, density(), camera, region);
-  }, [country, view, layout, camera, pointed, moving, width, height]);
+  }, [country, view, layout, camera, badges, pointed, moving, width, height]);
 
-  const labels = useMemo(() => {
-    if (!camera) return [];
-    const scale = width / 2 / camera.reach;
-    const all = scene.regions.map(({ taxon, cells }): Label => {
-      const size = Math.sqrt((cells.length * 2.6) / Math.PI) * scale;
-      const middle = middleOf(cells);
-      const cell = size < LABEL_FROM || scene.single ? middle : clearSpot(layout, cells, middle, glow, camera, height / width, scale, focus === ROOT ? TITLE : LABEL);
-      return { taxon, x: width / 2 + (X[cell]! - camera.x) * scale, y: height / 2 + (Y[cell]! - camera.y) * scale, size };
-    });
-    // Species have equal hexagons with room for a name each. Groups differ in size, and the largest go first.
-    if (scene.single) return all.filter(({ size }) => size >= NAME_FROM);
-    return withoutOverlap(all.filter(({ size }) => size >= LABEL_FROM));
-  }, [layout, scene, focus, glow, camera, width, height]);
-
-  /** The region under the pointer, or the one next to it when the pointer is at sea. */
+  /** The species whose picture is under the pointer, else the region there, or next to it when the pointer is at sea. */
   const regionAt = (event: { clientX: number; clientY: number }): number | null => {
     if (!camera) return null;
     const box = canvas.current!.getBoundingClientRect();
     const scale = (2 * camera.reach) / box.width;
-    const { q, r } = gridAt(
-      camera.x + (event.clientX - box.left - box.width / 2) * scale,
-      camera.y + (event.clientY - box.top - box.height / 2) * scale,
-    );
+    const x = camera.x + (event.clientX - box.left - box.width / 2) * scale;
+    const y = camera.y + (event.clientY - box.top - box.height / 2) * scale;
+    const badge = badges.find(({ cell, size }) => Math.hypot(X[cell]! - x, Y[cell]! - y) < size * 0.93);
+    if (badge) return badge.species;
+    const { q, r } = gridAt(x, y);
     const start = cellAtGrid(q, r);
     if (start < 0) return null;
     const cell = nearestLand(layout, start, Math.round((FINGER * scale) / 1.6));
@@ -323,6 +364,39 @@ export function World({ view, layout, focus, unlocked, found, rings, pointed, on
       )}
     </div>
   );
+}
+
+interface Box {
+  x: number;
+  y: number;
+  halfWidth: number;
+  halfHeight: number;
+}
+
+/** Chooses the finds that show a picture, so that none covers another one or a name. The others stay small dots. */
+export function badgesFor(
+  { cellOf }: Layout,
+  newest: readonly number[],
+  glow: Uint8Array,
+  camera: Camera,
+  aspect: number,
+  size: number,
+  names: readonly Box[],
+): Badge[] {
+  const badges: Badge[] = [];
+  // Hexagons with a point at the top touch at this distance, measured across the closest pair of sides.
+  const apart = Math.sqrt(3) * size * 0.99;
+  const gap = (dx: number, dy: number) => Math.max(Math.abs(dx), Math.abs(dx) / 2 + (Math.abs(dy) * Math.sqrt(3)) / 2);
+  for (const species of newest) {
+    const cell = cellOf[species]!;
+    if (cell < 0 || glow[species] !== FOUND) continue;
+    const [x, y] = [X[cell]!, Y[cell]!];
+    if (Math.abs(x - camera.x) > camera.reach + size || Math.abs(y - camera.y) > camera.reach * aspect + size) continue;
+    if (names.some((box) => Math.abs(x - box.x) < box.halfWidth + size * 0.8 && Math.abs(y - box.y) < box.halfHeight + size * 0.8)) continue;
+    if (badges.some((other) => gap(X[other.cell]! - x, Y[other.cell]! - y) < apart)) continue;
+    badges.push({ species, cell, size });
+  }
+  return badges;
 }
 
 function nearestLand({ speciesAt }: Layout, start: number, reach: number): number | null {

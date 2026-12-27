@@ -91,16 +91,15 @@ const NOW = Date.parse("2026-12-27T12:00:00Z");
 
 const observation = (id: number, name: string, more: Partial<Observation> = {}): Observation => ({
   id, observed_on: "2019-05-01", updated_at: "2026-12-20T10:00:00+01:00", quality_grade: "research",
-  taxon: { id: taxa.id[named(name)]!, ancestor_ids: [] }, place_ids: [7207, PLACES["DE-BY"]!], ...more,
+  taxon: { id: taxa.id[named(name)]!, ancestor_ids: [] }, place_ids: [7207, PLACES["DE-BY"]!],
+  place_guess: "Isar, München", obscured: false, photos: [], ...more,
 });
 
 /** Answers like iNaturalist for one player whose records the test can change. */
 function site(records: Observation[]) {
   const urls: URL[] = [];
-  let pauses = 0;
   const connection = {
     now: () => NOW,
-    wait: async () => void pauses++,
     onProgress: () => {},
     get: async (url: string) => {
       const asked = new URL(url);
@@ -114,18 +113,29 @@ function site(records: Observation[]) {
       return Response.json({ total_results: hits.length, results: hits.slice(0, Number(query.get("per_page"))) });
     },
   };
-  return { connection, urls, pauses: () => pauses };
+  return { connection, urls };
 }
 
 describe("iNaturalist observations", () => {
   it("count from the whole history, once they are confirmed", () => {
     const of = (more: Partial<Observation>) => toSaved(country, observation(1, "Turdus merula", more));
-    expect(of({ observed_on: "1998-05-01" })).toEqual({ taxon: 12716, on: "1998-05-01", observation: 1, area: "DE-BY", confirmed: true });
+    expect(of({ observed_on: "1998-05-01" })).toEqual({
+      taxon: 12716, on: "1998-05-01", observation: 1, area: "DE-BY", confirmed: true, place: "Isar, München", photos: [],
+    });
     expect(of({ observed_on: null })).toMatchObject({ on: null, confirmed: true });
     expect(of({ quality_grade: "needs_id" })!.confirmed).toBe(false);
     expect(of({ place_ids: [7207] })!.area).toBeNull();
     expect(of({ quality_grade: "casual" })).toBeNull();
     expect(of({ taxon: null })).toBeNull();
+  });
+
+  it("keep the public place and the photos with their licences", () => {
+    const of = (more: Partial<Observation>) => toSaved(country, observation(1, "Turdus merula", more))!;
+    const url = "https://inaturalist-open-data.s3.amazonaws.com/photos/1/square.jpg";
+    expect(of({ photos: [{ url, license_code: "cc-by-nc" }, { url, license_code: null }, { url: null, license_code: null }] }).photos)
+      .toEqual([{ url, licence: "CC BY-NC" }, { url, licence: null }]);
+    expect(of({ place_guess: "Bayern, DE", obscured: true })).toMatchObject({ place: "Bayern, DE", rough: true });
+    expect(of({ place_guess: null })).not.toHaveProperty("place");
   });
 
   it("ignores kingdoms that are not in play", () => {
@@ -145,8 +155,8 @@ describe("iNaturalist observations", () => {
 describe("reading a player's records", () => {
   const many = () => Array.from({ length: 450 }, (_, i) => observation(i + 1, "Parus major"));
 
-  it("reads all pages, however many, and pauses between requests", async () => {
-    const { connection, urls, pauses } = site(many());
+  it("reads all pages, however many", async () => {
+    const { connection, urls } = site(many());
     const steps: number[][] = [];
     const { finds, readAt, changed } = await readRecords(country, "some one", null, {
       ...connection, onProgress: (done, all) => void steps.push([done, all]),
@@ -155,7 +165,6 @@ describe("reading a player's records", () => {
     expect({ readAt, changed }).toEqual({ readAt: NOW, changed: "2026-12-20T10:00:00+01:00" });
     expect(urls.map(({ searchParams }) => searchParams.get("id_above"))).toEqual([null, "200", "400"]);
     expect(urls[0]!.searchParams.get("taxon_id")).toBe("1,47170,47126");
-    expect(pauses()).toBe(2);
     expect(steps).toEqual([[200, 450], [400, 450], [450, 450]]);
   });
 

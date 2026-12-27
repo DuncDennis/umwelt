@@ -12,7 +12,7 @@ Date: 2026-12-27
 
 ## Starting point, open to change
 
-- Everything is drawn from hexagons, like the facets of an insect's eye. The level sets how many facets the player sees with.
+- Everything is drawn from hexagons, like the facets of an insect's eye. (Changed by decision 6: the level no longer sets how sharp the pictures are.)
 - XP values, level thresholds and names, and the texts of the nine chapters.
 - Records from before the journey unlock the tree but give no XP. (Changed by decision 5.)
 - Progress is stored on the device. (Changed by decision 5.) The app reads public observations by username from `www.inaturalist.org`, up to the latest 1,000 per region, and needs no server.

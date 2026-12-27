@@ -1,0 +1,29 @@
+import { expect, test } from "vitest";
+import { TEXTS } from "../text";
+import { toDefaultPhoto } from "./defaultPhoto";
+import { creditText, licenceName, mayAdapt, mediumUrl } from "./photos";
+
+const answer = (license_code: string | null) => toDefaultPhoto({
+  id: 1,
+  default_photo: {
+    id: 7, url: "https://inaturalist-open-data.s3.amazonaws.com/photos/7/square.jpg", license_code,
+    attribution: "(c) A. Player, all rights reserved", attribution_name: "A. Player",
+  },
+})!;
+
+test("licences are named and credited", () => {
+  expect(["cc0", "cc-by", "CC-BY-NC-SA", null].map(licenceName)).toEqual(["CC0", "CC BY", "CC BY-NC-SA", null]);
+  expect(creditText(TEXTS.en, answer("cc0"))).toBe("Photo: no rights reserved (CC0)");
+  expect(creditText(TEXTS.en, answer("cc-by-nc"))).toBe("Photo © A. Player, some rights reserved (CC BY-NC)");
+  expect(creditText(TEXTS.en, answer(null))).toBe("Photo © A. Player, all rights reserved");
+});
+
+test("only photos that may be changed become pixel art", () => {
+  expect(["cc0", "cc-by", "cc-by-nc-sa", "cc-by-nd", "cc-by-nc-nd", null].map((code) => mayAdapt(answer(code))))
+    .toEqual([true, true, true, false, false, false]);
+});
+
+test("a taxon may have no photo", () => {
+  expect(toDefaultPhoto({ id: 1, default_photo: null })).toBeNull();
+  expect(mediumUrl(answer("cc0").url)).toBe("https://inaturalist-open-data.s3.amazonaws.com/photos/7/medium.jpg");
+});

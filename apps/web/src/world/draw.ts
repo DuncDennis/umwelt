@@ -1,6 +1,7 @@
 import { lch } from "../hex/color";
 import { CORNERS, traceHex } from "../hex/grid";
 import type { Tile } from "../hex/FacetPhoto";
+import type { Badge } from "./World";
 import type { Camera } from "./camera";
 import { STEPS, X, Y, cellsWithin } from "./grid";
 import { DEEP, type Layout } from "./layout";
@@ -27,7 +28,10 @@ export interface Scene {
   twig: Int32Array;
   /** Whether all branches are species. */
   single: boolean;
-  pictureOf: (species: number) => Tile[] | null;
+  /** The finds with a picture. */
+  badges: readonly Badge[];
+  /** Null while the picture loads. */
+  pictureOf: (badge: Badge) => Tile[] | null;
 }
 
 /** Fits the context to a camera, so that drawing uses the units of the world. Returns the pixels per unit. */
@@ -46,7 +50,7 @@ function visible({ x, y, reach }: Camera, { width, height }: HTMLCanvasElement):
 export function drawWorld(
   context: CanvasRenderingContext2D,
   density: number,
-  { layout: { speciesAt, depth }, camera, grounds, glow, hues, branch, twig, single, pictureOf }: Scene,
+  { layout: { speciesAt, depth }, camera, grounds, glow, hues, branch, twig, single, badges, pictureOf }: Scene,
 ) {
   context.fillStyle = SEA;
   context.fillRect(0, 0, context.canvas.width, context.canvas.height);
@@ -129,22 +133,23 @@ export function drawWorld(
   outline(() => 0, INK, Math.max(1.1 / pixels, 0.2), true);
 
   // Finds come last. From afar they are drawn larger, like the towns on a map, or they would be too small to see.
+  const dot = Math.max(0.8, 2.6 / pixels);
   for (const cell of land) {
     const species = speciesAt[cell]!;
     if (glow[species] !== FOUND) continue;
-    const [x, y] = [X[cell]!, Y[cell]!];
-    const tiles = pictureOf(species);
     context.globalAlpha = branch[cell]! < 0 ? 0.55 : 1;
-    if (!tiles) {
-      const size = Math.max(0.8, 2.6 / pixels);
-      fill(INK, [cell], size + 1.2 / pixels);
-      fill(shade(grounds[species]!, FOUND, 0), [cell], size);
-    } else {
-      fill(INK, [cell], 0.97);
-      drawPicture(context, tiles, x, y, 0.9);
-    }
-    context.globalAlpha = 1;
+    fill(INK, [cell], dot + 1.2 / pixels);
+    fill(shade(grounds[species]!, FOUND, 0), [cell], dot);
   }
+  for (const badge of badges) {
+    const { cell, size } = badge;
+    const tiles = pictureOf(badge);
+    if (!tiles) continue;
+    context.globalAlpha = branch[cell]! < 0 ? 0.55 : 1;
+    fill(INK, [cell], size * 0.97);
+    drawPicture(context, tiles, X[cell]!, Y[cell]!, size === 1 ? 0.9 : size * 0.97 - 1.4 / pixels);
+  }
+  context.globalAlpha = 1;
 }
 
 function drawPicture(context: CanvasRenderingContext2D, tiles: readonly Tile[], x: number, y: number, size: number) {
@@ -182,5 +187,15 @@ export function drawRegion(context: CanvasRenderingContext2D, density: number, c
   context.lineCap = "round";
   context.strokeStyle = "#fff8e6";
   context.lineWidth = Math.max(2 / pixels, 0.14);
+  context.stroke();
+}
+
+/** Lights up a picture while the pointer is on it. */
+export function drawFrame(context: CanvasRenderingContext2D, density: number, camera: Camera, { cell, size }: Badge) {
+  const pixels = aim(context, camera) / density;
+  context.beginPath();
+  traceHex(context, X[cell]!, Y[cell]!, size);
+  context.strokeStyle = "#fff8e6";
+  context.lineWidth = 2.5 / pixels;
   context.stroke();
 }

@@ -10,7 +10,7 @@ import { STEPS, X, Y } from "./grid";
 import { layoutOf } from "./layout";
 import { FOUND, glowOf } from "./light";
 import { planWorld } from "./plan";
-import { regionOf } from "./World";
+import { badgesFor, regionOf } from "./World";
 
 const country = indexCountry(JSON.parse(raw) as CountryFile, KINGDOMS);
 const view = viewArea(country, country.file.country.id);
@@ -79,4 +79,26 @@ test("the camera holds a whole group and moves without a jump", () => {
   expect(between(far, near, 0)).toEqual(far);
   expect(between(far, near, 1).x).toBeCloseTo(near.x);
   expect(between(far, near, 1).reach).toBeCloseTo(near.reach);
+});
+
+test("pictures on the map belong to finds, the newest first, and never overlap", () => {
+  const newest = speciesBelow(country, view, ROOT).filter((_, i) => i % 40 === 0);
+  const glow = glowOf(country, new Set(newest.slice(1)));
+  const camera = frame(newest.map((species) => layout.cellOf[species]!), 1);
+  const size = 6;
+  const badges = badgesFor(layout, newest, glow, camera, 1, size, []);
+  expect(badges.length).toBeGreaterThan(20);
+  expect(badges[0]!.species).toBe(newest[1]);
+  expect(badges.every(({ species }) => glow[species] === FOUND)).toBe(true);
+  for (const a of badges) {
+    for (const b of badges) if (a !== b) expect(Math.hypot(X[a.cell]! - X[b.cell]!, Y[a.cell]! - Y[b.cell]!)).toBeGreaterThan(1.7 * size);
+  }
+  const name = { x: X[badges[0]!.cell]!, y: Y[badges[0]!.cell]!, halfWidth: 1, halfHeight: 1 };
+  expect(badgesFor(layout, newest, glow, camera, 1, size, [name]).map(({ species }) => species)).not.toContain(newest[1]);
+});
+
+test("up close, every find has its picture", () => {
+  const birds = speciesBelow(country, view, country.positionOf.get(3)!);
+  const camera = frame(birds.map((species) => layout.cellOf[species]!), 1);
+  expect(badgesFor(layout, birds, glowOf(country, new Set(birds)), camera, 1, 1, [])).toHaveLength(birds.length);
 });

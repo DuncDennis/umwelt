@@ -1,6 +1,6 @@
 import { SEASONS, editionOf, lastDay, matches, type Season } from "@umwelt/game-core";
 import { commonName } from "../data/country";
-import { FacetPhoto } from "../hex/FacetPhoto";
+import { DarkHex } from "../hex/DarkHex";
 import { inArea, seasonText } from "../text";
 import { useAtlas } from "../ui/atlas";
 import { GoalPips, GoalRow, suggestionsFor } from "./Story";
@@ -96,7 +96,7 @@ export function SeasonCard({ season, game, onSpecies, onClose }: {
             {suggestions.map((species) => (
               <li key={species}>
                 <button type="button" onClick={() => onSpecies(species)}>
-                  <FacetPhoto species={species} rings={22} />
+                  <DarkHex taxon={species} />
                   {commonName(country, species, language)}
                 </button>
               </li>

@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { LEVELS } from "@umwelt/game-core";
 import { commonName, isSpecies } from "../data/country";
 import { FacetPhoto } from "../hex/FacetPhoto";
 import { ONLINE } from "../host";
@@ -11,9 +10,8 @@ const STEP = 60;
 /** Everything found so far, newest first. */
 export function FindList({ game, onSpecies }: { game: Game; onSpecies: (species: number) => void }) {
   const { country, language, t } = useAtlas();
-  const { finds, login, leave, journey } = game;
+  const { finds, login, leave } = game;
   const [shown, setShown] = useState(STEP);
-  const { rings } = LEVELS[journey.level]!;
   const species = [...new Set(finds.map(({ taxon }) => country.positionOf.get(taxon)!).reverse())]
     .filter((taxon) => isSpecies(country, taxon));
   const waiting = finds.filter(({ confirmed }) => !confirmed).length;
@@ -27,7 +25,7 @@ export function FindList({ game, onSpecies }: { game: Game; onSpecies: (species:
         {species.slice(0, shown).map((taxon) => (
           <li key={taxon}>
             <button type="button" onClick={() => onSpecies(taxon)}>
-              <FacetPhoto species={taxon} rings={Math.min(rings, 17)} />
+              <FacetPhoto species={taxon} rings={17} />
               {commonName(country, taxon, language)}
             </button>
           </li>
