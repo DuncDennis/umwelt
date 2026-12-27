@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { STORY, TREES, matches, play } from "@umwelt/game-core";
-import { indexCountry, viewArea, type AreaView } from "../data/country";
+import { KINGDOMS, indexCountry, viewArea, type AreaView } from "../data/country";
 import { pathOf, tiersOf, toFind, walk, type SavedFind } from "./finds";
 import { PLACES, merge, readObservations, toSaved, type Observation } from "./inaturalist";
 import raw from "../../public/data/DE.json?raw";
 
-const country = indexCountry(JSON.parse(raw));
+const country = indexCountry(JSON.parse(raw), KINGDOMS);
 const views = new Map<string, AreaView>();
 const viewOf = (area: string) => {
   if (!views.has(area)) views.set(area, viewArea(country, area));
@@ -92,6 +92,13 @@ describe("iNaturalist observations", () => {
     expect(status({ observed_on: "2026-12-26" })).toBe("before");
     expect(status({ quality_grade: "casual" })).toBeUndefined();
     expect(status({ taxon: null })).toBeUndefined();
+  });
+
+  it("ignores kingdoms that are not in play", () => {
+    expect(viewOf("DE").records[named("Fuligo septica")]).toBe(0);
+    expect(toSaved(country, observation(1, "Fuligo septica", {
+      taxon: { id: taxa.id[named("Fuligo septica")]!, ancestry: "48460/47686" },
+    }), null, today)).toBeNull();
   });
 
   it("uses the closest taxon that is known", () => {

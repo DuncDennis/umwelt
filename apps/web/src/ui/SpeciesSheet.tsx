@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { commonName, groupOf, lineage, tierOf, type AreaView } from "../data/country";
+import { areaName, inArea } from "../text";
 import { useAtlas } from "./atlas";
 import { formatOdds } from "./Lists";
 import { Portrait } from "./Photo";
@@ -24,7 +25,7 @@ const TILES: Record<string, [number, number]> = {
 };
 
 export function SpeciesSheet({ taxon, view, viewOf, onClose, onOpen, onArea }: Props) {
-  const { country, language } = useAtlas();
+  const { country, language, t } = useAtlas();
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (!dialog.current!.open) dialog.current!.showModal();
@@ -33,8 +34,9 @@ export function SpeciesSheet({ taxon, view, viewOf, onClose, onOpen, onArea }: P
 
   const { taxa } = country.file;
   const name = commonName(country, taxon, language);
-  const other = (language === "de" ? taxa.en : taxa.de)[taxon];
-  const area = country.areas.find(({ id }) => id === view.id)!;
+  // The local name helps an English speaker in Germany. Players in German see only German and scientific names.
+  const other = language === "en" && taxa.de[taxon];
+  const place = inArea(country.areas.find(({ id }) => id === view.id)!, language);
   const group = groupOf(country, taxon);
   const records = view.records[taxon]!;
 
@@ -47,7 +49,7 @@ export function SpeciesSheet({ taxon, view, viewOf, onClose, onOpen, onArea }: P
       onClick={(event) => event.target === dialog.current && dialog.current.close()}
     >
       <div className="sheet-body">
-        <button type="button" className="close" aria-label="Close" onClick={() => dialog.current!.close()}>×</button>
+        <button type="button" className="close" aria-label={t.close} onClick={() => dialog.current!.close()}>×</button>
         <Portrait taxon={taxon} name={name} />
         <h2 id="species-name">{name}</h2>
         <p className="detail">
@@ -59,23 +61,23 @@ export function SpeciesSheet({ taxon, view, viewOf, onClose, onOpen, onArea }: P
           <div className="verdict">
             <TierIcon tier={tierOf(view, taxon)} size={44} />
             <p>
-              <b>{tierOf(view, taxon)}</b> in {area.name}
+              <b>{t.tiers[tierOf(view, taxon)]}</b> {place}
               <br />
-              About 1 in {formatOdds(view.oneIn[taxon]!)} {group.record} records, from{" "}
-              {records.toLocaleString("en")} {records === 1 ? "record" : "records"}.
+              {t.atlas.records(formatOdds(view.oneIn[taxon]!, t), t.oneIn[group], records)}
             </p>
           </div>
         ) : (
-          <p className="verdict">No confirmed records in {area.name} yet.</p>
+          <p className="verdict">{t.atlas.noRecords(place)}</p>
         )}
 
-        <h3>Across Germany</h3>
+        <h3>{t.atlas.across}</h3>
         <div className="tiles">
-          {country.areas.filter(({ id }) => TILES[id]).map(({ id, name: state }) => {
+          {country.areas.filter(({ id }) => TILES[id]).map((state) => {
+            const { id } = state;
             const there = viewOf(id);
             const tier = there.records[taxon] ? tierOf(there, taxon) : null;
             const [column, row] = TILES[id]!;
-            const label = `${state}: ${tier ?? "no records"}`;
+            const label = `${areaName(state, language)}: ${tier === null ? t.atlas.noRecordsShort : t.tiers[tier]}`;
             return (
               <button
                 key={id}
@@ -94,12 +96,12 @@ export function SpeciesSheet({ taxon, view, viewOf, onClose, onOpen, onArea }: P
           })}
         </div>
 
-        <h3>Place in the tree</h3>
+        <h3>{t.atlas.placeInTree}</h3>
         <ol className="lineage">
           {lineage(country, taxon).slice(0, -1).map((above) => (
             <li key={above}>
               <button type="button" onClick={() => onOpen(above)}>
-                <span className="detail">{country.file.ranks[taxa.rank[above]!]}</span>
+                <span className="detail">{t.ranks[taxa.rank[above]!]}</span>
                 {commonName(country, above, language)}
               </button>
             </li>
@@ -107,7 +109,7 @@ export function SpeciesSheet({ taxon, view, viewOf, onClose, onOpen, onArea }: P
         </ol>
         <p>
           <a href={`https://www.inaturalist.org/taxa/${taxa.id[taxon]}`} target="_blank" rel="noreferrer">
-            Open on iNaturalist
+            {t.openOnINaturalist}
           </a>
         </p>
       </div>

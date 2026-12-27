@@ -21,21 +21,17 @@ export type Language = "en" | "de";
 /** Position of the invisible node above all kingdoms. */
 export const ROOT = -1;
 
-/** Groups within which species are compared, by iNaturalist taxon id. */
-const GROUPS: ReadonlyMap<number, { label: string; record: string }> = new Map([
-  [3, { label: "Birds", record: "bird" }],
-  [40151, { label: "Mammals", record: "mammal" }],
-  [26036, { label: "Reptiles", record: "reptile" }],
-  [20978, { label: "Amphibians", record: "amphibian" }],
-  [47178, { label: "Fishes", record: "fish" }],
-  [47158, { label: "Insects", record: "insect" }],
-  [47119, { label: "Arachnids", record: "arachnid" }],
-  [47115, { label: "Molluscs", record: "mollusc" }],
-  [47126, { label: "Plants", record: "plant" }],
-  [47170, { label: "Fungi", record: "fungus" }],
-]);
+/**
+ * Animals, plants and fungi, by iNaturalist taxon id. The data file also holds slime moulds, algae
+ * outside the plants, bacteria and viruses. They are left out for now because they are hard to photograph.
+ */
+export const KINGDOMS: readonly number[] = [1, 47126, 47170];
 
-const OTHER_GROUP = { label: "Everything else", record: "other" };
+/** Groups within which species are compared, by iNaturalist taxon id: birds, mammals, reptiles and so on. */
+export const GROUPS = [3, 40151, 26036, 20978, 47178, 47158, 47119, 47115, 47126, 47170] as const;
+
+/** One of GROUPS, or 0 for everything else. */
+export type Group = (typeof GROUPS)[number] | 0;
 
 export interface Country {
   file: CountryFile;
@@ -43,11 +39,12 @@ export interface Country {
   /** Position of the first species. Every taxon from here on is a species. */
   firstSpecies: number;
   childrenOf: (taxon: number) => readonly number[];
+  /** Only taxa of the kingdoms in play have a position. */
   positionOf: ReadonlyMap<number, number>;
   /** Taxon id of the comparison group of each taxon, or 0. */
   group: Int32Array;
   /** Familiar groups found in this country, as positions. */
-  shortcuts: { taxon: number; label: string }[];
+  shortcuts: { taxon: number; group: Group }[];
   areas: { id: string; name: string; local: string }[];
 }
 
@@ -67,23 +64,27 @@ export interface AreaView {
   totals: { records: number; species: number; tiers: number[] };
 }
 
-export function indexCountry(file: CountryFile): Country {
+/** Kingdoms that are not in play count as if nobody had recorded them. */
+export function indexCountry(file: CountryFile, kingdoms?: readonly number[]): Country {
   const { id, parent, rank } = file.taxa;
   const size = id.length;
   const speciesRank = file.ranks.indexOf("species");
   const firstSpecies = rank.indexOf(speciesRank);
   const children: number[][] = Array.from({ length: size + 1 }, () => []);
   const group = new Int32Array(size);
+  const inPlay = new Uint8Array(size);
+  const known = new Set<number>(GROUPS);
   for (let taxon = 0; taxon < size; taxon++) {
     const above = parent[taxon]!;
     children[above + 1]!.push(taxon);
     const own = id[taxon]!;
-    group[taxon] = GROUPS.has(own) ? own : above === ROOT ? 0 : group[above]!;
+    inPlay[taxon] = above === ROOT ? Number(kingdoms?.includes(own) ?? true) : inPlay[above]!;
+    group[taxon] = known.has(own) ? own : above === ROOT ? 0 : group[above]!;
   }
-  const positionOf = new Map(id.map((value, position) => [value, position]));
-  const shortcuts = [...GROUPS].flatMap(([taxonId, { label }]) => {
-    const taxon = positionOf.get(taxonId);
-    return taxon === undefined ? [] : [{ taxon, label }];
+  const positionOf = new Map(id.flatMap((value, position) => (inPlay[position] ? [[value, position] as const] : [])));
+  const shortcuts = GROUPS.flatMap((group) => {
+    const taxon = positionOf.get(group);
+    return taxon === undefined ? [] : [{ taxon, group }];
   });
   return {
     file,
@@ -104,7 +105,7 @@ function areaRecords(country: Country, areaId: string): Float64Array {
     let position = country.firstSpecies;
     area.species.forEach((step, i) => {
       position += step;
-      records[position]! += area.records[i]!;
+      if (country.positionOf.has(country.file.taxa.id[position]!)) records[position]! += area.records[i]!;
     });
   }
   return records;
@@ -233,20 +234,21 @@ export function lineage(country: Country, taxon: number): number[] {
   return path;
 }
 
+/** The name in one language, or the scientific name where that language has none. */
 export function commonName(country: Country, taxon: number, language: Language): string {
   if (taxon === ROOT) return language === "de" ? "Alles Leben" : "All life";
-  const { en, de, name } = country.file.taxa;
-  const [first, second] = language === "de" ? [de, en] : [en, de];
-  return first[taxon] || second[taxon] || name[taxon]!;
+  return country.file.taxa[language][taxon] || country.file.taxa.name[taxon]!;
 }
 
 /** "Gulls, Buttonquails, Sandpipers and Allies" is too long for a small circle. */
-export function shortName(name: string): string {
-  const plain = name.replace(/ \[.*\]$/, "").replace(/ including .*$/i, "");
+export function shortName(name: string, language: Language): string {
+  const plain = name.replace(/ \[.*\]$/, "").replace(/ +\(Gattung\)$/, "").replace(/ including .*$/i, "");
   const [first, ...others] = plain.split(",");
-  return others.length > 0 ? `${first} & allies` : first!;
+  // The first part of "Sägehorn-, Schenkel- & Hosenbienen" is not a name of its own.
+  if (others.length === 0 || first!.endsWith("-")) return plain;
+  return `${first} ${language === "de" ? "u. a." : "& allies"}`;
 }
 
-export function groupOf(country: Country, taxon: number) {
-  return GROUPS.get(country.group[taxon]!) ?? OTHER_GROUP;
+export function groupOf(country: Country, taxon: number): Group {
+  return country.group[taxon] as Group;
 }

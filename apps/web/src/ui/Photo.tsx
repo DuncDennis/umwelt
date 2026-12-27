@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { tierOf, type AreaView } from "../data/country";
-import { photoCredit, photoUrl } from "../data/photos";
+import { creditText, photoCredit, photoUrl } from "../data/photos";
 import { useAtlas } from "./atlas";
 import { TierIcon } from "./TierIcon";
 
@@ -22,14 +22,14 @@ export function Photo({ taxon, view, large = false }: { taxon: number; view: Are
 
 /** A large photo of one species with its credit. */
 export function Portrait({ taxon, name }: { taxon: number; name: string }) {
-  const { country, photos } = useAtlas();
+  const { country, photos, t } = useAtlas();
   const url = photoUrl(country, photos, taxon, "medium");
   const credit = photoCredit(country, photos, taxon);
   if (!url || !credit) return null;
   return (
     <figure>
       <img src={url} alt={name} />
-      <figcaption><a href={credit.source} target="_blank" rel="noreferrer">{credit.text}</a></figcaption>
+      <figcaption><a href={credit.source} target="_blank" rel="noreferrer">{creditText(t, credit)}</a></figcaption>
     </figure>
   );
 }

@@ -1,0 +1,265 @@
+import type { Texts } from "./en";
+
+const number = (value: number, digits = 0) =>
+  value.toLocaleString("de-DE", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const date = (day: string) =>
+  new Date(`${day}T12:00`).toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" });
+
+/** Every German text of the app. The compiler checks that none is missing. */
+export const de: Texts = {
+  number,
+
+  loading: "Das Auge öffnet sich…",
+  loadingAtlas: "Der Baum des Lebens lädt…",
+  failed: "Die Artendaten konnten nicht geladen werden. Prüfe deine Verbindung und lade die Seite neu.",
+  switchLanguage: "Switch to English",
+  close: "Schließen",
+
+  ranks: ["Reich", "Stamm", "Klasse", "Ordnung", "Familie", "Gattung", "Art"],
+  tiers: { common: "häufig", uncommon: "gelegentlich", rare: "selten", epic: "episch", legendary: "legendär" },
+  groups: {
+    3: "Vögel", 40151: "Säugetiere", 26036: "Reptilien", 20978: "Amphibien", 47178: "Fische", 47158: "Insekten",
+    47119: "Spinnentiere", 47115: "Weichtiere", 47126: "Pflanzen", 47170: "Pilze", 0: "Alles andere",
+  },
+  oneIn: {
+    3: "Vogelbeobachtungen", 40151: "Säugetierbeobachtungen", 26036: "Reptilienbeobachtungen",
+    20978: "Amphibienbeobachtungen", 47178: "Fischbeobachtungen", 47158: "Insektenbeobachtungen",
+    47119: "Spinnentierbeobachtungen", 47115: "Weichtierbeobachtungen", 47126: "Pflanzenbeobachtungen",
+    47170: "Pilzbeobachtungen", 0: "übrigen Beobachtungen",
+  },
+  odds: (oneIn, group) => `1 von ${oneIn} ${group}`,
+  outOf: (part, whole) => `${number(part)} von ${number(whole)}`,
+  speciesOutOf: (part, whole) => `${number(part)} von ${number(whole)} Arten`,
+  photoFree: "Foto: keine Rechte vorbehalten (CC0)",
+  photoCredit: (author, licence) => `Foto © ${author}, einige Rechte vorbehalten (${licence})`,
+  openOnINaturalist: "Auf iNaturalist öffnen",
+
+  game: {
+    tabs: { eye: "Auge", story: "Geschichte", finds: "Funde" },
+    main: "Hauptmenü",
+    addFind: "Neuer Fund",
+    yourState: "Dein Bundesland",
+    tree: "Baum des Lebens",
+    backOut: "Zurück nach außen",
+    chapter: (count, title) => `Kapitel ${count}: ${title}`,
+    you: "Du",
+    level: (level) => `Level ${level}`,
+    xpOf: (xp, next) => `${number(xp)} von ${number(next)} XP`,
+    xp: (xp) => `${number(xp)} XP`,
+  },
+
+  eye: {
+    branches: "Zweige",
+    found: "gefunden",
+    notFound: "noch nicht gefunden",
+    more: (count) => `${number(count)} weitere`,
+    legend: "Ein Sechseck ist eine Art. Je mehr ihrer Gruppen du freigeschaltet hast, desto heller leuchtet es.",
+    dark: "dunkel",
+  },
+
+  levelBar: {
+    label: "Ebene im Baum des Lebens",
+    back: (rank, name) => `Zurück zu ${rank}: ${name}`,
+  },
+
+  storyPage: {
+    label: "Geschichte",
+    done: "geschafft",
+    goalDone: "Geschafft",
+    stillDark: "Noch dunkel",
+    end: "Hier endet der markierte Weg. Den Rest des Auges bringst du selbst zum Leuchten.",
+    anyFind: "Jeder Fund zählt, ob geplant oder nicht. Eine Amsel auf dem Weg zu deiner ersten Birke wartet auf ihr Kapitel.",
+    mostReported: (place) => `Am häufigsten gemeldet ${place}`,
+    tapForPhoto: "Tippe eine Art an, um ihr Foto zu sehen.",
+  },
+
+  add: {
+    fromINaturalist: "Von iNaturalist",
+    howTo: "Fotografiere etwas Lebendiges mit der iNaturalist-App. Lies danach hier deine öffentlichen Beobachtungen ein.",
+    username: "Dein Benutzername bei iNaturalist",
+    read: "Einlesen",
+    reading: "Liest ein",
+    readingLong: "Deine Beobachtungen werden eingelesen. Das dauert ein paar Sekunden.",
+    offline: "Diese Vorschau erreicht iNaturalist nicht. In der App genügt dein Benutzername, um deine öffentlichen Beobachtungen einzulesen.",
+    none: (login) => `${login} hat in Deutschland noch keine bestimmten Beobachtungen wilder Lebewesen.`,
+    result: ({ all, earlier, waiting, complete }) =>
+      `${number(all)} ${all === 1 ? "Beobachtung" : "Beobachtungen"} eingelesen. Aus der Zeit vor deiner Reise, daher Licht ohne XP: ${number(earlier)}. ` +
+      `Noch nicht bestätigt: ${number(waiting)}.${complete ? "" : " Ältere als die letzten 1.000 bleiben vorerst außen vor."}`,
+    noAnswer: (login) => `iNaturalist hat für ${login} nicht geantwortet. Prüfe die Schreibweise des Namens und deine Verbindung.`,
+    practice: "Üben",
+    walkText: (count, place) =>
+      `Probiere das Spiel vom Sofa aus. Ein Spaziergang zieht ${count} Arten. Je öfter eine Art ${place} gemeldet wird, desto eher triffst du sie.`,
+    walk: "Übungsspaziergang machen",
+    pretend: "Oder tu so, als hättest du das gefunden",
+    pretendHint: "Name auf Deutsch, Englisch oder Latein",
+  },
+
+  reveal: {
+    label: (name) => `Neuer Fund: ${name}`,
+    new: "neu",
+    onlyTo: (rank) => `Bestimmt bis zur Ebene ${rank}. Ein genauerer Name bringt den Rest des Zweigs zum Leuchten.`,
+    branches: (count) => `${count} ${count === 1 ? "neuer Zweig" : "neue Zweige"}`,
+    rarity: "Seltenheit",
+    again: "Wiedergesehen",
+    goals: (count) => (count === 1 ? "Ziel der Geschichte" : "Ziele der Geschichte"),
+    chapters: () => "Kapitel geschafft",
+    waiting: "XP gibt es, sobald die iNaturalist-Community den Fund bestätigt.",
+    before: "Aus der Zeit vor deiner Reise, deshalb leuchtet der Baum, aber es gibt keine XP.",
+    goalReached: "Ziel erreicht:",
+    grew: (before, after) =>
+      `Dein Auge ist von ${number(before)} auf ${number(after)} Facetten gewachsen. Du siehst jetzt jede Art schärfer.`,
+    next: (count) => `Nächster Fund, noch ${count}`,
+    back: "Zurück zum Auge",
+  },
+
+  finds: {
+    label: "Funde",
+    nothing: "Noch nichts gefunden",
+    count: (count) => `${number(count)} ${count === 1 ? "Art" : "Arten"} gefunden`,
+    empty: "Hier erscheint jedes Lebewesen, das du bestimmst, so scharf, wie dein Auge es sehen kann.",
+    waiting: (count) => `${number(count)} ${count === 1 ? "Beobachtung wartet" : "Beobachtungen warten"} auf Bestätigung bei iNaturalist.`,
+    more: "Mehr anzeigen",
+    removePractice: (count) => `${number(count)} ${count === 1 ? "Übungsfund" : "Übungsfunde"} entfernen`,
+    startOver: "Neu anfangen",
+    sure: "Ja, den ganzen Fortschritt auf diesem Gerät löschen",
+    atlas: "Den ganzen Atlas ohne Sperren öffnen",
+    about: "Die Seltenheit sagt, wie oft eine Art im Vergleich zu ihrer eigenen Gruppe auf iNaturalist gemeldet wird, nicht, wie viele es von ihr gibt. Beobachtungen und Fotos stammen aus dem offenen Datensatz von iNaturalist, Stand November 2026.",
+    icons: "Die meisten Symbole beruhen auf",
+    redrawn: "neu gezeichnet aus Sechsecken.",
+    notAffiliated: "Umwelt gehört nicht zu iNaturalist.",
+  },
+
+  card: {
+    picture: "Bild",
+    yourEye: (facets) => `Dein Auge, ${number(facets)} Facetten`,
+    humanEye: "Menschenauge",
+    notYet: "Du hast diese Art noch nicht gefunden.",
+    found: (count, first) => `${count === 1 ? "Einmal" : `${number(count)}-mal`} gefunden, zuerst am ${date(first)}.`,
+    practiceOnly: "Nur zur Übung.",
+    waiting: "Die iNaturalist-Community muss den Fund noch bestätigen.",
+    branch: "Ihr Zweig",
+    neverRecorded: "nie gemeldet",
+    typical: (place, times) =>
+      `Typisch für ${place}: Die Art wird hier ${number(times, 1)}-mal so oft gemeldet wie im ganzen Land.`,
+  },
+
+  locked: {
+    species: "Du hast diese Art noch nicht gefunden. Ein Fund bringt ihr Sechseck und alle ihre Gruppen zum Leuchten.",
+    group: (rank) =>
+      `${["Dieses Reich", "Dieser Stamm", "Diese Klasse", "Diese Ordnung", "Diese Familie", "Diese Gattung"][rank]} ist noch dunkel. Ein einziger Fund genügt, und es wird hell.`,
+    recorded: (count, place) =>
+      `${number(count)} ${count === 1 ? "Art daraus wurde" : "Arten daraus wurden"} ${place} schon gemeldet. Oben siehst du verschwommen die häufigste.`,
+    nobody: (place) => `Bisher gibt es ${place} keine bestätigte Beobachtung daraus.`,
+  },
+
+  atlas: {
+    region: "Region",
+    back: "Zurück",
+    backTo: (name) => `Zurück zu ${name}`,
+    species: (count) => `${number(count)} ${count === 1 ? "Art" : "Arten"}`,
+    // All five words take the same ending.
+    speciesOf: (count, tier) => `${number(count)} ${de.tiers[tier]}e ${count === 1 ? "Art" : "Arten"}`,
+    nothing: (place) => `Aus diesem Zweig gibt es ${place} keine bestätigten Beobachtungen.`,
+    more: (count) => `${number(count)} weitere`,
+    list: "Liste",
+    branches: "Zweige",
+    allSpecies: "Alle Arten",
+    order: "Reihenfolge",
+    commonFirst: "Häufigste zuerst",
+    rarestFirst: "Seltenste zuerst",
+    showMore: (left) => `Mehr anzeigen (noch ${number(left)})`,
+    oneRarity: "Nur eine Seltenheit zeigen",
+    search: "Suche",
+    searchHint: "Art oder Gruppe suchen",
+    noHits: "Unter diesem Namen gibt es hier keine Beobachtungen.",
+    records: (oneIn, group, records) =>
+      `Etwa 1 von ${oneIn} ${group}, berechnet aus ${number(records)} ${records === 1 ? "Beobachtung" : "Beobachtungen"}.`,
+    noRecords: (place) => `Noch keine bestätigten Beobachtungen ${place}.`,
+    noRecordsShort: "keine Beobachtungen",
+    across: "In ganz Deutschland",
+    placeInTree: "Platz im Baum",
+    method: "Was häufig und selten hier bedeuten",
+    methodTiers: "Die Stufe sagt, wie oft eine Art in der gewählten Region unter den Beobachtungen ihrer eigenen Gruppe vorkommt, zum Beispiel unter den Vögeln oder den Pflanzen. Häufige Arten machen etwa 80 % der Beobachtungen einer Gruppe aus, gelegentliche die nächsten 15 %, seltene 4 %, epische 0,9 % und legendäre die letzten 0,1 %.",
+    methodMeaning: "Gemessen wird, wie oft eine Art gemeldet wird, nicht, wie viele es von ihr gibt. Auffällige Arten werden öfter gemeldet, kleine und nachtaktive seltener. Eine legendäre Art kann auch ein verirrter Zugvogel, ein entflohenes Haustier oder eine falsche Bestimmung sein.",
+    basedOn: "Grundlage sind Beobachtungen mit Forschungsqualität und frei lizenziertem Foto aus dem",
+    dataset: "offenen Datensatz von iNaturalist",
+    asOf: "Stand November 2026. Umwelt gehört nicht zu iNaturalist.",
+    icons: "Die meisten Symbole stammen von Lorc, Delapouite und anderen auf",
+    under: "unter",
+  },
+
+  chapters: {
+    "trees": {
+      title: "Die still stehen",
+      intro: "Du bist ein Krümel in einer Wiese. Alles ist dunkel. Fang mit den größten Lebewesen um dich herum an, denn sie laufen nicht weg.",
+    },
+    "ground": {
+      title: "Zu deinen Füßen",
+      intro: "Stämme erkennst du jetzt. Schau nach unten. Die meisten Pflanzen sind kleiner als dein Schuh.",
+    },
+    "third-kingdom": {
+      title: "Weder Pflanze noch Tier",
+      intro: "Nicht alles, was still steht, ist eine Pflanze. Pilze sind mit dir näher verwandt als mit jedem Baum.",
+    },
+    "movers": {
+      title: "Etwas bewegt sich",
+      intro: "Bisher hat alles auf dich gewartet. Das nächste Reich schaut zurück.",
+    },
+    "birds": {
+      title: "Federn",
+      intro: "Jetzt hast du Ohren. Vögel findest du am leichtesten, wenn du stehen bleibst.",
+    },
+    "insects": {
+      title: "Sechs Beine",
+      intro: "Vier von fünf Tierarten, die in Deutschland gemeldet wurden, sind Insekten. Hier hat der Baum mehr Zweige, als du zählen kannst.",
+    },
+    "home": {
+      title: "Nur hier",
+      intro: "Was häufig und was selten ist, hängt davon ab, wo du stehst. Finde heraus, was dein Bundesland vom Rest des Landes unterscheidet.",
+    },
+    "far-branches": {
+      title: "Ferne Zweige",
+      intro: "Dein Auge hat jetzt viele Facetten, aber die meisten blicken in dieselbe Richtung. Wende dich den Zweigen zu, die niemand beachtet.",
+    },
+    "whole-eye": {
+      title: "Das ganze Auge",
+      intro: "Bis hierher ist der Weg markiert. Von nun an siehst du weiter, als die meisten Menschen je schauen.",
+    },
+  },
+
+  goals: {
+    "birch": { title: "Hänge-Birke", hint: "Weiße Rinde mit schwarzen, rautenförmigen Rissen nahe am Boden. Dünne Zweige hängen herab. Auch im Winter leicht zu erkennen." },
+    "beech": { title: "Rotbuche", hint: "Glatte, silbergraue Rinde, selbst bei alten Bäumen, und lange, spitze Knospen. Junge Buchen behalten ihr trockenes braunes Laub den ganzen Winter." },
+    "conifer": { title: "Ein Nadelbaum", hint: "Nadeln oder Schuppen statt flacher Blätter. Lärchen werfen ihre im Winter ab." },
+    "five-trees": { title: "Fünf Baumgattungen", hint: "Zum Beispiel Eiche, Ahorn oder Weide. Geh in einen Wald oder an seinen Rand: Gepflanzte Bäume an Straßen und in Parks gelten bei iNaturalist nicht als wild und zählen deshalb nicht." },
+    "daisy": { title: "Gänseblümchen", hint: "Eine flache Rosette aus löffelförmigen Blättern im kurzen Gras. Es kann in fast jedem Monat blühen." },
+    "nettle": { title: "Große Brennnessel", hint: "Gezähnte Blätter, die sich paarweise gegenüberstehen, und feine Brennhaare. Sie mag nährstoffreichen Boden an Wegen und Höfen." },
+    "moss": { title: "Ein Moos", hint: "Weiche grüne Polster auf Mauern, Rinde und Steinen. Moose bleiben im Winter grün." },
+    "herbs": { title: "Fünf Pflanzenfamilien", hint: "Bäume zählen hier nicht. Süßgräser, Korbblütler, Brennnesselgewächse und Rosengewächse sind vier verschiedene Familien." },
+    "orange-lichen": { title: "Gewöhnliche Gelbflechte", hint: "Gelborange Flecken auf Rinde, Dächern und Mauern, im Schatten eher grünlich. Eine Flechte ist ein Pilz, der mit Algen zusammenlebt." },
+    "mushroom": { title: "Ein Hutpilz oder Baumpilz", hint: "Baumpilze wachsen an totem Holz und sind das ganze Jahr über zu finden." },
+    "fungi": { title: "Drei Pilzfamilien", hint: "Flechten zählen zu den Pilzen. Ein einziger alter Baum kann drei Familien tragen." },
+    "blackbird": { title: "Amsel", hint: "Männchen sind schwarz mit orangegelbem Schnabel, Weibchen braun. Unter Hecken wenden sie das Laub." },
+    "snail": { title: "Eine Schnecke", hint: "Such nach dem Regen oder unter Holz, mit oder ohne Haus. Im Winter ist auch ein leeres Schneckenhaus ein gültiger Fund." },
+    "spider": { title: "Eine Spinne", hint: "Acht Beine, zwei Körperabschnitte. An Fensterrahmen und in Kellern findest du sie das ganze Jahr." },
+    "insect": { title: "Ein Insekt", hint: "Sechs Beine, drei Körperabschnitte. Schau an milden Wintertagen an beleuchteten Wänden und Baumstämmen nach." },
+    "great-tit": { title: "Kohlmeise", hint: "Schwarzer Kopf, weiße Wangen und ein schwarzer Streifen auf dem gelben Bauch." },
+    "mallard": { title: "Stockente", hint: "Beide Geschlechter haben ein blaues Feld im Flügel. Männchen tragen fast das ganze Jahr einen grünen Kopf." },
+    "bird-species": { title: "Acht Vogelarten", hint: "An einem See im Winter schaffst du acht in einer Stunde." },
+    "bird-orders": { title: "Vier Vogelordnungen", hint: "Singvögel gehören alle zu einer Ordnung. Enten, Tauben, Möwen und Spechte gehören jeweils zu einer anderen." },
+    "ladybird": { title: "Siebenpunkt-Marienkäfer", hint: "Drei schwarze Punkte auf jedem roten Flügel und einer, der auf beiden liegt." },
+    "bumblebee": { title: "Eine Hummel", hint: "Rund und pelzig. Die Königinnen fliegen schon an den ersten warmen Tagen des Jahres." },
+    "butterfly": { title: "Ein Schmetterling", hint: "Nachtfalter zählen auch und sind weit in der Überzahl. Eine beleuchtete Wand in einer milden Nacht lockt sie an." },
+    "insect-orders": { title: "Fünf Insektenordnungen", hint: "Käfer, Fliegen, Bienen, Wanzen, Schmetterlinge, Libellen und Heuschrecken gehören zu sieben verschiedenen." },
+    "typical": { title: "Eine Art, die für dein Bundesland typisch ist", hint: "Sie wird in deinem Bundesland mindestens doppelt so oft gemeldet wie in ganz Deutschland." },
+    "uncommon": { title: "Fünf Arten, die hier nicht häufig sind", hint: "In deinem Bundesland höchstens gelegentlich gemeldet. Schau dir kleine und unscheinbare Dinge genau an, an denen andere vorbeigehen." },
+    "fifty": { title: "Fünfzig Arten insgesamt", hint: "Alles Lebendige zählt." },
+    "mammal": { title: "Ein Säugetier", hint: "Spuren, Kot und Maulwurfshügel gelten auch als Fund." },
+    "frog-or-lizard": { title: "Ein Amphib oder Reptil", hint: "Teiche im Vorfrühling, sonnige Mauern im Sommer. Schau hin, aber heb sie nicht auf." },
+    "many-legs": { title: "Mehr als acht Beine", hint: "Asseln, Hundertfüßer und Tausendfüßer leben unter fast jedem Baumstamm. Leg den Stamm wieder zurück." },
+    "fern": { title: "Ein Farn oder Schachtelhalm", hint: "Schattige Mauern und feuchte Wälder. Einige Farne bleiben im Winter grün." },
+    "hundred": { title: "Hundert Arten", hint: "Jede Art zählt einmal, egal wie oft du sie triffst." },
+    "orders": { title: "Dreißig Ordnungen", hint: "Breite zählt mehr als Menge. Such nach etwas, das mit keinem deiner bisherigen Funde verwandt ist." },
+    "animal-phyla": { title: "Vier Tierstämme", hint: "Gliederfüßer, Chordatiere und Weichtiere sind drei davon. Ein Regenwurm ist der vierte." },
+  },
+};

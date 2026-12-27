@@ -8,6 +8,8 @@
 4. **Follow the story or wander.** The story has fixed chapters. Free finds of anything alive also unlock branches, give XP and count towards goals, even those of later chapters.
 5. **Learn.** Goals say how to recognise a species. Its card shows the photo, its rarity and its lineage.
 
+Only animals, plants and fungi are in play for now. Slime moulds, brown algae, diatoms, bacteria and viruses are hard to photograph. They may return in a later version or as a reward for a high level. Their data stays in `DE.json`, and `KINGDOMS` in `apps/web/src/data/country.ts` decides which kingdoms take part, in the atlas too.
+
 ## Finds
 
 | Record on iNaturalist | Lights the tree | XP and goals |
@@ -35,8 +37,12 @@ Nine chapters in `packages/game-core/src/story.ts`: trees, small plants, fungi a
 
 An insect sees the world through facets, and so does the game. Its pixels are hexagons.
 
-- **The eye** is the tree of life. Every branch has an area, and every facet stands for a run of closely related species. A find lights its facet fully. Its relatives glow, weaker with every rank between them.
-- **Zooming in** opens a branch as an eye of its own, with at most eight areas.
+- **The eye** is the tree of life, and every hexagon is exactly one species, at every zoom level. Every group, from kingdom to genus, is one connected area, so its size is its number of species. `apps/web/src/eye/layout.ts` places them, and a test checks both rules.
+- **A species keeps its place.** Zooming in moves the view closer on the same map, and the neighbours of a group stay visible around it.
+- **Brightness** shows how many of the seven groups of a species are unlocked, from dark to found. A find is brightest, its genus is a little darker, and so on up to the kingdom. A legend below the eye says so.
+- **Colour** shows kinship. Each kingdom has its own part of the colour wheel, and close relatives have similar colours. It says nothing about rarity.
+- **Small groups** are too small to tap from afar. The row of buttons below the eye opens every branch, however small.
+- From afar a hexagon is only two or three pixels wide on a phone, so finds are drawn larger there. Close up, a found species shows its picture inside its hexagon.
 - **Species pictures** are drawn from photos with as many facets as the player's level has, in 31 fixed inks. This gives every species pixel art without drawing 21,000 pictures.
 - **Icons and lettering** for level names are made of hexagons too. Running text is not, so that it stays readable outdoors.
 - The dark spot in the eye follows the finger, as the pseudopupil of a real compound eye follows the onlooker.
@@ -79,3 +85,10 @@ The atlas at `#DE-0` shows everything without locks. It is linked from the Finds
 - Ranks with only one branch are skipped, so every tap offers a choice.
 - A state's tiers come from that state's records, so the same species can be common in one and epic in another.
 - The look is neutral on purpose. A theme for the levels is still to be chosen.
+
+## Languages
+
+The whole app is in English and German. It starts in the language of the browser, and the button at the top right switches and remembers the choice.
+
+- Texts are in `apps/web/src/text/`, one file per language. The German file has the type of the English one, so a missing text does not compile. The game rules in `packages/game-core` hold no texts except the names of the levels, which stay German.
+- Names of species and groups come from iNaturalist and are never translated by us. Where the chosen language has no name, the scientific one is shown.

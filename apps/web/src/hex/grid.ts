@@ -12,25 +12,13 @@ export function cellAt(q: number, r: number): Cell {
   return { q, r, x: WIDTH * (q + r / 2), y: 1.5 * r };
 }
 
-function disc(reach: number, inside: (cell: Cell) => boolean): Cell[] {
-  const cells: Cell[] = [];
-  for (let r = -reach; r <= reach; r++) {
-    for (let q = -reach; q <= reach; q++) {
-      const cell = cellAt(q, r);
-      if (Math.abs(q + r) <= reach && inside(cell)) cells.push(cell);
-    }
-  }
-  return cells;
-}
-
 /** The middle cell and this many rings around it. */
 export function rings(count: number): Cell[] {
-  return disc(count, () => true);
-}
-
-/** All cells whose centre is within a circle. */
-export function round(radius: number): Cell[] {
-  return disc(Math.ceil(radius), ({ x, y }) => Math.hypot(x, y) <= radius);
+  const cells: Cell[] = [];
+  for (let r = -count; r <= count; r++) {
+    for (let q = -count; q <= count; q++) if (Math.abs(q + r) <= count) cells.push(cellAt(q, r));
+  }
+  return cells;
 }
 
 export const NEIGHBOURS = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]] as const;

@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { LEVELS, STORY, type Goal } from "@umwelt/game-core";
-import { ROOT, commonName, shortName, speciesTotal, type Language } from "../data/country";
+import { ROOT, commonName, isSpecies, settle, shortName, speciesTotal, type Language } from "../data/country";
 import { useCountry, type Loaded } from "../data/load";
 import { Eye } from "../eye/Eye";
-import { CELLS } from "../eye/territories";
+import { Branches, Legend } from "../eye/Branches";
+import { layOut } from "../eye/layout";
 import { HexText } from "../hex/HexShape";
 import { cellAt, hexPath } from "../hex/grid";
-import { outside, pageTowards, type Focus } from "../map/levels";
-import { AtlasContext } from "../ui/atlas";
+import { outside } from "../map/levels";
+import { TEXTS, areaName, chapterText, useLanguage } from "../text";
+import { AtlasContext, useAtlas } from "../ui/atlas";
 import { LevelBar } from "../ui/LevelBar";
 import { AddFind } from "./AddFind";
 import { Finds } from "./Finds";
@@ -20,14 +22,14 @@ import "./game.css";
 
 export function Game() {
   const data = useCountry();
-  if (data === "failed") return <p className="notice">The species data did not load. Check your connection and reload the page.</p>;
-  if (!data) return <p className="notice">Opening the eye…</p>;
-  return <Play {...data} />;
+  const [language, toggleLanguage] = useLanguage();
+  if (data === "failed") return <p className="notice">{TEXTS[language].failed}</p>;
+  if (!data) return <p className="notice">{TEXTS[language].loading}</p>;
+  return <Play {...data} language={language} onLanguage={toggleLanguage} />;
 }
 
 const TABS = ["eye", "story", "finds"] as const;
 type Tab = (typeof TABS)[number];
-const TAB_NAMES: Record<Tab, string> = { eye: "Eye", story: "Story", finds: "Finds" };
 const tabNow = () => TABS.find((tab) => `#${tab}` === location.hash) ?? "eye";
 
 type Panel =
@@ -41,12 +43,12 @@ type Panel =
 /** More finds than this at once are added without a show for each. */
 const MOST_REVEALS = 5;
 
-function Play({ country, photos }: Loaded) {
+function Play({ country, photos, language, onLanguage }: Loaded & { language: Language; onLanguage: () => void }) {
+  const t = TEXTS[language];
   const game = useGame(country);
   const { save, update, viewOf, journey, unlocked, found } = game;
   const [tab, setTab] = useState<Tab>(tabNow);
-  const [language, setLanguage] = useState<Language>("en");
-  const [focus, setFocus] = useState<Focus>({ taxon: ROOT, page: 0 });
+  const [focus, setFocus] = useState(ROOT);
   const [panel, setPanel] = useState<Panel | null>(null);
   // The eye keeps the old light until the celebration is over, and then spreads the new one.
   const [seen, setSeen] = useState(unlocked);
@@ -61,13 +63,20 @@ function Play({ country, photos }: Loaded) {
     return () => removeEventListener("hashchange", follow);
   }, []);
 
-  const atlas = useMemo(() => ({ country, photos, language }), [country, photos, language]);
+  const atlas = useMemo(() => ({ country, photos, language, t }), [country, photos, language, t]);
   const whole = viewOf(country.file.country.id);
   const chapter = STORY[journey.chapter];
   const openGoal = (goal: Goal) => setPanel({ kind: "goal", goal });
   const openSpecies = useCallback((species: number) => setPanel({ kind: "species", species }), []);
-  const up = outside(country, whole, focus);
-  const goUp = (taxon: number) => setFocus({ taxon, page: pageTowards(country, whole, taxon, focus.taxon) });
+  const layout = useMemo(() => layOut(country, whole), [country, whole]);
+  const up = outside(country, whole, { taxon: focus, page: 0 })?.taxon;
+  /** Zooms into an unlocked group. A species, or a group with a single one, opens a card instead. */
+  const open = (branch: number) => {
+    const taxon = whole.species[branch] === 1 ? whole.best[branch]! : branch;
+    if (!unlocked.has(taxon)) setPanel({ kind: "locked", taxon });
+    else if (isSpecies(country, taxon)) openSpecies(taxon);
+    else setFocus(settle(country, whole, taxon));
+  };
 
   return (
     <AtlasContext value={atlas}>
@@ -75,52 +84,49 @@ function Play({ country, photos }: Loaded) {
         <header>
           <h1><HexText text="umwelt" rows={17} /></h1>
           <label>
-            <span className="hidden">Your state</span>
+            <span className="hidden">{t.game.yourState}</span>
             <select id="state" value={save.area} onChange={(event) => update({ area: event.target.value })}>
-              {country.areas.slice(1).map(({ id, name, local }) => (
-                <option key={id} value={id}>{language === "de" ? local : name}</option>
+              {country.areas.slice(1).map((area) => (
+                <option key={area.id} value={area.id}>{areaName(area, language)}</option>
               ))}
             </select>
           </label>
-          <button
-            type="button"
-            aria-label={language === "en" ? "Show German species names" : "Show English species names"}
-            onClick={() => setLanguage(language === "en" ? "de" : "en")}
-          >
-            {language === "en" ? "EN" : "DE"}
+          <button type="button" lang={language === "en" ? "de" : "en"} aria-label={t.switchLanguage} onClick={onLanguage}>
+            {language.toUpperCase()}
           </button>
         </header>
 
         <Self game={game} />
 
         <main>
-          <section className="view" aria-label="Tree of life">
-            <LevelBar taxon={focus.taxon} view={whole} onOpen={goUp} />
+          <section className="view" aria-label={t.game.tree}>
+            <LevelBar taxon={focus} view={whole} onOpen={setFocus} />
             <div className="here">
-              {up && (
-                <button type="button" aria-label="Back out" onClick={() => setFocus(up)}>
+              {up !== undefined && (
+                <button type="button" aria-label={t.game.backOut} onClick={() => setFocus(up)}>
                   <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12.500 4-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2.800" /></svg>
                 </button>
               )}
-              <h2>{shortName(commonName(country, focus.taxon, language))}</h2>
+              <h2>{shortName(commonName(country, focus, language), language)}</h2>
               <p>
-                {(focus.taxon === ROOT ? journey.species.size : found.get(focus.taxon) ?? 0).toLocaleString("en")} of{" "}
-                {speciesTotal(whole, focus.taxon).toLocaleString("en")} species
+                {t.speciesOutOf(focus === ROOT ? journey.species.size : found.get(focus) ?? 0, speciesTotal(whole, focus))}
               </p>
             </div>
             <Eye
               view={whole}
+              layout={layout}
               focus={focus}
               unlocked={seen}
               found={found}
+              rings={LEVELS[journey.level]!.rings}
               onFocus={setFocus}
-              onSpecies={openSpecies}
-              onLocked={(taxon) => setPanel({ kind: "locked", taxon })}
+              onOpen={open}
             />
-            <p className="scale">{scaleOf(speciesTotal(whole, focus.taxon))}</p>
+            <Branches key={focus} view={whole} focus={focus} unlocked={seen} found={found} onOpen={open} />
+            <Legend />
             {chapter && (
               <div className="next">
-                <p><a href="#story">Chapter {journey.chapter + 1}: {chapter.title}</a></p>
+                <p><a href="#story">{t.game.chapter(journey.chapter + 1, chapterText(t, chapter).title)}</a></p>
                 <ul>{chapter.goals.map((goal) => <GoalRow key={goal.id} goal={goal} game={game} onOpen={openGoal} />)}</ul>
               </div>
             )}
@@ -130,11 +136,11 @@ function Play({ country, photos }: Loaded) {
           </div>
         </main>
 
-        <nav aria-label="Main">
+        <nav aria-label={t.game.main}>
           {TABS.map((name) => (
-            <a key={name} href={`#${name}`} aria-current={tab === name ? "page" : undefined}>{TAB_NAMES[name]}</a>
+            <a key={name} href={`#${name}`} aria-current={tab === name ? "page" : undefined}>{t.game.tabs[name]}</a>
           ))}
-          <button type="button" className="primary" onClick={() => setPanel({ kind: "add" })}>Add a find</button>
+          <button type="button" className="primary" onClick={() => setPanel({ kind: "add" })}>{t.game.addFind}</button>
         </nav>
       </div>
 
@@ -144,7 +150,7 @@ function Play({ country, photos }: Loaded) {
           onClose={() => setPanel(null)}
           onAdded={(finds, count) => {
             update({ finds });
-            setFocus({ taxon: ROOT, page: 0 });
+            setFocus(ROOT);
             const queue = finds.map((_, i) => i).slice(finds.length - count);
             setPanel({ kind: "reveal", queue: queue.slice(-MOST_REVEALS) });
           }}
@@ -171,31 +177,25 @@ function Play({ country, photos }: Loaded) {
   );
 }
 
-function scaleOf(species: number): string {
-  const each = Math.round(species / CELLS.length);
-  return each > 1
-    ? `One facet stands for about ${each} related species. The brightest ones hold your finds.`
-    : "The brightest facets hold your finds.";
-}
-
 const XP_CELLS = 18;
 
 /** The player: level name and the way to the next one, as a row of facets. */
 function Self({ game: { journey: { level, xp } } }: { game: GameState }) {
-  const { title, gloss, from } = LEVELS[level]!;
+  const { t } = useAtlas();
+  const { title, from } = LEVELS[level]!;
   const next = LEVELS[level + 1];
   const share = next ? (xp - from) / (next.from - from) : 1;
   return (
-    <section className="self" aria-label="You">
+    <section className="self" aria-label={t.game.you}>
       <HexText key={title} text={title} />
-      <p>Level {level}, {gloss}</p>
+      <p>{t.game.level(level)}</p>
       <svg viewBox={`-1 -1.05 ${((XP_CELLS + 0.5) * Math.sqrt(3) + 0.2).toFixed(2)} 3.6`} aria-hidden="true">
         {[0, 1].map((row) =>
           Array.from({ length: XP_CELLS }, (_, i) => (
             <path key={`${row}/${i}`} d={hexPath([cellAt(i, row)], 0.86)} className={i * 2 + row < share * XP_CELLS * 2 ? "on" : undefined} />
           )))}
       </svg>
-      <p>{next ? `${xp.toLocaleString("en")} of ${next.from.toLocaleString("en")} XP` : `${xp.toLocaleString("en")} XP`}</p>
+      <p>{next ? t.game.xpOf(xp, next.from) : t.game.xp(xp)}</p>
     </section>
   );
 }

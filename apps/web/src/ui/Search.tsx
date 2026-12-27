@@ -46,7 +46,7 @@ export function searchTaxa(country: Country, view: AreaView, query: string): Hit
 
 /** A button that opens the search. It suggests familiar groups until something is typed. */
 export function Search({ view, onOpen }: { view: AreaView; onOpen: (taxon: number) => void }) {
-  const { country, language } = useAtlas();
+  const { country, language, t } = useAtlas();
   const [opened, setOpened] = useState(false);
   const [query, setQuery] = useState("");
   const wanted = useDeferredValue(query);
@@ -63,7 +63,7 @@ export function Search({ view, onOpen }: { view: AreaView; onOpen: (taxon: numbe
   };
   return (
     <>
-      <button type="button" className="tool" aria-label="Search" aria-expanded={opened} onClick={() => (opened ? close() : setOpened(true))}>
+      <button type="button" className="tool" aria-label={t.atlas.search} aria-expanded={opened} onClick={() => (opened ? close() : setOpened(true))}>
         <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
           {opened ? <path d="m4 4 12 12M16 4 4 16" /> : <path d="M8.500 14.500a6 6 0 1 0 0-12 6 6 0 0 0 0 12ZM13 13l5 5" />}
         </svg>
@@ -74,8 +74,8 @@ export function Search({ view, onOpen }: { view: AreaView; onOpen: (taxon: numbe
             type="search"
             autoFocus
             value={query}
-            placeholder="Find a species or group"
-            aria-label="Find a species or group"
+            placeholder={t.atlas.searchHint}
+            aria-label={t.atlas.searchHint}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === "Enter" && hits[0]) open(hits[0].taxon);
@@ -84,17 +84,17 @@ export function Search({ view, onOpen }: { view: AreaView; onOpen: (taxon: numbe
           />
           {!typed && (
             <div className="suggestions">
-              {suggestions.map(({ taxon, label }) => (
+              {suggestions.map(({ taxon, group }) => (
                 <button key={taxon} type="button" onClick={() => open(taxon)}>
                   <GroupIcon taxon={taxon} />
-                  {language === "de" ? commonName(country, taxon, language) : label}
+                  {t.groups[group]}
                 </button>
               ))}
             </div>
           )}
           {typed && (
             <ul className="hits">
-              {hits.length === 0 && <li className="nothing">Nothing with that name has records here.</li>}
+              {hits.length === 0 && <li className="nothing">{t.atlas.noHits}</li>}
               {hits.map(({ taxon, label }) => (
                 <li key={taxon}>
                   <button type="button" onClick={() => open(taxon)}>

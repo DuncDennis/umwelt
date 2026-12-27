@@ -6,6 +6,7 @@ import {
 import { useCountry } from "./data/load";
 import { formatPlace, parsePlace, type Place } from "./data/location";
 import { clampPage, outside, pageTowards, type Focus } from "./map/levels";
+import { TEXTS, areaName, inArea, useLanguage } from "./text";
 import { AtlasContext } from "./ui/atlas";
 import { CircleMap } from "./ui/CircleMap";
 import { LevelBar } from "./ui/LevelBar";
@@ -17,12 +18,19 @@ import "./style.css";
 
 export function App() {
   const data = useCountry();
-  if (data === "failed") return <p className="notice">The species data did not load. Check your connection and reload the page.</p>;
-  if (!data) return <p className="notice">Loading the tree of life…</p>;
-  return <Explorer {...data} />;
+  const [language, toggleLanguage] = useLanguage();
+  if (data === "failed") return <p className="notice">{TEXTS[language].failed}</p>;
+  if (!data) return <p className="notice">{TEXTS[language].loadingAtlas}</p>;
+  return <Explorer {...data} language={language} onLanguage={toggleLanguage} />;
 }
 
-function Explorer({ country, photos }: { country: Country; photos: PhotoFile }) {
+function Explorer({ country, photos, language, onLanguage }: {
+  country: Country;
+  photos: PhotoFile;
+  language: Language;
+  onLanguage: () => void;
+}) {
+  const t = TEXTS[language];
   const home: Place = { area: country.file.country.id, taxon: 0, page: 0, species: null };
   const read = useCallback((): Place => {
     const place = parsePlace(location.hash);
@@ -37,7 +45,6 @@ function Explorer({ country, photos }: { country: Country; photos: PhotoFile }) 
   }, [country]);
 
   const [place, setPlace] = useState(read);
-  const [language, setLanguage] = useState<Language>("en");
   const [highlight, setHighlight] = useState<number | null>(null);
   const [tab, setTab] = useState<"branches" | "species">("branches");
 
@@ -74,7 +81,7 @@ function Explorer({ country, photos }: { country: Country; photos: PhotoFile }) 
   const total = speciesTotal(view, taxon);
   const counts = tierTotals(view, taxon);
   const area = country.areas.find(({ id }) => id === place.area)!;
-  const atlas = useMemo(() => ({ country, photos, language }), [country, photos, language]);
+  const atlas = useMemo(() => ({ country, photos, language, t }), [country, photos, language, t]);
 
   const show = ({ taxon: to, page }: Focus) => go({ taxon: to === ROOT ? 0 : ids[to]!, page, species: null });
   const open = (target: number) => {
@@ -94,20 +101,15 @@ function Explorer({ country, photos }: { country: Country; photos: PhotoFile }) 
       <header className="top">
         <a className="brand" href="#eye">Umwelt</a>
         <label className="area">
-          <span className="hidden">Region</span>
+          <span className="hidden">{t.atlas.region}</span>
           <select value={place.area} onChange={(event) => go({ area: event.target.value, page: 0 })}>
-            {country.areas.map(({ id, name, local }) => (
-              <option key={id} value={id}>{language === "de" ? local : name}</option>
+            {country.areas.map((one) => (
+              <option key={one.id} value={one.id}>{areaName(one, language)}</option>
             ))}
           </select>
         </label>
-        <button
-          type="button"
-          className="tool"
-          aria-label={language === "en" ? "Show German names" : "Show English names"}
-          onClick={() => setLanguage(language === "en" ? "de" : "en")}
-        >
-          {language === "en" ? "EN" : "DE"}
+        <button type="button" className="tool" lang={language === "en" ? "de" : "en"} aria-label={t.switchLanguage} onClick={onLanguage}>
+          {language.toUpperCase()}
         </button>
         <Search view={view} onOpen={open} />
       </header>
@@ -117,14 +119,14 @@ function Explorer({ country, photos }: { country: Country; photos: PhotoFile }) 
           <LevelBar taxon={taxon} view={view} onOpen={open} />
           <div className="heading">
             {up && (
-              <button type="button" className="up" aria-label={up.taxon === taxon ? "Back" : `Back to ${commonName(country, up.taxon, language)}`} onClick={() => show(up)}>
+              <button type="button" className="up" aria-label={up.taxon === taxon ? t.atlas.back : t.atlas.backTo(commonName(country, up.taxon, language))} onClick={() => show(up)}>
                 <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
                   <path d="m12.500 4-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2.500" />
                 </svg>
               </button>
             )}
-            <h1 title={commonName(country, taxon, language)}>{shortName(commonName(country, taxon, language))}</h1>
-            <p>{total.toLocaleString("en")} species</p>
+            <h1 title={commonName(country, taxon, language)}>{shortName(commonName(country, taxon, language), language)}</h1>
+            <p>{t.atlas.species(total)}</p>
           </div>
           {total > 0 ? (
             <CircleMap
@@ -136,41 +138,31 @@ function Explorer({ country, photos }: { country: Country; photos: PhotoFile }) 
               onSpecies={(species) => go({ species: ids[species]! })}
             />
           ) : (
-            <p className="notice">Nothing on this branch has confirmed records in {area.name}.</p>
+            <p className="notice">{t.atlas.nothing(inArea(area, language))}</p>
           )}
           <TierLegend counts={counts} selected={highlight} onSelect={setHighlight} />
         </section>
 
         <section className="list">
-          <div className="tabs" role="group" aria-label="List">
-            <button type="button" aria-pressed={tab === "branches"} onClick={() => setTab("branches")}>Branches</button>
-            <button type="button" aria-pressed={tab === "species"} onClick={() => setTab("species")}>All species</button>
+          <div className="tabs" role="group" aria-label={t.atlas.list}>
+            <button type="button" aria-pressed={tab === "branches"} onClick={() => setTab("branches")}>{t.atlas.branches}</button>
+            <button type="button" aria-pressed={tab === "species"} onClick={() => setTab("species")}>{t.atlas.allSpecies}</button>
           </div>
           {tab === "branches"
             ? <BranchList taxon={taxon} view={view} highlight={highlight} onOpen={open} />
             : <SpeciesList key={`${place.area}/${taxon}`} taxon={taxon} view={view} highlight={highlight} onOpen={open} />}
           <details className="method">
-            <summary>What common and rare mean here</summary>
+            <summary>{t.atlas.method}</summary>
+            <p>{t.atlas.methodTiers}</p>
+            <p>{t.atlas.methodMeaning}</p>
             <p>
-              A tier says how often a species turns up among the records of its own group, such as birds or
-              plants, in the chosen region. Common species make up about 80% of the group's records, uncommon
-              ones the next 15%, rare ones 4%, epic ones 0.9% and legendary ones the last 0.1%.
+              {t.atlas.basedOn}{" "}
+              <a href="https://github.com/inaturalist/inaturalist-open-data" target="_blank" rel="noreferrer">{t.atlas.dataset}</a>,{" "}
+              {t.atlas.asOf}
             </p>
             <p>
-              This measures how often people report a species, not how many there are. Showy species are
-              reported more, small and nocturnal ones less. A legendary species can also be a lost migrant, an
-              escaped pet or a mistaken identification.
-            </p>
-            <p>
-              Based on research-grade records with a freely licensed photo from the{" "}
-              <a href="https://github.com/inaturalist/inaturalist-open-data" target="_blank" rel="noreferrer">
-                iNaturalist open dataset
-              </a>
-              , as of November 2026. Umwelt is not affiliated with iNaturalist.
-            </p>
-            <p>
-              Most icons are by Lorc, Delapouite and contributors of{" "}
-              <a href="https://game-icons.net" target="_blank" rel="noreferrer">game-icons.net</a>, under{" "}
+              {t.atlas.icons}{" "}
+              <a href="https://game-icons.net" target="_blank" rel="noreferrer">game-icons.net</a>, {t.atlas.under}{" "}
               <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">CC BY 3.0</a>.
             </p>
           </details>

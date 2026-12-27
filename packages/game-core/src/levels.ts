@@ -1,7 +1,6 @@
 export interface Level {
-  /** German on purpose, like the first one. The app shows the gloss next to it. */
+  /** German in every language. */
   title: string;
-  gloss: string;
   /** XP at which the level starts. */
   from: number;
   /** How many rings of facets the player's eye has, so how finely they see a species. */
@@ -10,16 +9,16 @@ export interface Level {
 
 /** Playing only the story, without free finds, gives about one level per chapter. */
 export const LEVELS: readonly Level[] = [
-  { title: "Wiesenkrümel", gloss: "meadow crumb", from: 0, rings: 7 },
-  { title: "Halmhüpfer", gloss: "stalk hopper", from: 250, rings: 9 },
-  { title: "Moosnase", gloss: "moss nose", from: 600, rings: 11 },
-  { title: "Käferkumpel", gloss: "beetle buddy", from: 1000, rings: 13 },
-  { title: "Heckenohr", gloss: "hedge ear", from: 1400, rings: 15 },
-  { title: "Falterherz", gloss: "butterfly heart", from: 1750, rings: 17 },
-  { title: "Tümpelauge", gloss: "pond eye", from: 2100, rings: 19 },
-  { title: "Waldwesen", gloss: "forest being", from: 2800, rings: 22 },
-  { title: "Artenorakel", gloss: "species oracle", from: 3100, rings: 25 },
-  { title: "Weltenauge", gloss: "world eye", from: 4500, rings: 28 },
+  { title: "Wiesenkrümel", from: 0, rings: 7 },
+  { title: "Halmhüpfer", from: 250, rings: 9 },
+  { title: "Moosnase", from: 600, rings: 11 },
+  { title: "Käferkumpel", from: 1000, rings: 13 },
+  { title: "Heckenohr", from: 1400, rings: 15 },
+  { title: "Falterherz", from: 1750, rings: 17 },
+  { title: "Tümpelauge", from: 2100, rings: 19 },
+  { title: "Waldwesen", from: 2800, rings: 22 },
+  { title: "Artenorakel", from: 3100, rings: 25 },
+  { title: "Weltenauge", from: 4500, rings: 28 },
 ];
 
 export function levelAt(xp: number): number {

@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { LEVELS, RANKS, facets, total, type Outcome } from "@umwelt/game-core";
+import { LEVELS, XP, facets, total, type Outcome } from "@umwelt/game-core";
 import { commonName, isSpecies, lineage, shortName } from "../data/country";
 import { FacetPhoto } from "../hex/FacetPhoto";
 import { HexText } from "../hex/HexShape";
+import { goalText } from "../text";
 import { useAtlas } from "../ui/atlas";
 import type { SavedFind, ViewOf } from "./finds";
 import { Rarity } from "./Rarity";
@@ -19,8 +20,8 @@ export function Reveal({ find, outcome, viewOf, more, onClose }: {
   more: number;
   onClose: () => void;
 }) {
-  const { country, language } = useAtlas();
-  const { taxa, ranks } = country.file;
+  const { country, language, t } = useAtlas();
+  const { taxa } = country.file;
   const taxon = country.positionOf.get(find.taxon)!;
   const path = lineage(country, taxon);
   const opened = new Set(outcome.opened);
@@ -40,22 +41,22 @@ export function Reveal({ find, outcome, viewOf, more, onClose }: {
   const { xp } = outcome;
   const up = outcome.level.after > outcome.level.before;
   const earned: [string, number][] = [
-    [`${xp.branches / 10} new ${xp.branches === 10 ? "branch" : "branches"}`, xp.branches],
-    ["Rarity", xp.rarity],
-    ["Seen again", xp.repeat],
-    [outcome.goals.length === 1 ? "Story goal" : "Story goals", xp.goals],
-    [outcome.chapters.length === 1 ? "Chapter done" : "Chapters done", xp.chapters],
+    [t.reveal.branches(xp.branches / XP.branch), xp.branches],
+    [t.reveal.rarity, xp.rarity],
+    [t.reveal.again, xp.repeat],
+    [t.reveal.goals(outcome.goals.length), xp.goals],
+    [t.reveal.chapters(outcome.chapters.length), xp.chapters],
   ];
 
   return (
-    <Sheet label={`New find: ${name}`} className={`reveal ${done ? "done" : ""}`} onClose={onClose}>
+    <Sheet label={t.reveal.label(name)} className={`reveal ${done ? "done" : ""}`} onClose={onClose}>
       <div className="portrait" onClick={() => setStep(path.length)}><FacetPhoto species={picture} rings={sharpness} /></div>
       <ol className="branch">
         {path.map((above, i) => (
           <li key={above} className={i < step ? "lit" : undefined}>
-            <small>{ranks[taxa.rank[above]!]}</small>
-            <span>{i < step ? shortName(commonName(country, above, language)) : "…"}</span>
-            {i < step && opened.has(taxa.id[above]!) && <b>new</b>}
+            <small>{t.ranks[taxa.rank[above]!]}</small>
+            <span>{i < step ? shortName(commonName(country, above, language), language) : "…"}</span>
+            {i < step && opened.has(taxa.id[above]!) && <b>{t.reveal.new}</b>}
           </li>
         ))}
       </ol>
@@ -64,7 +65,7 @@ export function Reveal({ find, outcome, viewOf, more, onClose }: {
           <h2>{name}</h2>
           {isSpecies(country, taxon)
             ? <Rarity species={taxon} area={find.area} viewOf={viewOf} />
-            : <p>Identified to {RANKS[taxa.rank[taxon]!]}. A more exact name lights up the rest of the branch.</p>}
+            : <p>{t.reveal.onlyTo(t.ranks[taxa.rank[taxon]!]!)}</p>}
           {find.status === "counts" ? (
             <dl>
               {earned.filter(([, value]) => value > 0).map(([label, value]) => (
@@ -73,23 +74,22 @@ export function Reveal({ find, outcome, viewOf, more, onClose }: {
               <div className="sum"><dt>XP</dt><dd>+{total(outcome)}</dd></div>
             </dl>
           ) : (
-            <p>{find.status === "waiting" ? "XP follows once the iNaturalist community confirms it." : "From before your journey, so it lights the tree without XP."}</p>
+            <p>{find.status === "waiting" ? t.reveal.waiting : t.reveal.before}</p>
           )}
           {outcome.goals.length > 0 && (
             <ul className="goals-done">
-              {outcome.goals.map((goal) => <li key={goal.id}>{goal.title}</li>)}
+              {outcome.goals.map((goal) => <li key={goal.id}><span>{t.reveal.goalReached}</span> {goalText(t, goal).title}</li>)}
             </ul>
           )}
           {up && (
             <div className="level-up">
               <HexText text={LEVELS[outcome.level.after]!.title} />
               <p>
-                Level {outcome.level.after}, {LEVELS[outcome.level.after]!.gloss}. Your eye grew from{" "}
-                {facets(LEVELS[outcome.level.before]!.rings)} to {facets(rings)} facets, so you see every species more sharply.
+                {t.game.level(outcome.level.after)}. {t.reveal.grew(facets(LEVELS[outcome.level.before]!.rings), facets(rings))}
               </p>
             </div>
           )}
-          <button type="button" className="primary" onClick={onClose}>{more > 0 ? `Next find, ${more} more` : "Back to the eye"}</button>
+          <button type="button" className="primary" onClick={onClose}>{more > 0 ? t.reveal.next(more) : t.reveal.back}</button>
         </div>
       )}
     </Sheet>

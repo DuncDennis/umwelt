@@ -30,6 +30,15 @@ describe("a region's view of the tree", () => {
     expect(view.totals).toMatchObject({ records: 2105, species: 4 });
   });
 
+  it("leaves out kingdoms that are not in play", () => {
+    const animals = indexCountry(file, [1]);
+    const view = viewArea(animals, "XX");
+    expect(view.totals).toMatchObject({ records: 2100, species: 3 });
+    expect(presentChildren(animals, view, ROOT)).toEqual([0]);
+    expect(animals.positionOf.has(300)).toBe(false);
+    expect(animals.positionOf.get(200)).toBe(A);
+  });
+
   it("rolls species and tiers up to every rank", () => {
     const view = viewArea(country, "XX");
     expect(view.species[0]).toBe(3);

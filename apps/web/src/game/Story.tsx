@@ -2,6 +2,7 @@ import { STORY, matches, type Goal } from "@umwelt/game-core";
 import { commonName } from "../data/country";
 import { FacetPhoto } from "../hex/FacetPhoto";
 import { cellAt, hexPath } from "../hex/grid";
+import { chapterText, goalText, inArea } from "../text";
 import { useAtlas } from "../ui/atlas";
 import { pathOf, tiersOf } from "./finds";
 import { Sheet } from "./Sheet";
@@ -21,14 +22,15 @@ export function GoalPips({ goal, progress }: { goal: Goal; progress: number }) {
 }
 
 export function GoalRow({ goal, game, onOpen }: { goal: Goal; game: Game; onOpen: (goal: Goal) => void }) {
+  const { t } = useAtlas();
   const progress = game.journey.progress.get(goal.id)!;
   const done = progress >= goal.count;
   return (
     <li>
       <button type="button" className={`goal ${done ? "done" : ""}`} onClick={() => onOpen(goal)}>
-        <span>{goal.title}</span>
+        <span>{goalText(t, goal).title}</span>
         <GoalPips goal={goal} progress={progress} />
-        <small>{done ? "done" : `${progress} of ${goal.count}`}</small>
+        <small>{done ? t.storyPage.done : t.outOf(progress, goal.count)}</small>
       </button>
     </li>
   );
@@ -36,29 +38,31 @@ export function GoalRow({ goal, game, onOpen }: { goal: Goal; game: Game; onOpen
 
 /** The main story. Finished chapters fold away, and later ones show only their title. */
 export function Story({ game, onGoal }: { game: Game; onGoal: (goal: Goal) => void }) {
+  const { t } = useAtlas();
   const { chapter } = game.journey;
   return (
-    <section className="story" aria-label="Story">
+    <section className="story" aria-label={t.storyPage.label}>
       <ol>
-        {STORY.map(({ id, title, intro, goals }, i) => (
-          <li key={id} className={i < chapter ? "past" : i === chapter ? "now" : "ahead"}>
-            <span className="number">{i + 1}</span>
-            {i > chapter ? (
-              <h3>{i === chapter + 1 ? title : "Still dark"}</h3>
-            ) : (
-              <details open={i === chapter}>
-                <summary><h3>{title}</h3>{i < chapter && <small>done</small>}</summary>
-                <p>{intro}</p>
-                <ul>{goals.map((goal) => <GoalRow key={goal.id} goal={goal} game={game} onOpen={onGoal} />)}</ul>
-              </details>
-            )}
-          </li>
-        ))}
+        {STORY.map((one, i) => {
+          const { title, intro } = chapterText(t, one);
+          return (
+            <li key={one.id} className={i < chapter ? "past" : i === chapter ? "now" : "ahead"}>
+              <span className="number">{i + 1}</span>
+              {i > chapter ? (
+                <h3>{i === chapter + 1 ? title : t.storyPage.stillDark}</h3>
+              ) : (
+                <details open={i === chapter}>
+                  <summary><h3>{title}</h3>{i < chapter && <small>{t.storyPage.done}</small>}</summary>
+                  <p>{intro}</p>
+                  <ul>{one.goals.map((goal) => <GoalRow key={goal.id} goal={goal} game={game} onOpen={onGoal} />)}</ul>
+                </details>
+              )}
+            </li>
+          );
+        })}
       </ol>
-      {chapter >= STORY.length && <p>The marked path ends here. The rest of the eye is yours to light.</p>}
-      <p className="aside">
-        Any find counts, planned or not. A blackbird on the way to your first birch waits for its chapter.
-      </p>
+      {chapter >= STORY.length && <p>{t.storyPage.end}</p>}
+      <p className="aside">{t.storyPage.anyFind}</p>
     </section>
   );
 }
@@ -94,21 +98,22 @@ export function GoalCard({ goal, game, onSpecies, onClose }: {
   onSpecies: (species: number) => void;
   onClose: () => void;
 }) {
-  const { country, language } = useAtlas();
+  const { country, language, t } = useAtlas();
+  const { title, hint } = goalText(t, goal);
   const progress = game.journey.progress.get(goal.id)!;
   const suggestions = progress < goal.count ? suggestionsFor(goal, game, country) : [];
-  const { name: state } = country.areas.find(({ id }) => id === game.save.area)!;
+  const state = country.areas.find(({ id }) => id === game.save.area)!;
   return (
-    <Sheet label={goal.title} onClose={onClose}>
-      <h2>{goal.title}</h2>
+    <Sheet label={title} onClose={onClose}>
+      <h2>{title}</h2>
       <p className="goal-state">
-        <GoalPips goal={goal} progress={progress} /> {progress >= goal.count ? "Done" : `${progress} of ${goal.count}`}
+        <GoalPips goal={goal} progress={progress} /> {progress >= goal.count ? t.storyPage.goalDone : t.outOf(progress, goal.count)}
       </p>
-      <p>{goal.hint}</p>
+      <p>{hint}</p>
       {suggestions.length > 0 && (
         <>
-          <h3>Most reported in {state}</h3>
-          <p>Tap one for its photo.</p>
+          <h3>{t.storyPage.mostReported(inArea(state, language))}</h3>
+          <p>{t.storyPage.tapForPhoto}</p>
           <ul className="tiles">
             {suggestions.map((species) => (
               <li key={species}>
