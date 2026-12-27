@@ -31,6 +31,30 @@ describe("assignTiers", () => {
     expect(new Set(tiers.values()).size).toBe(5);
   });
 
+  it("follows the share of records, not the number of species", () => {
+    // 100 rare species share a tenth of the records, and one species has the rest.
+    const bits = new Map([[0, -Math.log2(0.9)]]);
+    for (let i = 1; i <= 100; i++) bits.set(i, -Math.log2(0.001) + i / 1000);
+    const tiers = [...assignTiers(bits).values()];
+    expect(tiers[0]).toBe("common");
+    expect(tiers.filter((tier) => tier === "uncommon").length).toBeGreaterThan(40);
+  });
+
+  it("makes the rarest species legendary even when many are tied", () => {
+    const bits = new Map([[0, 0]]);
+    for (let i = 1; i <= 100; i++) bits.set(i, 12);
+    expect(assignTiers(bits).get(100)).toBe("legendary");
+  });
+
+  it("does not call the only species of a group rare", () => {
+    expect(assignTiers(new Map([[1, 0]])).get(1)).toBe("common");
+  });
+
+  it("calls a species legendary when rarer ones have under a thousandth of records", () => {
+    const bits = new Map([1_000_000, 100_000, 30_000, 5_000, 500].map((n, i) => [i, -Math.log2(n / 1_135_500)]));
+    expect([...assignTiers(bits).values()]).toEqual(["common", "uncommon", "rare", "epic", "legendary"]);
+  });
+
   it("keeps equally rare species in the same tier", () => {
     const tiers = assignTiers(new Map([[1, 3], [2, 3], [3, 3]]));
     expect(new Set(tiers.values()).size).toBe(1);

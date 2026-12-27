@@ -4,7 +4,7 @@ Umwelt is a playful, educational game built around your iNaturalist account. You
 
 An animal's *Umwelt* is the world as that animal perceives it, a term from the biologist Jakob von Uexküll.
 
-**Status:** early setup, not playable yet. The first region is Germany.
+**Status:** you can explore the tree of life for Germany and its 16 states and see which species are common or rare. The game itself is not playable yet.
 
 Umwelt is a non-commercial project. It is not affiliated with or endorsed by iNaturalist.
 
@@ -24,7 +24,7 @@ npm run check    # type check, tests and build
 | --- | --- |
 | `apps/web` | The web app, which players can install on their phone |
 | `packages/game-core` | Game rules such as rarity, with tests and no user interface |
-| `pipeline` | Python jobs that turn public species data into game tables (planned) |
+| `pipeline` | Python jobs that turn public species data into the files the app loads |
 | `supabase` | Database schema and server functions (planned) |
 | `art` | Sprites, style guide and image credits |
 | `docs` | Game design and decisions |
