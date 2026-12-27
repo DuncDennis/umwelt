@@ -3,6 +3,7 @@ import { commonName, isSpecies } from "../data/country";
 import { FacetPhoto } from "../hex/FacetPhoto";
 import { ONLINE } from "../host";
 import { useAtlas } from "../ui/atlas";
+import { ObservationList } from "./ObservationList";
 import type { Game } from "./useGame";
 
 const STEP = 60;
@@ -14,6 +15,8 @@ export function FindList({ game, onSpecies }: { game: Game; onSpecies: (species:
   const [shown, setShown] = useState(STEP);
   const species = [...new Set(finds.map(({ taxon }) => country.positionOf.get(taxon)!).reverse())]
     .filter((taxon) => isSpecies(country, taxon));
+  /** They unlock groups without adding a species, so they need a place where the player can look them up. */
+  const groupsOnly = finds.filter(({ taxon }) => !isSpecies(country, country.positionOf.get(taxon)!)).reverse();
   const waiting = finds.filter(({ confirmed }) => !confirmed).length;
   return (
     <section className="finds" aria-label={t.finds.label}>
@@ -32,6 +35,12 @@ export function FindList({ game, onSpecies }: { game: Game; onSpecies: (species:
         ))}
       </ul>
       {species.length > shown && <button type="button" className="quiet" onClick={() => setShown(shown + STEP)}>{t.finds.more}</button>}
+      {groupsOnly.length > 0 && (
+        <div className="groups-only">
+          <ObservationList own={groupsOnly} title={t.finds.groupsOnly(groupsOnly.length)} named />
+          <p className="aside">{t.finds.groupsOnlyWhy}</p>
+        </div>
+      )}
       <div className="housekeeping">
         {(login || finds.length > 0) && (
           <button type="button" className="quiet" onClick={leave}>{login ? t.add.leave : t.finds.startOver}</button>

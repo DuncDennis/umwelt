@@ -216,6 +216,8 @@ nav .primary:focus-visible { box-shadow: inset 0 0 0 4px #fff; }
 .observations a:hover b { text-decoration: underline; }
 .observations :is(img, i) { width: 48px; height: 48px; object-fit: cover; background: var(--faint); }
 .observations :is(b, small) { display: block; }
+.groups-only { margin: 28px 0; }
+.groups-only ul { margin-top: 8px; }
 .names { display: flex; flex-wrap: wrap; gap: 0 12px; color: var(--soft); margin-top: 4px !important; }
 
 .rarity { display: grid; gap: 4px; }

@@ -27,7 +27,7 @@ The state of a game is a function of the player's public iNaturalist records and
 | Still needs identification | yes | once the community confirms it |
 | Not wild or unidentified | no | no |
 
-A find that is only identified to a genus or family unlocks the branch down to there. Without a username there is a practice world with pretend finds. It ends when a username is entered.
+A find that is only identified to a genus or family unlocks the branch down to there, confirmed or not. The Finds page lists these observations separately with their links, because they add no species. Without a username there is a practice world with pretend finds. It ends when a username is entered.
 
 ### Reading the records
 

@@ -32,7 +32,7 @@ export function SpeciesCard({ species, game, onClose }: { species: number; game:
       <p><SpeciesLink id={id} /></p>
       {own.length === 0 && <p>{t.card.notYet}</p>}
       {own.length > 0 && !game.login && <p>{t.card.found(own.length, days[0] ?? null)} {t.card.practiceOnly}</p>}
-      {game.login && own.length > 0 && <ObservationList own={own} />}
+      {game.login && own.length > 0 && <ObservationList own={own} title={t.card.observations(own.length)} />}
       <Rarity species={species} area={game.area} viewOf={game.viewOf} />
       <h3>{t.card.branch}</h3>
       <ol className="branch">

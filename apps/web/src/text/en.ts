@@ -153,6 +153,8 @@ export const en = {
     empty: "Every living thing you identify shows up here.",
     waiting: (count: number) => `${number(count)} ${count === 1 ? "record waits" : "records wait"} for confirmation on iNaturalist.`,
     more: "Show more",
+    groupsOnly: (count: number) => `${number(count)} ${count === 1 ? "observation" : "observations"} without a species`,
+    groupsOnlyWhy: "iNaturalist knows only the group so far, or the species is not on our list for Germany. They unlock their groups but do not count as a species.",
     onlyPractice: "These are practice finds. Enter your iNaturalist username to see your own world.",
     startOver: "Remove practice finds",
     atlas: "Open the full atlas, without locks",

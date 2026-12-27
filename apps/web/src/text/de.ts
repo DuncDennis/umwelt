@@ -149,6 +149,8 @@ export const de: Texts = {
     empty: "Hier erscheint jedes Lebewesen, das du bestimmst.",
     waiting: (count) => `${number(count)} ${count === 1 ? "Beobachtung wartet" : "Beobachtungen warten"} auf Bestätigung bei iNaturalist.`,
     more: "Mehr anzeigen",
+    groupsOnly: (count) => `${number(count)} ${count === 1 ? "Beobachtung" : "Beobachtungen"} ohne Art`,
+    groupsOnlyWhy: "Auf iNaturalist ist bisher nur die Gruppe bestimmt, oder die Art fehlt in unserer Liste für Deutschland. Sie schalten ihre Gruppen frei, zählen aber nicht als Art.",
     onlyPractice: "Das sind Übungsfunde. Gib deinen Benutzernamen bei iNaturalist ein, um deine eigene Welt zu sehen.",
     startOver: "Übungsfunde entfernen",
     atlas: "Den ganzen Atlas ohne Sperren öffnen",
