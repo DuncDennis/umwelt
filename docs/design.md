@@ -66,6 +66,7 @@ The pixels of the game are hexagons.
 - **Species pictures** are the default photos of iNaturalist, redrawn as hexagons in 31 fixed inks. This gives every species pixel art without drawing 21,000 pictures. Where the licence of the default photo forbids changes, the picture comes from the freely licensed photo in `DE-photos.json`.
 - **Only found species have a picture.** On the map all others are dark hexagons with a question mark. In the story and the challenges they are dark hexagons with the icon of their group. An observation that iNaturalist has not confirmed yet is enough.
 - **The card of a species** shows ordinary photos: the default one of iNaturalist first, then those of the player's observations. Each one names its author and licence.
+- **The info text of a group** starts above the map, for the group that fills it, and opens a card. The card says what the group is, what its rank means, and how many of its species are found. The branch on every card leads to the cards of the groups above. A group without a text of its own shows the one of the closest group above it. Locked groups have no info text. See `apps/web/src/game/GroupCard.tsx`.
 - **Icons and lettering** for level names are made of hexagons too. Running text is not, so that it stays readable outdoors.
 
 ### The shape of the world
@@ -120,4 +121,5 @@ The atlas at `#DE-0` shows everything without locks. It is linked from the Finds
 The whole app is in English and German. It starts in the language of the browser, and the button at the top right switches and remembers the choice.
 
 - Texts are in `apps/web/src/text/`, one file per language. The German file has the type of the English one, so a missing text does not compile. The game rules in `packages/game-core` hold no texts except the names of the levels, which stay German.
+- Info texts on groups come from Wikipedia in each language, see `pipeline/README.md`. The explanations of the ranks are our own.
 - Names of species and groups come from iNaturalist and are never translated by us. Where the chosen language has no name, the scientific one is shown.

@@ -15,6 +15,7 @@ import { layoutOf } from "../world/layout";
 import { World } from "../world/World";
 import { AddFind } from "./AddFind";
 import { FindList } from "./FindList";
+import { GroupCard, GroupTeaser } from "./GroupCard";
 import { LockedCard } from "./LockedCard";
 import { Reveal } from "./Reveal";
 import { SpeciesCard } from "./SpeciesCard";
@@ -41,6 +42,8 @@ type Panel =
   | { kind: "season"; season: Season }
   | { kind: "species"; species: number }
   | { kind: "locked"; taxon: number }
+  /** The info text on an unlocked group. */
+  | { kind: "group"; taxon: number }
   /** The finds to celebrate, next one first. */
   | { kind: "reveal"; queue: Celebration[] };
 
@@ -83,6 +86,7 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
   const openGoal = (goal: Goal) => setPanel({ kind: "goal", goal });
   const openSeason = (season: Season) => setPanel({ kind: "season", season });
   const openSpecies = useCallback((species: number) => setPanel({ kind: "species", species }), []);
+  const openGroup = useCallback((taxon: number) => setPanel({ kind: "group", taxon }), []);
   const layout = useMemo(() => layoutOf(country, plan), [country, plan]);
   const up = outside(country, whole, { taxon: focus, page: 0 })?.taxon;
   /** Zooms into an unlocked group. A species, or a group with a single one, opens a card instead. */
@@ -128,6 +132,7 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
                 {t.speciesOutOf(focus === ROOT ? journey.species.size : found.get(focus) ?? 0, speciesTotal(whole, focus))}
               </p>
             </div>
+            <GroupTeaser taxon={focus} view={whole} onOpen={() => openGroup(focus)} />
             <Explorer view={whole} layout={layout} focus={focus} unlocked={seen} found={found} onOpen={open} />
             <Legend focus={focus} />
             {chapter && (
@@ -176,7 +181,10 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
       )}
       {panel?.kind === "season" && <SeasonCard season={panel.season} game={game} onSpecies={openSpecies} onClose={() => setPanel(null)} />}
       {panel?.kind === "goal" && <GoalCard goal={panel.goal} game={game} onSpecies={openSpecies} onClose={() => setPanel(null)} />}
-      {panel?.kind === "species" && <SpeciesCard key={panel.species} species={panel.species} game={game} onClose={() => setPanel(null)} />}
+      {panel?.kind === "species" && <SpeciesCard key={panel.species} species={panel.species} game={game} onGroup={openGroup} onClose={() => setPanel(null)} />}
+      {panel?.kind === "group" && unlocked.has(panel.taxon) && (
+        <GroupCard key={panel.taxon} taxon={panel.taxon} game={game} onGroup={openGroup} onClose={() => setPanel(null)} />
+      )}
       {panel?.kind === "locked" && <LockedCard taxon={panel.taxon} game={game} onClose={() => setPanel(null)} />}
     </AtlasContext>
   );

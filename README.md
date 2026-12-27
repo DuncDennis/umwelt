@@ -35,4 +35,4 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md). Ideas are welcome as issues, using the 
 
 ## Licence
 
-The code is under the [MIT licence](LICENSE). Artwork is covered in [art/README.md](art/README.md). Species data and photos keep the licences of their sources.
+The code is under the [MIT licence](LICENSE). Artwork is covered in [art/README.md](art/README.md). Species data and photos keep the licences of their sources. The texts on groups, in `apps/web/public/data/DE-texts-*.json` and `pipeline/text_choices.json`, are adapted from Wikipedia and under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

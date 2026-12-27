@@ -21,9 +21,10 @@ cd ..
 .venv/bin/python extract.py   # about 10 minutes, once per export
 .venv/bin/python build.py     # seconds
 .venv/bin/python photos.py    # about 6 minutes
+.venv/bin/python texts.py     # about 25 minutes the first time, then seconds
 ```
 
-`extract.py` keeps its results. Delete `data/region_*.parquet` before you run it on a new export.
+`extract.py` and `texts.py` keep what they downloaded. Delete `data/region_*.parquet` before you run them on a new export, and `data/wikipedia_*.json` for newer texts.
 
 ## What comes out
 
@@ -31,6 +32,7 @@ cd ..
 | --- | --- |
 | `DE.json` | Taxonomy, English and German names, and records per species and state |
 | `DE-photos.json` | One freely licensed photo per species, with its licence and credit |
+| `DE-texts-en.json`, `DE-texts-de.json` | A short text on each group from kingdom to genus, with the title of its Wikipedia article |
 
 Rarity is not stored. The app works it out from the record counts with `packages/game-core/src/rarity.ts`, so there is only one formula.
 
@@ -41,9 +43,12 @@ Rarity is not stored. The app works it out from the record counts with `packages
 - **States:** each record is matched to a state outline. iNaturalist blurs the coordinates of threatened species by up to about 20 km, so near a border they can land in the neighbouring state. Records at sea are left out.
 - **Subspecies** count towards their species. Hybrids are left out.
 - **Photos:** about 200 of the best-known species have a photo picked by eye, listed in `photo_choices.json`. Add a taxon id and photo id there to fix a bad one. The rest are picked automatically, so some are poor. Only licences that allow a cropped copy are used. The photographer's public name is stored where the licence requires a credit.
+- **Texts:** iNaturalist keeps the introduction of the Wikipedia article on each taxon. `texts.py` asks its API for them, at one request per second, and shortens them to a few sentences. Many scientific names also belong to a goddess, a town or a plant, so a text is only used when it names the group and a larger group around it, or its rank. The others are written to `data/doubtful_*.json`. Read them, and add a taxon id to `accept` in `text_choices.json` if a text is right, or to `leave_out` if a wrong one slipped through.
+- **Translated texts:** German Wikipedia has no fitting article for many groups that players meet often. `translated` in `text_choices.json` holds short German versions of the English article for these. Do not add facts that the article does not have.
 
 ## Sources
 
 - [iNaturalist open dataset](https://github.com/inaturalist/inaturalist-open-data), export of 27 November 2026
 - iNaturalist taxonomy archive, 1 December 2026
+- Introductions of [Wikipedia](https://www.wikipedia.org/) articles, through the iNaturalist API in December 2026, under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The shortened and translated versions in `DE-texts-*.json` and `text_choices.json` are under the same licence, not under MIT
 - [Natural Earth](https://www.naturalearthdata.com/) state outlines, public domain
