@@ -4,7 +4,7 @@
 
 1. **Start in the dark.** The whole tree of life is locked. The player is a Wiesenkrümel, level 0.
 2. **Observe.** The player posts an observation with the iNaturalist app and enters their username in Umwelt once.
-3. **Unlock.** An identified find unlocks its species and every group above it, up to the kingdom, and nothing beside them.
+3. **Unlock.** A find that is identified to a species unlocks it and every group above it, up to the kingdom, and nothing beside them.
 4. **Follow the story or wander.** The story has fixed chapters. Free finds of anything alive also unlock branches, give XP and count towards goals, even those of later chapters.
 5. **Learn.** Goals say how to recognise a species. Its card shows photos, the player's observations with their links, its rarity and its lineage.
 
@@ -20,14 +20,15 @@ The state of a game is a function of the player's public iNaturalist records and
 - **Progress can shrink** when a record is deleted or gets another name. It then matches iNaturalist again.
 - **Anyone can open anyone's world,** because the records are public.
 
-| Record on iNaturalist | Lights the tree | XP and goals |
+| Record on iNaturalist | Unlocks its groups | XP and goals |
 | --- | --- | --- |
 | Research grade | yes | yes |
 | Research grade, but the day is hidden | yes | yes, except for seasons |
 | Still needs identification | yes | once the community confirms it |
+| Identified only to a group, such as a genus | no | no |
 | Not wild or unidentified | no | no |
 
-A find that is only identified to a genus or family unlocks the branch down to there, confirmed or not. The Finds page lists these observations separately with their links, because they add no species. Without a username there is a practice world with pretend finds. It ends when a username is entered.
+Only a species unlocks its groups, confirmed or not. A species that is missing from `DE.json` has no hexagon and adds nothing to the number of species, but it still unlocks the groups that we know. The Finds page lists such observations, and those without a species, separately with their links. Without a username there is a practice world with pretend finds. It ends when a username is entered.
 
 ### Reading the records
 

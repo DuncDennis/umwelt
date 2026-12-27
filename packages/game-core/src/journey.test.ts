@@ -11,7 +11,7 @@ const OTHER_OAK: Path = [1, 2, 3, 4, 5, 6, 8];
 const BIRD: Path = [20, 21, 22, 23, 24, 25, 26];
 
 const find = (path: Path, more: Partial<Find> = {}): Find => ({
-  path, on: "2026-06-15", counts: true, tiers: { country: "common", state: "common" }, typical: false, ...more,
+  path, toSpecies: true, on: "2026-06-15", counts: true, tiers: { country: "common", state: "common" }, typical: false, ...more,
 });
 
 const story: Chapter[] = [
@@ -32,7 +32,15 @@ describe("play", () => {
     expect(outcomes.map(total)).toEqual([70, 10, 70, XP.repeat]);
   });
 
-  it("unlocks only down to the rank that was identified, and skips ranks that do not exist", () => {
+  it("changes nothing with a find that has no species", () => {
+    const genera: Chapter[] = [{ id: "a", goals: [{ id: "genus", within: [1], rank: "genus", count: 1 }] }];
+    const coarse = find([1, 2, 3, 4, 5, 6, null], { toSpecies: false });
+    const { unlocked, xp, progress, outcomes } = play([coarse], genera);
+    expect([unlocked.size, xp, progress.get("genus"), total(outcomes[0]!)]).toEqual([0, 0, 0, 0]);
+    expect(play([coarse, find(OAK)], []).outcomes[1]!.opened).toEqual(OAK);
+  });
+
+  it("unlocks the known groups of a species that has no place in the tree, and skips ranks that do not exist", () => {
     const { unlocked, species } = play([find([1, null, 3, 4, 5, null, null])], story);
     expect([...unlocked]).toEqual([1, 3, 4, 5]);
     expect(species.size).toBe(0);

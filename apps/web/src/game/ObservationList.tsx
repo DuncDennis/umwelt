@@ -25,7 +25,7 @@ export function ObservationList({ own, title, named = false }: { own: readonly S
             <a href={`https://www.inaturalist.org/observations/${find.observation}`} target="_blank" rel="noreferrer">
               {find.photos?.[0] ? <img src={find.photos[0].url} alt="" loading="lazy" decoding="async" /> : <i />}
               <span>
-                {named && <b>{shortName(commonName(country, country.positionOf.get(find.taxon)!, language), language)}</b>}
+                {named && <b>{find.unlisted ?? shortName(commonName(country, country.positionOf.get(find.taxon)!, language), language)}</b>}
                 <Day>{find.on ? t.card.on(find.on) : t.card.noDate}</Day>
                 {placeText(t, find)}
                 {!find.confirmed && <small>{t.card.unconfirmed}</small>}

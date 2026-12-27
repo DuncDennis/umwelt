@@ -345,7 +345,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
             {t.ranks[country.file.taxa.rank[pointed]!]},{" "}
             {isSpecies(country, pointed)
               ? unlocked.has(pointed) ? t.world.found : t.world.notFound
-              : unlocked.has(pointed) ? t.speciesOutOf(found.get(pointed) ?? 0, view.species[pointed]!) : t.world.oneFind}
+              : unlocked.has(pointed) ? t.speciesOutOf(found.get(pointed) ?? 0, view.species[pointed]!) : t.world.oneSpecies}
           </span>
           {by === "finger" && <span>{t.world.tapAgain}</span>}
         </div>

@@ -56,7 +56,7 @@ export const Branches = memo(function Branches({ view, focus, unlocked, found, o
           <HexLock />
           <span>
             {isSpecies(country, children[0]!) ? t.world.unknownCount(locked) : t.world.lockedCount(locked)}
-            <small>{t.world.oneFindEach}</small>
+            <small>{isSpecies(country, children[0]!) ? t.world.notFound : t.world.oneSpeciesEach}</small>
           </span>
         </li>
       )}

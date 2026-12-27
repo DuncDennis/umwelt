@@ -1,6 +1,6 @@
-import type { Country } from "../data/country";
+import { isSpecies, type Country } from "../data/country";
 import { licenceName } from "../data/photos";
-import type { SavedFind } from "./finds";
+import { hasSpecies, type SavedFind } from "./finds";
 
 const API = "https://api.inaturalist.org/v2/observations";
 const PER_PAGE = 200;
@@ -9,6 +9,8 @@ const HOUR_MS = 3_600_000;
 const REREAD_MS = 7 * 24 * HOUR_MS;
 
 const GERMANY = 7207;
+/** iNaturalist's number for the rank of species. Subspecies and the like are lower. */
+const SPECIES_LEVEL = 10;
 
 /** iNaturalist's place ids of the German states. */
 export const PLACES: Record<string, number> = {
@@ -23,7 +25,7 @@ export interface Observation {
   observed_on: string | null;
   updated_at: string;
   quality_grade: "research" | "needs_id" | "casual";
-  taxon: { id: number; ancestor_ids: number[] } | null;
+  taxon: { id: number; name: string; rank_level: number; ancestor_ids: number[] } | null;
   place_ids: number[] | null;
   place_guess: string | null;
   obscured: boolean;
@@ -31,10 +33,10 @@ export interface Observation {
 }
 
 const FIELDS =
-  "(id:!t,observed_on:!t,updated_at:!t,quality_grade:!t,place_ids:!t,place_guess:!t,obscured:!t,photos:(url:!t,license_code:!t),taxon:(id:!t,ancestor_ids:!t))";
+  "(id:!t,observed_on:!t,updated_at:!t,quality_grade:!t,place_ids:!t,place_guess:!t,obscured:!t,photos:(url:!t,license_code:!t),taxon:(id:!t,name:!t,rank_level:!t,ancestor_ids:!t))";
 
 /** Goes up when a find holds more than before. Older copies are then read again. */
-export const RECORDS_VERSION = 2;
+export const RECORDS_VERSION = 3;
 
 /** A copy of a player's records. Reading them again from iNaturalist gives the same. */
 export interface Records {
@@ -119,6 +121,7 @@ export function toSaved(country: Country, one: Observation): SavedFind | null {
   const place = one.place_ids?.find((id) => STATE_AT.has(id));
   return {
     taxon,
+    ...(one.taxon.rank_level <= SPECIES_LEVEL && !isSpecies(country, country.positionOf.get(taxon)!) && { unlisted: one.taxon.name }),
     on: one.observed_on,
     observation: one.id,
     area: place === undefined ? null : STATE_AT.get(place)!,
@@ -129,11 +132,11 @@ export function toSaved(country: Country, one: Observation): SavedFind | null {
   };
 }
 
-/** The confirmed finds that were not there before, or were unconfirmed or something else. */
-export function newlyConfirmed(old: readonly SavedFind[], now: readonly SavedFind[]): SavedFind[] {
+/** The confirmed finds with a species that were not there before, or were unconfirmed or something else. */
+export function newlyConfirmed(country: Country, old: readonly SavedFind[], now: readonly SavedFind[]): SavedFind[] {
   const before = new Map(old.map((find) => [find.observation!, find]));
   return now.filter((find) => {
     const was = before.get(find.observation!);
-    return find.confirmed && !(was?.confirmed && was.taxon === find.taxon);
+    return find.confirmed && hasSpecies(country, find) && !(was?.confirmed && was.taxon === find.taxon && was.unlisted === find.unlisted);
   });
 }

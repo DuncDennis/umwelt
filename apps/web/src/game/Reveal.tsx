@@ -35,7 +35,7 @@ export function Reveal({ find, outcome, viewOf, more, onClose }: {
     return () => clearTimeout(timer);
   }, [step, done]);
 
-  const name = commonName(country, taxon, language);
+  const name = find.unlisted ?? commonName(country, taxon, language);
   const sharpness = done ? SHARP : 1 + Math.floor(((SHARP - 1) * step * step) / (path.length * path.length));
   const { xp } = outcome;
   const up = outcome.level.after > outcome.level.before;
@@ -65,7 +65,7 @@ export function Reveal({ find, outcome, viewOf, more, onClose }: {
           <h2>{name}</h2>
           {isSpecies(country, taxon)
             ? <Rarity species={taxon} area={find.area} viewOf={viewOf} />
-            : <p>{t.reveal.onlyTo(t.ranks[taxa.rank[taxon]!]!)}</p>}
+            : <p>{t.reveal.unlisted}</p>}
           {find.confirmed ? (
             <dl>
               {earned.filter(([, value]) => value > 0).map(([label, value]) => (
