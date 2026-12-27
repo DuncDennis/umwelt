@@ -4,6 +4,8 @@ import { KINGDOMS, indexCountry, type Country, type CountryFile, type PhotoFile 
 export interface Loaded {
   country: Country;
   photos: PhotoFile;
+  /** The place of each species on the world map. See world/layout.ts. */
+  plan: number[];
 }
 
 async function load<T>(file: string): Promise<T> {
@@ -16,8 +18,8 @@ async function load<T>(file: string): Promise<T> {
 export function useCountry(): Loaded | "failed" | null {
   const [data, setData] = useState<Loaded | "failed" | null>(null);
   useEffect(() => {
-    Promise.all([load<CountryFile>("DE.json"), load<PhotoFile>("DE-photos.json")]).then(
-      ([file, photos]) => setData({ country: indexCountry(file, KINGDOMS), photos }),
+    Promise.all([load<CountryFile>("DE.json"), load<PhotoFile>("DE-photos.json"), load<number[]>("DE-world.json")]).then(
+      ([file, photos, plan]) => setData({ country: indexCountry(file, KINGDOMS), photos, plan }),
       () => setData("failed"),
     );
   }, []);
