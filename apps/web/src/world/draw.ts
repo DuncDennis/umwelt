@@ -4,7 +4,7 @@ import type { Tile } from "../hex/FacetPhoto";
 import type { Camera } from "./camera";
 import { STEPS, X, Y, cellsWithin } from "./grid";
 import { DEEP, type Layout } from "./layout";
-import { FOUND, shade, type Ground, type Tints } from "./light";
+import { FOUND, LOCKED, OPEN, shade, type Ground, type Tints } from "./light";
 import { hills } from "./noise";
 
 export const INK = "#190b26";
@@ -20,6 +20,8 @@ export interface Scene {
   /** The ground of each species. */
   grounds: readonly Ground[];
   glow: Uint8Array;
+  /** The region of each species, see regionsOf. */
+  land: Int32Array;
   tints: Tints;
   /** The branch of the focus that each cell belongs to, or -1 outside the focus. */
   branch: Int32Array;
@@ -49,7 +51,7 @@ function visible({ x, y, reach }: Camera, { width, height }: HTMLCanvasElement):
 export function drawWorld(
   context: CanvasRenderingContext2D,
   density: number,
-  { layout: { speciesAt, depth }, camera, grounds, glow, tints, branch, twig, single, pictureSize, pictureOf }: Scene,
+  { layout: { speciesAt, depth }, camera, grounds, glow, land: regions, tints, branch, twig, single, pictureSize, pictureOf }: Scene,
 ) {
   context.fillStyle = SEA;
   context.fillRect(0, 0, context.canvas.width, context.canvas.height);
@@ -86,12 +88,15 @@ export function drawWorld(
     const species = speciesAt[cell]!;
     const [x, y] = [X[cell]!, Y[cell]!];
     const ground = grounds[species]!;
-    const hue = Math.round(tints.hue[species]!);
+    const locked = glow[species] === LOCKED;
+    // A locked region has a single colour, so that it does not show what is inside.
+    const tinted = locked ? regions[species]! : species;
+    const hue = Math.round(tints.hue[tinted]!);
     // Light from the upper left on hills gives the land its relief.
     const slope = hills(x / 13, y / 13, 81) - hills((x - 2) / 13, (y - 2) / 13, 81);
     const relief = Math.max(-1, Math.min(1, Math.round(slope * 6)));
-    const lift = Math.round((tints.light[species]! + relief * 0.008 - (branch[cell]! < 0 ? 0.13 : 0)) * 1000) / 1000;
-    const own = glow[species] === FOUND ? FOUND - 1 : glow[species]!;
+    const lift = Math.round((tints.light[tinted]! * (locked ? 0.5 : 1) + relief * 0.008 - (branch[cell]! >= 0 ? 0 : locked ? 0.04 : 0.13)) * 1000) / 1000;
+    const own = locked ? LOCKED : OPEN;
     const key = `${ground.hue}/${own}/${hue}/${lift}`;
     let batch = batches.get(key);
     if (!batch) {
@@ -125,7 +130,7 @@ export function drawWorld(
     context.lineCap = "round";
     context.stroke();
   };
-  outline((cell) => twig[cell]!, `${INK}aa`, Math.max(0.7 / pixels, 0.14));
+  outline((cell) => (glow[speciesAt[cell]!] === LOCKED ? -1 : twig[cell]!), `${INK}aa`, Math.max(0.7 / pixels, 0.14));
   // Single species need no border between them, only one around their group.
   outline((cell) => branch[cell]!, INK, single ? 0.16 : Math.max(1.6 / pixels, 0.36));
   if (single) outline((cell) => Math.min(branch[cell]!, 0), INK, 0.36);

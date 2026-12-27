@@ -4,7 +4,7 @@
 
 1. **Start in the dark.** The whole tree of life is locked. The player is a Wiesenkrümel, level 0.
 2. **Observe.** The player posts an observation with the iNaturalist app and enters their username in Umwelt once.
-3. **Unlock.** An identified find lights up its species and every branch above it, up to the kingdom.
+3. **Unlock.** An identified find unlocks its species and every group above it, up to the kingdom, and nothing beside them.
 4. **Follow the story or wander.** The story has fixed chapters. Free finds of anything alive also unlock branches, give XP and count towards goals, even those of later chapters.
 5. **Learn.** Goals say how to recognise a species. Its card shows photos, the player's observations with their links, its rarity and its lineage.
 
@@ -55,14 +55,15 @@ The pixels of the game are hexagons.
 - **The world map** is the tree of life. Animals, plants and fungi are one continent each, made of a main land and islands. Every phylum and every class is land of its own with sea around it. The orders, families and genera are the countries, provinces and districts on it.
 - **Every hexagon is exactly one species**, at every zoom level. Every group from class to genus is one connected area, so its size is its number of species. A test checks both rules.
 - **A species keeps its place.** Zooming in moves the view closer on the same map, and the neighbours of a group stay visible around it.
-- **Names** show on hover with a mouse. On a touch screen the first tap shows the name and the second tap opens the region.
+- **Locked regions** are dark and have no name, only a lock. Hovering tells their rank, and their card also the number of species. The three kingdoms are the exception: their names always show. See `isNamed` in `apps/web/src/world/light.ts`.
+- **Names** of unlocked regions show on hover with a mouse. On a touch screen the first tap shows the name and the second tap opens the region.
 - **Colour** shows the hierarchy. Plants are green, animals orange-yellow and fungi brown. Every class, order, family and genus varies the colour of the group above it, with smaller steps from rank to rank. Siblings that touch on the map get clearly different steps. See `tintsOf` in `apps/web/src/world/light.ts`. Colour says nothing about rarity.
-- **Brightness** shows how many of the seven groups of a species are unlocked. A find is white, its genus is brightest after that, and so on up to the kingdom. A legend below the map says so.
-- **Small groups** are too small to tap from afar. The row of buttons below the map opens every branch, however small.
+- **Brightness** has three steps: a locked region is dark, an unlocked one is in daylight, and a find is white. The regions are those of the current level, so an unlocked class is bright as a whole, and its locked orders turn dark after zooming in. A locked region has one colour, so that it does not show the groups inside.
+- **Small groups** are too small to tap from afar. The row of buttons below the map opens every unlocked branch, however small, and counts the locked ones.
 - From afar a hexagon is only two or three pixels wide on a phone, so finds are drawn larger there, like towns on a map. As soon as families are the regions on the map, found species show their picture. In large orders the hexagons are too small for that, so pictures cover their surroundings, and a find without room stays a dot. Higher up, all finds are white dots. A picture does not change what hovering or a click does: both mean the region of the current level.
 - **Hovering** must stay cheap. The lit region is one outline (`outline.ts`) instead of thousands of hexagons, and moving the pointer renders only the signpost.
 - **Species pictures** are the default photos of iNaturalist, redrawn as hexagons in 31 fixed inks. This gives every species pixel art without drawing 21,000 pictures. Where the licence of the default photo forbids changes, the picture comes from the freely licensed photo in `DE-photos.json`.
-- **Only found species have a picture.** All others show a dark hexagon with the icon of their group. An observation that iNaturalist has not confirmed yet is enough.
+- **Only found species have a picture.** On the map all others are dark hexagons with a question mark. In the story and the challenges they are dark hexagons with the icon of their group. An observation that iNaturalist has not confirmed yet is enough.
 - **The card of a species** shows ordinary photos: the default one of iNaturalist first, then those of the player's observations. Each one names its author and licence.
 - **Icons and lettering** for level names are made of hexagons too. Running text is not, so that it stays readable outdoors.
 

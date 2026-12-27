@@ -56,8 +56,15 @@ export const de: Texts = {
     found: "gefunden",
     notFound: "noch nicht gefunden",
     more: (count) => `${number(count)} weitere`,
-    legend: "Ein Sechseck ist eine Art. Je mehr ihrer Gruppen du freigeschaltet hast, desto heller leuchtet es. Jede Gruppe hat einen Farbton der Gruppe über ihr.",
-    dark: "dunkel",
+    legend: "Ein Sechseck ist eine Art. Ein Fund schaltet alle Gruppen frei, zu denen er gehört, und sonst nichts. Die anderen Gebiete bleiben dunkel und namenlos.",
+    locked: "gesperrt",
+    unlocked: "freigeschaltet",
+    lockedRegion: "Gesperrtes Gebiet",
+    unknownSpecies: "Unbekannte Art",
+    oneFind: "ein Fund schaltet es frei",
+    lockedCount: (count) => `${number(count)} ${count === 1 ? "gesperrtes Gebiet" : "gesperrte Gebiete"}`,
+    unknownCount: (count) => `${number(count)} unbekannte ${count === 1 ? "Art" : "Arten"}`,
+    oneFindEach: "Je ein Fund genügt",
     tapAgain: "Zum Öffnen nochmal tippen",
   },
 
@@ -177,11 +184,11 @@ export const de: Texts = {
   },
 
   locked: {
-    species: "Du hast diese Art noch nicht gefunden. Ein Fund bringt ihr Sechseck und alle ihre Gruppen zum Leuchten.",
+    species: "Du hast diese Art noch nicht gefunden. Ein Fund schaltet sie und alle ihre Gruppen frei.",
     group: (rank) =>
-      `${["Dieses Reich", "Dieser Stamm", "Diese Klasse", "Diese Ordnung", "Diese Familie", "Diese Gattung"][rank]} ist noch dunkel. Ein einziger Fund genügt, und es wird hell.`,
-    recorded: (count, place, best) =>
-      `${number(count)} ${count === 1 ? "Art daraus wurde" : "Arten daraus wurden"} ${place} schon gemeldet. Am häufigsten: ${best}.`,
+      `${["Dieses Reich", "Dieser Stamm", "Diese Klasse", "Diese Ordnung", "Diese Familie", "Diese Gattung"][rank]} ist noch gesperrt. Ein einziger Fund daraus genügt zum Freischalten.`,
+    recorded: (count, place) =>
+      `${number(count)} ${count === 1 ? "Art daraus wurde" : "Arten daraus wurden"} ${place} schon gemeldet.`,
     nobody: (place) => `Bisher gibt es ${place} keine bestätigte Beobachtung daraus.`,
   },
 

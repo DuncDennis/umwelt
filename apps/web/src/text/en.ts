@@ -58,8 +58,15 @@ export const en = {
     found: "found",
     notFound: "not found yet",
     more: (count: number) => `${number(count)} more`,
-    legend: "One hexagon is one species. The more of its groups you have unlocked, the brighter it is. Each group has a shade of the group above it.",
-    dark: "dark",
+    legend: "One hexagon is one species. A find unlocks every group it belongs to, and nothing else. The other regions stay dark and nameless.",
+    locked: "locked",
+    unlocked: "unlocked",
+    lockedRegion: "Locked region",
+    unknownSpecies: "Unknown species",
+    oneFind: "one find unlocks it",
+    lockedCount: (count: number) => `${number(count)} locked ${count === 1 ? "region" : "regions"}`,
+    unknownCount: (count: number) => `${number(count)} unknown species`,
+    oneFindEach: "One find each",
     tapAgain: "Tap again to open",
   },
 
@@ -183,10 +190,10 @@ export const en = {
   },
 
   locked: {
-    species: "You have not found this species yet. One find lights up its hexagon and all its groups.",
-    group: (rank: number): string => `This ${en.ranks[rank]} is still dark. A single find from it lights it up.`,
-    recorded: (count: number, place: string, best: string) =>
-      `${number(count)} of its species ${count === 1 ? "has" : "have"} been recorded ${place}. The most reported one is: ${best}.`,
+    species: "You have not found this species yet. One find unlocks it and all its groups.",
+    group: (rank: number): string => `This ${en.ranks[rank]} is still locked. A single find from it unlocks it.`,
+    recorded: (count: number, place: string) =>
+      `${number(count)} of its species ${count === 1 ? "has" : "have"} been recorded ${place}.`,
     nobody: (place: string) => `Nobody has a confirmed record of it ${place} yet.`,
   },
 

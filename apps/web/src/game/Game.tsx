@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ComponentProps } from "react";
 import { LEVELS, STORY, type Goal, type Season } from "@umwelt/game-core";
-import { ROOT, commonName, isSpecies, settle, shortName, speciesTotal, type Language } from "../data/country";
+import { ROOT, commonName, isSpecies, lineage, settle, shortName, speciesTotal, type Language } from "../data/country";
 import { useCountry, type Loaded } from "../data/load";
 import { prepareDefaultPhotos } from "../data/defaultPhoto";
 import { ONLINE } from "../host";
@@ -49,7 +49,9 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
   const game = useGame(country);
   const { viewOf, journey, unlocked, found, celebrations, celebrated } = game;
   const [tab, setTab] = useState<Tab>(tabNow);
-  const [focus, setFocus] = useState(ROOT);
+  const [wanted, setFocus] = useState(ROOT);
+  // Another username or a deleted record can lock the group on the map again. Then the closest one above it shows.
+  const focus = useMemo(() => lineage(country, wanted).findLast((taxon) => unlocked.has(taxon)) ?? ROOT, [country, wanted, unlocked]);
   const [panel, setPanel] = useState<Panel | null>(() => (ONLINE && !game.login && game.finds.length === 0 ? { kind: "add" } : null));
   // The world keeps the old light until the celebration is over, and then spreads the new one.
   const [seen, setSeen] = useState(unlocked);
@@ -85,10 +87,11 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
   const up = outside(country, whole, { taxon: focus, page: 0 })?.taxon;
   /** Zooms into an unlocked group. A species, or a group with a single one, opens a card instead. */
   const open = useCallback((branch: number) => {
+    if (!unlocked.has(branch)) return setPanel({ kind: "locked", taxon: branch });
     const taxon = whole.species[branch] === 1 ? whole.best[branch]! : branch;
     if (!unlocked.has(taxon)) setPanel({ kind: "locked", taxon });
     else if (isSpecies(country, taxon)) openSpecies(taxon);
-    else setFocus(settle(country, whole, taxon));
+    else setFocus(settle(country, whole, taxon, (inner) => unlocked.has(inner)));
   }, [country, whole, unlocked, openSpecies]);
 
   return (

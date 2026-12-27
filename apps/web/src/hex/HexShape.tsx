@@ -90,6 +90,15 @@ export function HexText({ text, rows = 19 }: { text: string; rows?: number }) {
   );
 }
 
+/** A padlock with a keyhole, as the horizontal positions of the hexagons in each row. */
+const LOCK = [[1.5, 2.5], [1, 3], [0.5, 3.5], [0, 1, 2, 3, 4], [0.5, 1.5, 2.5, 3.5], [0, 1, 3, 4], [0.5, 1.5, 2.5, 3.5], [0, 1, 2, 3, 4]];
+const LOCK_PATH = hexPath(LOCK.flatMap((row, i) => row.map((x) => cellAt(x - (i + 1) / 2, i + 1))), 0.98);
+
+/** Marks a region that is still locked. */
+export function HexLock() {
+  return <svg className="hex-lock" viewBox="-1.2 0.3 9.4 13" aria-hidden="true"><path d={LOCK_PATH} fill="currentColor" /></svg>;
+}
+
 /** The icon of a kingdom, phylum, class or order, made of hexagons. */
 export function HexIcon({ taxon, rows = 17 }: { taxon: number; rows?: number }) {
   const { country } = useAtlas();
