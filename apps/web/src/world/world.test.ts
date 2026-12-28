@@ -12,7 +12,7 @@ import { FOUND, LOCKED, OPEN, glowOf, isNamed, regionsOf, tintsOf } from "./ligh
 import { outlineOf } from "./outline";
 import { planWorld, type Relatives, type Tree } from "./plan";
 import tree from "./tree.json?raw";
-import { pickPictures } from "./World";
+import { branchNear, pickPictures } from "./World";
 
 const country = indexCountry(JSON.parse(raw) as CountryFile, KINGDOMS);
 const view = viewArea(country, country.file.country.id);
@@ -78,6 +78,18 @@ test("a region is a branch of the focus, or of the first group around both", () 
   expect(regionsOf(country, animals)[species]).toBe(plants);
   expect(regionsOf(country, path[2]!)[species]).toBe(path[3]);
   expect(regionsOf(country, path.at(-2)!)[species]).toBe(species);
+});
+
+test("only the branches of the focus react to the pointer, and the sea beside them", () => {
+  const [animals, plants] = presentChildren(country, view, ROOT) as [number, number];
+  const branch = new Int32Array(layout.speciesAt.length).fill(-1);
+  for (const child of presentChildren(country, view, animals)) for (const cell of cellsOf(child)) branch[cell] = child;
+  for (const child of presentChildren(country, view, animals)) expect(branchNear(layout, branch, cellsOf(child)[0]!, 3)).toBe(child);
+  expect(cellsOf(plants).every((cell) => branchNear(layout, branch, cell, 3) === null)).toBe(true);
+  const coast = (group: number) => cellsOf(group).flatMap((cell) => STEPS.map((step) => cell + step)).find((cell) => layout.speciesAt[cell]! < 0)!;
+  expect(branch[coast(animals)]).toBe(-1);
+  expect(lineage(country, branchNear(layout, branch, coast(animals), 1)!)[0]).toBe(animals);
+  expect(branchNear(layout, branch, coast(plants), 1)).toBeNull();
 });
 
 test("a find unlocks its own branch at every level, and nothing beside it", () => {

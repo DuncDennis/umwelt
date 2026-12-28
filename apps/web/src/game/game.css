@@ -72,6 +72,11 @@ h1 .hex-text { height: 25px; }
 .levels .current { font-weight: 700; }
 .levels .current > ::before { background: var(--hot); scale: 1.4; }
 
+/* The way to the current group in small print. The line stays while it is empty, so that the map does not move. */
+.trail { display: flex; flex-wrap: wrap; min-height: 18px; font-size: 13px; line-height: 18px; color: var(--soft); }
+.trail li:not(:last-child)::after { content: "›"; margin: 0 6px; }
+@media (max-width: 899px) { .trail { align-content: start; min-height: 32px; font-size: 12px; line-height: 16px; } }
+
 .test-only { display: block; min-height: 44px; margin-bottom: 8px; padding: 4px 14px; border: 2px dashed var(--soft); font-size: 14px; font-weight: 600; }
 .test-only[aria-pressed="true"] { background: var(--ink); color: #fff; }
 
@@ -81,13 +86,13 @@ h1 .hex-text { height: 25px; }
 .here h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .here p { flex: none; margin-left: auto; font-size: 14px; font-weight: 600; }
 
-/* The first words on the group on the map. Always two lines high, so that the map stays where it is. */
-.teaser { display: flex; align-items: end; gap: 12px; width: 100%; height: 48px; margin-bottom: 8px; font-size: 14px; line-height: 20px; color: var(--soft); }
+/* The first words on the group on the map. Always two lines high, so that the legend stays where it is. */
+.teaser { display: flex; align-items: end; gap: 12px; width: 100%; height: 48px; margin-top: 10px; font-size: 14px; line-height: 20px; color: var(--soft); }
 .teaser span { flex: 1; align-self: center; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .teaser b { flex: none; padding: 4px 0; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 
 /* The world */
-.world { position: relative; height: max(400px, 100svh - 386px); }
+.world { position: relative; height: max(400px, 100svh - 348px); }
 @media (max-width: 899px) { .world { left: 50%; translate: -50%; width: min(100% + 32px, 62svh); height: auto; aspect-ratio: 5 / 6; } }
 .world canvas { display: block; width: 100%; height: 100%; clip-path: polygon(22px 0, calc(100% - 22px) 0, 100% 13px, 100% calc(100% - 13px), calc(100% - 22px) 100%, 22px 100%, 0 calc(100% - 13px), 0 13px); touch-action: pan-y; }
 .world .pointing { cursor: pointer; }
