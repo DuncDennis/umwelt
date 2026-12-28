@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ComponentProps } from "react";
-import { ROOT, commonName, isSpecies, lineage, outOf, settle, shortName, speciesTotal, type Country, type Language } from "../data/country";
+import { ROOT, commonName, isSpecies, lineage, outOf, settle, shortName, speciesTotal, type Language } from "../data/country";
 import { useCountry, type Loaded } from "../data/load";
 import { prepareDefaultPhotos } from "../data/defaultPhoto";
 import { ONLINE } from "../host";
@@ -42,12 +42,8 @@ type Panel =
 
 function Play({ country, photos, plan, language, onLanguage }: Loaded & { language: Language; onLanguage: () => void }) {
   const t = TEXTS[language];
-  const own = useGame(country);
-  // For testing during development. It lasts until the page reloads and touches no finds or saved data.
-  const [allOpen, setAllOpen] = useState(false);
-  const unlocked = useMemo(() => (allOpen ? withAllGroups(country, own.unlocked) : own.unlocked), [country, own.unlocked, allOpen]);
-  const game = { ...own, unlocked };
-  const { viewOf, species, found, celebrations, celebrated } = game;
+  const game = useGame(country);
+  const { viewOf, species, unlocked, found, celebrations, celebrated } = game;
   const [tab, setTab] = useState<Tab>(tabNow);
   const [wanted, setFocus] = useState(ROOT);
   // Another username or a deleted record can lock the group on the map again. Then the closest one above it shows.
@@ -105,11 +101,6 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
 
         <main>
           <section className="view" aria-label={t.game.tree}>
-            {import.meta.env.DEV && (
-              <button type="button" className="test-only" aria-pressed={allOpen} onClick={() => setAllOpen(!allOpen)}>
-                {allOpen ? t.game.testOff : t.game.testOn}
-              </button>
-            )}
             <RankBar taxon={focus} view={whole} onOpen={setFocus} />
             <Trail taxon={focus} />
             <div className="here">
@@ -162,13 +153,6 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
       {panel?.kind === "locked" && <LockedCard taxon={panel.taxon} game={game} onClose={() => setPanel(null)} />}
     </AppContext>
   );
-}
-
-/** The unlocked taxa and every group. Species stay as they are. */
-function withAllGroups(country: Country, unlocked: ReadonlySet<number>): Set<number> {
-  const all = new Set(unlocked);
-  for (const taxon of country.positionOf.values()) if (!isSpecies(country, taxon)) all.add(taxon);
-  return all;
 }
 
 /** The map and its branches. It remembers what the pointer is on, so that hovering renders nothing else. */

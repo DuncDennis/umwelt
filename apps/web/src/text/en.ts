@@ -33,9 +33,6 @@ export const en = {
     addFind: "Add a find",
     tree: "Tree of life",
     backOut: "Back out",
-    /** Only shown during development. */
-    testOn: "Test: unlock all regions",
-    testOff: "Test: back to my own world",
   },
 
   world: {

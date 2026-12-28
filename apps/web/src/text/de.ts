@@ -35,8 +35,6 @@ export const de: Texts = {
     addFind: "Neuer Fund",
     tree: "Baum des Lebens",
     backOut: "Zurück nach außen",
-    testOn: "Test: alle Regionen freischalten",
-    testOff: "Test: zurück zu meiner Welt",
   },
 
   world: {
