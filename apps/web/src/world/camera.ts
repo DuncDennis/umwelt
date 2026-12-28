@@ -29,6 +29,23 @@ export function between(from: Camera, to: Camera, t: number): Camera {
   return { x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share, reach };
 }
 
+/** Whether the first view shows all that the second one does, on a map with this height for a width of 1. */
+export function covers(outer: Camera, inner: Camera, height: number): boolean {
+  const spare = outer.reach - inner.reach + 1e-6;
+  return Math.abs(outer.x - inner.x) <= spare && Math.abs(outer.y - inner.y) <= spare * height;
+}
+
+/** The closest view that shows all that both of these do. */
+export function around(a: Camera, b: Camera, height: number): Camera {
+  const side = (axis: "x" | "y", size: number) => {
+    const low = Math.min(a[axis] - a.reach * size, b[axis] - b.reach * size);
+    const high = Math.max(a[axis] + a.reach * size, b[axis] + b.reach * size);
+    return { middle: (low + high) / 2, half: (high - low) / 2 };
+  };
+  const [x, y] = [side("x", 1), side("y", height)];
+  return { x: x.middle, y: y.middle, reach: Math.max(x.half, y.half / height) };
+}
+
 /** The cell closest to the middle of an area. */
 export function middleOf(members: readonly number[]): number {
   let [x, y] = [0, 0];

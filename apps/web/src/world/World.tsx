@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEven
 import { ROOT, speciesBelow, type AreaView } from "../data/country";
 import { cellOf as gridAt } from "../hex/grid";
 import { useApp } from "../ui/app";
-import { frame } from "./camera";
+import { frame, type Camera } from "./camera";
 import { drawRegion, drawWorld } from "./draw";
 import { cellAtGrid } from "./grid";
 import { labelsOf } from "./labels";
@@ -106,12 +106,16 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
     const pictureSize = Math.max(1, PICTURE_FROM / pixels);
     const wanted = Math.max(LEAST_RINGS, Math.min(MOST_RINGS, Math.round((pictureSize * pixels) / RING)));
     const withPicture = pictured ? pickPictures(layout, glow, camera, height / width, pictureSize) : null;
-    const next: Shot = { canvas: document.createElement("canvas"), camera, glow };
-    [next.canvas.width, next.canvas.height] = [wide, tall];
-    drawWorld(next.canvas.getContext("2d")!, density(), {
-      layout, camera, grounds, glow, patches, tints, averages, darkness: (group) => darknessOf(country, group), pictureSize,
-      pictureOf: (species) => (withPicture?.has(species) ? pictureOf(species, wanted) : null), ...scene,
-    });
+    const drawn = (from: Camera, sharpness: number) => {
+      const drawing = document.createElement("canvas");
+      [drawing.width, drawing.height] = [Math.round(wide * sharpness), Math.round(tall * sharpness)];
+      drawWorld(drawing.getContext("2d")!, density() * sharpness, from, {
+        layout, camera, grounds, glow, patches, tints, averages, darkness: (group) => darknessOf(country, group), pictureSize,
+        pictureOf: (species) => (withPicture?.has(species) ? pictureOf(species, wanted) : null), ...scene,
+      });
+      return drawing;
+    };
+    const next: Shot = { canvas: drawn(camera, 1), camera, glow, around: (from) => drawn(from, 0.5) };
 
     const draw = transition(target.getContext("2d")!, layout, shown.current, next);
     shown.current = next;

@@ -20,6 +20,7 @@ const AWAY = lch(0.305, 0.045, 288);
 /** Everything that the drawing depends on. */
 export interface Picture extends Omit<Scene, "regions"> {
   layout: Layout;
+  /** The view that the drawing is made for. It decides how thick lines are and what is large enough to show. */
   camera: Camera;
   /** The ground of each species. */
   grounds: readonly Ground[];
@@ -50,16 +51,28 @@ function visible({ x, y, reach }: Camera, { width, height }: HTMLCanvasElement):
   return cellsWithin(x - reach - 1, x + reach + 1, y - tall - 1, y + tall + 1);
 }
 
+/** So much of a drawing at each edge, as a share of its width, blends into its surroundings during a zoom. */
+export const BLEND = 0.05;
+
+/**
+ * Draws the world as seen from `from`. That is the camera of the picture, or one that sees more. Then the picture is
+ * the same, only smaller, and its middle stays empty, because the drawing from its own camera covers that.
+ */
 export function drawWorld(
   context: CanvasRenderingContext2D,
   density: number,
+  from: Camera,
   { layout: { speciesAt }, depth, camera, grounds, glow, patches, tints, averages, darkness, branch, twig, single, pictureSize, pictureOf }: Picture,
 ) {
   context.fillStyle = SEA;
   context.fillRect(0, 0, context.canvas.width, context.canvas.height);
-  /** CSS pixels per unit. */
-  const pixels = aim(context, camera) / density;
-  const cells = visible(camera, context.canvas);
+  aim(context, from);
+  /** CSS pixels per unit in the intended view. */
+  const pixels = context.canvas.width / 2 / camera.reach / density;
+  const inside = (axis: number, middle: number, half: number) => Math.abs(axis - middle) < half - 2 * BLEND * camera.reach - 2;
+  const tall = (camera.reach * context.canvas.height) / context.canvas.width;
+  const cells = visible(from, context.canvas)
+    .filter((cell) => from === camera || !(inside(X[cell]!, camera.x, camera.reach) && inside(Y[cell]!, camera.y, tall)));
 
   const fill = (style: string, batch: readonly number[], size: number, shift = 0) => {
     context.beginPath();
@@ -128,7 +141,7 @@ export function drawWorld(
 
   // Without gaps between the hexagons, so that no grid shows.
   for (const { style, cells: batch } of flat.values()) fill(style, batch, 1.03);
-  drawStripes(context, density, () => locked.forEach((cell) => traceHex(context, X[cell]!, Y[cell]!, 1.03)));
+  drawStripes(context, (density * camera.reach) / from.reach, () => locked.forEach((cell) => traceHex(context, X[cell]!, Y[cell]!, 1.03)));
 
   const outline = (group: (cell: number) => number, style: string, width: number, coast = false) => {
     context.beginPath();
@@ -176,8 +189,8 @@ export function drawWorld(
   }
 }
 
-/** Diagonal stripes of the same width at every zoom level, on the area that `trace` draws. */
-function drawStripes(context: CanvasRenderingContext2D, density: number, trace: () => void) {
+/** Diagonal stripes of the same width at every zoom level, on the area that `trace` draws. `unit` is the size of a CSS pixel. */
+function drawStripes(context: CanvasRenderingContext2D, unit: number, trace: () => void) {
   const { width, height } = context.canvas;
   context.save();
   context.beginPath();
@@ -186,12 +199,12 @@ function drawStripes(context: CanvasRenderingContext2D, density: number, trace: 
   context.resetTransform();
   context.beginPath();
   // The stripes lean by 45 degrees, so they are further apart along the edge than across.
-  for (let x = 0; x < width + height; x += STRIPES.apart * Math.SQRT2 * density) {
+  for (let x = 0; x < width + height; x += STRIPES.apart * Math.SQRT2 * unit) {
     context.moveTo(x, 0);
     context.lineTo(x - height, height);
   }
   context.strokeStyle = STRIPES.ink;
-  context.lineWidth = STRIPES.width * density;
+  context.lineWidth = STRIPES.width * unit;
   context.stroke();
   context.restore();
 }
