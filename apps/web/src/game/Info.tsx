@@ -1,13 +1,13 @@
 import { useApp } from "../ui/app";
 import { Sheet } from "./Sheet";
 
-/** What the game is about. The text is a placeholder for now. The credits below it have to stay. */
+/** How to read the map. The credits below have to stay. */
 export function Info({ onClose }: { onClose: () => void }) {
   const { t } = useApp();
   return (
     <Sheet label={t.info.title} onClose={onClose}>
       <h2>{t.info.title}</h2>
-      <p>{t.info.placeholder}</p>
+      <p>{t.info.hexagons}</p>
       <h3>{t.info.sources}</h3>
       <p>{t.info.data}</p>
       <p>

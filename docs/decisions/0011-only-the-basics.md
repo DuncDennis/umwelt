@@ -12,7 +12,7 @@ Date: 2026-12-28
 - Only observations confirmed by the community count, on the map and in the list of finds. The game no longer mentions the others. This replaces the rule that an unconfirmed species unlocks its groups.
 - The list of finds shows the species found in the open group, in the order of the tree.
 - Several accounts can be saved on the device, each with its profile picture and finds, and removed again.
-- An info button opens a text about the game. For now it is a placeholder.
+- An info button opens a short text on how to read the map, and the credits.
 
 ## Starting point, open to change
 
