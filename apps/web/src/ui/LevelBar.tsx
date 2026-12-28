@@ -1,4 +1,4 @@
-import { ROOT, commonName, lineage, presentChildren, type AreaView } from "../data/country";
+import { ROOT, commonName, lineage, presentChildren, shortName, type AreaView } from "../data/country";
 import { useAtlas } from "./atlas";
 
 /** Seven stops from kingdom to species. Passed stops lead back out. */
@@ -23,6 +23,16 @@ export function LevelBar({ taxon, view, onOpen }: { taxon: number; view: AreaVie
           </li>
         );
       })}
+    </ol>
+  );
+}
+
+/** The names of all groups around the current place, from the kingdom down to the group itself. Empty for all life. */
+export function Trail({ taxon }: { taxon: number }) {
+  const { country, language, t } = useAtlas();
+  return (
+    <ol className="trail" aria-label={t.levelBar.path}>
+      {lineage(country, taxon).map((step) => <li key={step}>{shortName(commonName(country, step, language), language)}</li>)}
     </ol>
   );
 }
