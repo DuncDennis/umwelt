@@ -4,7 +4,7 @@ import type { Tile } from "../hex/FacetPhoto";
 import type { Camera } from "./camera";
 import { STEPS, X, Y, cellsWithin } from "./grid";
 import { DEEP, type Layout } from "./layout";
-import { FOUND, LOCKED, OPEN, shade, type Ground, type Tints } from "./light";
+import { FOUND, LOCKED, OPEN, OUTSIDE, STRIPES, shade, type Ground, type Tints } from "./light";
 import { hills } from "./noise";
 
 export const INK = "#190b26";
@@ -13,6 +13,8 @@ const SEA = lch(0.27, 0.065, 282);
 const SHALLOWS = [0, 0.56, 0.47, 0.47, 0.4, 0.4, 0.4, 0.345, 0.345, 0.345, 0.345, 0.305, 0.305].map((light) =>
   lch(light, 0.06 + light * 0.05, 262 + (0.56 - light) * 60));
 const SURF = lch(0.4, 0.075, 275);
+/** Land outside the open group is only a shadow on the sea. */
+const AWAY = lch(0.305, 0.045, 288);
 
 export interface Scene {
   layout: Layout;
@@ -20,8 +22,8 @@ export interface Scene {
   /** The ground of each species. */
   grounds: readonly Ground[];
   glow: Uint8Array;
-  /** The region of each species, see regionsOf. */
-  land: Int32Array;
+  /** Steps from each cell to the focus. The sea is shallow only around the focus. */
+  depth: Uint8Array;
   tints: Tints;
   /** The branch of the focus that each cell belongs to, or -1 outside the focus. */
   branch: Int32Array;
@@ -51,7 +53,7 @@ function visible({ x, y, reach }: Camera, { width, height }: HTMLCanvasElement):
 export function drawWorld(
   context: CanvasRenderingContext2D,
   density: number,
-  { layout: { speciesAt, depth }, camera, grounds, glow, land: regions, tints, branch, twig, single, pictureSize, pictureOf }: Scene,
+  { layout: { speciesAt }, depth, camera, grounds, glow, tints, branch, twig, single, pictureSize, pictureOf }: Scene,
 ) {
   context.fillStyle = SEA;
   context.fillRect(0, 0, context.canvas.width, context.canvas.height);
@@ -68,11 +70,17 @@ export function drawWorld(
 
   // Hexagons of one colour are filled together, which is what makes this many of them fast.
   const land: number[] = [];
+  const locked: number[] = [];
+  const outside: number[] = [];
   const waters: number[][] = SHALLOWS.map(() => []);
   const surf: number[] = [];
   for (const cell of cells) {
-    if (speciesAt[cell]! >= 0) land.push(cell);
-    else {
+    const species = speciesAt[cell]!;
+    if (species >= 0 && glow[species] === OUTSIDE) outside.push(cell);
+    else if (species >= 0) {
+      land.push(cell);
+      if (glow[species] === LOCKED) locked.push(cell);
+    } else {
       const [x, y] = [X[cell]!, Y[cell]!];
       const near = depth[cell]! + Math.round(1.2 * hills(x / 7, y / 7, 71));
       if (depth[cell]! < DEEP && near < DEEP) waters[Math.max(1, near)]!.push(cell);
@@ -82,21 +90,19 @@ export function drawWorld(
   const tile = pixels < 5 ? 1.02 : 0.95;
   waters.forEach((batch, near) => fill(SHALLOWS[near]!, batch, tile));
   fill(SURF, surf, 0.8);
+  fill(AWAY, outside, tile);
 
   const batches = new Map<string, { style: string; shine: string; cells: number[] }>();
   for (const cell of land) {
     const species = speciesAt[cell]!;
     const [x, y] = [X[cell]!, Y[cell]!];
     const ground = grounds[species]!;
-    const locked = glow[species] === LOCKED;
-    // A locked region has a single colour, so that it does not show what is inside.
-    const tinted = locked ? regions[species]! : species;
-    const hue = Math.round(tints.hue[tinted]!);
+    const hue = Math.round(tints.hue[species]!);
     // Light from the upper left on hills gives the land its relief.
     const slope = hills(x / 13, y / 13, 81) - hills((x - 2) / 13, (y - 2) / 13, 81);
     const relief = Math.max(-1, Math.min(1, Math.round(slope * 6)));
-    const lift = Math.round((tints.light[tinted]! * (locked ? 0.5 : 1) + relief * 0.008 - (branch[cell]! >= 0 ? 0 : locked ? 0.04 : 0.13)) * 1000) / 1000;
-    const own = locked ? LOCKED : OPEN;
+    const lift = Math.round((tints.light[species]! + relief * 0.008) * 1000) / 1000;
+    const own = glow[species] === LOCKED ? LOCKED : OPEN;
     const key = `${ground.hue}/${own}/${hue}/${lift}`;
     let batch = batches.get(key);
     if (!batch) {
@@ -109,6 +115,8 @@ export function drawWorld(
     fill(style, batch, pixels < 3 ? 0.96 : 0.94);
     if (pixels >= 5) fill(shine, batch, 0.4, 0.26);
   }
+
+  drawStripes(context, density, () => locked.forEach((cell) => traceHex(context, X[cell]!, Y[cell]!, tile)));
 
   const outline = (group: (cell: number) => number, style: string, width: number, coast = false) => {
     context.beginPath();
@@ -139,25 +147,40 @@ export function drawWorld(
   // Finds come last. From afar they are drawn larger, like the towns on a map, or they would be too small to see.
   const dot = Math.max(0.8, 2.6 / pixels);
   const pictures: [cell: number, tiles: Tile[]][] = [];
-  // The photo asked for last arrives first, so the neighbours of the focus go before it.
-  const finds = land.filter((cell) => glow[speciesAt[cell]!] === FOUND);
-  for (const cell of [...finds.filter((cell) => branch[cell]! < 0), ...finds.filter((cell) => branch[cell]! >= 0)]) {
+  for (const cell of land) {
     const species = speciesAt[cell]!;
+    if (glow[species] !== FOUND) continue;
     const tiles = pictureOf(species);
     if (tiles) {
       pictures.push([cell, tiles]);
       continue;
     }
-    context.globalAlpha = branch[cell]! < 0 ? 0.55 : 1;
     fill(INK, [cell], dot + 1.2 / pixels);
     fill(shade(grounds[species]!, FOUND, 0), [cell], dot);
   }
   for (const [cell, tiles] of pictures) {
-    context.globalAlpha = branch[cell]! < 0 ? 0.55 : 1;
     fill(INK, [cell], pictureSize * 0.97);
     drawPicture(context, tiles, X[cell]!, Y[cell]!, pictureSize * 0.9);
   }
-  context.globalAlpha = 1;
+}
+
+/** Diagonal stripes of the same width at every zoom level, on the area that `trace` draws. */
+function drawStripes(context: CanvasRenderingContext2D, density: number, trace: () => void) {
+  const { width, height } = context.canvas;
+  context.save();
+  context.beginPath();
+  trace();
+  context.clip();
+  context.resetTransform();
+  context.beginPath();
+  for (let x = 0; x < width + height; x += STRIPES.apart * density) {
+    context.moveTo(x, 0);
+    context.lineTo(x - height, height);
+  }
+  context.strokeStyle = STRIPES.ink;
+  context.lineWidth = STRIPES.width * density;
+  context.stroke();
+  context.restore();
 }
 
 function drawPicture(context: CanvasRenderingContext2D, tiles: readonly Tile[], x: number, y: number, size: number) {

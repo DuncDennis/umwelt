@@ -3,56 +3,61 @@ import { lch } from "../hex/color";
 import { STEPS } from "./grid";
 import type { Layout } from "./layout";
 
-/** What a hexagon can be: part of a locked region, part of an unlocked one, or a species that was found. */
+/** What a hexagon can be: part of a locked region, part of an unlocked one, a species that was found, or land outside the open group. */
 export const LOCKED = 0;
 export const OPEN = 1;
 export const FOUND = 2;
+export const OUTSIDE = 3;
 
-/** The colours of a continent, locked and in daylight. */
+/** The colour of a kingdom. */
 export interface Ground {
-  light: readonly [night: number, day: number];
-  chroma: readonly [night: number, day: number];
+  light: number;
+  chroma: number;
   /** The hue in the middle. Groups vary it, see tintsOf. */
   hue: number;
 }
 
-const PLANTS: Ground = { light: [0.3, 0.7], chroma: [0.035, 0.16], hue: 145 };
+const PLANTS: Ground = { light: 0.7, chroma: 0.16, hue: 145 };
 /** By kingdom: animals are orange and yellow, plants green, fungi brown. */
 const GROUNDS: Record<number, Ground> = {
-  1: { light: [0.32, 0.81], chroma: [0.035, 0.16], hue: 80 },
+  1: { light: 0.81, chroma: 0.16, hue: 80 },
   47126: PLANTS,
-  47170: { light: [0.27, 0.58], chroma: [0.025, 0.09], hue: 70 },
+  47170: { light: 0.58, chroma: 0.09, hue: 70 },
 };
 
 export function groundOf(kingdom: number): Ground {
   return GROUNDS[kingdom] ?? PLANTS;
 }
 
-/** The colour of land. */
+/** How much of its light a locked region keeps. Stripes come on top. */
+const DIMMED = 0.88;
+/** Diagonal stripes over locked regions, in pixels. */
+export const STRIPES = { apart: 9, width: 3.5, ink: "#190b2659" } as const;
+
+/** The colour of land in the open group. */
 export function shade({ light, chroma }: Ground, glow: number, hue: number, lift = 0): string {
   if (glow === FOUND) return lch(0.97, 0.03, 95);
-  return lch(light[glow]! + lift, chroma[glow]!, hue);
+  return lch(light * (glow === LOCKED ? DIMMED : 1) + lift, chroma, hue);
 }
 
-/**
- * The region that each taxon belongs to on the map of a group, by position: a branch of the group, or of
- * the first one around both. The group itself and those above it are in no region.
- */
+/** The branch of the open group that each taxon belongs to, by position, or ROOT for the group itself and all outside it. */
 export function regionsOf(country: Country, focus: number): Int32Array {
   const { parent } = country.file.taxa;
-  const around = new Set([ROOT, ...lineage(country, focus)]);
   const region = new Int32Array(country.size).fill(ROOT);
   for (let taxon = 0; taxon < country.size; taxon++) {
-    if (!around.has(taxon)) region[taxon] = around.has(parent[taxon]!) ? taxon : region[parent[taxon]!]!;
+    const above = parent[taxon]!;
+    if (above === focus) region[taxon] = taxon;
+    else if (above !== ROOT) region[taxon] = region[above]!;
   }
   return region;
 }
 
-/** LOCKED, OPEN or FOUND for each species, by position. A find unlocks the regions it is in, and none beside them. */
+/** The state of each species, by position. A find unlocks the regions it is in, and none beside them. */
 export function glowOf(country: Country, regions: Int32Array, unlocked: ReadonlySet<number>): Uint8Array {
   const glow = new Uint8Array(country.size);
   for (let species = country.firstSpecies; species < country.size; species++) {
-    glow[species] = unlocked.has(species) ? FOUND : unlocked.has(regions[species]!) ? OPEN : LOCKED;
+    const region = regions[species]!;
+    glow[species] = region === ROOT ? OUTSIDE : unlocked.has(species) ? FOUND : unlocked.has(region) ? OPEN : LOCKED;
   }
   return glow;
 }

@@ -11,7 +11,7 @@ import { useAtlas } from "../ui/atlas";
 import { between, frame, middleOf, type Camera } from "./camera";
 import { INK, drawRegion, drawWorld } from "./draw";
 import { SHEET, STEPS, X, Y, cellAtGrid } from "./grid";
-import type { Layout } from "./layout";
+import { depthsAround, type Layout } from "./layout";
 import { outlineOf } from "./outline";
 import { FOUND, glowOf, groundOf, isNamed, regionsOf, tintsOf } from "./light";
 
@@ -29,6 +29,8 @@ interface Props {
   onPoint: (taxon: number | null) => void;
   /** Opens a region: zooms in, or shows a card. */
   onOpen: (taxon: number) => void;
+  /** Zooms out one level, after a click outside the open group. */
+  onOut: () => void;
 }
 
 const ZOOM_MS = 700;
@@ -69,7 +71,7 @@ interface Label {
 }
 
 /** The tree of life as a world. Every hexagon of land is one species, and every group is one region. */
-export function World({ view, layout, focus, unlocked, found, pointed, onPoint, onOpen }: Props) {
+export function World({ view, layout, focus, unlocked, found, pointed, onPoint, onOpen, onOut }: Props) {
   const { country, photos, language, t } = useAtlas();
   const canvas = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
@@ -125,7 +127,8 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
       }
       return { taxon: child, cells };
     });
-    return { branch, twig, single: children.every((child) => isSpecies(country, child)), regions };
+    const depth = depthsAround(regions.flatMap(({ cells }) => cells));
+    return { branch, twig, depth, single: children.every((child) => isSpecies(country, child)), regions };
   }, [country, view, layout, focus]);
 
   const camera = useMemo(
@@ -193,7 +196,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
 
     const next: Shot = { canvas: document.createElement("canvas"), camera, glow };
     [next.canvas.width, next.canvas.height] = [wide, tall];
-    drawWorld(next.canvas.getContext("2d")!, density(), { layout, camera, grounds, glow, land: regions, tints, pictureSize, pictureOf, ...scene });
+    drawWorld(next.canvas.getContext("2d")!, density(), { layout, camera, grounds, glow, tints, pictureSize, pictureOf, ...scene });
 
     const last = shown.current;
     shown.current = next;
@@ -253,7 +256,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
     };
     running = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(running);
-  }, [country, photos, layout, scene, camera, regions, glow, tints, grounds, pictured, width, height, loaded]);
+  }, [country, photos, layout, scene, camera, glow, tints, grounds, pictured, width, height, loaded]);
 
   const outlines = useRef(new Map<number, Path2D>());
   useEffect(() => outlines.current.clear(), [country, view, layout]);
@@ -303,13 +306,20 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
     onPoint(regionAt(event));
   };
 
-  /** A click opens a region. A finger cannot hover, so its first tap shows the name and the second one opens. */
+  /** A click opens a region, and one outside the open group zooms out. A finger cannot hover, so its first tap shows the name and the second one opens. */
   const press = (event: PointerEvent) => {
-    const region = regionAt(event);
+    // The second half of a double click would hit whatever the zoom brings.
     const touch = event.pointerType === "touch";
+    if (moving || (!touch && event.detail > 1)) return;
+    const region = regionAt(event);
     if (region !== null && (!touch || region === pointed)) {
       setBy(null);
       onOpen(region);
+      return;
+    }
+    if (region === null && focus !== ROOT) {
+      setBy(null);
+      onOut();
       return;
     }
     const box = canvas.current!.getBoundingClientRect();
@@ -322,7 +332,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
     <div className="world">
       <canvas
         ref={canvas}
-        className={pointed === null ? undefined : "pointing"}
+        className={pointed !== null ? "pointing" : focus !== ROOT ? "leaving" : undefined}
         onPointerMove={point}
         onPointerLeave={(event) => {
           if (event.pointerType === "touch") return;

@@ -7,8 +7,6 @@ export interface Layout {
   speciesAt: Int32Array;
   /** The cell of each species, or -1. */
   cellOf: Int32Array;
-  /** Steps to the nearest coast for cells at sea, up to DEEP. 0 on land. */
-  depth: Uint8Array;
 }
 
 export const DEEP = 12;
@@ -17,16 +15,20 @@ export const DEEP = 12;
 export function layoutOf(country: Country, plan: readonly number[]): Layout {
   const speciesAt = new Int32Array(SHEET).fill(-1);
   const cellOf = new Int32Array(country.size).fill(-1);
-  const depth = new Uint8Array(SHEET).fill(DEEP);
-  const land = plan.filter((cell) => cell >= 0);
   plan.forEach((cell, i) => {
     if (cell < 0) return;
     speciesAt[cell] = country.firstSpecies + i;
     cellOf[country.firstSpecies + i] = cell;
   });
-  for (const cell of land) depth[cell] = 0;
-  for (const [cell, steps] of around(land, DEEP - 1)) depth[cell] = steps;
-  return { speciesAt, cellOf, depth };
+  return { speciesAt, cellOf };
+}
+
+/** Steps from each cell of the sheet to the nearest one of an area, up to DEEP. */
+export function depthsAround(area: readonly number[]): Uint8Array {
+  const depth = new Uint8Array(SHEET).fill(DEEP);
+  for (const cell of area) depth[cell] = 0;
+  for (const [cell, steps] of around(area, DEEP - 1)) depth[cell] = steps;
+  return depth;
 }
 
 /** Cells near an area with their distance to it, nearest first. */

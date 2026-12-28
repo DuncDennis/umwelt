@@ -135,7 +135,7 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
                 {t.speciesOutOf(focus === ROOT ? journey.species.size : found.get(focus) ?? 0, speciesTotal(whole, focus))}
               </p>
             </div>
-            <Explorer view={whole} layout={layout} focus={focus} unlocked={seen} found={found} onOpen={open} />
+            <Explorer view={whole} layout={layout} focus={focus} unlocked={seen} found={found} onOpen={open} onOut={() => up !== undefined && setFocus(up)} />
             <GroupTeaser taxon={focus} view={whole} onOpen={() => openGroup(focus)} />
             <Legend focus={focus} />
             {level && (

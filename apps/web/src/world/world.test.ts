@@ -8,7 +8,7 @@ import {
 import { between, frame } from "./camera";
 import { STEPS, X, Y } from "./grid";
 import { layoutOf } from "./layout";
-import { FOUND, LOCKED, OPEN, glowOf, isNamed, regionsOf, tintsOf } from "./light";
+import { FOUND, LOCKED, OPEN, OUTSIDE, glowOf, isNamed, regionsOf, tintsOf } from "./light";
 import { outlineOf } from "./outline";
 import { planWorld, type Relatives, type Tree } from "./plan";
 import tree from "./tree.json?raw";
@@ -70,12 +70,13 @@ test("the sea separates continents, phyla and classes", () => {
   expect(touching).toHaveLength(0);
 });
 
-test("a region is a branch of the focus, or of the first group around both", () => {
+test("a region is a branch of the focus, and everything else is outside", () => {
   const [animals, plants] = presentChildren(country, view, ROOT) as [number, number];
   const species = view.best[plants]!;
   const path = lineage(country, species);
   expect(regionsOf(country, ROOT)[species]).toBe(plants);
-  expect(regionsOf(country, animals)[species]).toBe(plants);
+  expect(regionsOf(country, animals)[species]).toBe(ROOT);
+  expect(regionsOf(country, animals)[animals]).toBe(ROOT);
   expect(regionsOf(country, path[2]!)[species]).toBe(path[3]);
   expect(regionsOf(country, path.at(-2)!)[species]).toBe(species);
 });
@@ -106,6 +107,8 @@ test("a find unlocks its own branch at every level, and nothing beside it", () =
       expect(isNamed(country, unlocked, region)).toBe(focus === ROOT || region === path[i]);
     }
     expect(glow[species]).toBe(FOUND);
+    const inside = new Set(speciesBelow(country, view, focus));
+    for (const one of speciesBelow(country, view, ROOT)) expect(glow[one] === OUTSIDE).toBe(!inside.has(one));
   });
 });
 
