@@ -189,7 +189,7 @@ export const de: Texts = {
     previous: "Voriges Foto",
     next: "Nächstes Foto",
     defaultPhoto: "Artfoto auf iNaturalist",
-    toMap: "Zur Karte",
+    toMap: "Auf der Karte ansehen",
     speciesPage: "Seite der Art auf iNaturalist",
     observations: (count) => (count === 1 ? "Deine Beobachtung" : `Deine ${number(count)} Beobachtungen`),
     on: date,
