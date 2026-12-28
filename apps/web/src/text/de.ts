@@ -198,7 +198,7 @@ export const de: Texts = {
   },
 
   group: {
-    allLife: "Tiere, Pflanzen und Pilze sind die drei Reiche im Spiel. Jeder Kontinent ist eines davon.",
+    allLife: "Tiere, Pflanzen und Pilze sind die drei Reiche im Spiel. Jedes hat auf der Karte seine eigene Farbe.",
     more: "Mehr",
     adapted: "Gekürzt aus",
     translated: "Übersetzt und gekürzt aus",

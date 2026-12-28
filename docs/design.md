@@ -81,8 +81,9 @@ Four challenges in `packages/game-core/src/seasons.ts` have a time window and co
 
 The pixels of the game are hexagons.
 
-- **The world map** is the tree of life. Animals, plants and fungi are one continent each, made of a main land and islands. Every phylum and every class is land of its own with sea around it. The orders, families and genera are the countries, provinces and districts on it.
+- **The world map** is the tree of life. Plants are one continent, animals and fungi share another. Each is made of a main land and islands. Every phylum and every class is land of its own with sea around it. The orders, families and genera are the countries, provinces and districts on it.
 - **Every hexagon is exactly one species**, at every zoom level. Every group from class to genus is one connected area, so its size is its number of species. A test checks both rules.
+- **Neighbours are relatives.** From the kingdoms down to the families, land is divided where evolution divided, so a group lies next to its closest relatives. Animals and fungi share a continent, because they are closer to each other than to plants. Not every pair of neighbours is closely related: a flat map cannot show a whole tree. The tree comes from the Open Tree of Life, see `pipeline/tree.py`.
 - **A species keeps its place.** Zooming in moves the view closer on the same map, and the neighbours of a group stay visible around it.
 - **Locked regions** are dark and have no name, only a lock. Hovering tells their rank, and their card also the number of species. The three kingdoms are the exception: their names always show. See `isNamed` in `apps/web/src/world/light.ts`.
 - **Names** of unlocked regions show on hover with a mouse. On a touch screen the first tap shows the name and the second tap opens the region.
