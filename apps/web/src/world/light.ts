@@ -15,29 +15,30 @@ export interface Ground {
   chroma: number;
   /** The hue in the middle. Groups vary it, see tintsOf. */
   hue: number;
+  /** Locked land leans towards this hue, because dark yellow would look olive. */
+  dusk: number;
 }
 
-const PLANTS: Ground = { light: 0.7, chroma: 0.16, hue: 145 };
+const PLANTS: Ground = { light: 0.7, chroma: 0.16, hue: 145, dusk: 145 };
 /** By kingdom: animals are orange and yellow, plants green, fungi brown. */
 const GROUNDS: Record<number, Ground> = {
-  1: { light: 0.81, chroma: 0.16, hue: 80 },
+  1: { light: 0.81, chroma: 0.16, hue: 80, dusk: 52 },
   47126: PLANTS,
-  47170: { light: 0.58, chroma: 0.09, hue: 70 },
+  47170: { light: 0.58, chroma: 0.09, hue: 70, dusk: 52 },
 };
 
 export function groundOf(kingdom: number): Ground {
   return GROUNDS[kingdom] ?? PLANTS;
 }
 
-/** How much of its light a locked region keeps. Stripes come on top. */
-const DIMMED = 0.88;
-/** Diagonal stripes over locked regions, in pixels. */
-export const STRIPES = { apart: 9, width: 3.5, ink: "#190b2659" } as const;
+/** Diagonal stripes over locked regions, in pixels. Clear black darkens a colour without changing its hue. */
+export const STRIPES = { apart: 17, width: 7, ink: "#0000002e" } as const;
 
-/** The colour of land in the open group. */
-export function shade({ light, chroma }: Ground, glow: number, hue: number, lift = 0): string {
+/** The colour of land in the open group. Locked land is always darker than any unlocked land of its kingdom. */
+export function shade({ light, chroma, dusk }: Ground, glow: number, hue: number, lift = 0): string {
   if (glow === FOUND) return lch(0.97, 0.03, 95);
-  return lch(light * (glow === LOCKED ? DIMMED : 1) + lift, chroma, hue);
+  if (glow === LOCKED) return lch(light * 0.73 + lift * 0.35, chroma * 0.85, dusk + (hue - dusk) * 0.45);
+  return lch(light + lift, chroma, hue);
 }
 
 /** The branch of the open group that each taxon belongs to, by position, or ROOT for the group itself and all outside it. */

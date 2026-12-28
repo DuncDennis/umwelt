@@ -70,17 +70,14 @@ export function drawWorld(
 
   // Hexagons of one colour are filled together, which is what makes this many of them fast.
   const land: number[] = [];
-  const locked: number[] = [];
   const outside: number[] = [];
   const waters: number[][] = SHALLOWS.map(() => []);
   const surf: number[] = [];
   for (const cell of cells) {
     const species = speciesAt[cell]!;
     if (species >= 0 && glow[species] === OUTSIDE) outside.push(cell);
-    else if (species >= 0) {
-      land.push(cell);
-      if (glow[species] === LOCKED) locked.push(cell);
-    } else {
+    else if (species >= 0) land.push(cell);
+    else {
       const [x, y] = [X[cell]!, Y[cell]!];
       const near = depth[cell]! + Math.round(1.2 * hills(x / 7, y / 7, 71));
       if (depth[cell]! < DEEP && near < DEEP) waters[Math.max(1, near)]!.push(cell);
@@ -92,21 +89,28 @@ export function drawWorld(
   fill(SURF, surf, 0.8);
   fill(AWAY, outside, tile);
 
+  const locked = new Map<number, { style: string; cells: number[] }>();
   const batches = new Map<string, { style: string; shine: string; cells: number[] }>();
   for (const cell of land) {
     const species = speciesAt[cell]!;
-    const [x, y] = [X[cell]!, Y[cell]!];
     const ground = grounds[species]!;
+    if (glow[species] === LOCKED) {
+      // A locked region has one flat colour, so that it does not show what is inside.
+      const region = branch[cell]!;
+      if (!locked.has(region)) locked.set(region, { style: shade(ground, LOCKED, tints.hue[region]!, tints.light[region]!), cells: [] });
+      locked.get(region)!.cells.push(cell);
+      continue;
+    }
+    const [x, y] = [X[cell]!, Y[cell]!];
     const hue = Math.round(tints.hue[species]!);
     // Light from the upper left on hills gives the land its relief.
     const slope = hills(x / 13, y / 13, 81) - hills((x - 2) / 13, (y - 2) / 13, 81);
     const relief = Math.max(-1, Math.min(1, Math.round(slope * 6)));
     const lift = Math.round((tints.light[species]! + relief * 0.008) * 1000) / 1000;
-    const own = glow[species] === LOCKED ? LOCKED : OPEN;
-    const key = `${ground.hue}/${own}/${hue}/${lift}`;
+    const key = `${ground.hue}/${hue}/${lift}`;
     let batch = batches.get(key);
     if (!batch) {
-      batch = { style: shade(ground, own, hue, lift), shine: shade(ground, own, hue, lift + 0.05), cells: [] };
+      batch = { style: shade(ground, OPEN, hue, lift), shine: shade(ground, OPEN, hue, lift + 0.05), cells: [] };
       batches.set(key, batch);
     }
     batch.cells.push(cell);
@@ -116,7 +120,10 @@ export function drawWorld(
     if (pixels >= 5) fill(shine, batch, 0.4, 0.26);
   }
 
-  drawStripes(context, density, () => locked.forEach((cell) => traceHex(context, X[cell]!, Y[cell]!, tile)));
+  // Without gaps between the hexagons, so that no grid shows.
+  for (const { style, cells: batch } of locked.values()) fill(style, batch, 1.03);
+  const striped = [...locked.values()].flatMap(({ cells: batch }) => batch);
+  drawStripes(context, density, () => striped.forEach((cell) => traceHex(context, X[cell]!, Y[cell]!, 1.03)));
 
   const outline = (group: (cell: number) => number, style: string, width: number, coast = false) => {
     context.beginPath();
@@ -173,7 +180,8 @@ function drawStripes(context: CanvasRenderingContext2D, density: number, trace: 
   context.clip();
   context.resetTransform();
   context.beginPath();
-  for (let x = 0; x < width + height; x += STRIPES.apart * density) {
+  // The stripes lean by 45 degrees, so they are further apart along the edge than across.
+  for (let x = 0; x < width + height; x += STRIPES.apart * Math.SQRT2 * density) {
     context.moveTo(x, 0);
     context.lineTo(x - height, height);
   }

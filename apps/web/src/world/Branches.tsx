@@ -79,7 +79,7 @@ export function Legend({ focus }: { focus: number }) {
           <li key={step}>
             <svg viewBox="-1 -1 2 2" aria-hidden="true">
               <path d={hexPath([cellAt(0, 0)])} fill={shade(ground, i, ground.hue)} />
-              {i === LOCKED && <path d="M.3 -.95L-.87 .22M.87 -.6L-.87 1.14M.87 .5L.1 1.27" clipPath="url(#swatch)" stroke={STRIPES.ink} strokeWidth="0.33" />}
+              {i === LOCKED && <path d="M.9 -1.5L-1.2 .6M1.5 -.7L-.6 1.4" clipPath="url(#swatch)" stroke={STRIPES.ink} strokeWidth="0.45" />}
               <clipPath id="swatch"><path d={hexPath([cellAt(0, 0)])} /></clipPath>
             </svg>
             {step}

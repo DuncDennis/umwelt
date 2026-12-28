@@ -5,10 +5,11 @@ import raw from "../../public/data/CE.json?raw";
 import {
   KINGDOMS, ROOT, indexCountry, isSpecies, lineage, presentChildren, settle, speciesBelow, viewArea, type CountryFile,
 } from "../data/country";
+import { labOf, type Rgb } from "../hex/color";
 import { between, frame } from "./camera";
 import { STEPS, X, Y } from "./grid";
 import { layoutOf } from "./layout";
-import { FOUND, LOCKED, OPEN, OUTSIDE, glowOf, isNamed, regionsOf, tintsOf } from "./light";
+import { FOUND, LOCKED, OPEN, OUTSIDE, glowOf, groundOf, isNamed, regionsOf, shade, tintsOf } from "./light";
 import { outlineOf } from "./outline";
 import { planWorld, type Relatives, type Tree } from "./plan";
 import tree from "./tree.json?raw";
@@ -166,6 +167,18 @@ test("neighbouring groups differ in colour, the more the higher their rank", () 
   expect(typical("order")).toBeGreaterThan(typical("family"));
   expect(typical("family")).toBeGreaterThan(typical("genus"));
   expect(typical("genus")).toBeGreaterThan(0.015);
+});
+
+test("locked land is darker than any unlocked land of its kingdom", () => {
+  const { hue, light } = tintsOf(country, view, layout);
+  const brightness = (css: string) => labOf(css.match(/\d+/g)!.map(Number) as unknown as Rgb)[0];
+  for (const kingdom of presentChildren(country, view, ROOT)) {
+    const ground = groundOf(country.file.taxa.id[kingdom]!);
+    const species = speciesBelow(country, view, kingdom);
+    const groups = [...new Set(species.flatMap((one) => lineage(country, one)))];
+    const darkest = Math.min(...species.map((one) => brightness(shade(ground, OPEN, hue[one]!, light[one]! - 0.008))));
+    expect(Math.max(...groups.map((one) => brightness(shade(ground, LOCKED, hue[one]!, light[one]!))))).toBeLessThan(darkest);
+  }
 });
 
 test("pictures show only finds and never overlap, and up close every find has one", () => {

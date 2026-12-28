@@ -108,7 +108,7 @@ h1 .hex-text { height: 25px; }
 .places .hex-icon { width: clamp(20px, calc(var(--size) * 0.42), 40px); height: auto; }
 .places .continent { width: clamp(84px, calc(var(--size) * 1.35), 220px); }
 .places .continent svg { width: 100%; height: auto; }
-.places .locked:not(.species) { opacity: 0.75; }
+.places .locked:not(.species) { opacity: 0.8; }
 .places .hex-lock { width: clamp(12px, calc(var(--size) * 0.3), 26px); }
 .places .species { width: calc(var(--size) * 1.7); font-size: 12px; }
 .places .species.known { translate: -50% calc(var(--size) * 0.12); }
