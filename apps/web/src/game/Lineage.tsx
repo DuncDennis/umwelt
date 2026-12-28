@@ -1,5 +1,5 @@
 import { commonName, isSpecies, lineage, shortName } from "../data/country";
-import { useAtlas } from "../ui/atlas";
+import { useApp } from "../ui/app";
 
 /** The groups that a taxon belongs to, from the kingdom down. An unlocked one opens its card. */
 export function Lineage({ taxon, unlocked, onGroup }: {
@@ -7,7 +7,7 @@ export function Lineage({ taxon, unlocked, onGroup }: {
   unlocked: ReadonlySet<number>;
   onGroup: (taxon: number) => void;
 }) {
-  const { country, language, t } = useAtlas();
+  const { country, language, t } = useApp();
   return (
     <ol className="branch">
       {lineage(country, taxon).map((step) => {

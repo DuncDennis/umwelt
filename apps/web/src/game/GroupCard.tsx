@@ -1,14 +1,14 @@
 import { ROOT, commonName, genusTotal, shortName, speciesTotal, type AreaView } from "../data/country";
 import { articleUrl, textFor, useGroupTexts, type GroupText } from "../data/texts";
 import { HexIcon } from "../hex/HexShape";
-import { useAtlas } from "../ui/atlas";
+import { useApp } from "../ui/app";
 import { Lineage } from "./Lineage";
 import { Sheet } from "./Sheet";
 import type { Game } from "./useGame";
 
 /** The first words on the group that fills the map. They open its card. */
 export function GroupTeaser({ taxon, view, onOpen }: { taxon: number; view: AreaView; onOpen: () => void }) {
-  const { country, language, t } = useAtlas();
+  const { country, language, t } = useApp();
   const texts = useGroupTexts(language);
   if (taxon === ROOT) return <p className="teaser"><span>{t.group.allLife}</span></p>;
   const { id, rank } = country.file.taxa;
@@ -30,7 +30,7 @@ export function GroupCard({ taxon, game, onGroup, onClose }: {
   onGroup: (taxon: number) => void;
   onClose: () => void;
 }) {
-  const { country, language, t } = useAtlas();
+  const { country, language, t } = useApp();
   const { taxa } = country.file;
   const rank = taxa.rank[taxon]!;
   const name = commonName(country, taxon, language);
@@ -69,7 +69,7 @@ export function GroupCard({ taxon, game, onGroup, onClose }: {
 
 /** The text with the credit that its licence asks for. */
 function Article({ text }: { text: GroupText }) {
-  const { language, t } = useAtlas();
+  const { language, t } = useApp();
   const [words, , from] = text;
   return (
     <>

@@ -5,7 +5,7 @@ not computed here: the app derives it from the counts with packages/game-core, s
 there is one formula.
 
 Also writes two files to pipeline/data that stay out of the repository. They serve
-to check how hard the levels are: records.parquet with one row per record, and
+to check how often people meet a species: records.parquet with one row per record, and
 species.csv with the counts per country, month and state.
 """
 
@@ -227,7 +227,7 @@ def build(data: Path, out: Path) -> None:
 def write_checks(
     db: duckdb.DuckDBPyConnection, data: Path, areas: list[Area], names: dict[int, tuple[str, str, str]]
 ) -> None:
-    """Records and counts for judging the levels. Not for the app or the repository."""
+    """Records and counts for judging how often people meet a species. Not for the app or the repository."""
     codes = [area.id for area in areas]
     db.register("codes", {"area": np.arange(len(codes), dtype=np.int16), "area_id": np.array(codes)})
     db.execute(f"""

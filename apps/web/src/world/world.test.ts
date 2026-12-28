@@ -6,14 +6,14 @@ import {
   KINGDOMS, ROOT, indexCountry, isSpecies, lineage, presentChildren, settle, speciesBelow, viewArea, type CountryFile,
 } from "../data/country";
 import { labOf, type Rgb } from "../hex/color";
-import { between, frame } from "./camera";
+import { around, between, covers, frame } from "./camera";
 import { STEPS, X, Y } from "./grid";
 import { layoutOf } from "./layout";
 import { FOUND, LOCKED, OPEN, OUTSIDE, averagesOf, darknessOf, glowOf, groundOf, isNamed, patchesOf, regionsOf, shade, tintsOf } from "./light";
 import { outlineOf } from "./outline";
 import { planWorld, type Relatives, type Tree } from "./plan";
 import tree from "./tree.json?raw";
-import { branchNear, pickPictures } from "./World";
+import { branchNear, pickPictures } from "./pick";
 
 const country = indexCountry(JSON.parse(raw) as CountryFile, KINGDOMS);
 const view = viewArea(country, country.file.country.id);
@@ -171,6 +171,17 @@ test("the camera holds a whole group and moves without a jump", () => {
   expect(between(far, near, 0)).toEqual(far);
   expect(between(far, near, 1).x).toBeCloseTo(near.x);
   expect(between(far, near, 1).reach).toBeCloseTo(near.reach);
+});
+
+test("the view around a zoom shows every step of it", () => {
+  const height = 1.2;
+  const [birds, beetles] = [{ x: -20, y: 14, reach: 9 }, { x: 31, y: -8, reach: 22 }];
+  const all = around(birds, beetles, height);
+  for (const step of [0, 0.2, 0.5, 0.8, 1]) expect(covers(all, between(birds, beetles, step), height)).toBe(true);
+  expect(covers(birds, all, height)).toBe(false);
+  expect(covers(beetles, all, height)).toBe(false);
+  const inner = { x: 32, y: -7, reach: 5 };
+  expect(around(beetles, inner, height)).toEqual(beetles);
 });
 
 test("an outline goes once around an area and its lakes", () => {

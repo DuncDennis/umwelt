@@ -2,7 +2,7 @@ import { memo, useState } from "react";
 import { commonName, isSpecies, lineage, presentChildren, shortName, type AreaView } from "../data/country";
 import { HexIcon, HexLock } from "../hex/HexShape";
 import { cellAt, hexPath } from "../hex/grid";
-import { useAtlas } from "../ui/atlas";
+import { useApp } from "../ui/app";
 import { LOCKED, STRIPES, groundOf, isNamed, shade } from "./light";
 
 const FIRST = 20;
@@ -17,7 +17,7 @@ export const Branches = memo(function Branches({ view, focus, unlocked, found, o
   onPoint: (taxon: number | null) => void;
   onOpen: (taxon: number) => void;
 }) {
-  const { country, language, t } = useAtlas();
+  const { country, language, t } = useApp();
   const [all, setAll] = useState(false);
   const children = presentChildren(country, view, focus);
   const named = children.filter((taxon) => isNamed(country, unlocked, taxon));
@@ -64,28 +64,25 @@ export const Branches = memo(function Branches({ view, focus, unlocked, found, o
   );
 });
 
-/** What a hexagon and its brightness mean. */
+/** What the brightness of a hexagon means. */
 export function Legend({ focus }: { focus: number }) {
-  const { country, t } = useAtlas();
+  const { country, t } = useApp();
   // In the colours of the continent on the map, or of the plants when all are.
   const kingdom = lineage(country, focus)[0];
   const ground = groundOf(kingdom === undefined ? 47126 : country.file.taxa.id[kingdom]!);
   const steps = [t.world.locked, t.world.unlocked, t.world.found];
   return (
-    <figure className="legend">
-      <figcaption>{t.world.legend}</figcaption>
-      <ol>
-        {steps.map((step, i) => (
-          <li key={step}>
-            <svg viewBox="-1 -1 2 2" aria-hidden="true">
-              <path d={hexPath([cellAt(0, 0)])} fill={shade(ground, i, ground.hue)} />
-              {i === LOCKED && <path d="M.9 -1.5L-1.2 .6M1.5 -.7L-.6 1.4" clipPath="url(#swatch)" stroke={STRIPES.ink} strokeWidth="0.45" />}
-              <clipPath id="swatch"><path d={hexPath([cellAt(0, 0)])} /></clipPath>
-            </svg>
-            {step}
-          </li>
-        ))}
-      </ol>
-    </figure>
+    <ol className="legend">
+      {steps.map((step, i) => (
+        <li key={step}>
+          <svg viewBox="-1 -1 2 2" aria-hidden="true">
+            <path d={hexPath([cellAt(0, 0)])} fill={shade(ground, i, ground.hue)} />
+            {i === LOCKED && <path d="M.9 -1.5L-1.2 .6M1.5 -.7L-.6 1.4" clipPath="url(#swatch)" stroke={STRIPES.ink} strokeWidth="0.45" />}
+            <clipPath id="swatch"><path d={hexPath([cellAt(0, 0)])} /></clipPath>
+          </svg>
+          {step}
+        </li>
+      ))}
+    </ol>
   );
 }

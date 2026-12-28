@@ -5,7 +5,7 @@ import { creditText, mediumUrl, photoCredit, photoUrl, type OnlinePhoto } from "
 import { DarkHex } from "../hex/DarkHex";
 import { FacetPhoto } from "../hex/FacetPhoto";
 import { ONLINE } from "../host";
-import { useAtlas } from "../ui/atlas";
+import { useApp } from "../ui/app";
 import { placeText } from "./ObservationList";
 import type { Game } from "./useGame";
 import type { SavedFind } from "./finds";
@@ -17,7 +17,7 @@ interface Slide {
 
 /** Photos of a species to swipe through: the default one of iNaturalist first, then the player's own. */
 export function Gallery({ species, own, game }: { species: number; own: readonly SavedFind[]; game: Game }) {
-  const { country, photos, language, t } = useAtlas();
+  const { country, photos, language, t } = useApp();
   const strip = useRef<HTMLUListElement>(null);
   const [at, setAt] = useState(0);
   const [main, setMain] = useState<OnlinePhoto | null>(null);
@@ -85,6 +85,6 @@ export function Gallery({ species, own, game }: { species: number; own: readonly
 }
 
 function PhotoCredit({ photo }: { photo: OnlinePhoto }) {
-  const { t } = useAtlas();
+  const { t } = useApp();
   return <a href={photo.source} target="_blank" rel="noreferrer">{creditText(t, photo)}</a>;
 }

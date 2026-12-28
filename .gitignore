@@ -6,7 +6,6 @@ dist/
 .env
 .env.*
 !.env.example
-supabase/.temp/
 
 # Downloaded data is large and has its own licences
 pipeline/data/

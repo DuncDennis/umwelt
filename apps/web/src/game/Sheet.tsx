@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { useAtlas } from "../ui/atlas";
+import { useApp } from "../ui/app";
 
 /** A panel over the game. Escape, the close button and a tap outside close it. */
 export function Sheet({ label, className = "", onClose, children }: {
@@ -8,7 +8,7 @@ export function Sheet({ label, className = "", onClose, children }: {
   onClose: () => void;
   children: ReactNode;
 }) {
-  const { t } = useAtlas();
+  const { t } = useApp();
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (!dialog.current!.open) dialog.current!.showModal();

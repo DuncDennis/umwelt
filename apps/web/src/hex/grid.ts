@@ -23,8 +23,6 @@ export function rings(count: number): Cell[] {
 
 export const NEIGHBOURS = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]] as const;
 
-export const keyOf = (q: number, r: number) => `${q},${r}`;
-
 /** The cell that contains a point. */
 export function cellOf(x: number, y: number): { q: number; r: number } {
   const r = y / 1.5;
