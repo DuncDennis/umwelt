@@ -76,6 +76,7 @@ The pixels of the game are hexagons.
 - **Species pictures** are the default photos of iNaturalist, redrawn as hexagons in 31 fixed inks. This gives every species pixel art without drawing 10,000 pictures. Where the licence of the default photo forbids changes, the picture comes from the freely licensed photo in `CE-photos.json`.
 - **Only found species have a picture.** On the map all others are striped hexagons with a question mark.
 - **The card of a species** shows ordinary photos: the default one of iNaturalist first, then those of the player's observations. Each one names its author and licence.
+- **Links to iNaturalist** are plain `https` links, so a phone opens its app where the app accepts the address. The iPhone app accepts only pages of observations ([its list](https://www.inaturalist.org/apple-app-site-association)). Pages of species, groups, photos and people open in the browser.
 - **The info text of a group** starts below the map, for the group that fills it, and opens a card. The card says what the group is, what its rank means, and how many of its species are found. The branch on every card leads to the cards of the groups above. A group without a text of its own shows the one of the closest group above it. Locked groups have no info text. See `apps/web/src/game/GroupCard.tsx`.
 - **It feels like an app, not like a page.** What is pressed gives way and springs back, in place of the grey rectangle that phones draw over a tapped link or button. Panels slide in and out, and the page behind them stays still. Effects of hovering are only for a mouse, and the frame around the focus only for the keyboard. See "Touch" in `apps/web/src/game/game.css`.
 - **The status bar of the iPhone** has the plain colour of the page. Without the strip in `apps/web/index.html`, iOS 26 and later blur the top of the page there.
@@ -105,7 +106,7 @@ Rarity is worked out separately for animals, plants and fungi, in Central Europe
 | Epic | 4 to 6 | 16 to 64 times rarer | diamond |
 | Legendary | above 6 | over 64 times rarer | cosmic: a night sky with stars |
 
-The pictures in the list of finds have a frame for the tier in Central Europe, which is the main one. See `apps/web/src/hex/frame.ts`. The metals differ in lightness as well as in colour, and the name of the tier is in the tooltip, for screen readers and on the card of the species. The info pop-up explains the tiers and frames.
+The pictures in the list of finds have a frame for the tier in Central Europe, which is the main one. See `apps/web/src/hex/frame.ts`. The metals differ in lightness as well as in colour, and the name of the tier is in the tooltip, for screen readers and on the card of the species. The info pop-up explains the tiers and frames. On the card of a species, each place has one dot in the metal of its tier there.
 
 So a tier does not hold a fixed number of species, and it can be empty: no fungus is legendary in Central Europe, because the minimum of 35 records ends the list before. The rarest species of the region, such as lost migrants, are not on the map at all.
 
