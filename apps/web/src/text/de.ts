@@ -111,7 +111,7 @@ export const de: Texts = {
     species: (count) => `${number(count)} Arten`,
     formula: (bits) =>
       `In Zahlen: Überraschung = −log₂(Anteil an den Beobachtungen im Reich). Der Durchschnitt ist die Entropie, und eine Stufe ist ${number(bits)} Bit breit.`,
-    places: "Die Rahmen in deinen Funden zeigen die Seltenheit in Mitteleuropa. Auf der Karte einer Art steht sie auch für jedes Land und jede Region, in der du die Art beobachtet hast, genauso berechnet aus den Beobachtungen dort.",
+    places: "Die Rahmen in deinen Funden zeigen die Seltenheit in Mitteleuropa. Auf der Karte einer Art steht sie auch für jedes Land und jede Region, in der du die Art beobachtet hast, genauso berechnet aus den Beobachtungen dort. Der Punkt neben jedem Ort hat die Farbe des Rahmens.",
     rarityData: "Die Zahlen stammen aus dem offenen Datensatz von iNaturalist vom 27. November 2026: Beobachtungen mit frei lizenziertem Foto und bestätigter Art. Arten mit weniger als 35 davon in Mitteleuropa fehlen. Es fehlt auch alles Leben, das nicht zu den Tieren, Pflanzen oder Pilzen gehört, etwa Bakterien, Schleimpilze und Braunalgen.",
     sources: "Quellen",
     data: "Beobachtungen und Fotos stammen aus dem offenen Datensatz von iNaturalist, Stand November 2026.",

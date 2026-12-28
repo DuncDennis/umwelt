@@ -1,16 +1,21 @@
-import { TIERS, affinity } from "@umwelt/game-core";
+import { affinity, type Tier } from "@umwelt/game-core";
 import { isState, lineage, oneIn, tierOf, type Kingdom } from "../data/country";
-import { hexPath, cellAt } from "../hex/grid";
+import { frameInk } from "../hex/frame";
+import { hexPath, rings } from "../hex/grid";
 import { areaName, formatOdds, ofArea } from "../text";
 import { useApp } from "../ui/app";
 import { isTypicalIn, placesOf, type SavedFind, type ViewOf } from "./finds";
 
-const PIPS = TIERS.map((_, i) => hexPath([cellAt(i, 0)], 0.88));
+const CELLS = rings(2).map((cell) => ({ cell, path: hexPath([cell], 1.02) }));
+const OUTLINE = hexPath(rings(2), 1.5);
+const FILL = hexPath(rings(2));
 
-function Pips({ filled }: { filled: number }) {
+/** A dot in the metal that also frames the picture of a species with this rarity. Empty without any records. */
+function Dot({ tier }: { tier: Tier | null }) {
   return (
-    <svg className="pips" viewBox="-1 -1.05 8.93 2.100" aria-hidden="true">
-      {PIPS.map((path, i) => <path key={path} d={path} className={i < filled ? "on" : undefined} />)}
+    <svg className="dot" viewBox="-5.2 -4.6 10.400 9.200" aria-hidden="true">
+      <path className="edge" d={OUTLINE} />
+      {tier ? CELLS.map(({ cell, path }) => <path key={path} d={path} fill={frameInk(tier, cell)} />) : <path className="none" d={FILL} />}
     </svg>
   );
 }
@@ -26,13 +31,13 @@ export function Rarity({ species, finds, viewOf }: { species: number; finds: rea
     <div className="rarity">
       {[whole, ...places].map((place) => {
         const view = viewOf(place.id);
-        const known = view.records[species]! > 0;
+        const tier = view.records[species]! > 0 ? tierOf(view, species) : null;
         return (
           <div key={place.id} className={isState(place.id) ? "state" : undefined}>
             <span>{areaName(place, language)}</span>
-            <Pips filled={known ? view.tier[species]! + 1 : 0} />
-            <b>{known ? t.tiers[tierOf(view, species)] : t.card.neverRecorded}</b>
-            <small>{known && t.odds(formatOdds(odds(place.id), t), kingdom)}</small>
+            <Dot tier={tier} />
+            <b>{tier ? t.tiers[tier] : t.card.neverRecorded}</b>
+            <small>{tier && t.odds(formatOdds(odds(place.id), t), kingdom)}</small>
           </div>
         );
       })}
