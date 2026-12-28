@@ -13,7 +13,7 @@ import { INK, drawRegion, drawWorld } from "./draw";
 import { SHEET, STEPS, X, Y, cellAtGrid } from "./grid";
 import { depthsAround, type Layout } from "./layout";
 import { outlineOf } from "./outline";
-import { FOUND, glowOf, groundOf, isNamed, regionsOf, tintsOf } from "./light";
+import { FOUND, averagesOf, glowOf, groundOf, isNamed, patchesOf, regionsOf, tintsOf } from "./light";
 
 interface Props {
   view: AreaView;
@@ -96,8 +96,10 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
   useLayoutEffect(placeSignpost);
 
   const tints = useMemo(() => tintsOf(country, view, layout), [country, view, layout]);
+  const averages = useMemo(() => averagesOf(country, layout, tints), [country, layout, tints]);
   const regions = useMemo(() => regionsOf(country, focus), [country, focus]);
   const glow = useMemo(() => glowOf(country, regions, unlocked), [country, regions, unlocked]);
+  const patches = useMemo(() => patchesOf(country, regions, unlocked), [country, regions, unlocked]);
   const grounds = useMemo(() => {
     const { id, parent } = country.file.taxa;
     const all: ReturnType<typeof groundOf>[] = [];
@@ -196,7 +198,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
 
     const next: Shot = { canvas: document.createElement("canvas"), camera, glow };
     [next.canvas.width, next.canvas.height] = [wide, tall];
-    drawWorld(next.canvas.getContext("2d")!, density(), { layout, camera, grounds, glow, tints, pictureSize, pictureOf, ...scene });
+    drawWorld(next.canvas.getContext("2d")!, density(), { layout, camera, grounds, glow, patches, tints, averages, pictureSize, pictureOf, ...scene });
 
     const last = shown.current;
     shown.current = next;
@@ -256,7 +258,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
     };
     running = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(running);
-  }, [country, photos, layout, scene, camera, glow, tints, grounds, pictured, width, height, loaded]);
+  }, [country, photos, layout, scene, camera, glow, patches, tints, averages, grounds, pictured, width, height, loaded]);
 
   const outlines = useRef(new Map<number, Path2D>());
   useEffect(() => outlines.current.clear(), [country, view, layout]);

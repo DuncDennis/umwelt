@@ -9,7 +9,7 @@ import { labOf, type Rgb } from "../hex/color";
 import { between, frame } from "./camera";
 import { STEPS, X, Y } from "./grid";
 import { layoutOf } from "./layout";
-import { FOUND, LOCKED, OPEN, OUTSIDE, glowOf, groundOf, isNamed, regionsOf, shade, tintsOf } from "./light";
+import { FOUND, LOCKED, OPEN, OUTSIDE, averagesOf, glowOf, groundOf, isNamed, patchesOf, regionsOf, shade, tintsOf } from "./light";
 import { outlineOf } from "./outline";
 import { planWorld, type Relatives, type Tree } from "./plan";
 import tree from "./tree.json?raw";
@@ -113,6 +113,34 @@ test("a find unlocks its own branch at every level, and nothing beside it", () =
   });
 });
 
+test("the map is as fine as what is unlocked, at every level", () => {
+  const path = lineage(country, view.best[presentChildren(country, view, ROOT)[0]!]!);
+  const species = speciesBelow(country, view, ROOT);
+  const unlocked = new Set(path);
+  [ROOT, ...path.slice(0, -1)].forEach((focus) => {
+    const patches = patchesOf(country, regionsOf(country, focus), unlocked);
+    const inside = new Set(speciesBelow(country, view, focus));
+    for (const one of species) {
+      const own = lineage(country, one);
+      const firstLocked = own.slice(own.indexOf(focus) + 1).find((taxon) => !unlocked.has(taxon));
+      expect(patches[one]).toBe(inside.has(one) ? firstLocked ?? one : ROOT);
+    }
+  });
+  const groups = new Set(species.flatMap((one) => lineage(country, one).slice(0, -1)));
+  const all = patchesOf(country, regionsOf(country, ROOT), groups);
+  expect(species.every((one) => all[one] === one)).toBe(true);
+});
+
+test("the colour of a group is the average of its species", () => {
+  const tints = tintsOf(country, view, layout);
+  const averages = averagesOf(country, layout, tints);
+  for (const group of presentChildren(country, view, ROOT)) {
+    const all = speciesBelow(country, view, group);
+    expect(averages.hue[group]).toBeCloseTo(all.reduce((sum, one) => sum + tints.hue[one]!, 0) / all.length, 2);
+    expect(averages.hue[all[0]!]).toBe(tints.hue[all[0]!]);
+  }
+});
+
 test("a zoom stops in front of a locked branch", () => {
   const { parent } = country.file.taxa;
   const only = parent.findIndex((above, taxon) =>
@@ -170,14 +198,15 @@ test("neighbouring groups differ in colour, the more the higher their rank", () 
 });
 
 test("locked land is darker than any unlocked land of its kingdom", () => {
-  const { hue, light } = tintsOf(country, view, layout);
+  const tints = tintsOf(country, view, layout);
+  const averages = averagesOf(country, layout, tints);
   const brightness = (css: string) => labOf(css.match(/\d+/g)!.map(Number) as unknown as Rgb)[0];
   for (const kingdom of presentChildren(country, view, ROOT)) {
     const ground = groundOf(country.file.taxa.id[kingdom]!);
     const species = speciesBelow(country, view, kingdom);
     const groups = [...new Set(species.flatMap((one) => lineage(country, one)))];
-    const darkest = Math.min(...species.map((one) => brightness(shade(ground, OPEN, hue[one]!, light[one]! - 0.008))));
-    expect(Math.max(...groups.map((one) => brightness(shade(ground, LOCKED, hue[one]!, light[one]!))))).toBeLessThan(darkest);
+    const darkest = Math.min(...species.map((one) => brightness(shade(ground, OPEN, tints.hue[one]!, tints.light[one]! - 0.008))));
+    expect(Math.max(...groups.map((one) => brightness(shade(ground, LOCKED, averages.hue[one]!, averages.light[one]!))))).toBeLessThan(darkest);
   }
 });
 

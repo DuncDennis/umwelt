@@ -24,7 +24,11 @@ export interface Scene {
   glow: Uint8Array;
   /** Steps from each cell to the focus. The sea is shallow only around the focus. */
   depth: Uint8Array;
+  /** How finely each species may be drawn, see patchesOf. */
+  patches: Int32Array;
   tints: Tints;
+  /** The average colour of each group. */
+  averages: Tints;
   /** The branch of the focus that each cell belongs to, or -1 outside the focus. */
   branch: Int32Array;
   /** The next smaller group of each cell. */
@@ -53,7 +57,7 @@ function visible({ x, y, reach }: Camera, { width, height }: HTMLCanvasElement):
 export function drawWorld(
   context: CanvasRenderingContext2D,
   density: number,
-  { layout: { speciesAt }, depth, camera, grounds, glow, tints, branch, twig, single, pictureSize, pictureOf }: Scene,
+  { layout: { speciesAt }, depth, camera, grounds, glow, patches, tints, averages, branch, twig, single, pictureSize, pictureOf }: Scene,
 ) {
   context.fillStyle = SEA;
   context.fillRect(0, 0, context.canvas.width, context.canvas.height);
@@ -89,16 +93,20 @@ export function drawWorld(
   fill(SURF, surf, 0.8);
   fill(AWAY, outside, tile);
 
-  const locked = new Map<number, { style: string; cells: number[] }>();
+  /** Areas of one flat colour, by colour. */
+  const flat = new Map<string, number[]>();
+  const locked: number[] = [];
   const batches = new Map<string, { style: string; shine: string; cells: number[] }>();
   for (const cell of land) {
     const species = speciesAt[cell]!;
     const ground = grounds[species]!;
-    if (glow[species] === LOCKED) {
-      // A locked region has one flat colour, so that it does not show what is inside.
-      const region = branch[cell]!;
-      if (!locked.has(region)) locked.set(region, { style: shade(ground, LOCKED, tints.hue[region]!, tints.light[region]!), cells: [] });
-      locked.get(region)!.cells.push(cell);
+    const patch = patches[species]!;
+    if (patch !== species || glow[species] === LOCKED) {
+      // A locked group is one flat area, at any depth, so that the map is only as fine as what is unlocked.
+      const style = shade(ground, glow[species]!, averages.hue[patch]!, averages.light[patch]!);
+      if (!flat.has(style)) flat.set(style, []);
+      flat.get(style)!.push(cell);
+      if (glow[species] === LOCKED) locked.push(cell);
       continue;
     }
     const [x, y] = [X[cell]!, Y[cell]!];
@@ -121,9 +129,8 @@ export function drawWorld(
   }
 
   // Without gaps between the hexagons, so that no grid shows.
-  for (const { style, cells: batch } of locked.values()) fill(style, batch, 1.03);
-  const striped = [...locked.values()].flatMap(({ cells: batch }) => batch);
-  drawStripes(context, density, () => striped.forEach((cell) => traceHex(context, X[cell]!, Y[cell]!, 1.03)));
+  for (const [style, batch] of flat) fill(style, batch, 1.03);
+  drawStripes(context, density, () => locked.forEach((cell) => traceHex(context, X[cell]!, Y[cell]!, 1.03)));
 
   const outline = (group: (cell: number) => number, style: string, width: number, coast = false) => {
     context.beginPath();

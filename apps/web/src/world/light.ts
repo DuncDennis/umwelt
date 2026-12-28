@@ -63,12 +63,27 @@ export function glowOf(country: Country, regions: Int32Array, unlocked: Readonly
   return glow;
 }
 
+/**
+ * How finely each species may be drawn, by position: the highest locked group that holds it below the open one,
+ * or the species itself if all groups around it are unlocked. ROOT outside the open group.
+ */
+export function patchesOf(country: Country, regions: Int32Array, unlocked: ReadonlySet<number>): Int32Array {
+  const { parent } = country.file.taxa;
+  const patch = new Int32Array(country.size).fill(ROOT);
+  for (let taxon = 0; taxon < country.size; taxon++) {
+    if (regions[taxon] === ROOT) continue;
+    const above = regions[taxon] === taxon ? ROOT : patch[parent[taxon]!]!;
+    patch[taxon] = above === ROOT || unlocked.has(above) ? taxon : above;
+  }
+  return patch;
+}
+
 /** Whether the player may know what a taxon is. The kingdoms are never a secret. */
 export function isNamed(country: Country, unlocked: ReadonlySet<number>, taxon: number): boolean {
   return taxon === ROOT || country.file.taxa.parent[taxon] === ROOT || unlocked.has(taxon);
 }
 
-/** How the colour of each species differs from the usual one of its continent, by position. */
+/** How the colour of each taxon differs from the usual one of its continent, by position. */
 export interface Tints {
   /** Degrees on the colour circle. */
   hue: Float32Array;
@@ -145,4 +160,21 @@ export function tintsOf(country: Country, view: AreaView, { speciesAt, cellOf }:
     spread(kingdom);
   }
   return { hue, light };
+}
+
+/** The average colour of the species in each group. */
+export function averagesOf(country: Country, { cellOf }: Layout, tints: Tints): Tints {
+  const { parent } = country.file.taxa;
+  const count = new Float64Array(country.size);
+  const [hue, light] = [new Float64Array(country.size), new Float64Array(country.size)];
+  for (let taxon = country.size - 1; taxon >= 0; taxon--) {
+    if (cellOf[taxon]! >= 0) [count[taxon], hue[taxon], light[taxon]] = [1, tints.hue[taxon]!, tints.light[taxon]!];
+    const above = parent[taxon]!;
+    if (above === ROOT) continue;
+    count[above]! += count[taxon]!;
+    hue[above]! += hue[taxon]!;
+    light[above]! += light[taxon]!;
+  }
+  const mean = (sum: Float64Array) => Float32Array.from(sum, (value, taxon) => value / Math.max(1, count[taxon]!));
+  return { hue: mean(hue), light: mean(light) };
 }
