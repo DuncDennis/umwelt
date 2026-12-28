@@ -4,6 +4,8 @@ const number = (value: number, digits = 0) =>
   value.toLocaleString("de-DE", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const date = (day: string) =>
   new Date(`${day}T12:00`).toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" });
+const moment = (time: number) =>
+  new Date(time).toLocaleString("de-DE", { dateStyle: "long", timeStyle: "short" });
 
 /** Every German text of the app. The compiler checks that none is missing. */
 export const de: Texts = {
@@ -67,13 +69,15 @@ export const de: Texts = {
     username: "Dein Benutzername bei iNaturalist",
     add: "Benutzernamen von iNaturalist hinzufügen",
     open: "Öffnen",
-    asking: "iNaturalist wird gefragt…",
+    asking: (login) => `iNaturalist wird nach ${login} gefragt…`,
     progress: (login, done, all) => `${login}: ${number(done)} von ${number(all)} Beobachtungen eingelesen.`,
     offline: "Diese Vorschau erreicht iNaturalist nicht. In der App genügt dein Benutzername, um deine Welt zu öffnen.",
-    failed: "iNaturalist hat nicht geantwortet. Prüfe deine Verbindung und versuch es noch einmal.",
+    failed: (login) => `iNaturalist hat zu ${login} nicht geantwortet. Prüfe deine Verbindung und versuch es noch einmal.`,
     unknown: (login) => `Bei iNaturalist gibt es niemanden namens ${login}. Prüfe die Schreibweise.`,
     notRead: "noch nicht eingelesen",
-    look: "Nach neuen Funden suchen",
+    look: (login, last) => `Nach neuen Funden von ${login} suchen${last === null ? "" : `, zuletzt am ${moment(last)}`}`,
+    days: (count) => `${count}d`,
+    unseen: (count) => `${number(count)} ${count === 1 ? "neuer Fund" : "neue Funde"}`,
     profile: (login) => `${login} auf iNaturalist öffnen`,
     removeOne: (login) => `${login} entfernen`,
     reallyRemove: (login) => `${login} von diesem Gerät entfernen? Die Funde bleiben auf iNaturalist.`,

@@ -19,7 +19,7 @@ import { Info } from "./Info";
 import { LockedCard } from "./LockedCard";
 import { Reveal } from "./Reveal";
 import { SpeciesCard } from "./SpeciesCard";
-import { loadAccounts, type Account } from "./accounts";
+import { loadAccounts, sameLogin, type Account } from "./accounts";
 import type { NewFind } from "./finds";
 import { useGame } from "./useGame";
 import "./game.css";
@@ -61,6 +61,9 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
   const { viewOf, accounts, species, unlocked, found, celebrations, celebrated } = game;
   const [asked, setTab] = useState<Tab>(tabNow);
   const practising = !game.login;
+  // The picture in the header is that of the open account, so it does not pulse while another one is synchronised.
+  const { sync } = game;
+  const reading = sync.state === "reading" && !accounts.some(({ login }) => login !== game.login && sameLogin(login, sync.login));
   const tab = asked === "add" && !practising ? "world" : asked;
   const [wanted, setFocus] = useState(ROOT);
   // Another account or a deleted record can lock the group on the map again. Then the closest one above it shows.
@@ -118,7 +121,7 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
           <button type="button" lang={language === "en" ? "de" : "en"} aria-label={t.switchLanguage} onClick={onLanguage}>
             {language.toUpperCase()}
           </button>
-          <button type="button" aria-label={t.accounts.button(game.login)} aria-busy={game.sync.state === "reading"} onClick={() => setPanel({ kind: "accounts" })}>
+          <button type="button" aria-label={t.accounts.button(game.login)} aria-busy={reading} onClick={() => setPanel({ kind: "accounts" })}>
             <Avatar account={game.account} />
           </button>
           <button type="button" aria-label={t.info.title} onClick={() => setPanel({ kind: "info" })}>
