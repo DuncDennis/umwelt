@@ -10,6 +10,7 @@ import { RankBar, Trail } from "../ui/RankBar";
 import { Branches, Legend } from "../world/Branches";
 import { layoutOf } from "../world/layout";
 import { World } from "../world/World";
+import { BETA } from "../version";
 import { AccountSheet } from "./AccountSheet";
 import { AddFinds } from "./AddFinds";
 import { Avatar } from "./Avatar";
@@ -126,7 +127,7 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
     <AppContext value={app}>
       <div className="game" data-tab={tab}>
         <header>
-          <h1><HexText text="umwelt" rows={17} /></h1>
+          <h1><HexText text="umwelt" rows={17} />{BETA && <span className="beta">Beta</span>}</h1>
           <button type="button" lang={language === "en" ? "de" : "en"} aria-label={t.switchLanguage} onClick={onLanguage}>
             {language.toUpperCase()}
           </button>

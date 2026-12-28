@@ -4,7 +4,7 @@ Umwelt is a playful, educational game built around your iNaturalist account. Eve
 
 An animal's *Umwelt* is the world as that animal perceives it, a term from the biologist Jakob von Uexküll.
 
-**Status:** playable prototype. Enter your iNaturalist username, and the map shows everything you have found so far. There is no sign-up and no database: your public observations alone decide what is unlocked. The first region is Central Europe: Germany, Austria, Switzerland, Liechtenstein, Luxembourg, Czechia, Poland, Slovakia, Hungary and Slovenia.
+**Status:** beta. Enter your iNaturalist username, and the map shows everything you have found so far. There is no sign-up and no database: your public observations alone decide what is unlocked. The first region is Central Europe: Germany, Austria, Switzerland, Liechtenstein, Luxembourg, Czechia, Poland, Slovakia, Hungary and Slovenia.
 
 Umwelt is a non-commercial project. It is not affiliated with or endorsed by iNaturalist.
 
@@ -21,6 +21,8 @@ npm run check    # type check, tests and build
 ## Publish it
 
 The site is on GitHub Pages. The [Publish workflow](.github/workflows/publish.yml) puts the current `main` online. It only runs when someone starts it under Actions.
+
+The version is in `apps/web/package.json`. Below 1.0.0, the site is marked as a beta.
 
 The privacy notice is behind the info button. To show a legal notice above it, put its lines into the repository secret `OPERATOR` and publish again. The site then shows them, but they stay out of the history of the repository.
 

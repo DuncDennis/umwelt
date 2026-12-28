@@ -48,7 +48,8 @@ small { font-size: 14px; color: var(--soft); }
 
 .game { padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) calc(92px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); max-width: 1180px; margin: auto; }
 .game > header { display: flex; align-items: center; gap: 4px; min-height: 56px; }
-h1 { margin-right: auto; }
+h1 { display: flex; align-items: center; gap: 10px; margin-right: auto; line-height: 1; }
+.beta { padding: 4px 11px; background: var(--ink); color: #fff; font-size: 12px; font-weight: 700; clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 50%, calc(100% - 7px) 100%, 7px 100%, 0 50%); }
 h1 .hex-text { height: 25px; }
 .game > header button { display: grid; place-items: center; width: 44px; height: 44px; font-weight: 600; }
 .game > header button:last-child { margin-right: -8px; }

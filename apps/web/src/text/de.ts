@@ -118,6 +118,7 @@ export const de: Texts = {
     icons: "Die meisten Symbole beruhen auf",
     redrawn: "neu gezeichnet aus Sechsecken.",
     notAffiliated: "Umwelt gehört nicht zu iNaturalist.",
+    version: (version, beta) => `Version ${version}${beta ? ", eine Beta. Manches kann sich noch ändern oder nicht funktionieren." : "."}`,
   },
 
   install: {

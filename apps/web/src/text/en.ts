@@ -127,6 +127,7 @@ export const en = {
     icons: "Most icons are based on",
     redrawn: "redrawn as hexagons.",
     notAffiliated: "Umwelt is not affiliated with iNaturalist.",
+    version: (version: string, beta: boolean) => `Version ${version}${beta ? ", a beta. Things may still change or go wrong." : "."}`,
   },
 
   install: {
