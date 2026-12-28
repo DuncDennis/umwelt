@@ -3,14 +3,12 @@ import { play, type Outcome } from "@umwelt/game-core";
 import { viewArea, type AreaView, type Country } from "../data/country";
 import { turn } from "../data/pace";
 import { ONLINE } from "../host";
-import { toFind, type SavedFind, type ViewOf } from "./finds";
+import { toFind, usualRegion, type SavedFind, type ViewOf } from "./finds";
 import { RECORDS_VERSION, UnknownPlayer, newlyConfirmed, readRecords, type Records } from "./inaturalist";
 
 /** What the player chose on this device. Progress is not in here, because it follows from the finds. */
 export interface Save {
   version: 2;
-  /** The player's region. It decides what the game suggests, not what a find is worth. */
-  area: string;
   /** The iNaturalist username, or empty in the practice world. */
   login: string;
   /** Pretend finds for trying the game without a username. */
@@ -59,11 +57,11 @@ function store(key: string, value: unknown) {
 
 /** Version 1 kept a start date and mixed practice with real finds. Only the choices are worth keeping. */
 function readSave(country: Country): Save {
-  const fresh: Save = { version: 2, area: "DE-BY", login: "", practice: [] };
+  const fresh: Save = { version: 2, login: "", practice: [] };
   const saved = load(SAVE_KEY) as Partial<Omit<Save, "version">> & { version: number } | null;
   if (saved?.version !== 1 && saved?.version !== 2) return fresh;
-  const { area = fresh.area, login = "", practice = [] } = saved;
-  return { version: 2, area, login, practice: practice.filter(({ taxon }) => country.positionOf.has(taxon)) };
+  const { login = "", practice = [] } = saved;
+  return { version: 2, login, practice: practice.filter(({ taxon }) => country.positionOf.has(taxon)) };
 }
 
 function readCopy(country: Country, login: string): Records | null {
@@ -72,7 +70,8 @@ function readCopy(country: Country, login: string): Records | null {
   return saved?.version === RECORDS_VERSION && saved.login === login && saved.finds.every(({ taxon }) => country.positionOf.has(taxon)) ? saved : null;
 }
 
-export function useGame(country: Country) {
+/** `region` is where the player is, or null when that is not known. */
+export function useGame(country: Country, region: string | null) {
   const [save, setSave] = useState(() => readSave(country));
   const [records, setRecords] = useState(() => (save.login ? readCopy(country, save.login) : null));
   const [sync, setSync] = useState<Sync>({ state: "idle" });
@@ -155,10 +154,11 @@ export function useGame(country: Country) {
     setSave((save) => ({ ...save, practice: [...save.practice, ...fresh] }));
   }, [save.practice, celebrate]);
 
-  const setArea = useCallback((area: string) => setSave((save) => ({ ...save, area })), []);
   const celebrated = useCallback(() => setCelebrations([]), []);
 
   const finds = save.login ? records?.finds ?? NONE : save.practice;
+  /** The player's region. It decides what the game suggests, not what a find is worth. */
+  const area = useMemo(() => region ?? usualRegion(finds) ?? "DE-BY", [region, finds]);
   const journey = useMemo(() => play(finds.map((find) => toFind(country, viewOf, find))), [country, viewOf, finds]);
 
   const unlocked = useMemo(
@@ -176,8 +176,8 @@ export function useGame(country: Country) {
   }, [country, journey]);
 
   return {
-    area: save.area, login: save.login, finds, sync, celebrations,
-    read, leave, practise, setArea, celebrated,
+    area, login: save.login, finds, sync, celebrations,
+    read, leave, practise, celebrated,
     viewOf, journey, unlocked, found,
   };
 }

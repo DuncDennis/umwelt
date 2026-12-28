@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import type { Country } from "../data/country";
-import { TOWNS, loadNearby, speciesNear, type Spot } from "../data/nearby";
+import { TOWNS, loadNearby, regionAt, speciesNear, type Spot } from "../data/nearby";
 import { useAtlas } from "../ui/atlas";
 import { Sheet } from "./Sheet";
 
@@ -16,10 +16,10 @@ type State =
   | { step: "asking" }
   | { step: "failed" }
   /** `town` is an index into TOWNS, or null for the place of the device. */
-  | { step: "on"; town: number | null; near: ReadonlySet<number> };
+  | { step: "on"; town: number | null; near: ReadonlySet<number>; region: string };
 
 /**
- * The filter for species that were recorded near the player. The place of the device is used once,
+ * The filter for species that were recorded near the player, and the region of that place. The place of the device is used once,
  * is not stored and is not sent anywhere. A reload turns the filter off.
  */
 export function useNearby(country: Country) {
@@ -30,8 +30,9 @@ export function useNearby(country: Country) {
     setChoosing(null);
     setState({ step: "asking" });
     try {
-      const near = speciesNear(country, await loadNearby(), spot);
-      setState(near ? { step: "on", town, near } : { step: "off" });
+      const [nearby, outlines] = await loadNearby();
+      const near = speciesNear(country, nearby, spot);
+      setState(near ? { step: "on", town, near, region: regionAt(outlines, spot) } : { step: "off" });
       if (!near) setChoosing("far");
     } catch {
       setState({ step: "failed" });

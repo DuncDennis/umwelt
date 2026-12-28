@@ -50,8 +50,7 @@ small { font-size: 14px; color: var(--soft); }
 .game > header { display: flex; align-items: center; gap: 4px; min-height: 56px; }
 h1 { margin-right: auto; }
 h1 .hex-text { height: 25px; }
-.game > header :is(select, button) { height: 44px; border: 0; background: none; font-weight: 600; text-align: right; }
-.game > header select { max-width: 11rem; padding: 0 4px; }
+.game > header button { height: 44px; border: 0; background: none; font-weight: 600; text-align: right; }
 .game > header button { width: 40px; text-align: center; }
 
 .self { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 6px 12px; padding: 4px 0 12px; }

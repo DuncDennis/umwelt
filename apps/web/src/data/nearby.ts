@@ -22,16 +22,51 @@ export interface Nearby {
   species: number[][];
 }
 
-let loading: Promise<Nearby> | null = null;
+/**
+ * The file CE-outlines.json, written by pipeline/outlines.py: the rings of each region, in thousandths of a degree.
+ * A ring holds the longitude and latitude of its first corner, then the steps to the next ones.
+ */
+export type Outlines = Record<string, number[][]>;
 
-/** Loads the file once, and only when the filter is used. */
-export function loadNearby(): Promise<Nearby> {
-  loading ??= fetch(`${import.meta.env.BASE_URL}data/CE-nearby.json`).then((response) => {
-    if (!response.ok) throw new Error(`CE-nearby.json: ${response.status}`);
-    return response.json() as Promise<Nearby>;
-  });
+let loading: Promise<[Nearby, Outlines]> | null = null;
+
+/** Loads both files once, and only when the filter is used. */
+export function loadNearby(): Promise<[Nearby, Outlines]> {
+  const load = async (file: string) => {
+    const response = await fetch(`${import.meta.env.BASE_URL}data/${file}`);
+    if (!response.ok) throw new Error(`${file}: ${response.status}`);
+    return response.json();
+  };
+  loading ??= Promise.all([load("CE-nearby.json"), load("CE-outlines.json")]) as Promise<[Nearby, Outlines]>;
   loading.catch(() => (loading = null));
   return loading;
+}
+
+/** The region that a spot is in. For a spot just outside, such as on a lake or at sea, the one with the closest corner. */
+export function regionAt(outlines: Outlines, { lat, lon }: Spot): string {
+  let closest = "";
+  let least = Infinity;
+  for (const [region, rings] of Object.entries(outlines)) {
+    let inside = false;
+    for (const ring of rings) {
+      const corners: [x: number, y: number][] = [];
+      let [x, y] = [0, 0];
+      for (let i = 0; i < ring.length; i += 2) {
+        [x, y] = [x + ring[i]!, y + ring[i + 1]!];
+        corners.push([x / 1000 - lon, y / 1000 - lat]);
+      }
+      let [px, py] = corners.at(-1)!;
+      for (const [cx, cy] of corners) {
+        // Counts the borders to the east of the spot. Holes count too, so Berlin is not in Brandenburg.
+        if (cy > 0 !== py > 0 && cx - (cy * (px - cx)) / (py - cy) > 0) inside = !inside;
+        const away = Math.hypot(cx * Math.cos((lat * Math.PI) / 180), cy);
+        if (away < least) [closest, least] = [region, away];
+        [px, py] = [cx, cy];
+      }
+    }
+    if (inside) return region;
+  }
+  return closest;
 }
 
 /** The species, by position, that were recorded within the radius around a spot. Null when the spot is not on the map. */

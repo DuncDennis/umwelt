@@ -42,7 +42,6 @@ export const en = {
     tabs: { world: "World", levels: "Levels", finds: "Finds" },
     main: "Main",
     addFind: "Add a find",
-    yourRegion: "Your region",
     tree: "Tree of life",
     backOut: "Back out",
     /** Only shown during development. */
@@ -83,7 +82,7 @@ export const en = {
     failed: "That did not work. Check your connection and try again.",
     choose: "Choose a town",
     why: {
-      chosen: "The map then shows only the species that were recorded around this town, and your own finds.",
+      chosen: "The map then shows only the species that were recorded around this town, and your own finds. Suggestions for goals follow the town too.",
       refused: "Your device does not tell where you are. Choose the closest town instead.",
       far: "You seem to be outside the map. Choose a town in Central Europe.",
     },

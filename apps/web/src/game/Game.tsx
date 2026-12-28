@@ -10,7 +10,6 @@ import { outside } from "../map/levels";
 import { TEXTS, levelText, useLanguage } from "../text";
 import { AtlasContext, useAtlas } from "../ui/atlas";
 import { LevelBar } from "../ui/LevelBar";
-import { RegionOptions } from "../ui/RegionOptions";
 import { Branches, Legend } from "../world/Branches";
 import { layoutOf, submerge } from "../world/layout";
 import { tintsOf } from "../world/light";
@@ -52,7 +51,9 @@ type Panel =
 
 function Play({ country, photos, plan, language, onLanguage }: Loaded & { language: Language; onLanguage: () => void }) {
   const t = TEXTS[language];
-  const own = useGame(country);
+  const nearby = useNearby(country);
+  const place = nearby.state.step === "on" ? nearby.state : null;
+  const own = useGame(country, place?.region ?? null);
   // For testing during development. It lasts until the page reloads and touches no finds, XP or saved data.
   const [allOpen, setAllOpen] = useState(false);
   const unlocked = useMemo(() => (allOpen ? withAllGroups(country, own.unlocked) : own.unlocked), [country, own.unlocked, allOpen]);
@@ -87,8 +88,7 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
 
   const atlas = useMemo(() => ({ country, photos, language, t }), [country, photos, language, t]);
   const whole = viewOf(country.file.country.id);
-  const nearby = useNearby(country);
-  const near = nearby.state.step === "on" ? nearby.state.near : null;
+  const near = place?.near;
   /** What is on the map: every species, or only those recorded nearby. The player's own finds always stay. */
   const shown = useMemo(
     () => (near ? onlySpecies(country, whole, (species) => near.has(species) || own.unlocked.has(species)) : whole),
@@ -123,12 +123,6 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
       <div className="game" data-tab={tab}>
         <header>
           <h1><HexText text="umwelt" rows={17} /></h1>
-          <label>
-            <span className="hidden">{t.game.yourRegion}</span>
-            <select id="region" value={game.area} onChange={(event) => game.setArea(event.target.value)}>
-              <RegionOptions />
-            </select>
-          </label>
           <button type="button" lang={language === "en" ? "de" : "en"} aria-label={t.switchLanguage} onClick={onLanguage}>
             {language.toUpperCase()}
           </button>

@@ -22,6 +22,7 @@ cd ..
 .venv/bin/python build.py     # seconds
 .venv/bin/python photos.py    # about 6 minutes
 .venv/bin/python nearby.py    # about a minute
+.venv/bin/python outlines.py  # seconds
 .venv/bin/python texts.py     # about two hours the first time, then seconds
 ```
 
@@ -34,6 +35,7 @@ cd ..
 | `CE.json` | Taxonomy, English and German names, and records per species and area |
 | `CE-photos.json` | One freely licensed photo per species, with its licence and credit |
 | `CE-nearby.json` | For each cell of about 20 km, which species have a record within 100 km |
+| `CE-outlines.json` | Rough outlines of the German states and the other countries, less than a kilometre off |
 | `CE-texts-en.json`, `CE-texts-de.json` | A short text on each group from kingdom to genus, with the title of its Wikipedia article |
 
 Rarity is not stored. The app works it out from the record counts with `packages/game-core/src/rarity.ts`, so there is only one formula.

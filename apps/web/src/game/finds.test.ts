@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ENOUGH, LEVELS, NEWCOMERS, SEASONS, TREES, matches, play, type Goal } from "@umwelt/game-core";
 import { KINGDOMS, indexCountry, isSpecies, viewArea, type AreaView } from "../data/country";
-import { pathOf, tiersOf, toFind, walk, type SavedFind } from "./finds";
+import { pathOf, tiersOf, toFind, walk, type SavedFind, usualRegion } from "./finds";
 import { PLACES, UnknownPlayer, newlyConfirmed, readRecords, toSaved, type Observation } from "./inaturalist";
 import raw from "../../public/data/CE.json?raw";
 
@@ -252,4 +252,11 @@ describe("reading a player's records", () => {
     const now = [at(1), at(2), at(3, { taxon: 13094 }), at(4), at(5, { confirmed: false }), at(6, { taxon: 3 }), at(7, { taxon: 3, unlisted: "Avis nova" })];
     expect(newlyConfirmed(country, old, now).map(({ observation: id }) => id)).toEqual([1, 3, 4]);
   });
+});
+
+it("knows the region with most of the finds", () => {
+  const at = (area: string | null) => saved("Turdus merula", { area });
+  expect(usualRegion([at("DE-BE"), at("AT"), at(null), at(null), at("AT")])).toBe("AT");
+  expect(usualRegion([at(null)])).toBeNull();
+  expect(usualRegion([])).toBeNull();
 });

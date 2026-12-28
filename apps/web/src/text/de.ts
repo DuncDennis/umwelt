@@ -42,7 +42,6 @@ export const de: Texts = {
     tabs: { world: "Welt", levels: "Level", finds: "Funde" },
     main: "Hauptmenü",
     addFind: "Neuer Fund",
-    yourRegion: "Deine Region",
     tree: "Baum des Lebens",
     backOut: "Zurück nach außen",
     testOn: "Test: alle Regionen freischalten",
@@ -80,7 +79,7 @@ export const de: Texts = {
     failed: "Das hat nicht geklappt. Prüfe deine Verbindung und versuch es noch einmal.",
     choose: "Ort wählen",
     why: {
-      chosen: "Die Karte zeigt dann nur die Arten, die rund um diesen Ort beobachtet wurden, und deine eigenen Funde.",
+      chosen: "Die Karte zeigt dann nur die Arten, die rund um diesen Ort beobachtet wurden, und deine eigenen Funde. Auch die Vorschläge für Ziele richten sich dann nach dem Ort.",
       refused: "Dein Gerät verrät nicht, wo du bist. Wähle stattdessen den nächsten Ort.",
       far: "Du bist anscheinend außerhalb der Karte. Wähle einen Ort in Mitteleuropa.",
     },

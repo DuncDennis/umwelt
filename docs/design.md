@@ -21,8 +21,8 @@ A species is on the map when it has at least 35 confirmed records in this area. 
 The state of a game is a function of the player's public iNaturalist records and nothing else. The same username gives the same world on every device. `play` in `packages/game-core` is that function.
 
 - **The whole history counts,** however old a record is.
-- **On the device** are only the username, the home region, the language and a copy of the records. The copy makes later visits fast and can be deleted without loss.
-- **The home region** decides which species the game suggests. Rarity uses the region in which each find was made, so changing the home region changes no XP.
+- **On the device** are only the username, the language and a copy of the records. The copy makes later visits fast and can be deleted without loss.
+- **The region of the player** decides which species the game suggests, and which region a species card compares. It is that of the place behind the 100 km switch while that is on, otherwise the one with most of the finds, and Bavaria for a player without finds. There is no menu for it. Rarity uses the region in which each find was made, so none of this changes XP.
 - **Progress can shrink** when a record is deleted or gets another name. It then matches iNaturalist again.
 - **Anyone can open anyone's world,** because the records are public.
 
@@ -110,9 +110,10 @@ npm run world -w @umwelt/web
 A switch above the map hides every species that has no confirmed record within 100 km. It is off at the start and after every reload.
 
 - The browser is asked for the location only when the switch is used. The location stays on the device and is not stored. Without it, or outside the map, the player chooses a town.
+- The suggestions for goals then fit the region of that place. `CE-outlines.json` holds rough outlines of the regions, so that the device can tell which one it is in.
 - Hidden species become water. All others keep their place, and groups without a species nearby are gone.
 - The player's own finds always stay. XP, goals and rarity do not change.
-- `CE-nearby.json` holds the answer for cells of about 22 by 21 km, measured from the middle of the cell. So the limit is off by up to 16 km, and by more for threatened species whose places iNaturalist blurs. The file is loaded only when the switch is used. The radius is fixed in the file, see `pipeline/README.md`.
+- `CE-nearby.json` holds the answer for cells of about 22 by 21 km, measured from the middle of the cell. So the limit is off by up to 16 km, and by more for threatened species whose places iNaturalist blurs. Both files are loaded only when the switch is used. The radius is fixed in the file, see `pipeline/README.md`.
 
 ## Rarity
 

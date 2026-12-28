@@ -42,6 +42,13 @@ export function hasSpecies(country: Country, { taxon }: SavedFind): boolean {
   return isSpecies(country, country.positionOf.get(taxon)!);
 }
 
+/** The region with most of the finds, or null without any. */
+export function usualRegion(finds: readonly SavedFind[]): string | null {
+  const counts = new Map<string, number>();
+  for (const { area } of finds) if (area) counts.set(area, (counts.get(area) ?? 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+}
+
 export type ViewOf = (area: string) => AreaView;
 
 /** How rare a species is in all of Central Europe and in one region of it, both within its own group. */
