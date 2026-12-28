@@ -61,7 +61,7 @@ export const en = {
     found: "found",
     notFound: "not found yet",
     more: (count: number) => `${number(count)} more`,
-    legend: "One hexagon is one species. A species you find unlocks every group it belongs to, and nothing else. The other regions stay dark and nameless.",
+    legend: "One hexagon is one species. A species you find unlocks every group it belongs to, and nothing else. The other regions stay striped and nameless.",
     locked: "locked",
     unlocked: "unlocked",
     lockedRegion: "Locked region",

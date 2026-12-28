@@ -3,7 +3,7 @@ import { commonName, isSpecies, lineage, presentChildren, shortName, type AreaVi
 import { HexIcon, HexLock } from "../hex/HexShape";
 import { cellAt, hexPath } from "../hex/grid";
 import { useAtlas } from "../ui/atlas";
-import { groundOf, isNamed, shade } from "./light";
+import { LOCKED, STRIPES, groundOf, isNamed, shade } from "./light";
 
 const FIRST = 20;
 
@@ -77,7 +77,11 @@ export function Legend({ focus }: { focus: number }) {
       <ol>
         {steps.map((step, i) => (
           <li key={step}>
-            <svg viewBox="-1 -1 2 2" aria-hidden="true"><path d={hexPath([cellAt(0, 0)])} fill={shade(ground, i, ground.hue)} /></svg>
+            <svg viewBox="-1 -1 2 2" aria-hidden="true">
+              <path d={hexPath([cellAt(0, 0)])} fill={shade(ground, i, ground.hue)} />
+              {i === LOCKED && <path d="M.9 -1.5L-1.2 .6M1.5 -.7L-.6 1.4" clipPath="url(#swatch)" stroke={STRIPES.ink} strokeWidth="0.45" />}
+              <clipPath id="swatch"><path d={hexPath([cellAt(0, 0)])} /></clipPath>
+            </svg>
             {step}
           </li>
         ))}

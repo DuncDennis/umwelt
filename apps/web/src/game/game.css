@@ -96,6 +96,7 @@ h1 .hex-text { height: 25px; }
 @media (max-width: 899px) { .world { left: 50%; translate: -50%; width: min(100% + 32px, 62svh); height: auto; aspect-ratio: 5 / 6; } }
 .world canvas { display: block; width: 100%; height: 100%; clip-path: polygon(22px 0, calc(100% - 22px) 0, 100% 13px, 100% calc(100% - 13px), calc(100% - 22px) 100%, 22px 100%, 0 calc(100% - 13px), 0 13px); touch-action: pan-y; }
 .world .pointing { cursor: pointer; }
+.world .leaving { cursor: zoom-out; }
 .world .overlay { position: absolute; inset: 0; pointer-events: none; }
 .places { position: absolute; inset: 0; will-change: transform; overflow: hidden; pointer-events: none; animation: appear 260ms 480ms backwards; }
 .places > div {
@@ -107,7 +108,7 @@ h1 .hex-text { height: 25px; }
 .places .hex-icon { width: clamp(20px, calc(var(--size) * 0.42), 40px); height: auto; }
 .places .continent { width: clamp(84px, calc(var(--size) * 1.35), 220px); }
 .places .continent svg { width: 100%; height: auto; }
-.places .locked:not(.species) { opacity: 0.5; }
+.places .locked:not(.species) { opacity: 0.8; }
 .places .hex-lock { width: clamp(12px, calc(var(--size) * 0.3), 26px); }
 .places .species { width: calc(var(--size) * 1.7); font-size: 12px; }
 .places .species.known { translate: -50% calc(var(--size) * 0.12); }
@@ -115,7 +116,7 @@ h1 .hex-text { height: 25px; }
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
   max-width: 100%; padding: 0 4px; background: #190b26d9; font-size: 11px;
 }
-.places .species.locked { color: #b9a3d8; font-size: 16px; }
+.places .species.locked { font-size: 16px; text-shadow: 0 0 4px #190b26; }
 .places i { font-style: normal; font-weight: 700; }
 .signpost {
   position: absolute; z-index: 1; top: 0; left: 0; translate: -50% calc(-100% - 14px); will-change: transform; display: grid; width: max-content; max-width: 224px; padding: 7px 14px 8px;

@@ -3,58 +3,87 @@ import { lch } from "../hex/color";
 import { STEPS } from "./grid";
 import type { Layout } from "./layout";
 
-/** What a hexagon can be: part of a locked region, part of an unlocked one, or a species that was found. */
+/** What a hexagon can be: part of a locked region, part of an unlocked one, a species that was found, or land outside the open group. */
 export const LOCKED = 0;
 export const OPEN = 1;
 export const FOUND = 2;
+export const OUTSIDE = 3;
 
-/** The colours of a continent, locked and in daylight. */
+/** The colour of a kingdom. */
 export interface Ground {
-  light: readonly [night: number, day: number];
-  chroma: readonly [night: number, day: number];
+  light: number;
+  chroma: number;
   /** The hue in the middle. Groups vary it, see tintsOf. */
   hue: number;
+  /** Locked land leans towards this hue, because dark yellow would look olive. */
+  dusk: number;
 }
 
-const PLANTS: Ground = { light: [0.3, 0.7], chroma: [0.035, 0.16], hue: 145 };
+const PLANTS: Ground = { light: 0.7, chroma: 0.16, hue: 145, dusk: 145 };
 /** By kingdom: animals are orange and yellow, plants green, fungi brown. */
 const GROUNDS: Record<number, Ground> = {
-  1: { light: [0.32, 0.81], chroma: [0.035, 0.16], hue: 80 },
+  1: { light: 0.81, chroma: 0.16, hue: 80, dusk: 52 },
   47126: PLANTS,
-  47170: { light: [0.27, 0.58], chroma: [0.025, 0.09], hue: 70 },
+  47170: { light: 0.58, chroma: 0.09, hue: 70, dusk: 52 },
 };
 
 export function groundOf(kingdom: number): Ground {
   return GROUNDS[kingdom] ?? PLANTS;
 }
 
-/** The colour of land. */
-export function shade({ light, chroma }: Ground, glow: number, hue: number, lift = 0): string {
-  if (glow === FOUND) return lch(0.97, 0.03, 95);
-  return lch(light[glow]! + lift, chroma[glow]!, hue);
-}
+/** Diagonal stripes over locked regions, in pixels. Clear black darkens a colour without changing its hue. */
+export const STRIPES = { apart: 17, width: 7, ink: "#0000002e" } as const;
 
 /**
- * The region that each taxon belongs to on the map of a group, by position: a branch of the group, or of
- * the first one around both. The group itself and those above it are in no region.
+ * The colour of land in the open group. `dark` goes from 0 for the true colour to 1 for the locked regions of the
+ * current level, which are darker than any unlocked land of their kingdom.
  */
+export function shade({ light, chroma, dusk }: Ground, glow: number, hue: number, lift = 0, dark = glow === LOCKED ? 1 : 0): string {
+  if (glow === FOUND) return lch(0.97, 0.03, 95);
+  return lch(light * (1 - 0.27 * dark) + lift * (1 - 0.65 * dark), chroma * (1 - 0.15 * dark), hue + (dusk - hue) * 0.55 * dark);
+}
+
+/** The branch of the open group that each taxon belongs to, by position, or ROOT for the group itself and all outside it. */
 export function regionsOf(country: Country, focus: number): Int32Array {
   const { parent } = country.file.taxa;
-  const around = new Set([ROOT, ...lineage(country, focus)]);
   const region = new Int32Array(country.size).fill(ROOT);
   for (let taxon = 0; taxon < country.size; taxon++) {
-    if (!around.has(taxon)) region[taxon] = around.has(parent[taxon]!) ? taxon : region[parent[taxon]!]!;
+    const above = parent[taxon]!;
+    if (above === focus) region[taxon] = taxon;
+    else if (above !== ROOT) region[taxon] = region[above]!;
   }
   return region;
 }
 
-/** LOCKED, OPEN or FOUND for each species, by position. A find unlocks the regions it is in, and none beside them. */
+/** The state of each species, by position. A find unlocks the regions it is in, and none beside them. */
 export function glowOf(country: Country, regions: Int32Array, unlocked: ReadonlySet<number>): Uint8Array {
   const glow = new Uint8Array(country.size);
   for (let species = country.firstSpecies; species < country.size; species++) {
-    glow[species] = unlocked.has(species) ? FOUND : unlocked.has(regions[species]!) ? OPEN : LOCKED;
+    const region = regions[species]!;
+    glow[species] = region === ROOT ? OUTSIDE : unlocked.has(species) ? FOUND : unlocked.has(region) ? OPEN : LOCKED;
   }
   return glow;
+}
+
+/**
+ * How finely each species may be drawn, by position: the highest locked group that holds it below the open one,
+ * or the species itself if all groups around it are unlocked. ROOT outside the open group.
+ */
+export function patchesOf(country: Country, regions: Int32Array, unlocked: ReadonlySet<number>): Int32Array {
+  const { parent } = country.file.taxa;
+  const patch = new Int32Array(country.size).fill(ROOT);
+  for (let taxon = 0; taxon < country.size; taxon++) {
+    if (regions[taxon] === ROOT) continue;
+    const above = regions[taxon] === taxon ? ROOT : patch[parent[taxon]!]!;
+    patch[taxon] = above === ROOT || unlocked.has(above) ? taxon : above;
+  }
+  return patch;
+}
+
+/** How dark a locked group inside an unlocked region is. The phyla are darkest, and each rank is closer to the true colour. */
+export function darknessOf({ file: { ranks, taxa } }: Country, group: number): number {
+  const species = ranks.length - 1;
+  return (0.85 * (species - taxa.rank[group]!)) / (species - 1);
 }
 
 /** Whether the player may know what a taxon is. The kingdoms are never a secret. */
@@ -62,7 +91,7 @@ export function isNamed(country: Country, unlocked: ReadonlySet<number>, taxon: 
   return taxon === ROOT || country.file.taxa.parent[taxon] === ROOT || unlocked.has(taxon);
 }
 
-/** How the colour of each species differs from the usual one of its continent, by position. */
+/** How the colour of each taxon differs from the usual one of its continent, by position. */
 export interface Tints {
   /** Degrees on the colour circle. */
   hue: Float32Array;
@@ -139,4 +168,21 @@ export function tintsOf(country: Country, view: AreaView, { speciesAt, cellOf }:
     spread(kingdom);
   }
   return { hue, light };
+}
+
+/** The average colour of the species in each group. */
+export function averagesOf(country: Country, { cellOf }: Layout, tints: Tints): Tints {
+  const { parent } = country.file.taxa;
+  const count = new Float64Array(country.size);
+  const [hue, light] = [new Float64Array(country.size), new Float64Array(country.size)];
+  for (let taxon = country.size - 1; taxon >= 0; taxon--) {
+    if (cellOf[taxon]! >= 0) [count[taxon], hue[taxon], light[taxon]] = [1, tints.hue[taxon]!, tints.light[taxon]!];
+    const above = parent[taxon]!;
+    if (above === ROOT) continue;
+    count[above]! += count[taxon]!;
+    hue[above]! += hue[taxon]!;
+    light[above]! += light[taxon]!;
+  }
+  const mean = (sum: Float64Array) => Float32Array.from(sum, (value, taxon) => value / Math.max(1, count[taxon]!));
+  return { hue: mean(hue), light: mean(light) };
 }
