@@ -30,6 +30,12 @@ h2 { font-size: 24px; line-height: 1.15; text-wrap: balance; }
 h3 { font-size: 17px; line-height: 1.25; }
 a { color: inherit; }
 small { font-size: 14px; color: var(--soft); }
+/*
+ * Since iOS 26, the iPhone blurs a page below the status bar, unless something with a plain colour is fixed to the top edge.
+ * The status bar then takes that colour. This strip is there for that only: clipped to its missing text, it shows nothing itself.
+ * It needs the full width and more than 10 pixels of height. See https://github.com/rexdotsh/ios-pwa-top-blur
+ */
+.status-strip { position: fixed; z-index: 4; inset: 0 0 auto; height: 12px; background-color: var(--ground); background-clip: text; -webkit-background-clip: text; pointer-events: none; }
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .notice { padding: 40vh 20px 0; text-align: center; }
 
