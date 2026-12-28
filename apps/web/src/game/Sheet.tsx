@@ -1,5 +1,19 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { useApp } from "../ui/app";
+
+/** Slides the panel around an element out of sight and then closes it. */
+export async function closeSheet(inside: Element) {
+  const dialog = inside.closest("dialog");
+  if (!dialog) return;
+  dialog.classList.add("leaving");
+  // Without motion there is nothing to wait for. An animation that is cut short must not keep the panel open.
+  await Promise.allSettled(dialog.getAnimations().map(({ finished }) => finished));
+  // Another panel may have taken its place in the meantime.
+  if (dialog.isConnected) dialog.close();
+}
+
+/** Whether a panel has just made room for another one. That one then stands still, as if only its content changed. */
+let replacing = false;
 
 /** A panel over the game. Escape, the close button and a tap outside close it. */
 export function Sheet({ label, className = "", onClose, children }: {
@@ -10,19 +24,34 @@ export function Sheet({ label, className = "", onClose, children }: {
 }) {
   const { t } = useApp();
   const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    if (!dialog.current!.open) dialog.current!.showModal();
+  useLayoutEffect(() => {
+    const panel = dialog.current!;
+    if (!panel.open) {
+      panel.classList.toggle("still", replacing);
+      panel.showModal();
+      // The focus would otherwise go to the close button and mark it.
+      panel.focus({ preventScroll: true });
+    }
+    return () => {
+      replacing = true;
+      queueMicrotask(() => (replacing = false));
+    };
   }, []);
   return (
     <dialog
       ref={dialog}
       className={`sheet ${className}`}
+      tabIndex={-1}
       aria-label={label}
+      onCancel={(event) => {
+        event.preventDefault();
+        void closeSheet(event.currentTarget);
+      }}
       onClose={onClose}
-      onClick={(event) => event.target === dialog.current && dialog.current.close()}
+      onClick={(event) => event.target === dialog.current && void closeSheet(dialog.current)}
     >
       <div className="sheet-body">
-        <button type="button" className="close" aria-label={t.close} onClick={() => dialog.current!.close()}>
+        <button type="button" className="close" aria-label={t.close} onClick={(event) => void closeSheet(event.currentTarget)}>
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 4 12 12M16 4 4 16" stroke="currentColor" strokeWidth="2.500" /></svg>
         </button>
         {children}

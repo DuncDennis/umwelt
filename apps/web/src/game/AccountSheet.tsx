@@ -3,16 +3,16 @@ import { ONLINE } from "../host";
 import { useApp } from "../ui/app";
 import { daysSince, lastSync, sameLogin, type Account } from "./accounts";
 import { Avatar } from "./Avatar";
-import { Sheet } from "./Sheet";
+import { Sheet, closeSheet } from "./Sheet";
 import type { Game } from "./useGame";
 
 /** The accounts on the device: switching, adding and removing. The practice world stands beside them. */
 export function AccountSheet({ game, onClose }: { game: Game; onClose: () => void }) {
   const { t } = useApp();
   const { login, accounts } = game;
-  const choose = (wanted: string) => {
+  const choose = (wanted: string, button: Element) => {
     if (wanted !== login) game.open(wanted);
-    onClose();
+    void closeSheet(button);
   };
   // A new account opens its world, so the panel makes room for it.
   const before = useRef(accounts.length);
@@ -25,21 +25,21 @@ export function AccountSheet({ game, onClose }: { game: Game; onClose: () => voi
       <h2>{t.accounts.title}</h2>
       {accounts.length === 0 && <p>{t.accounts.howTo}</p>}
       <ul>
-        {accounts.map((account) => <Row key={account.login} account={account} game={game} onChoose={() => choose(account.login)} />)}
+        {accounts.map((account) => <Row key={account.login} account={account} game={game} onChoose={(button) => choose(account.login, button)} />)}
         <li>
-          <button type="button" className="account" aria-current={login === "" || undefined} onClick={() => choose("")}>
+          <button type="button" className="account" aria-current={login === "" || undefined} onClick={(event) => choose("", event.currentTarget)}>
             <Avatar account={null} />
             <span><b>{t.accounts.practice}</b><small>{t.accounts.pretendFinds}</small></span>
           </button>
         </li>
       </ul>
       <SyncStatus game={game} />
-      <Add key={accounts.length} game={game} onClose={onClose} />
+      <Add key={accounts.length} game={game} />
     </Sheet>
   );
 }
 
-function Row({ account, game, onChoose }: { account: Account; game: Game; onChoose: () => void }) {
+function Row({ account, game, onChoose }: { account: Account; game: Game; onChoose: (button: Element) => void }) {
   const { country, t } = useApp();
   const [removing, setRemoving] = useState(false);
   const species = useMemo(
@@ -62,7 +62,7 @@ function Row({ account, game, onChoose }: { account: Account; game: Game; onChoo
         type="button"
         className="account"
         aria-current={game.login === login || undefined}
-        onClick={onChoose}
+        onClick={(event) => onChoose(event.currentTarget)}
       >
         <Avatar account={account} />
         <span>
@@ -102,19 +102,19 @@ function SyncButton({ account, game: { sync, read } }: { account: Account; game:
   );
 }
 
-function Add({ game, onClose }: { game: Game; onClose: () => void }) {
+function Add({ game }: { game: Game }) {
   const { t } = useApp();
   const { sync, accounts, read, open } = game;
   const [name, setName] = useState("");
   const busy = sync.state === "reading";
-  const submit = (event: FormEvent) => {
+  const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const login = name.trim().replace(/^@/, "");
     if (!login || busy) return;
     const known = accounts.find((account) => sameLogin(account.login, login));
     if (!known) return void read(login);
     open(known.login);
-    onClose();
+    void closeSheet(event.currentTarget);
   };
   if (!ONLINE) return <p>{t.accounts.offline}</p>;
   return (
