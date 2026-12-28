@@ -10,7 +10,7 @@ Date: 2026-12-27
 - The location of the player is never used (28 December 2026). A menu for the region and a filter for species within 100 km were tried and dropped, because they made things too complicated.
 - A species card always shows the rarity in Central Europe. For each country and state where the player observed the species, it shows the rarity there too.
 - All countries are split into states or their equivalents, not only Germany (28 December 2026).
-- Ten levels lead through the game. They get harder step by step, can be done well, teach something and fit Central Europe. (Set aside by decision 11.)
+- Ten levels lead through the game. They get harder step by step, can be done well, teach something and fit Central Europe. (Set aside by decision 11, and back since.)
 
 ## Starting point, open to change
 

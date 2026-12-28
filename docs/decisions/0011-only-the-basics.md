@@ -6,7 +6,7 @@ Date: 2026-12-28
 
 - The game is the map, the finds from iNaturalist that unlock it, and the cards that explain species and groups.
 - XP and challenges are set aside. That covers the ten levels with their goals and titles, and the season challenges.
-- They wait in an open pull request until they are adjusted, and come back from there.
+- They wait in an open pull request until they are adjusted, and come back from there. (They are back, see `docs/design.md`.)
 - The atlas without locks is gone for good.
 - The test button that unlocks the map waits in a pull request of its own.
 - Only observations confirmed by the community count, on the map and in the list of finds. The game no longer mentions the others. This replaces the rule that an unconfirmed species unlocks its groups.

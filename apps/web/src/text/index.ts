@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import type { Goal, Level, Season } from "@umwelt/game-core";
 import type { Area, Language } from "../data/country";
 import { de } from "./de";
 import { en, type Texts } from "./en";
@@ -43,6 +44,11 @@ export function formatOdds(oneIn: number, t: Texts): string {
   const digits = Math.max(0, Math.floor(Math.log10(oneIn)) - 1);
   return t.number(Math.round(oneIn / 10 ** digits) * 10 ** digits);
 }
+
+export const levelText = (t: Texts, { id }: Level) => t.levels[id as keyof Texts["levels"]];
+export const goalText = (t: Texts, { id }: Goal) => t.goals[id as keyof Texts["goals"]];
+
+export const seasonText = (t: Texts, { id }: Season) => t.seasons.texts[id as keyof Texts["seasons"]["texts"]];
 
 export function areaName({ name, local }: Area, language: Language): string {
   return language === "de" ? local : name;
