@@ -1,10 +1,10 @@
 # Umwelt
 
-Umwelt is a playful, educational game built around your iNaturalist account. Your observations become catches in a pixel-art species index, and challenges for your area teach you what to look for next.
+Umwelt is a playful, educational game built around your iNaturalist account. Every species you observe unlocks its branch of the tree of life, drawn as a map of hexagons.
 
 An animal's *Umwelt* is the world as that animal perceives it, a term from the biologist Jakob von Uexküll.
 
-**Status:** playable prototype. Enter your iNaturalist username, and every species you ever identified unlocks its branch of the tree of life. There is no account and no database: your public observations alone decide how far you are. The first region is Central Europe: Germany, Austria, Switzerland, Liechtenstein, Luxembourg, Czechia, Poland, Slovakia, Hungary and Slovenia.
+**Status:** playable prototype. Enter your iNaturalist username, and the map shows everything you have found so far. There is no account and no database: your public observations alone decide what is unlocked. The first region is Central Europe: Germany, Austria, Switzerland, Liechtenstein, Luxembourg, Czechia, Poland, Slovakia, Hungary and Slovenia.
 
 Umwelt is a non-commercial project. It is not affiliated with or endorsed by iNaturalist.
 

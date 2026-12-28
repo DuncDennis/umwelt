@@ -68,12 +68,12 @@ function SyncStatus({ game: { sync } }: { game: Game }) {
 
 function Connected({ game, onClose }: { game: Game; onClose: () => void }) {
   const { t } = useAtlas();
-  const { login, finds, journey, sync, read, leave } = game;
+  const { login, finds, species, sync, read, leave } = game;
   const waiting = finds.filter(({ confirmed }) => !confirmed).length;
   return (
     <>
       <h2>{t.add.worldOf(login)}</h2>
-      <p>{finds.length === 0 ? t.add.none : t.add.result(finds.length, journey.species.size)}</p>
+      <p>{finds.length === 0 ? t.add.none : t.add.result(finds.length, species.size)}</p>
       {waiting > 0 && <p>{t.finds.waiting(waiting)}</p>}
       <p>{t.add.next}</p>
       <SyncStatus game={game} />

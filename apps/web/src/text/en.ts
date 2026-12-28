@@ -2,12 +2,10 @@ import type { Tier } from "@umwelt/game-core";
 
 const number = (value: number, digits = 0) =>
   value.toLocaleString("en", { minimumFractionDigits: digits, maximumFractionDigits: digits });
-const dayOfYear = (day: string) =>
-  new Date(`2028-${day}T12:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
 const date = (day: string) =>
   new Date(`${day}T12:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
-/** Every English text of the app. Names of taxa come from the data file, and titles of players from the game rules. */
+/** Every English text of the app. Names of taxa come from the data file. */
 export const en = {
   number,
 
@@ -38,7 +36,7 @@ export const en = {
   openOnINaturalist: "Open on iNaturalist",
 
   game: {
-    tabs: { world: "World", levels: "Levels", finds: "Finds" },
+    tabs: { world: "World", finds: "Finds" },
     main: "Main",
     addFind: "Add a find",
     tree: "Tree of life",
@@ -46,14 +44,6 @@ export const en = {
     /** Only shown during development. */
     testOn: "Test: unlock all regions",
     testOff: "Test: back to my own world",
-    next: (level: number, title: string) => `To level ${level}: ${title}`,
-    you: "You",
-    /** What the German titles mean, shown after the number of the level. */
-    level: (level: number) =>
-      `Level ${level}, ${["meadow crumb", "stalk hopper", "moss nose", "hedge ear", "fungus whisperer", "woodlouse buddy", "butterfly heart", "pond eye", "forest being", "species oracle", "world eye"][level]}`,
-    goalsOf: (done: number, needed: number) => `${number(done)} of ${number(needed)} goals`,
-    allLevels: "All levels done",
-    xp: (xp: number) => `${number(xp)} XP`,
   },
 
   world: {
@@ -77,18 +67,6 @@ export const en = {
     label: "Level in the tree of life",
     path: "Path to this group",
     back: (rank: string, name: string) => `Back to ${rank}: ${name}`,
-  },
-
-  levelsPage: {
-    label: "Levels",
-    done: "done",
-    goalDone: "Done",
-    stillDark: "Still dark",
-    end: "The marked path ends here. The rest of the world is yours to light.",
-    enough: (needed: number, all: number, title: string) => `Any ${number(needed)} of these ${number(all)} goals are enough to become a ${title}.`,
-    anyFind: "Any find counts, planned or not. A blackbird on the way to your first beech waits for its level.",
-    mostReported: (place: string) => `Most reported ${place}`,
-    tapForPhoto: "Tap one for its photo.",
   },
 
   add: {
@@ -117,35 +95,9 @@ export const en = {
     pretendHint: "Name in English, German or Latin",
   },
 
-  seasons: {
-    label: "This season",
-    all: "All seasons",
-    until: (day: string) => `Open until ${date(day)}.`,
-    /** Days of the year, as in 12-01. */
-    window: (from: string, to: string) => (to === "02-29" ? `${dayOfYear(from)} to the end of February` : `${dayOfYear(from)} to ${dayOfYear(to)}`),
-    rule: "The day of the observation counts. The challenge comes back every year, and past years count too.",
-    won: (count: number) => `${number(count)}× done`,
-    wonIn: (years: string[]) => `Done in ${years.join(", ")}.`,
-    /** By season id. */
-    texts: {
-      "winter-birds": { title: "Ten winter birds", hint: "Bare trees hide nothing. Start at a feeder or a lake, where birds from the north spend the winter." },
-      "early-bloomers": { title: "Five early bloomers", hint: "Wood anemones, violets, primroses and lungworts flower before the trees above them close their leaves. Five different genera count." },
-      "summer-butterflies": { title: "Six summer butterflies", hint: "Look at flowers on warm, still days. Moths do not count here." },
-      "autumn-mushrooms": { title: "Five autumn mushrooms", hint: "Five different genera, a few days after rain. Photograph the underside too, and leave the mushroom where it grows." },
-    },
-  },
-
   reveal: {
     label: (name: string) => `New find: ${name}`,
     new: "new",
-    branches: (count: number) => `${count} new ${count === 1 ? "branch" : "branches"}`,
-    rarity: "Rarity",
-    again: "Seen again",
-    goals: (count: number): string => (count === 1 ? "Goal" : "Goals"),
-    levels: (count: number): string => (count === 1 ? "Level done" : "Levels done"),
-    season: "Season challenge",
-    waiting: "XP follows once the iNaturalist community confirms it.",
-    goalReached: "Goal reached:",
     next: (count: number) => `Next find, ${count} more`,
     back: "Back to the world",
   },
@@ -158,7 +110,7 @@ export const en = {
     waiting: (count: number) => `${number(count)} ${count === 1 ? "record waits" : "records wait"} for confirmation on iNaturalist.`,
     more: "Show more",
     unlisted: (count: number) => `${number(count)} ${count === 1 ? "observation" : "observations"} of species that are not on the map`,
-    unlistedWhy: (species: number) => `The map holds the ${number(species)} species with at least 35 confirmed records in Central Europe. Others unlock nothing and give no XP.`,
+    unlistedWhy: (species: number) => `The map holds the ${number(species)} species with at least 35 confirmed records in Central Europe. Others unlock nothing.`,
     groupsOnly: (count: number) => `${number(count)} ${count === 1 ? "observation" : "observations"} without a species`,
     groupsOnlyWhy: "On iNaturalist only the group is identified so far. Nothing is unlocked before a species is identified.",
     onlyPractice: "These are practice finds. Enter your iNaturalist username to see your own world.",
@@ -267,114 +219,6 @@ export const en = {
     /** Followed by links to game-icons.net and its licence. */
     icons: "Most icons are by Lorc, Delapouite and contributors of",
     under: "under",
-  },
-
-  /** By level id. `when` is about the season, and empty when any will do. `learned` shows once the level is done. */
-  levels: {
-    "trees": {
-      title: "The ones that stand still",
-      intro: "You are a crumb in a meadow. Everything is dark. Start with the largest living things around you, because they do not run away.",
-      when: "",
-      learned: "Trees are not one branch of the tree of life. An oak is a closer relative of the strawberry than of the spruce. Growing tall is a way of life, and plants have come up with it many times.",
-    },
-    "ground": {
-      title: "At your feet",
-      intro: "Look down. Most plants are smaller than your shoe, and you can tell many of their families apart before you know a single name.",
-      when: "",
-      learned: "A family shares a blueprint. A daisy is not one flower but a basket full of tiny ones, and most plants of the mint family have a square stem and flowers with a lip. Mosses and ferns do without flowers and spread by spores.",
-    },
-    "birds": {
-      title: "Feathers",
-      intro: "You have ears now. Birds are easiest to find when you stop walking. On iNaturalist, a recording of a song is as good as a photo.",
-      when: "",
-      learned: "An order is an old branch. More than half of all bird species in the world sit on a single one, the perching birds. Ducks, woodpeckers and birds of prey sit on others. And all birds together are a branch of the dinosaurs.",
-    },
-    "fungi": {
-      title: "Neither plant nor animal",
-      intro: "Some things that stand still are not plants. Fungi cannot live on light. They feed on others, as you do, and are closer relatives of yours than of any tree.",
-      when: "",
-      learned: "A mushroom is only the fruit. The fungus itself is a web of fine threads in the soil or in wood. A lichen is a partnership: a fungus gives shelter, and the algae or cyanobacteria inside it make sugar from light.",
-    },
-    "under-wood": {
-      title: "Under the log",
-      intro: "Lift a log or a stone, look, and put it back the way it was. Many of the animals below have no backbone and are not insects either.",
-      when: "",
-      learned: "Count the legs. Insects have six, spiders eight, woodlice fourteen, and centipedes and millipedes many more. Snails glide on a single foot. Woodlice are crustaceans, relatives of crabs, and that is why they need damp air to breathe.",
-    },
-    "insects": {
-      title: "Six legs",
-      intro: "Four in five animal species on your map are insects. Here the tree has more branches than you can count.",
-      when: "Best from April to October. In winter, look on tree trunks and lit walls, or continue in spring.",
-      learned: "Beetles, butterflies, bees and flies live two lives: the larva eats and grows, and a pupa rebuilds it into something else. Grasshoppers and bugs have no pupa. Their young look a little more like the adults after every moult.",
-    },
-    "water": {
-      title: "At the water's edge",
-      intro: "Until now you followed the branches. This time stay in one place and see who meets there. Any pond, lake or slow river will do.",
-      when: "Water birds are there all year. Frogs come to the ponds from March, and dragonflies fly from May to September.",
-      learned: "Neighbours need not be relatives. A duck, a dragonfly and a reed are far apart in the tree of life, but all of them depend on the same water. Frogs and dragonflies even change worlds: they grow up in the water and leave it as adults.",
-    },
-    "webs": {
-      title: "Who lives on whom",
-      intro: "No species lives alone. Look for those that feed, rob, hunt or fool each other.",
-      when: "Best from April to September, on flowers and on the underside of leaves.",
-      learned: "You have met four ways to live with others. Bees carry pollen and are paid in food, so both sides win. Galls and rusts take and give nothing back. Many ladybirds hunt aphids. Hoverflies cannot sting, but many wear the stripes of those that can.",
-    },
-    "home": {
-      title: "Old residents and newcomers",
-      intro: "Common and rare depend on where you stand, and who lives here changes. Some species have been here since the ice age. Others came with ships, gardens and fur farms.",
-      when: "",
-      learned: "People have moved species between continents since 1492 as never before. The ones that settled are called neobiota. Most cause little trouble, but a few push others aside. And a species that everyone knows in one region can be a rarity in the next.",
-    },
-    "whole-world": {
-      title: "The whole world",
-      intro: "This is as far as the path is marked. Width counts as much as numbers now, so look for relatives of nothing you have found before.",
-      when: "",
-      learned: "You have seen more branches than most people ever will. Scientists have named about two million species, and most of the others are still waiting for their first name. The rest of the map is yours to light.",
-    },
-  },
-
-  /** By goal id. */
-  goals: {
-    "broadleaf": { title: "A broadleaf tree", hint: "Beech has smooth grey bark, birch a white one, and oak drops acorns. Go to a wood or its edge: iNaturalist treats planted street and park trees as not wild, so they do not count." },
-    "conifer": { title: "A conifer", hint: "Spruce needles are pointed and sit on small pegs. Pine needles grow in bundles, and fir needles are flat and blunt. Larches drop theirs in winter." },
-    "shrubs": { title: "A shrub or climber", hint: "Ivy stays green all winter, hazel hangs out its catkins early in the year, and elder has bark full of small bumps." },
-    "woody-kinds": { title: "Three kinds of woody plant", hint: "Three different genera, trees or shrubs. Oak and beech are two genera, but two species of oak are only one." },
-    "composites": { title: "Two from the daisy family", hint: "Daisy, dandelion, yarrow and thistles all belong to it. Look for a head made of many tiny flowers." },
-    "mints": { title: "One from the mint family", hint: "Feel the stem: it is usually square. Dead-nettles and ground ivy grow by almost every path, and red dead-nettle often flowers in mild winters." },
-    "spore-plants": { title: "A moss or a fern", hint: "Neither has flowers. Look on shady walls, on bark and on the forest floor. Most mosses stay green in winter." },
-    "plant-families": { title: "Four families of flowering plants", hint: "Trees do not count here. Grasses, buttercups, clovers and nettles are four different families." },
-    "songbirds": { title: "Songbirds from two families", hint: "Tits, thrushes, finches and crows are four families. A blackbird and a robin are enough." },
-    "swimmers": { title: "A bird by the water", hint: "A mallard on the nearest pond counts, and so do swans, coots, gulls and herons." },
-    "bird-orders": { title: "Three orders of birds", hint: "Songbirds are one order. Ducks, pigeons, woodpeckers and birds of prey each belong to another one." },
-    "bird-species": { title: "Five species of bird", hint: "A lake in winter can give you five in ten minutes." },
-    "lichens": { title: "A lichen", hint: "Yellow-orange patches on bark and roofs are often the common orange lichen. Lichens can be found all year." },
-    "brackets": { title: "A bracket fungus", hint: "Tough shelves on dead wood that last through the winter. The turkey tail has coloured rings." },
-    "mushrooms": { title: "A mushroom with a cap", hint: "Best a few days after rain in autumn. Photograph the underside too, and leave it where it grows. Never eat a mushroom because of an app." },
-    "fungus-families": { title: "Three families of fungi", hint: "Lichens count as fungi. A single old tree can carry three families." },
-    "spiders": { title: "Two species of spider", hint: "Eight legs and two body parts. Window frames and cellars work all year, hedges are best in late summer." },
-    "snails": { title: "A snail or a slug", hint: "Look after rain, or under wood. In winter an empty shell counts too." },
-    "many-legs": { title: "More than eight legs", hint: "Woodlice, centipedes and millipedes live under almost every log. Photograph them from above, and quickly." },
-    "spineless": { title: "Three classes without a backbone", hint: "Insects do not count here. Arachnids, snails, woodlice, millipedes and earthworms belong to five different classes." },
-    "beetles": { title: "Four families of beetles", hint: "Ladybirds, ground beetles, weevils and longhorn beetles are four families. The hard wing cases meet in a straight line down the back." },
-    "moths": { title: "Twelve butterflies and moths", hint: "Species count. Moths are the larger half by far, and a lit wall on a mild night attracts them." },
-    "wasps": { title: "Six bees, wasps or ants", hint: "All of them are one order, with a narrow waist in most species. Flowers in the sun are the best place, from a step away." },
-    "insect-orders": { title: "Seven orders of insects", hint: "Beetles, flies, butterflies, bees, bugs, dragonflies, grasshoppers, lacewings and earwigs are nine of them." },
-    "dragonflies": { title: "Two species of dragonfly", hint: "Damselflies count too. They fold their wings when they rest, most larger dragonflies hold them out." },
-    "amphibians": { title: "An amphibian", hint: "Photograph it from the bank and leave it where it is. Spawn in a pond in March counts as well." },
-    "waterside": { title: "Three plants of the water's edge", hint: "Three genera, such as reed, reedmace, alder, iris or loosestrife. Many can still be recognised when they are dry in winter." },
-    "water-birds": { title: "Five species of water bird", hint: "Ducks, grebes, coots, gulls, herons and cormorants. Lakes that do not freeze are full of them in winter." },
-    "bees": { title: "Three species of bee", hint: "Bumblebees are bees too. Queens fly from March, and willows and dead-nettles are their first meals." },
-    "hoverflies": { title: "Three species of hoverfly", hint: "They look like small wasps but stand still in the air. A fly has two wings, a wasp has four, and hoverflies have much shorter antennae." },
-    "plant-parasites": { title: "Two galls, rusts or mildews", hint: "Round balls on oak leaves, a mossy tuft on a wild rose, or orange dust under a leaf. Photograph the plant as well, because it is half of the answer." },
-    "ladybirds": { title: "Two species of ladybird", hint: "Count the spots and look at the shield behind the head. Leaves full of aphids are their hunting grounds." },
-    "newcomers": { title: "Seven newcomers", hint: "Species that came here with people after 1492, such as the Egyptian goose, the harlequin ladybird, Himalayan balsam and black locust." },
-    "typical": { title: "Twenty-five species typical of their region", hint: "Each is reported at least twice as often in the region where you find it as in all of Central Europe." },
-    "uncommon": { title: "Fifty species that are not common", hint: "Uncommon or rarer in the region where you find them. You do not have to go far: look closely at small and plain things that others walk past." },
-    "mammals": { title: "Four species of mammal", hint: "Tracks, droppings and molehills are valid records too. Squirrels, hares and roe deer are easiest early in the morning. Keep away from dens and young." },
-    "species": { title: "Three hundred species", hint: "Every species counts once, however often you meet it." },
-    "families": { title: "One hundred and forty families", hint: "Look for a new family wherever you are: a garden can hold a hundred." },
-    "orders": { title: "Sixty-five orders", hint: "Try the groups that few people look at, such as mosses, lichens, springtails and mussels." },
-    "classes": { title: "Sixteen classes", hint: "Birds, mammals and insects are three. Liverworts, ferns, conifers, bivalves, earthworms and fish add more." },
   },
 };
 

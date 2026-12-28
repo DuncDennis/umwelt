@@ -4,7 +4,7 @@ import { hexPath, cellAt } from "../hex/grid";
 import { areaName, ofArea } from "../text";
 import { useAtlas } from "../ui/atlas";
 import { formatOdds } from "../ui/Lists";
-import { placesOf, tiersOf, type SavedFind, type ViewOf } from "./finds";
+import { isTypicalIn, placesOf, type SavedFind, type ViewOf } from "./finds";
 
 const PIPS = TIERS.map((_, i) => hexPath([cellAt(i, 0)], 0.88));
 
@@ -38,7 +38,7 @@ export function Rarity({ species, finds, viewOf }: { species: number; finds: rea
         );
       })}
       {/* A find counts as typical by its region, not by a country with states. */}
-      {places.filter(({ id }) => country.regions.some((region) => region.id === id) && tiersOf(country, viewOf, species, id).typical).map((place) => (
+      {places.filter(({ id }) => country.regions.some((region) => region.id === id) && isTypicalIn(country, viewOf, species, id)).map((place) => (
         <p key={place.id} className="typical">{t.card.typical(ofArea(place, language), affinity(oneIn(whole.id), oneIn(place.id)))}</p>
       ))}
     </div>

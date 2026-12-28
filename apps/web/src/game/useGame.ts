@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { play, type Outcome } from "@umwelt/game-core";
+import { unlock } from "@umwelt/game-core";
 import { viewArea, type AreaView, type Country } from "../data/country";
 import { turn } from "../data/pace";
 import { ONLINE } from "../host";
-import { toFind, type SavedFind, type ViewOf } from "./finds";
+import { pathOf, type SavedFind, type ViewOf } from "./finds";
 import { RECORDS_VERSION, UnknownPlayer, newlyConfirmed, readRecords, type Records } from "./inaturalist";
 
-/** What the player chose on this device. Progress is not in here, because it follows from the finds. */
+/** What the player chose on this device. What is unlocked is not in here, because it follows from the finds. */
 export interface Save {
   version: 2;
   /** The iNaturalist username, or empty in the practice world. */
@@ -21,10 +21,11 @@ export type Sync =
   | { state: "reading"; login: string; done: number; all: number }
   | { state: "failed" | "unknown"; login: string };
 
-/** A find with what it brought. */
+/** A new find to show. */
 export interface Celebration {
   find: SavedFind;
-  outcome: Outcome;
+  /** Taxon ids that it unlocked. */
+  opened: readonly number[];
 }
 
 const SAVE_KEY = "umwelt.game";
@@ -89,12 +90,17 @@ export function useGame(country: Country) {
     };
   }, [country]);
 
-  /** Works out what new finds bring on top of the ones before them. */
+  const pathsOf = useCallback(
+    (finds: readonly SavedFind[]) => finds.map(({ taxon }) => pathOf(country, country.positionOf.get(taxon)!)),
+    [country],
+  );
+
+  /** Works out what new finds unlock on top of the ones before them. */
   const celebrate = useCallback((before: readonly SavedFind[], fresh: readonly SavedFind[]) => {
-    const { outcomes } = play([...before, ...fresh].map((find) => toFind(country, viewOf, find)));
-    const all = fresh.map((find, i) => ({ find, outcome: outcomes[before.length + i]! }));
+    const { opened } = unlock(pathsOf([...before, ...fresh]));
+    const all = fresh.map((find, i) => ({ find, opened: opened[before.length + i]! }));
     setCelebrations(all.slice(-MOST_CELEBRATIONS));
-  }, [country, viewOf]);
+  }, [pathsOf]);
 
   const visit = useRef<{ stop: () => void; at: number }>({ stop: () => {}, at: -Infinity });
 
@@ -156,26 +162,26 @@ export function useGame(country: Country) {
   const celebrated = useCallback(() => setCelebrations([]), []);
 
   const finds = save.login ? records?.finds ?? NONE : save.practice;
-  const journey = useMemo(() => play(finds.map((find) => toFind(country, viewOf, find))), [country, viewOf, finds]);
+  const world = useMemo(() => unlock(pathsOf(finds)), [pathsOf, finds]);
 
   const unlocked = useMemo(
-    () => new Set([...journey.unlocked].map((id) => country.positionOf.get(id)!)),
-    [country, journey],
+    () => new Set([...world.unlocked].map((id) => country.positionOf.get(id)!)),
+    [country, world],
   );
   const found = useMemo(() => {
     const counts = new Map<number, number>();
-    for (const id of journey.species) {
+    for (const id of world.species) {
       for (let at = country.positionOf.get(id)!; at >= 0; at = country.file.taxa.parent[at]!) {
         counts.set(at, (counts.get(at) ?? 0) + 1);
       }
     }
     return counts;
-  }, [country, journey]);
+  }, [country, world]);
 
   return {
     login: save.login, finds, sync, celebrations,
     read, leave, practise, celebrated,
-    viewOf, journey, unlocked, found,
+    viewOf, species: world.species, unlocked, found,
   };
 }
 

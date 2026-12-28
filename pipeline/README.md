@@ -41,7 +41,7 @@ cd ..
 
 Rarity is not stored. The app works it out from the record counts with `packages/game-core/src/rarity.ts`, so there is only one formula.
 
-`build.py` also writes two files to `pipeline/data` for judging how hard the levels are. They hold the records of real people, so they stay out of git:
+`build.py` also writes two files to `pipeline/data` for judging how often people meet a species. They hold the records of real people, so they stay out of git:
 
 | File | Contents |
 | --- | --- |
