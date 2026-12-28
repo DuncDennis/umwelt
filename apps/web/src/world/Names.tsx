@@ -30,20 +30,21 @@ export const Names = memo(function Names({ labels, focus, unlocked }: { labels: 
   );
 });
 
-/** Says what the pointer is on. It follows the mouse without a new render, see placeSignpost in World.tsx. For a finger it stands at the top of the map. */
-export function Signpost({ ref, taxon, view, unlocked, found, finger }: {
+/** Says what the pointer is on. It follows the mouse without a new render, see placeSignpost in World.tsx. Otherwise it stands at the top of the map. */
+export function Signpost({ ref, taxon, view, unlocked, found, fixed, hint }: {
   ref: Ref<HTMLDivElement> | null;
   taxon: number;
   view: AreaView;
   unlocked: ReadonlySet<number>;
   /** Found species at or below each taxon. */
   found: ReadonlyMap<number, number>;
+  fixed: boolean;
   /** A second tap opens the region, while a mouse needs no hint. */
-  finger: boolean;
+  hint: boolean;
 }) {
   const { country, language, t } = useApp();
   return (
-    <div ref={ref} className={finger ? "signpost fixed" : "signpost"} role="status">
+    <div ref={ref} className={fixed ? "signpost fixed" : "signpost"} role="status">
       <b>
         {isNamed(country, unlocked, taxon) ? commonName(country, taxon, language)
           : isSpecies(country, taxon) ? t.world.unknownSpecies : t.world.lockedRegion}
@@ -53,7 +54,7 @@ export function Signpost({ ref, taxon, view, unlocked, found, finger }: {
         {isSpecies(country, taxon)
           ? unlocked.has(taxon) ? t.world.found : t.world.notFound
           : unlocked.has(taxon) ? t.speciesOutOf(found.get(taxon) ?? 0, view.species[taxon]!) : t.world.oneSpecies}
-        {finger && ` · ${t.world.tapAgain}`}
+        {hint && ` · ${t.world.tapAgain}`}
       </span>
     </div>
   );
