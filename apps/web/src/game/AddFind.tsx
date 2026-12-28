@@ -94,7 +94,7 @@ function Practice({ game }: { game: Game }) {
 
   const practise = (species: number[]) =>
     game.practise(species.map((taxon) => (
-      { taxon: country.file.taxa.id[taxon]!, on: today(), area: somewhere(country, viewOf, taxon), confirmed: true }
+      { taxon: country.file.taxa.id[taxon]!, on: today(), area: somewhere(country, taxon), confirmed: true }
     )));
 
   const hits = useMemo(() => {

@@ -1,5 +1,5 @@
 import { RANKS, TIERS, isTypical, type Find, type Path } from "@umwelt/game-core";
-import { GERMANY, ROOT, isSpecies, isState, lineage, type Area, type AreaView, type Country } from "../data/country";
+import { ROOT, countryOf, isSpecies, isState, lineage, recordsByRegion, type Area, type AreaView, type Country } from "../data/country";
 
 /** A photo of an observation. Its author is the player. */
 export interface OwnPhoto {
@@ -48,14 +48,13 @@ export function hasSpecies(country: Country, { taxon }: SavedFind): boolean {
  */
 export function placesOf(country: Country, finds: readonly Pick<SavedFind, "area">[]): Area[] {
   const counts = new Map<string, number>();
-  const add = (area: string) => counts.set(area, (counts.get(area) ?? 0) + 1);
   for (const { area } of finds) {
     if (area === null) continue;
-    add(area);
-    if (isState(area)) add(GERMANY.id);
+    for (const id of new Set([countryOf(area), area])) counts.set(id, (counts.get(id) ?? 0) + 1);
   }
-  const visited = [GERMANY, ...country.areas].filter(({ id }) => counts.has(id)).sort((a, b) => counts.get(b.id)! - counts.get(a.id)!);
-  return visited.filter(({ id }) => !isState(id)).flatMap((place) => (place === GERMANY ? [place, ...visited.filter(({ id }) => isState(id))] : [place]));
+  const visited = (areas: readonly Area[]) => areas.filter(({ id }) => counts.has(id)).sort((a, b) => counts.get(b.id)! - counts.get(a.id)!);
+  const states = visited(country.regions.filter(({ id }) => isState(id)));
+  return visited(country.countries).flatMap((place) => [place, ...states.filter(({ id }) => countryOf(id) === place.id)]);
 }
 
 export type ViewOf = (area: string) => AreaView;
@@ -78,7 +77,9 @@ export function tiersOf(country: Country, viewOf: ViewOf, taxon: number, area: s
 
 export function toFind(country: Country, viewOf: ViewOf, saved: SavedFind): Find {
   const taxon = country.positionOf.get(saved.taxon)!;
-  const { typical, ...tiers } = tiersOf(country, viewOf, taxon, saved.area);
+  // Where iNaturalist hides the state, only the country may be known. That is no region to compare with.
+  const region = country.regions.some(({ id }) => id === saved.area) ? saved.area : null;
+  const { typical, ...tiers } = tiersOf(country, viewOf, taxon, region);
   return { path: pathOf(country, taxon), on: saved.on, counts: saved.confirmed, tiers, typical };
 }
 
@@ -100,8 +101,9 @@ export function walk(country: Country, view: AreaView, count: number, random: ()
 }
 
 /** A region for a pretend find, drawn from those where the species is reported, each as likely as its records there. */
-export function somewhere(country: Country, viewOf: ViewOf, species: number, random: () => number = Math.random): string {
-  const regions = country.areas.slice(1);
-  let left = random() * viewOf(country.file.country.id).records[species]!;
-  return (regions.find(({ id }) => (left -= viewOf(id).records[species]!) < 0) ?? regions.at(-1)!).id;
+export function somewhere(country: Country, species: number, random: () => number = Math.random): string {
+  const records = recordsByRegion(country, species);
+  let left = random() * records.reduce((sum, count) => sum + count, 0);
+  const at = records.findIndex((count) => (left -= count) < 0);
+  return country.regions[at]!.id;
 }

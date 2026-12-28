@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  ROOT, indexCountry, lineage, presentChildren, settle, speciesBelow, tierOf, tierTotals, viewArea, type CountryFile,
+  ROOT, indexCountry, lineage, presentChildren, recordsByRegion, settle, speciesBelow, tierOf, tierTotals, viewArea, type CountryFile,
 } from "./country";
 
 /** Animals > Chordates > Birds > two families, and one plant. One is only found in the south. */
@@ -15,9 +15,11 @@ const file: CountryFile = {
     en: Array(10).fill(""),
     de: Array(10).fill(""),
   },
+  countries: [{ id: "XA", name: "Aland", local: "Aland" }, { id: "XB", name: "Beland", local: "Beland" }],
   areas: [
-    { id: "XX-NO", name: "North", local: "Nord", species: [0, 1, 2], records: [900, 200, 5] },
-    { id: "XX-SO", name: "South", local: "Süd", species: [0, 2], records: [100, 900] },
+    { id: "XA-NO", name: "North", local: "Nord", species: [0, 1, 2], records: [900, 200, 5] },
+    { id: "XA-SO", name: "South", local: "Süd", species: [0, 2], records: [90, 800] },
+    { id: "XB", name: "Beland", local: "Beland", species: [0, 2], records: [10, 100] },
   ],
 };
 const country = indexCountry(file);
@@ -28,6 +30,17 @@ describe("a region's view of the tree", () => {
     const view = viewArea(country, "XX");
     expect([view.records[A], view.records[B], view.records[C], view.records[P]]).toEqual([1000, 200, 900, 5]);
     expect(view.totals).toMatchObject({ records: 2105, species: 4 });
+  });
+
+  it("adds the states up for each country", () => {
+    expect(country.areas.map(({ id }) => id)).toEqual(["XX", "XA", "XB", "XA-NO", "XA-SO"]);
+    expect(country.regions.map(({ id }) => id)).toEqual(["XA-NO", "XA-SO", "XB"]);
+    expect([A, B, C, P].map((species) => viewArea(country, "XA").records[species])).toEqual([990, 200, 800, 5]);
+    expect([A, B, C, P].map((species) => viewArea(country, "XB").records[species])).toEqual([10, 0, 100, 0]);
+  });
+
+  it("knows the records of a species in each region", () => {
+    expect([A, B, C, P].map((species) => recordsByRegion(country, species))).toEqual([[900, 90, 10], [200, 0, 0], [0, 800, 100], [5, 0, 0]]);
   });
 
   it("leaves out kingdoms that are not in play", () => {
@@ -48,15 +61,15 @@ describe("a region's view of the tree", () => {
   });
 
   it("shows only what is recorded in the area", () => {
-    const south = viewArea(country, "XX-SO");
+    const south = viewArea(country, "XA-SO");
     expect(speciesBelow(country, south, ROOT)).toEqual([C, A]);
     expect(presentChildren(country, south, ROOT)).toEqual([0]);
   });
 
   it("rates a species by the area and compares it only with its own group", () => {
-    expect(tierOf(viewArea(country, "XX-NO"), B)).toBe("uncommon");
-    expect(tierOf(viewArea(country, "XX-SO"), C)).toBe("common");
-    expect(tierOf(viewArea(country, "XX-NO"), P)).toBe("common");
+    expect(tierOf(viewArea(country, "XA-NO"), B)).toBe("uncommon");
+    expect(tierOf(viewArea(country, "XA-SO"), C)).toBe("common");
+    expect(tierOf(viewArea(country, "XA-NO"), P)).toBe("common");
   });
 
   it("skips ranks with a single branch", () => {

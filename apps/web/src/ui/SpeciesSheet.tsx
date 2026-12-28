@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { commonName, groupOf, lineage, tierOf, type AreaView } from "../data/country";
+import { commonName, countryOf, groupOf, isState, lineage, tierOf, type Area, type AreaView } from "../data/country";
 import { areaName, inArea } from "../text";
 import { useAtlas } from "./atlas";
 import { formatOdds } from "./Lists";
@@ -15,14 +15,12 @@ interface Props {
   onArea: (area: string) => void;
 }
 
-/** Rough positions of the regions, as column and row. */
+/** Rough positions of the countries, as column and row. */
 const TILES: Record<string, [number, number]> = {
-  "DE-SH": [2, 1], "DE-MV": [3, 1],
-  "DE-HB": [1, 2], "DE-HH": [2, 2], "DE-BE": [3, 2], "DE-BB": [4, 2],
-  "DE-NW": [1, 3], "DE-NI": [2, 3], "DE-ST": [3, 3], "DE-SN": [4, 3], PL: [5, 3],
-  LU: [1, 4], "DE-RP": [2, 4], "DE-HE": [3, 4], "DE-TH": [4, 4], CZ: [5, 4],
-  "DE-SL": [1, 5], "DE-BW": [2, 5], "DE-BY": [3, 5], AT: [4, 5], SK: [5, 5],
-  CH: [1, 6], LI: [2, 6], SI: [4, 6], HU: [5, 6],
+  DE: [2, 1], PL: [4, 1],
+  LU: [1, 2], CZ: [3, 2], SK: [4, 2],
+  CH: [1, 3], LI: [2, 3], AT: [3, 3], HU: [4, 3],
+  SI: [3, 4],
 };
 
 export function SpeciesSheet({ taxon, view, viewOf, onClose, onOpen, onArea }: Props) {
@@ -40,6 +38,26 @@ export function SpeciesSheet({ taxon, view, viewOf, onClose, onOpen, onArea }: P
   const place = inArea(country.areas.find(({ id }) => id === view.id)!, language);
   const group = groupOf(country, taxon);
   const records = view.records[taxon]!;
+  /** The states of the country that is shown. */
+  const states = country.regions
+    .filter(({ id }) => isState(id) && countryOf(id) === countryOf(view.id))
+    .sort((a, b) => areaName(a, language).localeCompare(areaName(b, language), language));
+  const tierIn = (area: string) => {
+    const there = viewOf(area);
+    return there.records[taxon] ? tierOf(there, taxon) : null;
+  };
+  const cell = (area: Area) => {
+    const tier = tierIn(area.id);
+    const label = `${areaName(area, language)}: ${tier === null ? t.atlas.noRecordsShort : t.tiers[tier]}`;
+    return {
+      "aria-label": label, title: label, "aria-current": area.id === view.id || area.id === countryOf(view.id),
+      className: tier ? undefined : "absent", onClick: () => onArea(area.id),
+    };
+  };
+  const mark = ({ id }: Area) => {
+    const tier = tierIn(id);
+    return tier ? <TierIcon tier={tier} size={20} /> : <span className="none">–</span>;
+  };
 
   return (
     <dialog
@@ -73,29 +91,28 @@ export function SpeciesSheet({ taxon, view, viewOf, onClose, onOpen, onArea }: P
 
         <h3>{t.atlas.across}</h3>
         <div className="tiles">
-          {country.areas.filter(({ id }) => TILES[id]).map((region) => {
-            const { id } = region;
-            const there = viewOf(id);
-            const tier = there.records[taxon] ? tierOf(there, taxon) : null;
-            const [column, row] = TILES[id]!;
-            const label = `${areaName(region, language)}: ${tier === null ? t.atlas.noRecordsShort : t.tiers[tier]}`;
+          {country.countries.map((one) => {
+            const [column, row] = TILES[one.id]!;
             return (
-              <button
-                key={id}
-                type="button"
-                style={{ gridColumn: column, gridRow: row }}
-                aria-label={label}
-                title={label}
-                aria-current={id === view.id}
-                className={tier ? undefined : "absent"}
-                onClick={() => onArea(id)}
-              >
-                {tier ? <TierIcon tier={tier} size={20} /> : <span className="none">–</span>}
-                {id.replace("DE-", "")}
+              <button key={one.id} type="button" style={{ gridColumn: column, gridRow: row }} {...cell(one)}>
+                {mark(one)}
+                {one.id}
               </button>
             );
           })}
         </div>
+        {states.length > 0 && (
+          <ul className="states" aria-label={areaName(country.countries.find(({ id }) => id === countryOf(view.id))!, language)}>
+            {states.map((state) => (
+              <li key={state.id}>
+                <button type="button" {...cell(state)}>
+                  {mark(state)}
+                  {areaName(state, language)}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
 
         <h3>{t.atlas.placeInTree}</h3>
         <ol className="lineage">

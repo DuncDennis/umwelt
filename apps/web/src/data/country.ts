@@ -2,13 +2,15 @@ import { TIERS, assignTiers, rarityBits, type Tier } from "@umwelt/game-core";
 
 /**
  * The file written by pipeline/build.py. Taxa are columns, with parents before children.
- * The "country" is all of Central Europe, and its areas are the German states and the other countries.
+ * The "country" is all of Central Europe. Its areas are the states of the ten countries and do not overlap.
+ * The id of a state starts with that of its country, as in "DE-BY". Liechtenstein and Luxembourg are one area each.
  */
 export interface CountryFile {
   country: { id: string; name: string; local: string };
   ranks: string[];
   taxa: { id: number[]; parent: number[]; rank: number[]; name: string[]; en: string[]; de: string[] };
-  areas: { id: string; name: string; local: string; species: number[]; records: number[] }[];
+  countries: Area[];
+  areas: (Area & { species: number[]; records: number[] })[];
 }
 
 export interface PhotoFile {
@@ -50,6 +52,11 @@ export interface Country {
   group: Int32Array;
   /** Familiar groups found in this country, as positions. */
   shortcuts: { taxon: number; group: Group }[];
+  /** The ten countries. */
+  countries: Area[];
+  /** The states, and the countries without any. */
+  regions: Area[];
+  /** Every area that can be shown: Central Europe, the countries and the states. */
   areas: Area[];
 }
 
@@ -75,11 +82,11 @@ export interface Area {
   local: string;
 }
 
-/** Germany is not an area of the data file, but the sum of its states. */
-export const GERMANY: Area = { id: "DE", name: "Germany", local: "Deutschland" };
+/** The country that an area lies in, or the area itself when it is a country. */
+export const countryOf = (area: string) => area.split("-")[0]!;
 
-/** Whether an area is a German state. */
-export const isState = (area: string) => area.startsWith("DE-");
+/** Whether an area is a state and not a whole country. */
+export const isState = (area: string) => area.includes("-");
 
 /** Kingdoms that are not in play count as if nobody had recorded them. */
 export function indexCountry(file: CountryFile, kingdoms?: readonly number[]): Country {
@@ -103,6 +110,8 @@ export function indexCountry(file: CountryFile, kingdoms?: readonly number[]): C
     const taxon = positionOf.get(group);
     return taxon === undefined ? [] : [{ taxon, group }];
   });
+  const plain = ({ id, name, local }: Area): Area => ({ id, name, local });
+  const [countries, regions] = [file.countries.map(plain), file.areas.map(plain)];
   return {
     file,
     kingdoms: id.filter((_, taxon) => parent[taxon] === ROOT && inPlay[taxon]),
@@ -112,14 +121,16 @@ export function indexCountry(file: CountryFile, kingdoms?: readonly number[]): C
     positionOf,
     group,
     shortcuts,
-    areas: [file.country, ...file.areas].map(({ id, name, local }) => ({ id, name, local })),
+    countries,
+    regions,
+    areas: [plain(file.country), ...countries, ...regions.filter(({ id }) => isState(id))],
   };
 }
 
 function areaRecords(country: Country, areaId: string): Float64Array {
   const records = new Float64Array(country.size);
   for (const area of country.file.areas) {
-    if (areaId !== country.file.country.id && areaId !== area.id && !(areaId === GERMANY.id && isState(area.id))) continue;
+    if (![country.file.country.id, countryOf(area.id), area.id].includes(areaId)) continue;
     let position = country.firstSpecies;
     area.species.forEach((step, i) => {
       position += step;
@@ -129,7 +140,16 @@ function areaRecords(country: Country, areaId: string): Float64Array {
   return records;
 }
 
-/** Works for all of Central Europe, a country or a German state. */
+/** The number of records of a species in each region, in the order of the regions. */
+export function recordsByRegion(country: Country, species: number): number[] {
+  return country.file.areas.map((area) => {
+    let position = country.firstSpecies;
+    const at = area.species.findIndex((step) => (position += step) >= species);
+    return at >= 0 && position === species ? area.records[at]! : 0;
+  });
+}
+
+/** Works for all of Central Europe, a country or a state. */
 export function viewArea(country: Country, areaId: string): AreaView {
   const { size, firstSpecies, group } = country;
   const { parent } = country.file.taxa;

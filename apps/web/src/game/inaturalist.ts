@@ -1,5 +1,6 @@
 import { isSpecies, type Country } from "../data/country";
 import { licenceName } from "../data/photos";
+import PLACES from "../data/place-ids.json";
 import { hasSpecies, type SavedFind } from "./finds";
 
 const API = "https://api.inaturalist.org/v2/observations";
@@ -11,17 +12,9 @@ const REREAD_MS = 7 * 24 * HOUR_MS;
 /** iNaturalist's number for the rank of species. Subspecies and the like are lower. */
 const SPECIES_LEVEL = 10;
 
-/** iNaturalist's place ids of the countries on the map: Germany, then the others as in PLACES. */
-const COUNTRIES = [7207, 8057, 7236, 8263, 8147, 8264, 7800, 8267, 7399, 8228];
-
-/** iNaturalist's place ids of the regions on the map. */
-export const PLACES: Record<string, number> = {
-  "DE-BW": 12870, "DE-BY": 12871, "DE-BE": 12872, "DE-BB": 9190, "DE-HB": 12873, "DE-HH": 12874,
-  "DE-HE": 12875, "DE-NI": 13378, "DE-MV": 7852, "DE-NW": 12876, "DE-RP": 12877, "DE-SL": 12878,
-  "DE-SN": 12879, "DE-ST": 12880, "DE-SH": 8247, "DE-TH": 12881,
-  AT: 8057, CH: 7236, LI: 8263, LU: 8147, CZ: 8264, PL: 7800, SK: 8267, HU: 7399, SI: 8228,
-};
-const REGION_AT = new Map(Object.entries(PLACES).map(([region, place]) => [place, region]));
+/** The region with each of iNaturalist's place ids, and the country for places where the state is not known. */
+const REGION_AT = new Map(Object.entries(PLACES.areas).map(([region, place]) => [place, region]));
+const COUNTRY_AT = new Map(Object.entries(PLACES.countries).map(([one, place]) => [place, one]));
 
 export interface Observation {
   id: number;
@@ -38,8 +31,8 @@ export interface Observation {
 const FIELDS =
   "(id:!t,observed_on:!t,updated_at:!t,quality_grade:!t,place_ids:!t,place_guess:!t,obscured:!t,photos:(url:!t,license_code:!t),taxon:(id:!t,name:!t,rank_level:!t,ancestor_ids:!t))";
 
-/** Goes up when a copy holds more than before, such as more countries. Older copies are then read again. */
-export const RECORDS_VERSION = 4;
+/** Goes up when a copy holds more than before, such as more states. Older copies are then read again. */
+export const RECORDS_VERSION = 5;
 
 /** A copy of a player's records. Reading them again from iNaturalist gives the same. */
 export interface Records {
@@ -72,7 +65,7 @@ export async function readRecords(country: Country, login: string, old: Records 
   const { get, now, onProgress } = connection;
   const request = async (more: Record<string, string>) => {
     const query = new URLSearchParams({
-      user_id: login, place_id: COUNTRIES.join(","), verifiable: "true", taxon_id: country.kingdoms.join(","),
+      user_id: login, place_id: Object.values(PLACES.countries).join(","), verifiable: "true", taxon_id: country.kingdoms.join(","),
       order_by: "id", order: "asc", per_page: String(PER_PAGE), fields: FIELDS, ...more,
     });
     const response = await get(`${API}?${query}`);
@@ -121,13 +114,13 @@ export function toSaved(country: Country, one: Observation): SavedFind | null {
   // Subspecies count as their species, and taxa we do not know as the closest parent that we do.
   const taxon = [...one.taxon.ancestor_ids, one.taxon.id].findLast((id) => country.positionOf.has(id));
   if (taxon === undefined) return null;
-  const place = one.place_ids?.find((id) => REGION_AT.has(id));
+  const at = (areas: ReadonlyMap<number, string>) => one.place_ids?.flatMap((id) => areas.get(id) ?? [])[0];
   return {
     taxon,
     ...(one.taxon.rank_level <= SPECIES_LEVEL && !isSpecies(country, country.positionOf.get(taxon)!) && { unlisted: one.taxon.name }),
     on: one.observed_on,
     observation: one.id,
-    area: place === undefined ? null : REGION_AT.get(place)!,
+    area: at(REGION_AT) ?? at(COUNTRY_AT) ?? null,
     confirmed: one.quality_grade === "research",
     ...(one.place_guess && { place: one.place_guess }),
     ...(one.obscured && { rough: true }),

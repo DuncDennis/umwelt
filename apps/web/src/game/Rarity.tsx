@@ -1,5 +1,5 @@
 import { TIERS, affinity } from "@umwelt/game-core";
-import { GERMANY, groupOf, isState, tierOf } from "../data/country";
+import { groupOf, isState, tierOf } from "../data/country";
 import { hexPath, cellAt } from "../hex/grid";
 import { areaName, ofArea } from "../text";
 import { useAtlas } from "../ui/atlas";
@@ -16,7 +16,7 @@ function Pips({ filled }: { filled: number }) {
   );
 }
 
-/** Rarity in all of Central Europe, and in each country and German state where the observations were made. */
+/** Rarity in all of Central Europe, and in each country and state where the observations were made. */
 export function Rarity({ species, finds, viewOf }: { species: number; finds: readonly Pick<SavedFind, "area">[]; viewOf: ViewOf }) {
   const { country, language, t } = useAtlas();
   const group = groupOf(country, species);
@@ -37,8 +37,8 @@ export function Rarity({ species, finds, viewOf }: { species: number; finds: rea
           </div>
         );
       })}
-      {/* A find counts as typical by its region, and Germany is not one, but 16. */}
-      {places.filter(({ id }) => id !== GERMANY.id && tiersOf(country, viewOf, species, id).typical).map((place) => (
+      {/* A find counts as typical by its region, not by a country with states. */}
+      {places.filter(({ id }) => country.regions.some((region) => region.id === id) && tiersOf(country, viewOf, species, id).typical).map((place) => (
         <p key={place.id} className="typical">{t.card.typical(ofArea(place, language), affinity(oneIn(whole.id), oneIn(place.id)))}</p>
       ))}
     </div>

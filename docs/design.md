@@ -12,7 +12,7 @@ Only animals, plants and fungi are in play for now. Slime moulds, brown algae, d
 
 ## The area and its species
 
-The map is Central Europe: Germany, Austria, Switzerland, Liechtenstein, Luxembourg, Czechia, Poland, Slovakia, Hungary and Slovenia. A region is one of the 16 German states or one of the other nine countries.
+The map is Central Europe: Germany, Austria, Switzerland, Liechtenstein, Luxembourg, Czechia, Poland, Slovakia, Hungary and Slovenia. It has 123 regions, the first level below each country: German and Austrian states, Swiss cantons, Czech and Slovak regions, Polish voivodeships, Hungarian counties and the 12 statistical regions of Slovenia. Liechtenstein and Luxembourg are one region each. `pipeline/regions.csv` lists them.
 
 A species is on the map when it has at least 35 confirmed records in this area. That makes 10,150 species: 5,802 animals, 3,156 plants and 1,192 fungi. They cover 99% of the confirmed records. Without a minimum there would be about 30,000, most of which nobody meets. The limit is `MINIMUM` in `pipeline/build.py`.
 
@@ -22,7 +22,7 @@ The state of a game is a function of the player's public iNaturalist records and
 
 - **The whole history counts,** however old a record is.
 - **On the device** are only the username, the language and a copy of the records. The copy makes later visits fast and can be deleted without loss.
-- **The game never uses the location of the player,** and does not guess it. Only the places of the observations count: rarity uses the region in which each find was made. Goals suggest species that are often reported in all of Central Europe, and none for the goal of typical species, because that depends on the region.
+- **The game never uses the location of the player,** and does not guess it. Only the places of the observations count: rarity uses the region in which each find was made. If iNaturalist tells only the country, the find has no rarity for a region. Goals suggest species that are often reported in all of Central Europe, and none for the goal of typical species, because that depends on the region.
 - **Progress can shrink** when a record is deleted or gets another name. It then matches iNaturalist again.
 - **Anyone can open anyone's world,** because the records are public.
 
@@ -71,7 +71,7 @@ How the numbers were set:
 - They were compared with the confirmed records of about 97,000 observers in Central Europe. Of the people with 160 to 320 species, who never aimed at any goal, most already meet each of the levels 1 to 5. That drops to a third for the levels 8 and 9, and to 4% for level 10.
 - No goal hangs on a single species, and no level needs a rare or threatened one.
 - Levels 1 to 5 can be done in every month. Dragonflies, bees, hoverflies and amphibians need spring to autumn, so the levels 7 and 8 wait for them.
-- A test checks that every level can be completed in every region, using only species recorded there. Liechtenstein has too few records for the 25 typical species, so there the other three goals decide.
+- A test checks that every level can be completed in 120 of the 123 regions, using only species recorded there. Appenzell Innerrhoden, Koroška and Zasavska have too few records for some levels, so players there need finds from a neighbouring region as well. Every season can be completed in every country.
 
 ## Seasons
 
@@ -121,9 +121,9 @@ A tier is a chance of encounter. Within each group, such as birds or plants:
 
 So a tier does not hold a fixed number of species. The rarest species of the region, such as lost migrants, are not on the map at all.
 
-Every species has two tiers: one for Central Europe and one for the region of the find. The two often differ. A species card always shows the first one. It adds the rarity in every country and German state where the player's own observations of the species were made, each once, those with the most observations first. A species is **typical** of a region when it makes up at least twice as much of its group's records there as in all of Central Europe, with at least 20 records. White-tailed eagles in Mecklenburg-Vorpommern are an example.
+Every species has two tiers: one for Central Europe and one for the region of the find. The two often differ. A species card always shows the first one. It adds the rarity in every country and state where the player's own observations of the species were made, each once, those with the most observations first. A species is **typical** of a region when it makes up at least twice as much of its group's records there as in all of Central Europe, with at least 20 records. White-tailed eagles in Mecklenburg-Vorpommern are an example.
 
-The result measures how rarely a species is reported, not how rare it is in nature. That is intended.
+The result measures how rarely a species is reported, not how rare it is in nature. That is intended. In a region with few records, such as Zasavska with 640, the tiers are rough.
 
 ## Fair play
 
@@ -141,7 +141,7 @@ The atlas at `#CE-0` shows everything without locks. It is linked from the Finds
 - The outline of the large circle shows how its species are spread over the tiers.
 - A bar with the seven ranks shows the current level.
 - Ranks with only one branch are skipped, so every tap offers a choice.
-- A region's tiers come from that region's records, so the same species can be common in one and epic in another.
+- The menu holds each country and its regions. An area's tiers come from its own records, so the same species can be common in one and epic in another.
 - The look is neutral on purpose. A theme for the levels is still to be chosen.
 
 ## Testing the map

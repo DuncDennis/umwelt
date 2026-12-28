@@ -2,7 +2,7 @@ import { LEVELS, RANKS, SEASONS, TIERS, TITLES } from "@umwelt/game-core";
 import { describe, expect, it } from "vitest";
 import raw from "../../public/data/CE.json?raw";
 import { GROUPS, ROOT, commonName, indexCountry, shortName, type CountryFile } from "../data/country";
-import { TEXTS, inArea } from "./index";
+import { TEXTS, inArea, ofArea } from "./index";
 
 const country = indexCountry(JSON.parse(raw) as CountryFile);
 const { taxa } = country.file;
@@ -68,4 +68,6 @@ it("writes numbers, dates and places the German way", () => {
   expect(place("DE-SL")).toBe("im Saarland");
   expect(place("CH")).toBe("in der Schweiz");
   expect(place("CZ")).toBe("in Tschechien");
+  expect(place("AT-6")).toBe("in der Steiermark");
+  expect(ofArea(country.regions.find(({ id }) => id === "CH-VS")!, "de")).toBe("das Wallis");
 });

@@ -48,10 +48,15 @@ export function areaName({ name, local }: Area, language: Language): string {
   return language === "de" ? local : name;
 }
 
-/** Regions whose German name takes an article, after "in" and after "für". */
+/** Areas whose German name takes an article, after "in" and after "für". */
 const WITH_ARTICLE: Record<string, readonly [string, string]> = {
   "DE-SL": ["im Saarland", "das Saarland"],
+  "AT-1": ["im Burgenland", "das Burgenland"], "AT-6": ["in der Steiermark", "die Steiermark"],
   CH: ["in der Schweiz", "die Schweiz"],
+  "CH-AG": ["im Aargau", "den Aargau"], "CH-JU": ["im Jura", "den Jura"], "CH-TG": ["im Thurgau", "den Thurgau"],
+  "CH-TI": ["im Tessin", "das Tessin"], "CH-VD": ["in der Waadt", "die Waadt"], "CH-VS": ["im Wallis", "das Wallis"],
+  "CZ-VY": ["in der Vysočina", "die Vysočina"],
+  "PL-PK": ["im Karpatenvorland", "das Karpatenvorland"],
   SK: ["in der Slowakei", "die Slowakei"],
 };
 

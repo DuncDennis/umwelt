@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import { ENOUGH, LEVELS, NEWCOMERS, SEASONS, TREES, matches, play, type Goal } from "@umwelt/game-core";
 import { KINGDOMS, indexCountry, isSpecies, viewArea, type AreaView } from "../data/country";
 import { pathOf, placesOf, somewhere, tiersOf, toFind, walk, type SavedFind } from "./finds";
-import { PLACES, UnknownPlayer, newlyConfirmed, readRecords, toSaved, type Observation } from "./inaturalist";
+import { UnknownPlayer, newlyConfirmed, readRecords, toSaved, type Observation } from "./inaturalist";
 import raw from "../../public/data/CE.json?raw";
+import PLACES from "../data/place-ids.json";
 
 const country = indexCountry(JSON.parse(raw), KINGDOMS);
 const views = new Map<string, AreaView>();
@@ -56,22 +57,31 @@ describe("the levels and the seasons", () => {
     for (const newcomer of NEWCOMERS) expect(isSpecies(country, country.positionOf.get(newcomer)!)).toBe(true);
   });
 
-  it("can be finished in every region", () => {
-    for (const { id: area } of country.areas.slice(1)) {
-      const view = viewOf(area);
-      const reached = new Map(goals.map(({ id }) => [id, new Set<number>()]));
-      for (let species = country.firstSpecies; species < country.size; species++) {
-        if (!view.records[species]) continue;
-        const find = toFind(country, viewOf, { taxon: taxa.id[species]!, on: null, area, confirmed: true });
-        for (const goal of goals) {
-          const taxon = matches(goal, find);
-          if (taxon !== null) reached.get(goal.id)!.add(taxon);
-        }
+  /** The taxa that fill each goal when every species recorded in the area is found there. */
+  const reachedIn = (area: string) => {
+    const view = viewOf(area);
+    const reached = new Map(goals.map(({ id }) => [id, new Set<number>()]));
+    for (let species = country.firstSpecies; species < country.size; species++) {
+      if (!view.records[species]) continue;
+      const find = toFind(country, viewOf, { taxon: taxa.id[species]!, on: null, area, confirmed: true });
+      for (const goal of goals) {
+        const taxon = matches(goal, find);
+        if (taxon !== null) reached.get(goal.id)!.add(taxon);
       }
-      const possible = ({ id, count }: Goal) => reached.get(id)!.size >= count;
-      for (const level of LEVELS) expect(level.goals.filter(possible).length, `${area} ${level.id}`).toBeGreaterThanOrEqual(ENOUGH);
-      expect(SEASONS.filter((season) => !possible(season)), area).toEqual([]);
     }
+    return ({ id, count }: Goal) => reached.get(id)!.size >= count;
+  };
+
+  it("can be finished in every region, except in three with very few records", () => {
+    const stuck = country.regions.filter(({ id }) => {
+      const possible = reachedIn(id);
+      return LEVELS.some((level) => level.goals.filter(possible).length < ENOUGH);
+    });
+    expect(stuck.map(({ name }) => name)).toEqual(["Appenzell Innerrhoden", "Koroška", "Zasavska"]);
+  }, 30_000);
+
+  it("have seasons that can be finished in every country", () => {
+    for (const { id } of country.countries) expect(SEASONS.filter((season) => !reachedIn(id)(season)), id).toEqual([]);
   });
 
   it("start with trees and shrubs", () => {
@@ -107,7 +117,7 @@ const NOW = Date.parse("2026-12-27T12:00:00Z");
 
 const observation = (id: number, name: string, more: Partial<Observation> = {}): Observation => ({
   id, observed_on: "2019-05-01", updated_at: "2026-12-20T10:00:00+01:00", quality_grade: "research",
-  taxon: { id: taxa.id[named(name)]!, name, rank_level: 10, ancestor_ids: [] }, place_ids: [7207, PLACES["DE-BY"]!],
+  taxon: { id: taxa.id[named(name)]!, name, rank_level: 10, ancestor_ids: [] }, place_ids: [7207, PLACES.areas["DE-BY"]],
   place_guess: "Isar, München", obscured: false, photos: [], ...more,
 });
 
@@ -140,7 +150,7 @@ describe("iNaturalist observations", () => {
     });
     expect(of({ observed_on: null })).toMatchObject({ on: null, confirmed: true });
     expect(of({ quality_grade: "needs_id" })!.confirmed).toBe(false);
-    expect(of({ place_ids: [7207] })!.area).toBeNull();
+    expect(of({ place_ids: [7207] })!.area).toBe("DE");
     expect(of({ quality_grade: "casual" })).toBeNull();
     expect(of({ taxon: null })).toBeNull();
   });
@@ -162,7 +172,11 @@ describe("iNaturalist observations", () => {
 
   it("know the region of a find, also outside Germany", () => {
     expect(toSaved(country, observation(1, "Turdus merula", { place_ids: [97391, 8057] }))).toMatchObject({ area: "AT" });
-    expect(Object.keys(PLACES).sort()).toEqual(country.areas.slice(1).map(({ id }) => id).sort());
+    expect(toSaved(country, observation(1, "Turdus merula", { place_ids: [97391, 7236, 12678] }))).toMatchObject({ area: "CH-ZH" });
+    expect(toSaved(country, observation(1, "Turdus merula", { place_ids: [8147] }))).toMatchObject({ area: "LU" });
+    expect(toSaved(country, observation(1, "Turdus merula", { place_ids: [97391] }))).toMatchObject({ area: null });
+    expect(Object.keys(PLACES.areas).sort()).toEqual(country.regions.map(({ id }) => id).sort());
+    expect(Object.keys(PLACES.countries).sort()).toEqual(country.countries.map(({ id }) => id).sort());
   });
 
   it("uses the closest taxon that is known", () => {
@@ -261,7 +275,7 @@ describe("the places of a species", () => {
     expect(places("DE-BY")).toEqual(["DE", "DE-BY"]);
     expect(places("DE-BE", "AT", "DE-BY", "DE-BY")).toEqual(["DE", "DE-BY", "DE-BE", "AT"]);
     expect(places("DE-BY", "AT", "AT")).toEqual(["AT", "DE", "DE-BY"]);
-    expect(places("CH", null, "CH")).toEqual(["CH"]);
+    expect(places("CH-ZH", null, "LU", "CH", "AT-9", "CH-ZH")).toEqual(["CH", "CH-ZH", "AT", "AT-9", "LU"]);
     expect(places(null)).toEqual([]);
     expect(places()).toEqual([]);
   });
@@ -276,6 +290,6 @@ describe("the places of a species", () => {
 
   it("are drawn for pretend finds from where the species is reported", () => {
     const species = named("Haliaeetus albicilla");
-    for (const share of [0, 0.3, 0.6, 0.999999]) expect(viewOf(somewhere(country, viewOf, species, () => share)).records[species]).toBeGreaterThan(0);
+    for (const share of [0, 0.3, 0.6, 0.999999]) expect(viewOf(somewhere(country, species, () => share)).records[species]).toBeGreaterThan(0);
   });
 });

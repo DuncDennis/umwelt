@@ -31,18 +31,20 @@ HUMAN = 43584
 KINGDOMS = (1, 47126, 47170)
 # A species needs this many records in all areas together. It was chosen to give about 10,000 species.
 MINIMUM = 35
-# Germany is split into its states. The other countries are one area each: ISO code, English and German name.
+# English and German name of each country, in the order of regions.csv.
 COUNTRIES = {
-    "AUT": ("AT", "Austria", "Österreich"),
-    "CHE": ("CH", "Switzerland", "Schweiz"),
-    "LIE": ("LI", "Liechtenstein", "Liechtenstein"),
-    "LUX": ("LU", "Luxembourg", "Luxemburg"),
-    "CZE": ("CZ", "Czechia", "Tschechien"),
-    "POL": ("PL", "Poland", "Polen"),
-    "SVK": ("SK", "Slovakia", "Slowakei"),
-    "HUN": ("HU", "Hungary", "Ungarn"),
-    "SVN": ("SI", "Slovenia", "Slowenien"),
+    "DE": ("Germany", "Deutschland"),
+    "AT": ("Austria", "Österreich"),
+    "CH": ("Switzerland", "Schweiz"),
+    "LI": ("Liechtenstein", "Liechtenstein"),
+    "LU": ("Luxembourg", "Luxemburg"),
+    "CZ": ("Czechia", "Tschechien"),
+    "PL": ("Poland", "Polen"),
+    "SK": ("Slovakia", "Slowakei"),
+    "HU": ("Hungary", "Ungarn"),
+    "SI": ("Slovenia", "Slowenien"),
 }
+REGIONS = Path(__file__).parent / "regions.csv"
 
 
 class Area(NamedTuple):
@@ -53,32 +55,38 @@ class Area(NamedTuple):
 
 
 def load_areas(path: Path) -> list[Area]:
-    """The 16 German states, then the other countries whole, from Natural Earth. They do not overlap."""
-    states, parts = [], {code: [] for code in COUNTRIES}
+    """The regions in regions.csv, with outlines from Natural Earth. They do not overlap.
+
+    An outline is found by its ISO code, or by the region or country it belongs to. Several
+    are joined where Natural Earth has smaller units, such as the municipalities of Slovenia.
+    """
+    with REGIONS.open(encoding="utf-8", newline="") as file:
+        regions = list(csv.DictReader(file))
+    owner = {key: row["id"] for row in regions for key in (row["outlines"] or row["id"]).split("|")}
+    countries = {"DEU", "AUT", "CHE", "LIE", "LUX", "CZE", "POL", "SVK", "HUN", "SVN"}
+    parts: dict[str, list[shapely.Geometry]] = {row["id"]: [] for row in regions}
+    used = set()
     with shapefile.Reader(str(path), encoding="utf-8") as reader:
         for item in reader.iterShapeRecords():
             record = item.record.as_dict()
-            country = record["adm0_a3"]
-            if country == "DEU":
-                english = record["name_en"].replace("Free Hanseatic ", "")
-                states.append(
-                    Area(record["iso_3166_2"], english, record["name"], shape(item.shape.__geo_interface__))
-                )
-            elif country in COUNTRIES:
-                parts[country].append(shape(item.shape.__geo_interface__))
-    if len(states) != 16:
-        raise ValueError(f"expected 16 German states, found {len(states)}")
-    if missing := [code for code, outlines in parts.items() if not outlines]:
+            if record["adm0_a3"] not in countries:
+                continue
+            keys = [key for key in (record["iso_3166_2"], record["region"], record["adm0_a3"]) if key in owner]
+            if len(keys) != 1:
+                raise ValueError(f"{record['name']} belongs to {keys or 'no region'}")
+            parts[owner[keys[0]]].append(shape(item.shape.__geo_interface__))
+            used.add(keys[0])
+    if missing := owner.keys() - used:
         raise ValueError(f"no outline for {missing}")
-    countries = [
-        Area(*COUNTRIES[code], shapely.union_all(shapely.make_valid(outlines))) for code, outlines in parts.items()
+    return [
+        Area(row["id"], row["name"], row["local"], shapely.union_all(shapely.make_valid(parts[row["id"]])))
+        for row in regions
     ]
-    return sorted(states, key=lambda area: area.name) + countries
 
 
 def locate(lon: np.ndarray, lat: np.ndarray, outlines: list[shapely.Geometry]) -> np.ndarray:
     """Index of the area that contains each point, or -1."""
-    found = np.full(len(lon), -1, dtype=np.int8)
+    found = np.full(len(lon), -1, dtype=np.int16)
     for index, outline in enumerate(outlines):
         west, south, east, north = outline.bounds
         near = np.flatnonzero(
@@ -209,6 +217,7 @@ def build(data: Path, out: Path) -> None:
             "en": [english.get(i, "") for i in order],
             "de": [german.get(i, "") for i in order],
         },
+        "countries": [{"id": id_, "name": name, "local": local} for id_, (name, local) in COUNTRIES.items()],
         "areas": columns,
     })
     print(f"{len(species):,} species, {len(order):,} taxa, {len(english):,} English and {len(german):,} German names")
@@ -220,14 +229,15 @@ def write_checks(
 ) -> None:
     """Records and counts for judging the levels. Not for the app or the repository."""
     codes = [area.id for area in areas]
-    db.register("codes", {"area": np.arange(len(codes), dtype=np.int8), "area_id": np.array(codes)})
+    db.register("codes", {"area": np.arange(len(codes), dtype=np.int16), "area_id": np.array(codes)})
     db.execute(f"""
         COPY (
           SELECT observer, observed_on, species_id AS species, area_id AS area, total >= {MINIMUM} AS listed
           FROM inside JOIN codes USING (area) ORDER BY species, observed_on
         ) TO '{data / "records.parquet"}' (FORMAT parquet, COMPRESSION zstd)
     """)
-    groups = {"DE": "area_id LIKE 'DE-%'"} | {code: f"area_id = '{code}'" for code in codes}
+    groups = {country: f"split_part(area_id, '-', 1) = '{country}'" for country in COUNTRIES}
+    groups |= {code: f"area_id = '{code}'" for code in codes}
     months = {f"{place}_{month:02}": f"{where} AND month(observed_on) = {month}"
               for place, where in (("CE", "true"), ("BY", "area_id = 'DE-BY'")) for month in range(1, 13)}
     sums = ", ".join(f'count(*) FILTER ({where}) AS "{name}"' for name, where in (groups | months).items())

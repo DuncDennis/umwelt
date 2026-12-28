@@ -232,7 +232,7 @@ nav .primary:focus-visible { box-shadow: inset 0 0 0 4px #fff; }
 .rarity .state span { padding-left: 14px; }
 .rarity .state small { padding-left: 14px; }
 .rarity small { grid-column: 1 / -1; margin-bottom: 4px; }
-.rarity b { text-transform: capitalize; }
+.rarity b::first-letter { text-transform: capitalize; }
 .typical { padding: 8px 12px; background: var(--ink); color: #fff; font-size: 14px; }
 
 .branch li { display: grid; grid-template-columns: 5rem minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 3px 0 3px 22px; position: relative; color: var(--soft); }
