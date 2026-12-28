@@ -5,7 +5,7 @@ import { useApp } from "../ui/app";
 import { BothNames } from "./BothNames";
 import type { NewFind, ViewOf } from "./finds";
 import { Rarity } from "./Rarity";
-import { Sheet } from "./Sheet";
+import { Sheet, closeSheet } from "./Sheet";
 
 const STEP_MS = 340;
 /** So many species get a tab of their own. A long absence can bring hundreds, and the last tab lists the others. */
@@ -43,7 +43,7 @@ export function Reveal({ news, viewOf, onClose }: { news: readonly NewFind[]; vi
   });
 
   const last = open === tabs - 1;
-  const next = <button type="button" className="primary" onClick={() => (last ? onClose() : go(open + 1))}>{last ? t.reveal.back : t.reveal.next}</button>;
+  const next = <button type="button" className="primary" onClick={(event) => (last ? void closeSheet(event.currentTarget) : go(open + 1))}>{last ? t.reveal.back : t.reveal.next}</button>;
   const card = cards[open];
   const content = card
     ? <Card key={open} find={card} known={seen.has(open)} viewOf={viewOf}>{next}</Card>
