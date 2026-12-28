@@ -16,6 +16,6 @@ Date: 2026-12-28
 
 ## Starting point, open to change
 
-- Practice mode stays, as a world beside the accounts. It has no button of its own any more.
-- New finds are still shown one by one, without points.
+- Practice mode stays, as a world beside the accounts. It has no button of its own any more. Its finds are added by name on a page that only the practice world has, and the random walk is gone.
+- New finds are shown on one page with a tab for each species, without points.
 - The empty `supabase` folder is gone, because decision 5 needs no database.

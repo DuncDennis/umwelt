@@ -1,4 +1,4 @@
-import { RANKS, isTypical, type Path } from "@umwelt/game-core";
+import { RANKS, isTypical, unlock, type Path } from "@umwelt/game-core";
 import { countryOf, isSpecies, isState, lineage, presentChildren, recordsByRegion, settle, type Area, type AreaView, type Country } from "../data/country";
 
 /** A photo of an observation. Its author is the player. */
@@ -31,6 +31,28 @@ export function pathOf(country: Country, taxon: number): Path {
   const path: (number | null)[] = RANKS.map(() => null);
   for (const step of lineage(country, taxon)) path[rank[step]!] = id[step]!;
   return path;
+}
+
+/** A species with new finds, for showing what they bring. */
+export interface NewFind {
+  /** Position of the species. */
+  taxon: number;
+  /** Its new finds. */
+  finds: SavedFind[];
+  /** Taxon ids that it unlocked, from the kingdom down. Empty when the species was known. */
+  opened: number[];
+}
+
+/** What new finds unlock on top of the ones before them. The species that unlock most come first, and known ones last. */
+export function newsOf(country: Country, before: readonly SavedFind[], fresh: readonly SavedFind[]): NewFind[] {
+  const findsOf = new Map<number, SavedFind[]>();
+  for (const find of fresh) findsOf.set(find.taxon, [...(findsOf.get(find.taxon) ?? []), find]);
+  const species = [...findsOf].map(([id, finds]) => ({ taxon: country.positionOf.get(id)!, finds }));
+  const known = [...new Set(before.map(({ taxon }) => taxon))].map((id) => country.positionOf.get(id)!);
+  const { opened } = unlock([...known, ...species.map(({ taxon }) => taxon)].map((taxon) => pathOf(country, taxon)));
+  return species
+    .map((one, i) => ({ ...one, opened: opened[known.length + i]! }))
+    .sort((a, b) => b.opened.length - a.opened.length);
 }
 
 /** A branch of a group with the species found in it. */
@@ -73,23 +95,6 @@ export type ViewOf = (area: string) => AreaView;
 export function isTypicalIn(country: Country, viewOf: ViewOf, species: number, area: string): boolean {
   const [whole, local] = [viewOf(country.file.country.id), viewOf(area)];
   return local.records[species]! > 0 && isTypical(whole.oneIn[species]!, local.oneIn[species]!, local.records[species]!);
-}
-
-/** Draws species at random, each as likely as its share of all records in the area. */
-export function walk(country: Country, view: AreaView, count: number, random: () => number = Math.random): number[] {
-  const drawn = new Set<number>();
-  const wanted = Math.min(count, view.totals.species);
-  while (drawn.size < wanted) {
-    let left = random() * view.totals.records;
-    for (let taxon = country.firstSpecies; taxon < country.size; taxon++) {
-      left -= view.records[taxon]!;
-      if (left < 0) {
-        drawn.add(taxon);
-        break;
-      }
-    }
-  }
-  return [...drawn];
 }
 
 /** A region for a pretend find, drawn from those where the species is reported, each as likely as its records there. */

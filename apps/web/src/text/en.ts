@@ -29,8 +29,9 @@ export const en = {
   photoCredit: (author: string, licence: string) => `Photo © ${author}, some rights reserved (${licence})`,
 
   game: {
-    tabs: { world: "World", finds: "Finds" },
+    tabs: { world: "World", finds: "Finds", add: "Add finds" },
     main: "Main",
+    beside: "Beside the map",
     tree: "Tree of life",
     backOut: "Back out",
   },
@@ -81,13 +82,15 @@ export const en = {
   },
 
   practice: {
-    title: "Practice",
-    walkText: (count: number, place: string) =>
-      `Try the game from your sofa. A walk draws ${count} species, each as likely as people report it ${place}.`,
-    walk: "Take a practice walk",
-    startOver: "Remove practice finds",
-    pretend: "Or pretend that you found",
+    title: "Add practice finds",
+    howTo: "Pick one or more species. They arrive like new finds from iNaturalist.",
+    search: "Species",
     hint: "Name in English, German or Latin",
+    noHit: "No species on the map has this name.",
+    picked: "Picked",
+    unpick: (name: string) => `Take ${name} off the list`,
+    add: (count: number) => (count === 1 ? "Add 1 find" : `Add ${number(count)} finds`),
+    startOver: "Remove all practice finds",
   },
 
   info: {
@@ -104,7 +107,13 @@ export const en = {
   reveal: {
     label: (name: string) => `New find: ${name}`,
     new: "new",
-    next: (count: number) => `Next find, ${count} more`,
+    count: (count: number) => `${number(count)} new finds`,
+    others: (count: number) => `${number(count)} more species`,
+    unlocked: (groups: number) =>
+      groups === 0 ? "A new species for you." : `A new species for you. It unlocks ${number(groups)} ${groups === 1 ? "group" : "groups"}.`,
+    again: "You had found this species before.",
+    observations: (count: number) => `${number(count)} new observations.`,
+    next: "Next find",
     back: "Back to the world",
   },
 
@@ -113,6 +122,8 @@ export const en = {
     nothing: "Nothing found yet",
     count: (count: number) => `${number(count)} species found`,
     empty: "Every species you find shows up here, once iNaturalist has confirmed it. The account button at the top adds your username.",
+    emptyPractice: "Every species you add shows up here.",
+    toAdd: "Add practice finds",
     more: (left: number) => `Show more (${number(left)} left)`,
     onlyPractice: "These are practice finds. Add your iNaturalist username to see your own world.",
   },

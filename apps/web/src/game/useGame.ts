@@ -4,7 +4,7 @@ import { viewsOf, type Country } from "../data/country";
 import { turn } from "../data/pace";
 import { ONLINE } from "../host";
 import { checked, dropAccount, fromOldRecords, sameLogin, storeAccount, type Account, type OldRecords } from "./accounts";
-import { pathOf, type SavedFind } from "./finds";
+import { newsOf, pathOf, type NewFind, type SavedFind } from "./finds";
 import { UnknownPlayer, newFinds, readRecords } from "./inaturalist";
 
 /** What the player chose on this device. What is unlocked is not in here, because it follows from the finds. */
@@ -22,20 +22,11 @@ export type Sync =
   | { state: "reading"; login: string; done: number; all: number }
   | { state: "failed" | "unknown"; login: string };
 
-/** A new find to show. */
-export interface Celebration {
-  find: SavedFind;
-  /** Taxon ids that it unlocked. */
-  opened: readonly number[];
-}
-
 const SAVE_KEY = "umwelt.game";
 /** Until version 2, the records of the only account were here. */
 const OLD_RECORDS_KEY = "umwelt.records";
 /** Coming back to the open app looks for new finds, but not more often than this. */
 const REFRESH_MS = 5 * 60_000;
-/** More finds than this at once are added without a show for each. */
-const MOST_CELEBRATIONS = 5;
 
 export function today(): string {
   const now = new Date();
@@ -71,7 +62,7 @@ export function useGame(country: Country, stored: readonly Account[]) {
   const [save, setSave] = useState(() => readSave(country));
   const [accounts, setAccounts] = useState(() => firstAccounts(country, stored, save.login));
   const [sync, setSync] = useState<Sync>({ state: "idle" });
-  const [celebrations, setCelebrations] = useState<Celebration[]>([]);
+  const [celebrations, setCelebrations] = useState<NewFind[]>([]);
   const { login, practice } = save;
   const account = accounts.find((one) => one.login === login) ?? null;
 
@@ -97,12 +88,11 @@ export function useGame(country: Country, stored: readonly Account[]) {
     [country],
   );
 
-  /** Works out what new finds unlock on top of the ones before them. */
-  const celebrate = useCallback((before: readonly SavedFind[], fresh: readonly SavedFind[]) => {
-    const { opened } = unlock(pathsOf([...before, ...fresh]));
-    const all = fresh.map((find, i) => ({ find, opened: opened[before.length + i]! }));
-    setCelebrations(all.slice(-MOST_CELEBRATIONS));
-  }, [pathsOf]);
+  /** Shows new finds on top of the ones before them. Those from iNaturalist and those from practice both come through here. */
+  const celebrate = useCallback(
+    (before: readonly SavedFind[], fresh: readonly SavedFind[]) => setCelebrations(newsOf(country, before, fresh)),
+    [country],
+  );
 
   /** The visit to iNaturalist that is under way, and when each account was last asked for. */
   const visit = useRef<AbortController | null>(null);

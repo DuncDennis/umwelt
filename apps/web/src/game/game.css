@@ -55,10 +55,9 @@ h1 .hex-text { height: 25px; }
 .game > header button > svg { width: 30px; fill: none; stroke: currentColor; stroke-width: 1.8; }
 
 /* A profile picture. It pulses while iNaturalist is asked. */
-.avatar {
-  display: grid; place-items: center; width: 34px; aspect-ratio: 13 / 15; overflow: hidden; background: var(--ink); color: #fff; font-weight: 700;
-  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-}
+.avatar { display: block; width: 34px; }
+.avatar > span { display: grid; place-items: center; aspect-ratio: 13 / 15; overflow: hidden; background: var(--ink); color: #fff; font-weight: 700; }
+.avatar, .avatar > span { clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
 .avatar img { grid-area: 1 / 1; width: 100%; height: 100%; object-fit: cover; background: var(--ink); }
 .avatar svg { width: 80%; align-self: end; fill: currentColor; }
 [aria-busy="true"] .avatar { animation: wait 900ms infinite alternate; }
@@ -167,13 +166,13 @@ h1 .hex-text { height: 25px; }
 .facet-photo canvas { display: block; width: 100%; height: 100%; }
 .facet-photo small { position: absolute; inset: 0; display: grid; place-items: center; }
 
-nav {
+.game > nav {
   position: fixed; z-index: 3; inset: auto 0 0; display: flex; align-items: center; justify-content: center; gap: 4px;
   padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--ink); color: #fff;
 }
-nav a { flex: 0 1 180px; display: grid; place-items: center; min-height: 48px; font-weight: 600; text-decoration: none; color: #d8c9ef; }
-nav [aria-current] { color: #fff; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 7px; }
-nav a:focus-visible { outline-color: #fff; }
+.game > nav a { flex: 0 1 180px; display: grid; place-items: center; min-height: 48px; font-weight: 600; text-decoration: none; color: #d8c9ef; }
+.game > nav [aria-current] { color: #fff; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 7px; }
+.game > nav a:focus-visible { outline-color: #fff; }
 
 /* Panels */
 .sheet {
@@ -246,9 +245,21 @@ nav a:focus-visible { outline-color: #fff; }
 .reveal .branch .lit::before { background: #ff6a45; }
 .reveal .branch b { color: #ff8d6f; }
 .reveal .pips .on { fill: #ff6a45; }
-.reveal.done .branch { display: none; }
+/* One tab per new species. Those not opened yet are only a few facets. */
+.reveal .count { margin: 0 44px 0 0; min-height: 24px; font-weight: 600; }
+.new-tabs { display: flex; gap: 4px; margin: 10px -20px 16px; padding: 4px 20px 8px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: #7d64a0 transparent; }
+.new-tabs button { flex: none; display: grid; place-items: center; width: 56px; height: 62px; padding: 3px 3px 6px; border-bottom: 4px solid transparent; font-weight: 700; color: #b9a3d8; }
+/* Until the photo is there */
+.new-tabs .facet-photo { background: #45305f; clip-path: polygon(25% 7%, 75% 7%, 100% 50%, 75% 93%, 25% 93%, 0 50%); }
+.new-tabs ~ div .portrait { width: min(220px, 52vw); }
+.new-tabs [aria-selected="true"] { border-color: #ff6a45; color: #fff; }
+.new-tabs button:focus-visible { outline-color: #fff; outline-offset: -2px; }
+.others li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid #45305f; }
+.others i { color: #b9a3d8; }
+.others b { color: #ff8d6f; }
 .result { display: grid; gap: 14px; animation: appear 300ms both; }
-.result .primary { width: 100%; }
+/* It stays in sight when the page of a find is longer than the screen. */
+.result .primary { position: sticky; bottom: env(safe-area-inset-bottom); width: 100%; }
 .reveal .typical { background: #45305f; }
 
 label { display: block; font-weight: 600; }
@@ -256,17 +267,16 @@ input { width: 100%; height: 48px; margin-top: 6px; padding: 0 14px; border: 2px
 form label { margin-top: 12px; }
 .row { display: flex; gap: 8px; align-items: end; }
 .row .primary { flex: none; }
-.sheet h2:not(:first-of-type) { margin-top: 28px; }
 .sheet-body > .primary { margin-top: 12px; }
-.choices { display: grid; gap: 8px; margin-top: 20px; }
 .accounts > .sheet-body > ul { border-bottom: 1px solid var(--faint); }
 .accounts li:has(.account) { display: flex; align-items: center; border-top: 1px solid var(--faint); }
 .account { flex: 1; display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 6px 0; }
-.account span:last-child { flex: 1; overflow-wrap: anywhere; line-height: 1.25; }
+.account > span:last-child { flex: 1; overflow-wrap: anywhere; line-height: 1.25; }
 .account small { display: block; }
 .account .avatar { flex: none; width: 40px; }
 .account:hover b { text-decoration: underline; text-underline-offset: 3px; }
-.account[aria-current]::after { content: ""; flex: none; width: 13px; height: 15px; margin-right: 6px; background: var(--hot); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+/* A red border around the picture marks the open account. The padding keeps it equally wide on all six sides. */
+.account[aria-current] .avatar { width: 48px; margin: 0 -4px; padding: 4.6px 4px; background: var(--hot); }
 .tool { flex: none; display: grid; place-items: center; width: 44px; height: 44px; color: var(--soft); }
 .tool:last-child { margin-right: -10px; }
 .tool:hover { color: var(--hot); }
@@ -286,17 +296,32 @@ form label { margin-top: 12px; }
 .removing button { margin: 10px 8px 0 0; }
 .accounts [role="status"]:empty { display: none; }
 
+/* Adding practice finds */
+.add-finds > :is(p, form) { margin-top: 8px; }
+.add-finds > [role="status"]:empty { display: none; }
 .hits button { width: 100%; min-height: 44px; border-bottom: 1px solid var(--faint); }
-.hits i { color: var(--soft); }
+.hits button:hover { background: var(--paper); }
+:is(.hits, .picked) i { color: var(--soft); }
+.add-finds h3 { margin-top: 24px; }
+.picked li { display: flex; align-items: center; min-height: 44px; border-bottom: 1px solid var(--faint); }
+.picked span { flex: 1; }
+.add-finds > :is(.primary, .quiet) { width: 100%; margin-top: 16px; }
+
+/* Finds and adding, beside the map on a wide screen */
+.side > nav { display: none; gap: 24px; margin-bottom: 18px; border-bottom: 2px solid var(--faint); }
+.side > nav a { padding: 8px 0; margin-bottom: -2px; font-weight: 600; text-decoration: none; color: var(--soft); }
+.side > nav [aria-current] { color: var(--ink); border-bottom: 4px solid var(--hot); }
 
 @media (max-width: 899px) {
-  [data-tab="world"] .side, [data-tab="finds"] .view, .finds > h2 { display: none; }
+  [data-tab="world"] .side, :is([data-tab="finds"], [data-tab="add"]) .view, [data-tab="add"] .place, .finds > h2 { display: none; }
+  .add-finds { padding-top: 12px; }
 }
 @media (min-width: 900px) {
   main { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 48px; align-items: start; }
   main > .side { grid-area: 1 / 2 / 3 / 3; padding-top: 14px; }
-  /* The finds are always beside the map, so there is nothing to switch. */
-  nav { display: none; }
+  /* The finds are always beside the map. Only the practice world has something to switch there. */
+  .game > nav { display: none; }
+  .side > nav { display: flex; }
   .game { padding-bottom: 40px; }
   .sheet { margin: auto; }
 }

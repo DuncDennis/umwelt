@@ -31,8 +31,9 @@ export const de: Texts = {
   photoCredit: (author, licence) => `Foto © ${author}, einige Rechte vorbehalten (${licence})`,
 
   game: {
-    tabs: { world: "Welt", finds: "Funde" },
+    tabs: { world: "Welt", finds: "Funde", add: "Eintragen" },
     main: "Hauptmenü",
+    beside: "Neben der Karte",
     tree: "Baum des Lebens",
     backOut: "Zurück nach außen",
   },
@@ -83,13 +84,15 @@ export const de: Texts = {
   },
 
   practice: {
-    title: "Üben",
-    walkText: (count, place) =>
-      `Probiere das Spiel vom Sofa aus. Ein Spaziergang zieht ${count} Arten. Je öfter eine Art ${place} gemeldet wird, desto eher triffst du sie.`,
-    walk: "Übungsspaziergang machen",
-    startOver: "Übungsfunde entfernen",
-    pretend: "Oder tu so, als hättest du das gefunden",
+    title: "Übungsfunde eintragen",
+    howTo: "Wähle eine oder mehrere Arten. Sie kommen an wie neue Funde von iNaturalist.",
+    search: "Art",
     hint: "Name auf Deutsch, Englisch oder Latein",
+    noHit: "Keine Art auf der Karte heißt so.",
+    picked: "Ausgewählt",
+    unpick: (name) => `${name} von der Liste nehmen`,
+    add: (count) => (count === 1 ? "1 Fund eintragen" : `${number(count)} Funde eintragen`),
+    startOver: "Alle Übungsfunde entfernen",
   },
 
   info: {
@@ -105,7 +108,13 @@ export const de: Texts = {
   reveal: {
     label: (name) => `Neuer Fund: ${name}`,
     new: "neu",
-    next: (count) => `Nächster Fund, noch ${count}`,
+    count: (count) => `${number(count)} neue Funde`,
+    others: (count) => `${number(count)} weitere ${count === 1 ? "Art" : "Arten"}`,
+    unlocked: (groups) =>
+      groups === 0 ? "Eine neue Art für dich." : `Eine neue Art für dich. Sie schaltet ${number(groups)} ${groups === 1 ? "Gruppe" : "Gruppen"} frei.`,
+    again: "Diese Art hattest du schon gefunden.",
+    observations: (count) => `${number(count)} neue Beobachtungen.`,
+    next: "Nächster Fund",
     back: "Zurück zur Welt",
   },
 
@@ -114,6 +123,8 @@ export const de: Texts = {
     nothing: "Noch nichts gefunden",
     count: (count) => `${number(count)} ${count === 1 ? "Art" : "Arten"} gefunden`,
     empty: "Hier erscheint jede Art, die du findest, sobald sie bei iNaturalist bestätigt ist. Mit dem Kontoknopf oben fügst du deinen Benutzernamen hinzu.",
+    emptyPractice: "Hier erscheint jede Art, die du einträgst.",
+    toAdd: "Übungsfunde eintragen",
     more: (left) => `Mehr anzeigen (noch ${number(left)})`,
     onlyPractice: "Das sind Übungsfunde. Füge deinen Benutzernamen bei iNaturalist hinzu, um deine eigene Welt zu sehen.",
   },

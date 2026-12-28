@@ -1,24 +1,19 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { commonName } from "../data/country";
 import { ONLINE } from "../host";
-import { inArea } from "../text";
 import { useApp } from "../ui/app";
 import { sameLogin, type Account } from "./accounts";
 import { Avatar } from "./Avatar";
-import { somewhere, walk } from "./finds";
 import { Sheet } from "./Sheet";
-import { today, type Game } from "./useGame";
-
-const WALK = 3;
-const HITS = 6;
-
-/** "Spitz-Ahorn" and "Spitzahorn" are the same tree. */
-const plain = (text: string) => text.toLowerCase().replace(/[^\p{L}]/gu, "");
+import type { Game } from "./useGame";
 
 /** The accounts on the device: switching, adding and removing. The practice world stands beside them. */
 export function AccountSheet({ game, onClose }: { game: Game; onClose: () => void }) {
   const { t } = useApp();
   const { login, accounts, sync } = game;
+  const choose = (wanted: string) => {
+    if (wanted !== login) game.open(wanted);
+    onClose();
+  };
   // A new account opens its world, so the panel makes room for it.
   const before = useRef(accounts.length);
   useEffect(() => {
@@ -38,9 +33,9 @@ export function AccountSheet({ game, onClose }: { game: Game; onClose: () => voi
       </div>
       {accounts.length === 0 && <p>{t.accounts.howTo}</p>}
       <ul>
-        {accounts.map((account) => <Row key={account.login} account={account} game={game} onClose={onClose} />)}
+        {accounts.map((account) => <Row key={account.login} account={account} game={game} onChoose={() => choose(account.login)} />)}
         <li>
-          <button type="button" className="account" aria-current={login === "" || undefined} onClick={() => game.open("")}>
+          <button type="button" className="account" aria-current={login === "" || undefined} onClick={() => choose("")}>
             <Avatar account={null} />
             <span><b>{t.accounts.practice}</b><small>{t.accounts.pretendFinds}</small></span>
           </button>
@@ -48,12 +43,11 @@ export function AccountSheet({ game, onClose }: { game: Game; onClose: () => voi
       </ul>
       <SyncStatus game={game} />
       <Add key={accounts.length} game={game} onClose={onClose} />
-      {!login && <Practice game={game} />}
     </Sheet>
   );
 }
 
-function Row({ account, game, onClose }: { account: Account; game: Game; onClose: () => void }) {
+function Row({ account, game, onChoose }: { account: Account; game: Game; onChoose: () => void }) {
   const { country, t } = useApp();
   const [removing, setRemoving] = useState(false);
   const species = useMemo(
@@ -76,10 +70,7 @@ function Row({ account, game, onClose }: { account: Account; game: Game; onClose
         type="button"
         className="account"
         aria-current={game.login === login || undefined}
-        onClick={() => {
-          if (game.login !== login) game.open(login);
-          onClose();
-        }}
+        onClick={onChoose}
       >
         <Avatar account={account} />
         <span>
@@ -132,48 +123,5 @@ function SyncStatus({ game: { sync } }: { game: Game }) {
       {sync.state === "failed" && t.accounts.failed}
       {sync.state === "unknown" && t.accounts.unknown(sync.login)}
     </p>
-  );
-}
-
-function Practice({ game }: { game: Game }) {
-  const { country, language, t } = useApp();
-  const { viewOf, practice } = game;
-  const whole = viewOf(country.file.country.id);
-  const [query, setQuery] = useState("");
-
-  const practise = (species: number[]) =>
-    game.practise(species.map((taxon) => ({ taxon: country.file.taxa.id[taxon]!, on: today(), area: somewhere(country, taxon) })));
-
-  const hits = useMemo(() => {
-    const wanted = plain(query);
-    if (wanted.length < 2) return [];
-    const { en, de, name } = country.file.taxa;
-    const found: number[] = [];
-    for (let taxon = country.firstSpecies; taxon < country.size; taxon++) {
-      if (whole.records[taxon] && [en[taxon]!, de[taxon]!, name[taxon]!].some((text) => plain(text).includes(wanted))) found.push(taxon);
-    }
-    return found.sort((a, b) => whole.records[b]! - whole.records[a]!).slice(0, HITS);
-  }, [query, country, whole]);
-
-  return (
-    <>
-      <h2>{t.practice.title}</h2>
-      <p>{t.practice.walkText(WALK, inArea(country.file.country, language))}</p>
-      <div className="choices">
-        <button type="button" className="primary" onClick={() => practise(walk(country, whole, WALK))}>{t.practice.walk}</button>
-        {practice.length > 0 && <button type="button" className="quiet" onClick={game.forgetPractice}>{t.practice.startOver}</button>}
-      </div>
-      <label htmlFor="pretend">{t.practice.pretend}</label>
-      <input id="pretend" type="search" placeholder={t.practice.hint} value={query} onChange={(event) => setQuery(event.target.value)} />
-      <ul className="hits">
-        {hits.map((taxon) => (
-          <li key={taxon}>
-            <button type="button" onClick={() => practise([taxon])}>
-              {commonName(country, taxon, language)} <i>{country.file.taxa.name[taxon]}</i>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </>
   );
 }

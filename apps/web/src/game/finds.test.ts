@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { KINGDOMS, ROOT, indexCountry, viewsOf } from "../data/country";
-import { branchesOf, isTypicalIn, pathOf, placesOf, somewhere, walk } from "./finds";
+import { branchesOf, isTypicalIn, newsOf, pathOf, placesOf, somewhere } from "./finds";
 import raw from "../../public/data/CE.json?raw";
 
 const country = indexCountry(JSON.parse(raw), KINGDOMS);
@@ -16,13 +16,26 @@ describe("a typical species", () => {
   });
 });
 
-describe("a practice walk", () => {
-  it("draws different species that live in the state", () => {
-    let seed = 1;
-    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const drawn = walk(country, viewOf("DE-HB"), 40, random);
-    expect(new Set(drawn).size).toBe(40);
-    expect(drawn.every((species) => viewOf("DE-HB").records[species]! > 0)).toBe(true);
+describe("new finds", () => {
+  const find = (name: string, observation: number) => ({ taxon: taxa.id[named(name)]!, on: null, area: "DE-BY", observation });
+  const names = (ids: number[]) => ids.map((id) => taxa.name[country.positionOf.get(id)!]);
+
+  it("tell for each species what it unlocks, the most first", () => {
+    const news = newsOf(country, [find("Turdus merula", 1)], [
+      find("Turdus merula", 2), find("Turdus philomelos", 3), find("Quercus robur", 4), find("Turdus philomelos", 5),
+    ]);
+    expect(news.map(({ taxon }) => taxa.name[taxon])).toEqual(["Quercus robur", "Turdus philomelos", "Turdus merula"]);
+    expect(names(news[0]!.opened)).toContain("Plantae");
+    expect(names(news[1]!.opened)).toEqual(["Turdus philomelos"]);
+    expect(news[1]!.finds.map(({ observation }) => observation)).toEqual([3, 5]);
+    expect(news[2]!.opened).toEqual([]);
+  });
+
+  it("unlock a shared group only once", () => {
+    const news = newsOf(country, [], [find("Parus major", 1), find("Cyanistes caeruleus", 2)]);
+    expect(names(news[0]!.opened)).toContain("Paridae");
+    expect(names(news[1]!.opened)).toEqual(["Cyanistes", "Cyanistes caeruleus"]);
+    expect(newsOf(country, [], [])).toEqual([]);
   });
 });
 
