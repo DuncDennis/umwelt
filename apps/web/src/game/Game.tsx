@@ -111,6 +111,21 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
   const openSpecies = useCallback((species: number) => setPanel({ kind: "species", species }), []);
   const openGroup = useCallback((taxon: number) => setPanel({ kind: "group", taxon }), []);
   const close = useCallback(() => setPanel(null), []);
+  /** On a phone the map is a page of its own. */
+  const toWorld = () => {
+    if (tab !== "world" && !isWide()) location.hash = "#world";
+  };
+  /** What a card asked to light up on the map. It is a new object each time, so that asking again lights it up again. */
+  const [sought, setSought] = useState<{ taxon: number } | null>(null);
+  /** Leads from a card to the map. A group fills it. One hexagon cannot, so a species lights up in the closest group with others. */
+  const showOnMap = (taxon: number) => {
+    const alone = whole.species[taxon] === 1;
+    setFocus(alone ? outOf(country, whole, taxon) ?? ROOT : settle(country, whole, taxon, (inner) => unlocked.has(inner)));
+    setSought(alone ? { taxon } : null);
+    toWorld();
+    // The finds can be scrolled far down, and the map is at the top.
+    scrollTo(0, 0);
+  };
   const layout = useMemo(() => layoutOf(country, plan), [country, plan]);
   const up = outOf(country, whole, focus);
   /** Zooms into an unlocked group. A species, or a group with a single one, opens a card instead. */
@@ -156,7 +171,7 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
             </div>
           </div>
           <section className="view" aria-label={t.game.tree}>
-            <Explorer view={whole} layout={layout} focus={focus} unlocked={seen} found={found} onOpen={open} onOut={() => up !== null && setFocus(up)} />
+            <Explorer view={whole} layout={layout} focus={focus} unlocked={seen} found={found} sought={sought} onOpen={open} onOut={() => up !== null && setFocus(up)} />
             <GroupTeaser taxon={focus} view={whole} onOpen={() => openGroup(focus)} />
             <Legend />
           </section>
@@ -200,14 +215,14 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
           viewOf={viewOf}
           onClose={() => {
             setPanel(null);
-            // On a phone the map is a page of its own, and the new light spreads there.
-            if (tab !== "world" && !isWide()) location.hash = "#world";
+            // The new light spreads there.
+            toWorld();
           }}
         />
       )}
-      {panel?.kind === "species" && <SpeciesCard key={panel.species} species={panel.species} game={game} onGroup={openGroup} onClose={close} />}
+      {panel?.kind === "species" && <SpeciesCard key={panel.species} species={panel.species} game={game} onMap={showOnMap} onGroup={openGroup} onClose={close} />}
       {panel?.kind === "group" && unlocked.has(panel.taxon) && (
-        <GroupCard key={panel.taxon} taxon={panel.taxon} game={game} onGroup={openGroup} onClose={close} />
+        <GroupCard key={panel.taxon} taxon={panel.taxon} game={game} onMap={showOnMap} onGroup={openGroup} onClose={close} />
       )}
       {panel?.kind === "locked" && <LockedCard taxon={panel.taxon} game={game} onClose={close} />}
     </AppContext>
