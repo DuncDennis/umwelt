@@ -29,6 +29,8 @@ export interface Scene {
   tints: Tints;
   /** The average colour of each group. */
   averages: Tints;
+  /** How dark a locked group inside an unlocked region is, see darknessOf. */
+  darkness: (group: number) => number;
   /** The branch of the focus that each cell belongs to, or -1 outside the focus. */
   branch: Int32Array;
   /** The next smaller group of each cell. */
@@ -57,7 +59,7 @@ function visible({ x, y, reach }: Camera, { width, height }: HTMLCanvasElement):
 export function drawWorld(
   context: CanvasRenderingContext2D,
   density: number,
-  { layout: { speciesAt }, depth, camera, grounds, glow, patches, tints, averages, branch, twig, single, pictureSize, pictureOf }: Scene,
+  { layout: { speciesAt }, depth, camera, grounds, glow, patches, tints, averages, darkness, branch, twig, single, pictureSize, pictureOf }: Scene,
 ) {
   context.fillStyle = SEA;
   context.fillRect(0, 0, context.canvas.width, context.canvas.height);
@@ -93,8 +95,8 @@ export function drawWorld(
   fill(SURF, surf, 0.8);
   fill(AWAY, outside, tile);
 
-  /** Areas of one flat colour, by colour. */
-  const flat = new Map<string, number[]>();
+  /** Areas of one flat colour, by their group. */
+  const flat = new Map<number, { style: string; cells: number[] }>();
   const locked: number[] = [];
   const batches = new Map<string, { style: string; shine: string; cells: number[] }>();
   for (const cell of land) {
@@ -103,9 +105,11 @@ export function drawWorld(
     const patch = patches[species]!;
     if (patch !== species || glow[species] === LOCKED) {
       // A locked group is one flat area, at any depth, so that the map is only as fine as what is unlocked.
-      const style = shade(ground, glow[species]!, averages.hue[patch]!, averages.light[patch]!);
-      if (!flat.has(style)) flat.set(style, []);
-      flat.get(style)!.push(cell);
+      if (!flat.has(patch)) {
+        const dark = glow[species] === LOCKED ? 1 : darkness(patch);
+        flat.set(patch, { style: shade(ground, LOCKED, averages.hue[patch]!, averages.light[patch]!, dark), cells: [] });
+      }
+      flat.get(patch)!.cells.push(cell);
       if (glow[species] === LOCKED) locked.push(cell);
       continue;
     }
@@ -129,7 +133,7 @@ export function drawWorld(
   }
 
   // Without gaps between the hexagons, so that no grid shows.
-  for (const [style, batch] of flat) fill(style, batch, 1.03);
+  for (const { style, cells: batch } of flat.values()) fill(style, batch, 1.03);
   drawStripes(context, density, () => locked.forEach((cell) => traceHex(context, X[cell]!, Y[cell]!, 1.03)));
 
   const outline = (group: (cell: number) => number, style: string, width: number, coast = false) => {

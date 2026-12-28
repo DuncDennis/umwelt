@@ -13,7 +13,7 @@ import { INK, drawRegion, drawWorld } from "./draw";
 import { SHEET, STEPS, X, Y, cellAtGrid } from "./grid";
 import { depthsAround, type Layout } from "./layout";
 import { outlineOf } from "./outline";
-import { FOUND, averagesOf, glowOf, groundOf, isNamed, patchesOf, regionsOf, tintsOf } from "./light";
+import { FOUND, averagesOf, darknessOf, glowOf, groundOf, isNamed, patchesOf, regionsOf, tintsOf } from "./light";
 
 interface Props {
   view: AreaView;
@@ -198,7 +198,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
 
     const next: Shot = { canvas: document.createElement("canvas"), camera, glow };
     [next.canvas.width, next.canvas.height] = [wide, tall];
-    drawWorld(next.canvas.getContext("2d")!, density(), { layout, camera, grounds, glow, patches, tints, averages, pictureSize, pictureOf, ...scene });
+    drawWorld(next.canvas.getContext("2d")!, density(), { layout, camera, grounds, glow, patches, tints, averages, darkness: (group) => darknessOf(country, group), pictureSize, pictureOf, ...scene });
 
     const last = shown.current;
     shown.current = next;

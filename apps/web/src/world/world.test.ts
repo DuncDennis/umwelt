@@ -9,7 +9,7 @@ import { labOf, type Rgb } from "../hex/color";
 import { between, frame } from "./camera";
 import { STEPS, X, Y } from "./grid";
 import { layoutOf } from "./layout";
-import { FOUND, LOCKED, OPEN, OUTSIDE, averagesOf, glowOf, groundOf, isNamed, patchesOf, regionsOf, shade, tintsOf } from "./light";
+import { FOUND, LOCKED, OPEN, OUTSIDE, averagesOf, darknessOf, glowOf, groundOf, isNamed, patchesOf, regionsOf, shade, tintsOf } from "./light";
 import { outlineOf } from "./outline";
 import { planWorld, type Relatives, type Tree } from "./plan";
 import tree from "./tree.json?raw";
@@ -129,6 +129,15 @@ test("the map is as fine as what is unlocked, at every level", () => {
   const groups = new Set(species.flatMap((one) => lineage(country, one).slice(0, -1)));
   const all = patchesOf(country, regionsOf(country, ROOT), groups);
   expect(species.every((one) => all[one] === one)).toBe(true);
+});
+
+test("the deeper a group is locked, the closer it is to its true colour", () => {
+  const path = lineage(country, view.best[presentChildren(country, view, ROOT)[0]!]!);
+  const dark = path.slice(1).map((group) => darknessOf(country, group));
+  expect(dark).toEqual([...dark].sort((a, b) => b - a));
+  expect(new Set(dark).size).toBe(dark.length);
+  expect(dark[0]).toBeLessThan(1);
+  expect(dark.at(-1)).toBe(0);
 });
 
 test("the colour of a group is the average of its species", () => {

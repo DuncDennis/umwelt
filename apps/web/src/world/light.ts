@@ -34,11 +34,13 @@ export function groundOf(kingdom: number): Ground {
 /** Diagonal stripes over locked regions, in pixels. Clear black darkens a colour without changing its hue. */
 export const STRIPES = { apart: 17, width: 7, ink: "#0000002e" } as const;
 
-/** The colour of land in the open group. Locked land is always darker than any unlocked land of its kingdom. */
-export function shade({ light, chroma, dusk }: Ground, glow: number, hue: number, lift = 0): string {
+/**
+ * The colour of land in the open group. `dark` goes from 0 for the true colour to 1 for the locked regions of the
+ * current level, which are darker than any unlocked land of their kingdom.
+ */
+export function shade({ light, chroma, dusk }: Ground, glow: number, hue: number, lift = 0, dark = glow === LOCKED ? 1 : 0): string {
   if (glow === FOUND) return lch(0.97, 0.03, 95);
-  if (glow === LOCKED) return lch(light * 0.73 + lift * 0.35, chroma * 0.85, dusk + (hue - dusk) * 0.45);
-  return lch(light + lift, chroma, hue);
+  return lch(light * (1 - 0.27 * dark) + lift * (1 - 0.65 * dark), chroma * (1 - 0.15 * dark), hue + (dusk - hue) * 0.55 * dark);
 }
 
 /** The branch of the open group that each taxon belongs to, by position, or ROOT for the group itself and all outside it. */
@@ -76,6 +78,12 @@ export function patchesOf(country: Country, regions: Int32Array, unlocked: Reado
     patch[taxon] = above === ROOT || unlocked.has(above) ? taxon : above;
   }
   return patch;
+}
+
+/** How dark a locked group inside an unlocked region is. The phyla are darkest, and each rank is closer to the true colour. */
+export function darknessOf({ file: { ranks, taxa } }: Country, group: number): number {
+  const species = ranks.length - 1;
+  return (0.85 * (species - taxa.rank[group]!)) / (species - 1);
 }
 
 /** Whether the player may know what a taxon is. The kingdoms are never a secret. */
