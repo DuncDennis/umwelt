@@ -53,6 +53,7 @@ export function Info({ whole, onInstall, onLegal, onClose }: {
       <p>{t.info.notAffiliated}</p>
       <p>{t.info.version(VERSION, BETA)}</p>
       <p><button type="button" className="quiet" onClick={onLegal}>{legalTitle(t)}</button></p>
+      <p><a className="quiet" href="https://github.com/DuncDennis/umwelt" target="_blank" rel="noreferrer">{t.info.code}</a></p>
     </Sheet>
   );
 }
