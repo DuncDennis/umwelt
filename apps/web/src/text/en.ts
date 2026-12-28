@@ -2,6 +2,8 @@ const number = (value: number, digits = 0) =>
   value.toLocaleString("en", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const date = (day: string) =>
   new Date(`${day}T12:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+const moment = (time: number) =>
+  new Date(time).toLocaleString("en-GB", { dateStyle: "long", timeStyle: "short" });
 
 /** Every English text of the app. Names of taxa come from the data file. */
 export const en = {
@@ -65,13 +67,18 @@ export const en = {
     username: "Your iNaturalist username",
     add: "Add an iNaturalist username",
     open: "Open",
-    asking: "Asking iNaturalist…",
+    asking: (login: string) => `Asking iNaturalist about ${login}…`,
     progress: (login: string, done: number, all: number) => `${login}: read ${number(done)} of ${number(all)} observations.`,
     offline: "This preview cannot reach iNaturalist. In the app, your username is enough to open your world.",
-    failed: "iNaturalist did not answer. Check your connection and try again.",
+    failed: (login: string) => `iNaturalist did not answer about ${login}. Check your connection and try again.`,
     unknown: (login: string) => `iNaturalist knows nobody called ${login}. Check the spelling of the name.`,
     notRead: "not read yet",
-    look: "Look for new finds",
+    /** The time is that of the last visit that worked, in milliseconds. */
+    look: (login: string, last: number | null) =>
+      `Look for new finds of ${login}${last === null ? "" : `, last done on ${moment(last)}`}`,
+    /** Stands in the corner of a small button. */
+    days: (count: number) => `${count}d`,
+    unseen: (count: number) => `${number(count)} new ${count === 1 ? "find" : "finds"}`,
     profile: (login: string) => `Open ${login} on iNaturalist`,
     removeOne: (login: string) => `Remove ${login}`,
     reallyRemove: (login: string) => `Remove ${login} from this device? The finds stay on iNaturalist.`,

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ONLINE } from "../host";
 import { useApp } from "../ui/app";
-import { sameLogin, type Account } from "./accounts";
+import { daysSince, lastSync, sameLogin, type Account } from "./accounts";
 import { Avatar } from "./Avatar";
 import { Sheet } from "./Sheet";
 import type { Game } from "./useGame";
@@ -9,7 +9,7 @@ import type { Game } from "./useGame";
 /** The accounts on the device: switching, adding and removing. The practice world stands beside them. */
 export function AccountSheet({ game, onClose }: { game: Game; onClose: () => void }) {
   const { t } = useApp();
-  const { login, accounts, sync } = game;
+  const { login, accounts } = game;
   const choose = (wanted: string) => {
     if (wanted !== login) game.open(wanted);
     onClose();
@@ -22,15 +22,7 @@ export function AccountSheet({ game, onClose }: { game: Game; onClose: () => voi
   }, [accounts.length, onClose]);
   return (
     <Sheet label={t.accounts.title} className="accounts" onClose={onClose}>
-      <div className="title">
-        <h2>{t.accounts.title}</h2>
-        {login && (
-          <button type="button" className="refresh" aria-label={t.accounts.look} aria-busy={sync.state === "reading"} disabled={sync.state === "reading"} onClick={() => void game.read(login)}>
-            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.500 10A6.500 6.500 0 1 1 14.300 5.100M14.800 1.500v4h-4" /></svg>
-            <span aria-hidden="true">{t.accounts.look}</span>
-          </button>
-        )}
-      </div>
+      <h2>{t.accounts.title}</h2>
       {accounts.length === 0 && <p>{t.accounts.howTo}</p>}
       <ul>
         {accounts.map((account) => <Row key={account.login} account={account} game={game} onChoose={() => choose(account.login)} />)}
@@ -54,7 +46,7 @@ function Row({ account, game, onChoose }: { account: Account; game: Game; onChoo
     () => account.records && new Set(account.records.finds.map(({ taxon }) => taxon)).size,
     [account.records],
   );
-  const { login } = account;
+  const { login, unseen } = account;
   if (removing) {
     return (
       <li className="removing">
@@ -76,8 +68,10 @@ function Row({ account, game, onChoose }: { account: Account; game: Game; onChoo
         <span>
           <b>{login}</b>
           <small>{species === null ? t.accounts.notRead : t.speciesOutOf(species, game.viewOf(country.file.country.id).totals.species)}</small>
+          {unseen && unseen.length > 0 && <small className="unseen">{t.accounts.unseen(unseen.length)}</small>}
         </span>
       </button>
+      <SyncButton account={account} game={game} />
       <a className="tool" href={`https://www.inaturalist.org/people/${encodeURIComponent(login)}`} target="_blank" rel="noreferrer" aria-label={t.accounts.profile(login)} title={t.accounts.profile(login)}>
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 4H4v12h12v-4M11 4h5v5M16 4l-7 7" /></svg>
       </a>
@@ -85,6 +79,26 @@ function Row({ account, game, onChoose }: { account: Account; game: Game; onChoo
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.500h14M8 5V3h4v2M5 5.500 6 17h8l1-11.500M8.500 8.500v5.500M11.500 8.500v5.500" /></svg>
       </button>
     </li>
+  );
+}
+
+/** Looks for new finds of one account. The corner shows the days since that last worked, or a star on the first day. */
+function SyncButton({ account, game: { sync, read } }: { account: Account; game: Game }) {
+  const { t } = useApp();
+  const { login } = account;
+  const last = lastSync(account);
+  const days = last === null ? null : daysSince(last, Date.now());
+  const label = t.accounts.look(login, last);
+  const busy = sync.state === "reading";
+  return (
+    <button type="button" className="tool sync" aria-label={label} title={label} aria-busy={busy && sameLogin(sync.login, login)} disabled={busy} onClick={() => void read(login)}>
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.500 10A6.500 6.500 0 1 1 14.300 5.100M14.800 1.500v4h-4" /></svg>
+      {days !== null && (
+        <span aria-hidden="true">
+          {days > 0 ? t.accounts.days(days) : <svg viewBox="0 0 20 20"><path d="m10 1 2.700 6 6.500.700-4.900 4.300 1.400 6.400L10 15.100l-5.700 3.300 1.400-6.400L.800 7.700l6.500-.700Z" /></svg>}
+        </span>
+      )}
+    </button>
   );
 }
 
@@ -119,8 +133,8 @@ function SyncStatus({ game: { sync } }: { game: Game }) {
   const { t } = useApp();
   return (
     <p role="status">
-      {sync.state === "reading" && (sync.all > 0 ? t.accounts.progress(sync.login, sync.done, sync.all) : t.accounts.asking)}
-      {sync.state === "failed" && t.accounts.failed}
+      {sync.state === "reading" && (sync.all > 0 ? t.accounts.progress(sync.login, sync.done, sync.all) : t.accounts.asking(sync.login))}
+      {sync.state === "failed" && t.accounts.failed(sync.login)}
       {sync.state === "unknown" && t.accounts.unknown(sync.login)}
     </p>
   );

@@ -9,7 +9,19 @@ export interface Account {
   icon: string | null;
   /** Null until the records are read, and after a change of what a copy holds. */
   records: Records | null;
+  /** When iNaturalist last answered in full, in milliseconds. Copies of earlier versions do not have it. */
+  syncedAt?: number;
+  /** Observation ids of new finds that came in while another world was open. They are shown when this one opens. */
+  unseen?: number[];
 }
+
+const DAY_MS = 24 * 3_600_000;
+
+/** When an account was last synchronised, or null if it never was. Without a note of it, the last full reading is the best guess. */
+export const lastSync = ({ syncedAt, records }: Account): number | null => syncedAt ?? records?.readAt ?? null;
+
+/** Whole days that have passed. A clock that was set back counts as none. */
+export const daysSince = (then: number, now: number): number => Math.max(0, Math.floor((now - then) / DAY_MS));
 
 /** iNaturalist does not tell upper from lower case. */
 export const sameLogin = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
@@ -49,7 +61,7 @@ export const dropAccount = (login: string): Promise<boolean> => inStore("readwri
 export function checked(country: Country, account: Account): Account {
   const { records } = account;
   const fits = records?.version === RECORDS_VERSION && records.finds.every(({ taxon }) => country.positionOf.has(taxon));
-  return fits ? account : { ...account, records: null };
+  return fits ? account : { login: account.login, icon: account.icon, records: null };
 }
 
 /** The only copy of records that earlier versions kept, with finds that do not count any more. */

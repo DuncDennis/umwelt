@@ -281,16 +281,15 @@ form label { margin-top: 12px; }
 .tool:last-child { margin-right: -10px; }
 .tool:hover { color: var(--hot); }
 .tool svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; }
-.title { display: flex; align-items: center; gap: 4px; min-height: 44px; margin: -9px 44px 6px 0; }
-/* Its name shows beside it as long as a mouse or the keyboard points at it. It turns while iNaturalist is asked. */
-.title h2 { flex: none; }
-.refresh { display: flex; align-items: center; min-height: 44px; }
-.refresh svg { flex: none; width: 44px; height: 44px; padding: 11px; fill: none; stroke: currentColor; stroke-width: 2; }
-.refresh span { visibility: hidden; font-size: 14px; font-weight: 600; line-height: 1.2; }
-.refresh:focus-visible span { visibility: visible; }
-@media (hover: hover) { .refresh:hover span { visibility: visible; } }
-.refresh:disabled { cursor: default; }
-.refresh[aria-busy="true"] svg { color: var(--hot); animation: turn 900ms linear infinite; }
+.account .unseen { font-weight: 600; color: var(--hot); }
+/* The arrow turns while iNaturalist is asked. The time since the last visit stands at its lower right. */
+.sync { position: relative; }
+.sync:disabled { color: var(--faint); cursor: default; }
+.sync[aria-busy="true"] { color: var(--hot); }
+.sync[aria-busy="true"] > svg { animation: turn 900ms linear infinite; }
+.sync > svg { margin: 0 6px 10px 0; }
+.sync > span { position: absolute; right: 1px; bottom: 3px; font-size: 12px; font-weight: 700; line-height: 1; color: var(--ink); }
+.sync > span svg { display: block; width: 12px; margin: 0 6px 4px 0; fill: currentColor; stroke: none; }
 @keyframes turn { to { rotate: 1turn; } }
 .removing { padding: 12px 0; border-top: 1px solid var(--faint); }
 .removing button { margin: 10px 8px 0 0; }

@@ -75,6 +75,8 @@ export function useGame(country: Country, stored: readonly Account[]) {
   }, [save]);
   const latest = useRef(accounts);
   latest.current = accounts;
+  const opened = useRef(login);
+  opened.current = login;
   // Moves the account of earlier versions to the others. The old copy goes once the new one is safe.
   useEffect(() => {
     if (load(OLD_RECORDS_KEY) === null) return;
@@ -95,20 +97,22 @@ export function useGame(country: Country, stored: readonly Account[]) {
   );
 
   /** The visit to iNaturalist that is under way, and when each account was last asked for. */
-  const visit = useRef<AbortController | null>(null);
+  const visit = useRef<{ login: string; abort: AbortController } | null>(null);
   const visited = useRef(new Map<string, number>());
+  /** The account that was opened during a visit to another one. Its own visit comes after that. */
+  const waiting = useRef("");
 
   const stop = useCallback(() => {
-    visit.current?.abort();
+    visit.current?.abort.abort();
     visit.current = null;
     setSync({ state: "idle" });
   }, []);
 
-  /** Reads a player's records from iNaturalist and then opens their world. An unknown player becomes a new account. */
+  /** Reads a player's records from iNaturalist. A player who is not on the device yet becomes a new account, and their world opens. */
   const read = useCallback(async (asked: string) => {
-    visit.current?.abort();
+    visit.current?.abort.abort();
     const abort = new AbortController();
-    visit.current = abort;
+    visit.current = { login: asked, abort };
     const old = latest.current.find((one) => sameLogin(one.login, asked)) ?? null;
     if (old) visited.current.set(old.login, Date.now());
     setSync({ state: "reading", login: asked, done: 0, all: 0 });
@@ -122,19 +126,24 @@ export function useGame(country: Country, stored: readonly Account[]) {
         now: Date.now,
         onProgress: (done, all) => !abort.signal.aborted && setSync({ state: "reading", login: asked, done, all }),
       });
-      const next: Account = { login: player.login, icon: player.icon_url, records };
       if (abort.signal.aborted) return;
       visit.current = null;
+      const fresh = old?.records ? newFinds(old.records.finds, records.finds) : [];
+      const isOpen = !old || old.login === opened.current;
+      const next: Account = { login: player.login, icon: player.icon_url, records, syncedAt: Date.now() };
+      if (!isOpen) {
+        const unseen = latest.current.find((one) => one.login === old.login)?.unseen ?? [];
+        next.unseen = [...new Set([...unseen, ...fresh.map(({ observation }) => observation!)])];
+      }
       visited.current.set(next.login, Date.now());
       // Most visits bring nothing new. The same list then saves working out the whole game again.
       if (old?.records && JSON.stringify(old.records.finds) === JSON.stringify(records.finds)) records.finds = old.records.finds;
       setAccounts((accounts) => (old ? accounts.map((one) => (one.login === old.login ? next : one)) : [...accounts, next]));
-      setSave((save) => ({ ...save, login: next.login }));
+      if (isOpen) setSave((save) => ({ ...save, login: next.login }));
       setSync({ state: "idle" });
       if (old && old.login !== next.login) void dropAccount(old.login);
       void storeAccount(next);
-      const fresh = old?.records ? newFinds(old.records.finds, records.finds) : [];
-      if (fresh.length > 0) celebrate(records.finds.filter((find) => !fresh.includes(find)), fresh);
+      if (isOpen && fresh.length > 0) celebrate(records.finds.filter((find) => !fresh.includes(find)), fresh);
     } catch (error) {
       if (abort.signal.aborted) return;
       visit.current = null;
@@ -142,34 +151,54 @@ export function useGame(country: Country, stored: readonly Account[]) {
     }
   }, [country, celebrate]);
 
+  const isDue = useCallback((login: string) => Date.now() - (visited.current.get(login) ?? -Infinity) > REFRESH_MS, []);
   // Opening the app or an account, or coming back to it, looks for new finds.
   useEffect(() => {
     if (!ONLINE || !login) return;
     const refresh = () => {
-      const due = Date.now() - (visited.current.get(login) ?? -Infinity) > REFRESH_MS;
-      if (document.visibilityState === "visible" && due && !visit.current) void read(login);
+      if (document.visibilityState === "visible" && isDue(login) && !visit.current) void read(login);
     };
-    refresh();
+    if (visit.current) waiting.current = login;
+    else refresh();
     document.addEventListener("visibilitychange", refresh);
     return () => document.removeEventListener("visibilitychange", refresh);
-  }, [login, read]);
+  }, [login, read, isDue]);
+  useEffect(() => {
+    if (sync.state === "reading" || !waiting.current) return;
+    const next = waiting.current;
+    waiting.current = "";
+    if (next === login && isDue(next)) void read(next);
+  }, [sync, login, read, isDue]);
 
   /** Opens the world of an account on the device, or the practice world. */
   const open = useCallback((login: string) => {
-    stop();
+    // A visit to an account on the device goes on. One that would add an account ends, because it would open that one instead.
+    const visiting = visit.current?.login;
+    if (visiting === undefined || !latest.current.some((one) => sameLogin(one.login, visiting))) stop();
     // What was not shown yet belongs to the world that closes.
     setCelebrations([]);
     setSave((save) => ({ ...save, login }));
-  }, [stop]);
+    const account = latest.current.find((one) => one.login === login);
+    if (!account?.records || !account.unseen?.length) return;
+    const unseen = new Set(account.unseen);
+    const isNew = ({ observation }: SavedFind) => unseen.has(observation!);
+    const { finds } = account.records;
+    celebrate(finds.filter((find) => !isNew(find)), finds.filter(isNew));
+    const shown: Account = { ...account, unseen: [] };
+    setAccounts((accounts) => accounts.map((one) => (one.login === login ? shown : one)));
+    void storeAccount(shown);
+  }, [stop, celebrate]);
 
   /** Deletes all that the device holds about a player. */
   const remove = useCallback((gone: string) => {
+    // Otherwise the end of the visit would store the account again.
+    if (visit.current && sameLogin(visit.current.login, gone)) stop();
     void dropAccount(gone);
     const left = latest.current.filter((one) => one.login !== gone);
     setAccounts(left);
     visited.current.delete(gone);
     if (gone === login) open(left[0]?.login ?? "");
-  }, [login, open]);
+  }, [login, open, stop]);
 
   const practise = useCallback((fresh: SavedFind[]) => {
     celebrate(practice, fresh);
