@@ -105,11 +105,11 @@ def load_names(path: Path, language: str, wanted: set[int]) -> dict[int, str]:
     return names
 
 
-def build(data: Path, out: Path) -> None:
-    db = duckdb.connect()
-    areas = load_areas(data / "ne_10m_admin_1_states_provinces.zip")
+def load_records(db: duckdb.DuckDBPyConnection, data: Path) -> None:
+    """Fill the tables `taxa` and `records`, the research-grade records with the species of each.
 
-    # Subspecies and varieties count towards their species. Hybrids are left out.
+    Subspecies and varieties count towards their species. Hybrids are left out.
+    """
     db.execute(f"""
         CREATE TABLE taxa AS
         SELECT taxon_id::INTEGER AS id, rank, name, active = 'true' AS active,
@@ -132,6 +132,13 @@ def build(data: Path, out: Path) -> None:
         FROM '{data / "region_observations.parquet"}' o JOIN lifted l USING (taxon_id)
         WHERE o.quality_grade = 'research'
     """)
+
+
+def build(data: Path, out: Path) -> None:
+    db = duckdb.connect()
+    areas = load_areas(data / "ne_10m_admin_1_states_provinces.zip")
+
+    load_records(db, data)
     points = db.execute("SELECT lon, lat FROM records ORDER BY rowid").fetchnumpy()
     db.register("located", {"area": locate(points["lon"], points["lat"], [area.outline for area in areas])})
     # Observers become running numbers, so that no account ids are stored.

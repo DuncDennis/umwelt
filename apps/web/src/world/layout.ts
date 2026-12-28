@@ -1,14 +1,19 @@
-import type { Country } from "../data/country";
+import type { AreaView, Country } from "../data/country";
 import { SHEET, STEPS } from "./grid";
 
 /** The world: one hexagon of land per species. A species keeps its place, whatever part of the world is shown. */
 export interface Layout {
-  /** The species on each cell of the sheet, or -1 at sea. */
+  /** The species on each cell of the sheet, or -1 at sea and for hidden ones. */
   speciesAt: Int32Array;
-  /** The cell of each species, or -1. */
+  /** The cell of each species, or -1. Hidden species keep theirs. */
   cellOf: Int32Array;
   /** Steps to the nearest coast for cells at sea, up to DEEP. 0 on land. */
   depth: Uint8Array;
+}
+
+/** The same world without the species that an area view leaves out. Water covers their cells. */
+export function submerge(layout: Layout, view: AreaView): Layout {
+  return { ...layout, speciesAt: layout.speciesAt.map((species) => (species >= 0 && view.species[species] ? species : -1)) };
 }
 
 export const DEEP = 12;

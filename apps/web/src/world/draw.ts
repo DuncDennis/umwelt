@@ -12,6 +12,8 @@ const SEA = lch(0.27, 0.065, 282);
 /** The sea gets lighter in steps towards the coast, like the depth lines of a chart. */
 const SHALLOWS = [0, 0.56, 0.47, 0.47, 0.4, 0.4, 0.4, 0.345, 0.345, 0.345, 0.345, 0.305, 0.305].map((light) =>
   lch(light, 0.06 + light * 0.05, 262 + (0.56 - light) * 60));
+/** Where a hidden species lies. */
+const SUNK = lch(0.31, 0.07, 280);
 const SURF = lch(0.4, 0.075, 275);
 
 export interface Scene {
@@ -70,8 +72,10 @@ export function drawWorld(
   const land: number[] = [];
   const waters: number[][] = SHALLOWS.map(() => []);
   const surf: number[] = [];
+  const sunk: number[] = [];
   for (const cell of cells) {
     if (speciesAt[cell]! >= 0) land.push(cell);
+    else if (depth[cell] === 0) sunk.push(cell);
     else {
       const [x, y] = [X[cell]!, Y[cell]!];
       const near = depth[cell]! + Math.round(1.2 * hills(x / 7, y / 7, 71));
@@ -82,6 +86,7 @@ export function drawWorld(
   const tile = pixels < 5 ? 1.02 : 0.95;
   waters.forEach((batch, near) => fill(SHALLOWS[near]!, batch, tile));
   fill(SURF, surf, 0.8);
+  fill(SUNK, sunk, tile);
 
   const batches = new Map<string, { style: string; shine: string; cells: number[] }>();
   for (const cell of land) {
@@ -118,7 +123,8 @@ export function drawWorld(
       for (let i = 0; i < 6; i++) {
         const next = cell + STEPS[i]!;
         const sea = speciesAt[next]! < 0;
-        if (sea !== coast) continue;
+        // Hidden species leave no coast, or the map would be full of lines.
+        if (sea !== coast || (sea && depth[next] === 0)) continue;
         if (!sea && (group(next) === own || (group(next) >= 0 && next < cell))) continue;
         const [a, b] = [CORNERS[i]!, CORNERS[(i + 1) % 6]!];
         context.moveTo(X[cell]! + a[0], Y[cell]! + a[1]);

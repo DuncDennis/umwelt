@@ -10,8 +10,8 @@ from pathlib import Path
 
 import duckdb
 
-# west, south, east, north. A little wider than the region itself.
-CENTRAL_EUROPE = (5.7, 45.3, 24.2, 55.2)
+# west, south, east, north. More than 100 km wider than the region itself, for nearby.py.
+CENTRAL_EUROPE = (4.0, 44.3, 26.0, 56.2)
 
 
 def read_table(path: Path) -> str:

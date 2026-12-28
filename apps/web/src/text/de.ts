@@ -72,6 +72,26 @@ export const de: Texts = {
     tapAgain: "Zum Öffnen nochmal tippen",
   },
 
+  nearby: {
+    only: (km) => `Nur Arten bis ${km} km um dich`,
+    aroundYou: (km) => `Arten bis ${km} km um dich`,
+    around: (km, town) => `Arten bis ${km} km um ${town}`,
+    asking: "Einen Moment …",
+    failed: "Das hat nicht geklappt. Prüfe deine Verbindung und versuch es noch einmal.",
+    choose: "Ort wählen",
+    why: {
+      chosen: "Die Karte zeigt dann nur die Arten, die rund um diesen Ort beobachtet wurden, und deine eigenen Funde.",
+      refused: "Dein Gerät verrät nicht, wo du bist. Wähle stattdessen den nächsten Ort.",
+      far: "Du bist anscheinend außerhalb der Karte. Wähle einen Ort in Mitteleuropa.",
+    },
+    town: "Ort",
+    pick: "Bitte wählen",
+    show: "Zeigen",
+    useDevice: "Standort meines Geräts verwenden",
+    about: (km) =>
+      `Eine Art erscheint, wenn es im Umkreis von etwa ${km} km eine bestätigte Beobachtung mit frei lizenziertem Foto gibt. Die Grenze ist bis zu 16 km ungenau. Dein Standort bleibt auf diesem Gerät und wird nicht gespeichert.`,
+  },
+
   levelBar: {
     label: "Ebene im Baum des Lebens",
     back: (rank, name) => `Zurück zu ${rank}: ${name}`,

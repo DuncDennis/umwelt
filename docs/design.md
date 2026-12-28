@@ -105,6 +105,15 @@ The pixels of the game are hexagons.
 npm run world -w @umwelt/web
 ```
 
+### Only what lives nearby
+
+A switch above the map hides every species that has no confirmed record within 100 km. It is off at the start and after every reload.
+
+- The browser is asked for the location only when the switch is used. The location stays on the device and is not stored. Without it, or outside the map, the player chooses a town.
+- Hidden species become water. All others keep their place, and groups without a species nearby are gone.
+- The player's own finds always stay. XP, goals and rarity do not change.
+- `CE-nearby.json` holds the answer for cells of about 22 by 21 km, measured from the middle of the cell. So the limit is off by up to 16 km, and by more for threatened species whose places iNaturalist blurs. The file is loaded only when the switch is used. The radius is fixed in the file, see `pipeline/README.md`.
+
 ## Rarity
 
 Raw counts show where people look, not how common a species is. Umwelt compares a species with its own group in the same area and month, and leans on the wider region where there are few records. See `packages/game-core/src/rarity.ts`.
