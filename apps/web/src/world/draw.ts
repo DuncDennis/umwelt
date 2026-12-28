@@ -35,6 +35,8 @@ export interface Picture extends Omit<Scene, "regions"> {
   pictureSize: number;
   /** Null while the picture loads, and when finds are shown as white dots. */
   pictureOf: (species: number) => Tile[] | null;
+  /** Whether the player found the species. With the test button, species are unlocked without a find and get no dot. */
+  isFind: (species: number) => boolean;
 }
 
 /** Fits the context to a camera, so that drawing uses the units of the world. Returns the pixels per unit. */
@@ -53,7 +55,7 @@ function visible({ x, y, reach }: Camera, { width, height }: HTMLCanvasElement):
 export function drawWorld(
   context: CanvasRenderingContext2D,
   density: number,
-  { layout: { speciesAt }, depth, camera, grounds, glow, patches, tints, averages, darkness, branch, twig, single, pictureSize, pictureOf }: Picture,
+  { layout: { speciesAt }, depth, camera, grounds, glow, patches, tints, averages, darkness, branch, twig, single, pictureSize, pictureOf, isFind }: Picture,
 ) {
   context.fillStyle = SEA;
   context.fillRect(0, 0, context.canvas.width, context.canvas.height);
@@ -167,6 +169,7 @@ export function drawWorld(
       pictures.push([cell, tiles]);
       continue;
     }
+    if (!isFind(species)) continue;
     fill(INK, [cell], dot + 1.2 / pixels);
     fill(shade(grounds[species]!, FOUND, 0), [cell], dot);
   }

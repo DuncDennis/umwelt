@@ -42,7 +42,7 @@ export const Branches = memo(function Branches({ view, focus, unlocked, found, o
               {!species && <HexIcon taxon={taxon} rows={15} />}
               <span>
                 {shortName(commonName(country, taxon, language), language)}
-                <small>{species ? (known ? t.world.found : t.world.notFound) : t.outOf(found.get(taxon) ?? 0, view.species[taxon]!)}</small>
+                <small>{species ? (found.has(taxon) ? t.world.found : t.world.notFound) : t.outOf(found.get(taxon) ?? 0, view.species[taxon]!)}</small>
               </span>
             </button>
           </li>

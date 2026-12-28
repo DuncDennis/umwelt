@@ -51,7 +51,7 @@ export function Signpost({ ref, taxon, view, unlocked, found, finger }: {
       <span>
         {t.ranks[country.file.taxa.rank[taxon]!]},{" "}
         {isSpecies(country, taxon)
-          ? unlocked.has(taxon) ? t.world.found : t.world.notFound
+          ? found.has(taxon) ? t.world.found : t.world.notFound
           : unlocked.has(taxon) ? t.speciesOutOf(found.get(taxon) ?? 0, view.species[taxon]!) : t.world.oneSpecies}
       </span>
       {finger && <span>{t.world.tapAgain}</span>}

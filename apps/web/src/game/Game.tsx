@@ -53,8 +53,12 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
   onLanguage: () => void;
 }) {
   const t = TEXTS[language];
-  const game = useGame(country, stored);
-  const { viewOf, accounts, species, unlocked, found, celebrations, celebrated } = game;
+  const own = useGame(country, stored);
+  // For testing during development. It lasts until the page reloads and touches no finds or saved data.
+  const [allOpen, setAllOpen] = useState(false);
+  const unlocked = useMemo(() => (allOpen ? new Set(country.positionOf.values()) : own.unlocked), [country, own.unlocked, allOpen]);
+  const game = { ...own, unlocked };
+  const { viewOf, accounts, species, found, celebrations, celebrated } = game;
   const [tab, setTab] = useState<Tab>(tabNow);
   const [wanted, setFocus] = useState(ROOT);
   // Another account or a deleted record can lock the group on the map again. Then the closest one above it shows.
@@ -137,6 +141,11 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
             </div>
           </div>
           <section className="view" aria-label={t.game.tree}>
+            {import.meta.env.DEV && (
+              <button type="button" className="test-only" aria-pressed={allOpen} onClick={() => setAllOpen(!allOpen)}>
+                {allOpen ? t.game.testOff : t.game.testOn}
+              </button>
+            )}
             <Explorer view={whole} layout={layout} focus={focus} unlocked={seen} found={found} onOpen={open} onOut={() => up !== null && setFocus(up)} />
             <GroupTeaser taxon={focus} view={whole} onOpen={() => openGroup(focus)} />
             <Legend focus={focus} />

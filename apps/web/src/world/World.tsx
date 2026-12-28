@@ -52,7 +52,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
   const [{ width, height }, setSize] = useState({ width: 0, height: 0 });
   const shown = useRef<Shot | null>(null);
   const [moving, setMoving] = useState(false);
-  const { pictureOf, loaded } = usePictures(moving);
+  const { pictureOf, forget, load, loaded } = usePictures(moving, found);
   /** What points at the map. Null when a button below the map lights up the region. */
   const [by, setBy] = useState<"mouse" | "finger" | null>(null);
   const signpost = useRef<HTMLDivElement>(null);
@@ -92,8 +92,8 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
   }, []);
 
   const labels = useMemo(
-    () => (camera ? labelsOf(scene, layout, focus, glow, camera, width, height) : []),
-    [scene, layout, focus, glow, camera, width, height],
+    () => (camera ? labelsOf(scene, layout, focus, found, camera, width, height) : []),
+    [scene, layout, focus, found, camera, width, height],
   );
 
   useEffect(() => {
@@ -106,12 +106,15 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
     const pictureSize = Math.max(1, PICTURE_FROM / pixels);
     const wanted = Math.max(LEAST_RINGS, Math.min(MOST_RINGS, Math.round((pictureSize * pixels) / RING)));
     const withPicture = pictured ? pickPictures(layout, glow, camera, height / width, pictureSize) : null;
+    // Whatever is no longer in view does not have to load.
+    forget();
     const next: Shot = { canvas: document.createElement("canvas"), camera, glow };
     [next.canvas.width, next.canvas.height] = [wide, tall];
     drawWorld(next.canvas.getContext("2d")!, density(), {
       layout, camera, grounds, glow, patches, tints, averages, darkness: (group) => darknessOf(country, group), pictureSize,
-      pictureOf: (species) => (withPicture?.has(species) ? pictureOf(species, wanted) : null), ...scene,
+      pictureOf: (species) => (withPicture?.has(species) ? pictureOf(species, wanted) : null), isFind: (species) => found.has(species), ...scene,
     });
+    load();
 
     const draw = transition(target.getContext("2d")!, layout, shown.current, next);
     shown.current = next;
@@ -126,7 +129,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
     };
     running = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(running);
-  }, [country, layout, scene, camera, glow, patches, tints, averages, grounds, pictured, pictureOf, width, height, loaded]);
+  }, [country, layout, scene, camera, glow, found, patches, tints, averages, grounds, pictured, pictureOf, forget, load, width, height, loaded]);
 
   const outlines = useRef(new Map<number, Path2D>());
   useEffect(() => outlines.current.clear(), [country, view, layout]);
