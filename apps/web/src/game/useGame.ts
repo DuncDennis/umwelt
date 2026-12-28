@@ -3,7 +3,7 @@ import { unlock } from "@umwelt/game-core";
 import { viewsOf, type Country } from "../data/country";
 import { turn } from "../data/pace";
 import { ONLINE } from "../host";
-import { checked, dropAccount, fromOldRecords, sameLogin, storeAccount, toAccount, type Account, type OldRecords } from "./accounts";
+import { checked, dropAccount, fromOldRecords, sameLogin, storeAccount, type Account, type OldRecords } from "./accounts";
 import { pathOf, type SavedFind } from "./finds";
 import { UnknownPlayer, newFinds, readRecords } from "./inaturalist";
 
@@ -64,7 +64,7 @@ function firstAccounts(country: Country, stored: readonly Account[], login: stri
   if (!login || accounts.some((account) => sameLogin(account.login, login))) return accounts;
   const old = load(OLD_RECORDS_KEY) as OldRecords | null;
   const known = old?.version === 5 && old.login === login;
-  return [...accounts, known ? fromOldRecords(country, old) : { login, icon: null, picture: null, records: null }];
+  return [...accounts, known ? fromOldRecords(country, old) : { login, icon: null, records: null }];
 }
 
 export function useGame(country: Country, stored: readonly Account[]) {
@@ -132,7 +132,7 @@ export function useGame(country: Country, stored: readonly Account[]) {
         now: Date.now,
         onProgress: (done, all) => !abort.signal.aborted && setSync({ state: "reading", login: asked, done, all }),
       });
-      const next = await toAccount(player, records, old);
+      const next: Account = { login: player.login, icon: player.icon_url, records };
       if (abort.signal.aborted) return;
       visit.current = null;
       visited.current.set(next.login, Date.now());
