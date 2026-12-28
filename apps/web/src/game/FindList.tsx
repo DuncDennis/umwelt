@@ -20,7 +20,7 @@ export function FindList({ game, view, focus, onOpen }: { game: Game; view: Area
     <section className="finds" aria-label={t.finds.label}>
       <h2>{count === 0 ? t.finds.nothing : t.finds.count(count)}</h2>
       {!login && count > 0 && <p>{t.finds.onlyPractice}</p>}
-      {count === 0 && <p>{t.finds.empty}</p>}
+      {count === 0 && (login ? <p>{t.finds.empty}</p> : <p>{t.finds.emptyPractice} <a href="#add">{t.finds.toAdd}</a></p>)}
       {single.length > 0 && <Tiles species={single} first={STEP} onOpen={onOpen} />}
       {branches.filter(({ taxon }) => !isSpecies(country, taxon)).map((branch) => {
         // A handful of species needs no headings of its own. They still stand in the order of the tree.

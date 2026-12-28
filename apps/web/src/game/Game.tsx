@@ -11,6 +11,7 @@ import { Branches, Legend } from "../world/Branches";
 import { layoutOf } from "../world/layout";
 import { World } from "../world/World";
 import { AccountSheet } from "./AccountSheet";
+import { AddFinds } from "./AddFinds";
 import { Avatar } from "./Avatar";
 import { FindList } from "./FindList";
 import { GroupCard, GroupTeaser } from "./GroupCard";
@@ -19,7 +20,8 @@ import { LockedCard } from "./LockedCard";
 import { Reveal } from "./Reveal";
 import { SpeciesCard } from "./SpeciesCard";
 import { loadAccounts, type Account } from "./accounts";
-import { useGame, type Celebration } from "./useGame";
+import type { NewFind } from "./finds";
+import { useGame } from "./useGame";
 import "./game.css";
 
 export function Game() {
@@ -32,9 +34,12 @@ export function Game() {
   return <Play {...data} stored={stored} language={language} onLanguage={toggleLanguage} />;
 }
 
-const TABS = ["world", "finds"] as const;
+/** The last one is only for the practice world. */
+const TABS = ["world", "finds", "add"] as const;
 type Tab = (typeof TABS)[number];
 const tabNow = () => TABS.find((tab) => `#${tab}` === location.hash) ?? "world";
+/** From this width on, the finds stand beside the map. The same number is in game.css. */
+const isWide = () => matchMedia("(min-width: 900px)").matches;
 
 type Panel =
   | { kind: "accounts" }
@@ -43,8 +48,7 @@ type Panel =
   | { kind: "locked"; taxon: number }
   /** The info text on an unlocked group. */
   | { kind: "group"; taxon: number }
-  /** The finds to celebrate, next one first. */
-  | { kind: "reveal"; queue: Celebration[] };
+  | { kind: "reveal"; news: NewFind[] };
 
 function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & {
   /** The accounts on the device. */
@@ -55,7 +59,9 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
   const t = TEXTS[language];
   const game = useGame(country, stored);
   const { viewOf, accounts, species, unlocked, found, celebrations, celebrated } = game;
-  const [tab, setTab] = useState<Tab>(tabNow);
+  const [asked, setTab] = useState<Tab>(tabNow);
+  const practising = !game.login;
+  const tab = asked === "add" && !practising ? "world" : asked;
   const [wanted, setFocus] = useState(ROOT);
   // Another account or a deleted record can lock the group on the map again. Then the closest one above it shows.
   const focus = useMemo(() => lineage(country, wanted).findLast((taxon) => unlocked.has(taxon)) ?? ROOT, [country, wanted, unlocked]);
@@ -71,7 +77,7 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
   useEffect(() => {
     if (celebrations.length === 0 || (panel && panel.kind !== "accounts")) return;
     setFocus(ROOT);
-    setPanel({ kind: "reveal", queue: celebrations });
+    setPanel({ kind: "reveal", news: celebrations });
     celebrated();
   }, [celebrations, panel, celebrated]);
 
@@ -142,12 +148,20 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
             <Legend focus={focus} />
           </section>
           <div className="side">
-            <FindList key={focus} game={game} view={whole} focus={focus} onOpen={open} />
+            {practising && (
+              <nav aria-label={t.game.beside}>
+                <a href="#finds" aria-current={tab !== "add" ? "page" : undefined}>{t.game.tabs.finds}</a>
+                <a href="#add" aria-current={tab === "add" ? "page" : undefined}>{t.game.tabs.add}</a>
+              </nav>
+            )}
+            {tab !== "add" && <FindList key={focus} game={game} view={whole} focus={focus} onOpen={open} />}
+            {/* It stays while hidden, so that a look at the map does not lose what was picked. */}
+            {practising && <AddFinds game={game} hidden={tab !== "add"} />}
           </div>
         </main>
 
         <nav aria-label={t.game.main}>
-          {TABS.map((name) => (
+          {TABS.filter((name) => name !== "add" || practising).map((name) => (
             <a key={name} href={`#${name}`} aria-current={tab === name ? "page" : undefined}>{t.game.tabs[name]}</a>
           ))}
         </nav>
@@ -157,15 +171,12 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
       {panel?.kind === "info" && <Info onClose={close} />}
       {panel?.kind === "reveal" && (
         <Reveal
-          key={panel.queue.length}
-          find={panel.queue[0]!.find}
-          opened={panel.queue[0]!.opened}
+          news={panel.news}
           viewOf={viewOf}
-          more={panel.queue.length - 1}
           onClose={() => {
-            if (panel.queue.length > 1) return setPanel({ kind: "reveal", queue: panel.queue.slice(1) });
             setPanel(null);
-            if (tab !== "world") location.hash = "#world";
+            // On a phone the map is a page of its own, and the new light spreads there.
+            if (tab !== "world" && !isWide()) location.hash = "#world";
           }}
         />
       )}

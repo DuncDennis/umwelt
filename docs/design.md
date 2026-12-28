@@ -38,11 +38,15 @@ The state of a game is a function of the player's public iNaturalist records and
 
 Only a species that the community has confirmed counts. Everything else stays out of sight. New finds are celebrated when they appear.
 
+All new finds share one page, with a tab for each species. Those that unlock most come first, and species that were known before come last. After a long absence there can be hundreds: twelve get a tab of their own, and one more tab lists the others. The first visit to an account shows its world without this page. See `apps/web/src/game/Reveal.tsx`.
+
 The Finds page shows the species found in the group that is open on the map, and follows the map from level to level. They stand in the order of the tree: relatives together, the larger groups first. The headings are the next one or two levels, and each opens its group. On a wide screen the finds are always beside the map.
 
 ### Accounts
 
-The account button at the top lists the accounts on the device. All of them are loaded when the app opens, so switching is instant. A button beside each one opens the profile on iNaturalist. Removing one deletes everything the device holds about it. Beside them is the practice world with pretend finds, for trying the game without a username.
+The account button at the top lists the accounts on the device. All of them are loaded when the app opens, so switching is instant. A button beside each one opens the profile on iNaturalist. Removing one deletes everything the device holds about it. A red border around its picture marks the open one. Beside them is the practice world with pretend finds, for trying the game without a username.
+
+The practice world has a page of its own for adding finds by name, next to the map and the finds. The picked species arrive together, through the same code as new finds from iNaturalist (`celebrate` in `apps/web/src/game/useGame.ts`).
 
 An account is kept in IndexedDB, because several thousand finds each are too much for `localStorage`. The profile picture is only linked, because iNaturalist does not let other sites read it. Without a connection the first letter of the name stands in. See `apps/web/src/game/accounts.ts`.
 
