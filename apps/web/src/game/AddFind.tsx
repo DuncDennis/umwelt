@@ -3,7 +3,7 @@ import { commonName } from "../data/country";
 import { ONLINE } from "../host";
 import { inArea } from "../text";
 import { useAtlas } from "../ui/atlas";
-import { walk } from "./finds";
+import { somewhere, walk } from "./finds";
 import { Sheet } from "./Sheet";
 import { today, type Game } from "./useGame";
 
@@ -88,30 +88,31 @@ function Connected({ game, onClose }: { game: Game; onClose: () => void }) {
 
 function Practice({ game }: { game: Game }) {
   const { country, language, t } = useAtlas();
-  const { area, viewOf } = game;
-  const place = inArea(country.areas.find(({ id }) => id === area)!, language);
+  const { viewOf } = game;
+  const whole = viewOf(country.file.country.id);
   const [query, setQuery] = useState("");
 
   const practise = (species: number[]) =>
-    game.practise(species.map((taxon) => ({ taxon: country.file.taxa.id[taxon]!, on: today(), area, confirmed: true })));
+    game.practise(species.map((taxon) => (
+      { taxon: country.file.taxa.id[taxon]!, on: today(), area: somewhere(country, taxon), confirmed: true }
+    )));
 
   const hits = useMemo(() => {
     const wanted = plain(query);
     if (wanted.length < 2) return [];
     const { en, de, name } = country.file.taxa;
-    const national = viewOf(country.file.country.id);
     const found: number[] = [];
     for (let taxon = country.firstSpecies; taxon < country.size; taxon++) {
-      if (national.records[taxon] && [en[taxon]!, de[taxon]!, name[taxon]!].some((text) => plain(text).includes(wanted))) found.push(taxon);
+      if (whole.records[taxon] && [en[taxon]!, de[taxon]!, name[taxon]!].some((text) => plain(text).includes(wanted))) found.push(taxon);
     }
-    return found.sort((a, b) => national.records[b]! - national.records[a]!).slice(0, HITS);
-  }, [query, country, viewOf]);
+    return found.sort((a, b) => whole.records[b]! - whole.records[a]!).slice(0, HITS);
+  }, [query, country, whole]);
 
   return (
     <>
       <h2>{t.add.practice}</h2>
-      <p>{t.add.walkText(WALK, place)}</p>
-      <button type="button" className="primary" onClick={() => practise(walk(country, viewOf(area), WALK))}>{t.add.walk}</button>
+      <p>{t.add.walkText(WALK, inArea(country.file.country, language))}</p>
+      <button type="button" className="primary" onClick={() => practise(walk(country, whole, WALK))}>{t.add.walk}</button>
       <label htmlFor="pretend">{t.add.pretend}</label>
       <input id="pretend" type="search" placeholder={t.add.pretendHint} value={query} onChange={(event) => setQuery(event.target.value)} />
       <ul className="hits">

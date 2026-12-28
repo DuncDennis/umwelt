@@ -30,17 +30,29 @@ cd ..
 
 | File | Contents |
 | --- | --- |
-| `DE.json` | Taxonomy, English and German names, and records per species and state |
-| `DE-photos.json` | One freely licensed photo per species, with its licence and credit |
-| `DE-texts-en.json`, `DE-texts-de.json` | A short text on each group from kingdom to genus, with the title of its Wikipedia article |
+| `CE.json` | Taxonomy, English and German names, and records per species and area |
+| `CE-photos.json` | One freely licensed photo per species, with its licence and credit |
+| `CE-texts-en.json`, `CE-texts-de.json` | A short text on each group from kingdom to genus, with the title of its Wikipedia article |
 
 Rarity is not stored. The app works it out from the record counts with `packages/game-core/src/rarity.ts`, so there is only one formula.
 
+`build.py` also writes two files to `pipeline/data` for judging how hard the levels are. They hold the records of real people, so they stay out of git:
+
+| File | Contents |
+| --- | --- |
+| `records.parquet` | One row per record: observer (a running number), date, species, area, and whether the species is listed |
+| `species.csv` | One row per listed species: records, observers, records per country and region, and per month for Central Europe (`CE_`) and Bavaria (`BY_`) |
+
+In `CE.json`, `taxa` is a table stored by column, with parents before children and the species last. `parent` is a row number, or -1 for a kingdom. Each of the `areas` lists its species as steps from one row to the next, counted from the first species, with the number of records beside it.
+
 ## Choices
 
+- **Central Europe** means Germany, Austria, Switzerland, Liechtenstein, Luxembourg, Czechia, Poland, Slovakia, Hungary and Slovenia. It is split into 123 regions that do not overlap, so their records add up. They are the first level below the country: the German and Austrian states, Swiss cantons, Czech and Slovak regions, Polish voivodeships, and Hungarian counties with Budapest. Slovenia has its 12 statistical regions, because its municipalities are tiny. Liechtenstein and Luxembourg stay whole.
+- **`regions.csv`** lists them: id, English and German name, the place id at iNaturalist, and the outlines of Natural Earth that make it up, if that is not the one with the same ISO code. The part of the id before the dash is the country. The app keeps the same place ids in `apps/web/src/data/place-ids.json`.
+- **Species:** animals, plants and fungi with at least 35 records in Central Europe. That gives 10,150 of the 29,909 species found there, with 98.7% of the records. The minimum is `MINIMUM` in `build.py`. It leaves out most strays and mistaken identifications, and also some species that are really rare.
 - **Records:** research grade only, so escaped pets and garden plants are mostly left out, but not completely.
 - **Open dataset, not the API:** iNaturalist asks for bulk use to go through its exports. The open dataset holds only records with a freely licensed photo, so the counts are lower than on the website.
-- **States:** each record is matched to a state outline. iNaturalist blurs the coordinates of threatened species by up to about 20 km, so near a border they can land in the neighbouring state. Records at sea are left out.
+- **Areas:** each record is matched to the outline of a region. The outlines are up to a few kilometres off. In a sample of 3 million records, 96% fell into the same region as with the outlines of iNaturalist. Small regions at a border differ most, above all Basel-Stadt, Schaffhausen, Appenzell Ausserrhoden and Pomurska. iNaturalist blurs the coordinates of threatened species by up to about 20 km, so near a border they can land in the neighbouring area. Records at sea are left out.
 - **Subspecies** count towards their species. Hybrids are left out.
 - **Photos:** about 200 of the best-known species have a photo picked by eye, listed in `photo_choices.json`. Add a taxon id and photo id there to fix a bad one. The rest are picked automatically, so some are poor. Only licences that allow a cropped copy are used. The photographer's public name is stored where the licence requires a credit.
 - **Texts:** iNaturalist keeps the introduction of the Wikipedia article on each taxon. `texts.py` asks its API for them, at one request per second, and shortens them to a few sentences. Many scientific names also belong to a goddess, a town or a plant, so a text is only used when it names the group and a larger group around it, or its rank. The others are written to `data/doubtful_*.json`. Read them, and add a taxon id to `accept` in `text_choices.json` if a text is right, or to `leave_out` if a wrong or unclear one slipped through.
@@ -51,5 +63,5 @@ Rarity is not stored. The app works it out from the record counts with `packages
 
 - [iNaturalist open dataset](https://github.com/inaturalist/inaturalist-open-data), export of 27 November 2026
 - iNaturalist taxonomy archive, 1 December 2026
-- Introductions of [Wikipedia](https://www.wikipedia.org/) articles, through the iNaturalist API and from German Wikipedia in December 2026, under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The shortened and translated versions in `DE-texts-*.json` and `text_choices.json` are under the same licence, not under MIT
-- [Natural Earth](https://www.naturalearthdata.com/) state outlines, public domain
+- Introductions of [Wikipedia](https://www.wikipedia.org/) articles, through the iNaturalist API and from German Wikipedia in December 2026, under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The shortened and translated versions in `CE-texts-*.json` and `text_choices.json` are under the same licence, not under MIT
+- [Natural Earth](https://www.naturalearthdata.com/) outlines of states and provinces, public domain

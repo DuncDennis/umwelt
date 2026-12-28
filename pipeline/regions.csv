@@ -1,0 +1,124 @@
+id,name,local,place,outlines
+DE-BW,Baden-Württemberg,Baden-Württemberg,12870,
+DE-BY,Bavaria,Bayern,12871,
+DE-BE,Berlin,Berlin,12872,
+DE-BB,Brandenburg,Brandenburg,9190,
+DE-HB,Bremen,Bremen,12873,
+DE-HH,Hamburg,Hamburg,12874,
+DE-HE,Hesse,Hessen,12875,
+DE-NI,Lower Saxony,Niedersachsen,13378,
+DE-MV,Mecklenburg-Western Pomerania,Mecklenburg-Vorpommern,7852,
+DE-NW,North Rhine-Westphalia,Nordrhein-Westfalen,12876,
+DE-RP,Rhineland-Palatinate,Rheinland-Pfalz,12877,
+DE-SL,Saarland,Saarland,12878,
+DE-SN,Saxony,Sachsen,12879,
+DE-ST,Saxony-Anhalt,Sachsen-Anhalt,12880,
+DE-SH,Schleswig-Holstein,Schleswig-Holstein,8247,
+DE-TH,Thuringia,Thüringen,12881,
+AT-1,Burgenland,Burgenland,10463,
+AT-2,Carinthia,Kärnten,10464,
+AT-3,Lower Austria,Niederösterreich,10465,
+AT-4,Upper Austria,Oberösterreich,10466,
+AT-5,Salzburg,Salzburg,10467,
+AT-6,Styria,Steiermark,10468,
+AT-7,Tyrol,Tirol,10469,
+AT-8,Vorarlberg,Vorarlberg,10470,
+AT-9,Vienna,Wien,10471,
+CH-AG,Aargau,Aargau,12659,
+CH-AI,Appenzell Innerrhoden,Appenzell Innerrhoden,12661,
+CH-AR,Appenzell Ausserrhoden,Appenzell Ausserrhoden,12660,
+CH-BE,Bern,Bern,12681,
+CH-BL,Basel-Landschaft,Basel-Landschaft,12662,
+CH-BS,Basel-Stadt,Basel-Stadt,12673,
+CH-FR,Fribourg,Freiburg,12684,
+CH-GE,Geneva,Genf,12685,
+CH-GL,Glarus,Glarus,12686,
+CH-GR,Grisons,Graubünden,12687,
+CH-JU,Jura,Jura,12688,
+CH-LU,Lucerne,Luzern,12663,
+CH-NE,Neuchâtel,Neuenburg,12664,
+CH-NW,Nidwalden,Nidwalden,12665,
+CH-OW,Obwalden,Obwalden,12666,
+CH-SG,St. Gallen,St. Gallen,12667,
+CH-SH,Schaffhausen,Schaffhausen,12668,
+CH-SO,Solothurn,Solothurn,12670,
+CH-SZ,Schwyz,Schwyz,12669,
+CH-TG,Thurgau,Thurgau,12671,
+CH-TI,Ticino,Tessin,12672,
+CH-UR,Uri,Uri,12674,
+CH-VD,Vaud,Waadt,12676,
+CH-VS,Valais,Wallis,12675,
+CH-ZG,Zug,Zug,12677,
+CH-ZH,Zurich,Zürich,12678,
+LI,Liechtenstein,Liechtenstein,8263,LIE
+LU,Luxembourg,Luxemburg,8147,LUX
+CZ-JC,South Bohemia,Südböhmen,96851,
+CZ-JM,South Moravia,Südmähren,12798,
+CZ-KA,Karlovy Vary,Karlsbad,12799,
+CZ-KR,Hradec Králové,Hradec Králové,12801,
+CZ-LI,Liberec,Liberec,12802,
+CZ-MO,Moravia-Silesia,Mähren-Schlesien,12803,
+CZ-OL,Olomouc,Olmütz,12804,
+CZ-PA,Pardubice,Pardubice,12805,
+CZ-PL,Plzeň,Pilsen,96853,
+CZ-PR,Prague,Prag,12806,
+CZ-ST,Central Bohemia,Mittelböhmen,96854,
+CZ-US,Ústí nad Labem,Ústí nad Labem,12868,
+CZ-VY,Vysočina,Vysočina,96852,
+CZ-ZL,Zlín,Zlín,12869,
+PL-DS,Lower Silesia,Niederschlesien,11617,
+PL-KP,Kuyavia-Pomerania,Kujawien-Pommern,11615,
+PL-LB,Lubusz,Lebus,11619,
+PL-LD,Łódź,Łódź,97138,
+PL-LU,Lublin,Lublin,11618,
+PL-MA,Lesser Poland,Kleinpolen,8403,
+PL-MZ,Masovia,Masowien,8600,
+PL-OP,Opole,Oppeln,9556,
+PL-PD,Podlachia,Podlachien,11620,
+PL-PK,Subcarpathia,Karpatenvorland,11622,
+PL-PM,Pomerania,Pommern,11621,
+PL-SK,Świętokrzyskie,Heiligkreuz,97139,
+PL-SL,Silesia,Schlesien,7801,
+PL-WN,Warmia-Masuria,Ermland-Masuren,11623,
+PL-WP,Greater Poland,Großpolen,11614,
+PL-ZP,West Pomerania,Westpommern,11624,
+SK-BC,Banská Bystrica,Banská Bystrica,11977,
+SK-BL,Bratislava,Bratislava,11978,
+SK-KI,Košice,Košice,97229,
+SK-NI,Nitra,Nitra,11980,
+SK-PV,Prešov,Prešov,97230,
+SK-TA,Trnava,Trnava,11983,
+SK-TC,Trenčín,Trenčín,97231,
+SK-ZI,Žilina,Žilina,97228,
+HU-BA,Baranya,Baranya,10764,HU-BA|HU-PS
+HU-BE,Békés,Békés,10765,HU-BE|HU-BC
+HU-BK,Bács-Kiskun,Bács-Kiskun,10763,HU-BK|HU-KM
+HU-BU,Budapest,Budapest,10767,
+HU-BZ,Borsod-Abaúj-Zemplén,Borsod-Abaúj-Zemplén,10766,HU-BZ|HU-MI
+HU-CS,Csongrád-Csanád,Csongrád-Csanád,10768,HU-CS|HU-SD|HU-HV
+HU-FE,Fejér,Fejér,10769,HU-FE|HU-SF|HU-DU
+HU-GS,Győr-Moson-Sopron,Győr-Moson-Sopron,10770,HU-GS|HU-GY|HU-SN
+HU-HB,Hajdú-Bihar,Hajdú-Bihar,10771,HU-HB|HU-DE
+HU-HE,Heves,Heves,10772,HU-HE|HU-EG
+HU-JN,Jász-Nagykun-Szolnok,Jász-Nagykun-Szolnok,10773,HU-JN|HU-SK
+HU-KE,Komárom-Esztergom,Komárom-Esztergom,10774,HU-KE|HU-TB
+HU-NO,Nógrád,Nógrád,10775,HU-NO|HU-ST
+HU-PE,Pest,Pest,10776,HU-PE|HU-ED
+HU-SO,Somogy,Somogy,9123,HU-SO|HU-KV
+HU-SZ,Szabolcs-Szatmár-Bereg,Szabolcs-Szatmár-Bereg,10777,HU-SZ|HU-NY
+HU-TO,Tolna,Tolna,10778,HU-TO|HU-SS
+HU-VA,Vas,Vas,10779,HU-VA|HU-SH
+HU-VE,Veszprém,Veszprém,10780,HU-VE|HU-VM
+HU-ZA,Zala,Zala,10781,HU-ZA|HU-ZE|HU-NK
+SI-GO,Gorenjska,Gorenjska,11985,Gorenjska
+SI-JP,Obalno-kraška,Obalno-kraška,97235,Obalno-kraška
+SI-JV,Southeast Slovenia,Südostslowenien,11987,Jugovzhodna Slovenija
+SI-KO,Koroška,Koroška,97234,Koroška
+SI-LJ,Central Slovenia,Zentralslowenien,11991,Osrednjeslovenska
+SI-NO,Primorsko-notranjska,Primorsko-notranjska,97233,Notranjsko-kraška
+SI-PD,Podravska,Podravska,11992,Podravska
+SI-PM,Pomurska,Pomurska,11993,Pomurska
+SI-PS,Posavska,Posavska,11995,Spodnjeposavska
+SI-SA,Savinjska,Savinjska,11994,Savinjska
+SI-SP,Goriška,Goriška,97232,Goriška
+SI-ZS,Zasavska,Zasavska,11996,Zasavska

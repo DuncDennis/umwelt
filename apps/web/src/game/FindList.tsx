@@ -18,7 +18,7 @@ export function FindList({ game, onSpecies }: { game: Game; onSpecies: (species:
     .filter((taxon) => isSpecies(country, taxon));
   /** Neither of these adds to the number of species, so the player has to see where they are. */
   const unlisted = finds.filter(({ unlisted }) => unlisted !== undefined).reverse();
-  const groupsOnly = finds.filter((find) => !hasSpecies(country, find)).reverse();
+  const groupsOnly = finds.filter((find) => find.unlisted === undefined && !hasSpecies(country, find)).reverse();
   const waiting = finds.filter(({ confirmed }) => !confirmed).length;
   return (
     <section className="finds" aria-label={t.finds.label}>
@@ -40,7 +40,7 @@ export function FindList({ game, onSpecies }: { game: Game; onSpecies: (species:
       {unlisted.length > 0 && (
         <div className="without-hexagon">
           <ObservationList own={unlisted} title={t.finds.unlisted(unlisted.length)} named />
-          <p className="aside">{t.finds.unlistedWhy}</p>
+          <p className="aside">{t.finds.unlistedWhy(game.viewOf(country.file.country.id).totals.species)}</p>
         </div>
       )}
       {groupsOnly.length > 0 && (
@@ -53,7 +53,7 @@ export function FindList({ game, onSpecies }: { game: Game; onSpecies: (species:
         {(login || finds.length > 0) && (
           <button type="button" className="quiet" onClick={leave}>{login ? t.add.leave : t.finds.startOver}</button>
         )}
-        {ONLINE && <a className="quiet" href="#DE-0">{t.finds.atlas}</a>}
+        {ONLINE && <a className="quiet" href={`#${country.file.country.id}-0`}>{t.finds.atlas}</a>}
       </div>
       <p className="aside">
         {t.finds.about} {t.finds.icons}{" "}

@@ -15,7 +15,7 @@ const files = new Map<Language, Promise<TextFile>>();
 function loadTexts(language: Language): Promise<TextFile> {
   let file = files.get(language);
   if (!file) {
-    file = fetch(`${import.meta.env.BASE_URL}data/DE-texts-${language}.json`).then((response) => {
+    file = fetch(`${import.meta.env.BASE_URL}data/CE-texts-${language}.json`).then((response) => {
       if (!response.ok) throw new Error(`texts: ${response.status}`);
       return response.json() as Promise<TextFile>;
     });

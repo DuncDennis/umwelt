@@ -24,8 +24,9 @@ function manyOrders() {
     country: { id: "XX", name: "Testland", local: "Testland" },
     ranks: ["kingdom", "class", "order", "species"],
     taxa,
+    countries: [{ id: "XA", name: "Aland", local: "Aland" }],
     areas: [{
-      id: "XX-NO", name: "North", local: "Nord",
+      id: "XA-NO", name: "North", local: "Nord",
       species: species.map((_, i) => (i === 0 ? 0 : 1)), records: species.map(() => 5),
     }],
   });

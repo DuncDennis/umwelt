@@ -9,6 +9,9 @@ const DIRECTION: Record<number, number> = { 47126: 114, 47170: 64 };
 /** Sea between two continents, in cells. */
 const STRAIT = 9;
 
+/** Areas up to this many cells are cut again in another way when a group in them falls apart. */
+const SMALL = 60;
+
 /** Water around an island, so that neighbours stay apart. */
 const shore = (land: number) => Math.ceil(5.5 * Math.sqrt(land) + 6);
 
@@ -41,25 +44,41 @@ export function planWorld(country: Country, view: AreaView): number[] {
     return rooms.get(taxon)!;
   }
 
-  /** The area is cut in two again and again. Each cut follows the tree and leaves a short border. */
-  const place = (taxa: readonly number[], area: Int32Array) => {
+  /**
+   * The area is cut in two again and again. Each cut follows the tree and leaves a short border.
+   * Returns whether every group got a connected area.
+   */
+  const place = (taxa: readonly number[], area: Int32Array): boolean => {
     if (taxa.length > 1) {
       const sizes = taxa.map(room);
       let first = 1;
       let size = sizes[0]!;
       while (first < taxa.length - 1 && size + sizes[first]! / 2 < area.length / 2) size += sizes[first++]!;
-      const [one, other] = split(area, size);
-      place(taxa.slice(0, first), one);
-      place(taxa.slice(first), other);
-      return;
+      const cut = (choice: number): boolean | null => {
+        const parts = split(area, size, choice);
+        if (!parts) return null;
+        const one = place(taxa.slice(0, first), parts[0]);
+        return place(taxa.slice(first), parts[1]) && one;
+      };
+      if (cut(0)) return true;
+      // A star of four cells, for example, cannot be cut into two pairs, so the cut before it has to change.
+      if (area.length <= SMALL) {
+        for (let choice = 1; ; choice++) {
+          const whole = cut(choice);
+          if (whole) return true;
+          if (whole === null) break;
+        }
+        cut(0);
+      }
+      return false;
     }
     const taxon = taxa[0]!;
     if (isSpecies(country, taxon)) {
       cellOf[taxon] = area[0]!;
-    } else {
-      const own = isIsland(taxon) ? emerge(area, inner(taxon)) : area;
-      place(presentChildren(country, view, taxon), own);
+      return true;
     }
+    const own = isIsland(taxon) ? emerge(area, inner(taxon)) : area;
+    return place(presentChildren(country, view, taxon), own) && connected(own);
   };
 
   const taken = new Uint8Array(SHEET);
@@ -85,6 +104,11 @@ function winding(cell: number, size: number): number {
   if (size > 1500) return 30 * hills(x / 44, y / 44, 11) + 4 * hills(x / 11, y / 11, 12);
   if (size > 150) return 9 * hills(x / 15, y / 15, 13);
   return size > 20 ? 2.2 * hills(x / 5, y / 5, 14) : 0;
+}
+
+function connected(area: Int32Array): boolean {
+  const open = new Set(area);
+  return grow(area[0]!, area.length, () => 0, (cell) => open.has(cell)).length === area.length;
 }
 
 /** A piece of land with a natural outline around a point. */

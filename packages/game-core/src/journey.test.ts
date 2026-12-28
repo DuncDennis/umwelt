@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { XP, matches, play, total, type Find } from "./journey";
-import { LEVELS, levelAt } from "./levels";
+import { XP, levelShare, matches, play, total, type Find } from "./journey";
+import { LEVELS, TITLES, type Level } from "./levels";
 import type { Path } from "./ranks";
 import { SEASONS, editionOf, lastDay, type Season } from "./seasons";
-import { STORY, type Chapter } from "./story";
 import { affinity, isTypical } from "./typical";
 
 const OAK: Path = [1, 2, 3, 4, 5, 6, 7];
@@ -11,17 +10,17 @@ const OTHER_OAK: Path = [1, 2, 3, 4, 5, 6, 8];
 const BIRD: Path = [20, 21, 22, 23, 24, 25, 26];
 
 const find = (path: Path, more: Partial<Find> = {}): Find => ({
-  path, toSpecies: true, on: "2026-06-15", counts: true, tiers: { country: "common", state: "common" }, typical: false, ...more,
+  path, on: "2026-06-15", counts: true, tiers: { country: "common", state: "common" }, typical: false, ...more,
 });
 
-const story: Chapter[] = [
+const levels: Level[] = [
   { id: "a", goals: [{ id: "oak", within: [6], rank: "species", count: 2 }] },
   { id: "b", goals: [{ id: "bird", within: [20], rank: "species", count: 1 }] },
 ];
 
 describe("play", () => {
   it("unlocks every parent of a find", () => {
-    const { unlocked, species } = play([find(OAK)], story);
+    const { unlocked, species } = play([find(OAK)], levels);
     expect([...unlocked]).toEqual([1, 2, 3, 4, 5, 6, 7]);
     expect([...species]).toEqual([7]);
   });
@@ -33,17 +32,15 @@ describe("play", () => {
   });
 
   it("changes nothing with a find that has no species", () => {
-    const genera: Chapter[] = [{ id: "a", goals: [{ id: "genus", within: [1], rank: "genus", count: 1 }] }];
-    const coarse = find([1, 2, 3, 4, 5, 6, null], { toSpecies: false });
+    const genera: Level[] = [{ id: "a", goals: [{ id: "genus", within: [1], rank: "genus", count: 1 }] }];
+    const coarse = find([1, 2, 3, 4, 5, 6, null]);
     const { unlocked, xp, progress, outcomes } = play([coarse], genera);
     expect([unlocked.size, xp, progress.get("genus"), total(outcomes[0]!)]).toEqual([0, 0, 0, 0]);
     expect(play([coarse, find(OAK)], []).outcomes[1]!.opened).toEqual(OAK);
   });
 
-  it("unlocks the known groups of a species that has no place in the tree, and skips ranks that do not exist", () => {
-    const { unlocked, species } = play([find([1, null, 3, 4, 5, null, null])], story);
-    expect([...unlocked]).toEqual([1, 3, 4, 5]);
-    expect(species.size).toBe(0);
+  it("skips ranks that do not exist", () => {
+    expect([...play([find([1, null, 3, 4, 5, null, 7])], levels).unlocked]).toEqual([1, 3, 4, 5, 7]);
   });
 
   it("adds a small bonus for rarity in the country and in the state, once", () => {
@@ -52,7 +49,7 @@ describe("play", () => {
   });
 
   it("lets unconfirmed finds light the tree without XP or goals", () => {
-    const waiting = play([find(OAK, { counts: false }), find(OTHER_OAK, { counts: false })], story);
+    const waiting = play([find(OAK, { counts: false }), find(OTHER_OAK, { counts: false })], levels);
     expect(waiting.unlocked.size).toBe(8);
     expect(waiting.xp).toBe(0);
     expect(waiting.progress.get("oak")).toBe(0);
@@ -61,12 +58,12 @@ describe("play", () => {
     expect(confirmed.xp).toBe(70);
   });
 
-  it("keeps finds for later chapters and pays them when their chapter opens", () => {
-    const { outcomes, chapter } = play([find(BIRD), find(OAK), find(OTHER_OAK)], story);
+  it("keeps finds for later levels and pays them when their level opens", () => {
+    const { outcomes, level } = play([find(BIRD), find(OAK), find(OTHER_OAK)], levels);
     expect(outcomes[0]!.goals).toEqual([]);
-    expect(outcomes[2]!.chapters.map(({ id }) => id)).toEqual(["a", "b"]);
+    expect(outcomes[2]!.levels.map(({ id }) => id)).toEqual(["a", "b"]);
     expect(outcomes[2]!.xp.goals).toBe(2 * XP.goal);
-    expect(chapter).toBe(2);
+    expect(level).toBe(2);
   });
 });
 
@@ -117,14 +114,34 @@ describe("matches", () => {
 });
 
 describe("levels", () => {
-  it("start at zero and rise", () => {
-    expect(levelAt(0)).toBe(0);
-    expect(levelAt(LEVELS[1]!.from - 1)).toBe(0);
-    expect(levelAt(LEVELS[1]!.from)).toBe(1);
-    expect(levelAt(1e9)).toBe(LEVELS.length - 1);
-    LEVELS.slice(1).forEach((level, i) => {
-      expect(level.from).toBeGreaterThan(LEVELS[i]!.from);
-    });
+  const one = (id: string, taxon: number) => ({ id, within: [taxon], rank: "species", count: 1 } as const);
+  const wide: Level[] = [
+    { id: "a", goals: [{ id: "oaks", within: [6], rank: "species", count: 2 }, one("oak", 7), one("bird", 20), one("fish", 99)] },
+    { id: "b", goals: [one("again", 7)] },
+  ];
+
+  it("need three of four goals, so that no single one holds a player up", () => {
+    const { outcomes, level, progress } = play([find(OAK), find(BIRD), find(OTHER_OAK)], wide);
+    expect(outcomes.map((outcome) => outcome.levels.map(({ id }) => id))).toEqual([[], [], ["a", "b"]]);
+    expect([level, progress.get("fish")]).toEqual([2, 0]);
+  });
+
+  it("still pay for a goal that is done later", () => {
+    const { outcomes, level } = play([find(OAK), find(BIRD), find(OTHER_OAK), find([99, 98, 97, 96, 95, 94, 93])], wide);
+    expect(outcomes[3]!.goals.map(({ id }) => id)).toEqual(["fish"]);
+    expect([outcomes[3]!.xp.goals, outcomes[3]!.levels.length, level]).toEqual([XP.goal, 0, 2]);
+  });
+
+  it("show how far the best goals are", () => {
+    expect(levelShare(wide[0]!, play([], wide).progress)).toBe(0);
+    expect(levelShare(wide[0]!, play([find(OAK)], wide).progress)).toBeCloseTo(0.5);
+    expect(levelShare(wide[0]!, play([find(OAK), find(OTHER_OAK), find(BIRD)], wide).progress)).toBe(1);
+  });
+
+  it("are ten, with a title for each and one for the start", () => {
+    expect(LEVELS).toHaveLength(10);
+    expect(new Set(TITLES).size).toBe(LEVELS.length + 1);
+    for (const { goals } of LEVELS) expect(goals).toHaveLength(4);
   });
 });
 
@@ -138,6 +155,6 @@ describe("typical species", () => {
 });
 
 it("gives every goal its own id", () => {
-  const ids = [...STORY.flatMap(({ goals }) => goals), ...SEASONS].map(({ id }) => id);
+  const ids = [...LEVELS.flatMap(({ goals }) => goals), ...SEASONS].map(({ id }) => id);
   expect(new Set(ids).size).toBe(ids.length);
 });

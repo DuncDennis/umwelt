@@ -9,8 +9,6 @@ import { RECORDS_VERSION, UnknownPlayer, newlyConfirmed, readRecords, type Recor
 /** What the player chose on this device. Progress is not in here, because it follows from the finds. */
 export interface Save {
   version: 2;
-  /** The player's state. It decides what the game suggests, not what a find is worth. */
-  area: string;
   /** The iNaturalist username, or empty in the practice world. */
   login: string;
   /** Pretend finds for trying the game without a username. */
@@ -59,11 +57,11 @@ function store(key: string, value: unknown) {
 
 /** Version 1 kept a start date and mixed practice with real finds. Only the choices are worth keeping. */
 function readSave(country: Country): Save {
-  const fresh: Save = { version: 2, area: "DE-BY", login: "", practice: [] };
+  const fresh: Save = { version: 2, login: "", practice: [] };
   const saved = load(SAVE_KEY) as Partial<Omit<Save, "version">> & { version: number } | null;
   if (saved?.version !== 1 && saved?.version !== 2) return fresh;
-  const { area = fresh.area, login = "", practice = [] } = saved;
-  return { version: 2, area, login, practice: practice.filter(({ taxon }) => country.positionOf.has(taxon)) };
+  const { login = "", practice = [] } = saved;
+  return { version: 2, login, practice: practice.filter(({ taxon }) => country.positionOf.has(taxon)) };
 }
 
 function readCopy(country: Country, login: string): Records | null {
@@ -155,7 +153,6 @@ export function useGame(country: Country) {
     setSave((save) => ({ ...save, practice: [...save.practice, ...fresh] }));
   }, [save.practice, celebrate]);
 
-  const setArea = useCallback((area: string) => setSave((save) => ({ ...save, area })), []);
   const celebrated = useCallback(() => setCelebrations([]), []);
 
   const finds = save.login ? records?.finds ?? NONE : save.practice;
@@ -176,8 +173,8 @@ export function useGame(country: Country) {
   }, [country, journey]);
 
   return {
-    area: save.area, login: save.login, finds, sync, celebrations,
-    read, leave, practise, setArea, celebrated,
+    login: save.login, finds, sync, celebrations,
+    read, leave, practise, celebrated,
     viewOf, journey, unlocked, found,
   };
 }
