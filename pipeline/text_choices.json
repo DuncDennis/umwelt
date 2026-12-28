@@ -11,7 +11,7 @@
  },
  "leave_out": {
   "en": [],
-  "de": [3, 2314, 13982, 19660, 26036, 51703, 52695, 54006, 55525, 59316, 61416, 61662, 61864, 81641, 121439, 121483, 128842, 154677, 243536, 344031, 1021090, 1113830]
+  "de": [3, 2314, 13982, 19660, 26036, 51703, 52695, 54006, 55525, 59316, 61416, 61662, 61864, 64207, 81641, 121439, 121483, 128842, 154677, 243536, 344031, 1021090, 1113830]
  },
  "translated": {
   "3": "Vögel sind gleichwarme Wirbeltiere. Zu ihren Merkmalen gehören Federn, zahnlose Schnäbel, Eier mit harter Schale, ein hoher Stoffwechsel, ein Herz mit vier Kammern und ein leichtes, aber starkes Skelett. Sie leben auf der ganzen Welt. Die kleinste Art, die Bienenelfe, ist 5 cm lang, und der Strauß wird bis zu 2,75 m groß.",
@@ -196,6 +196,7 @@
   "62499": "Jacobaea ist eine Gattung der Korbblütler. Ihre Arten gehörten früher zur Gattung Senecio.",
   "62767": "Issoria ist eine Gattung der Tagfalter aus der Familie der Edelfalter. Sie kommt in der Paläarktis, in Afrika und in Südamerika vor.",
   "63542": "Die Hygrophoropsidaceae sind eine Familie der Ständerpilze mit 18 Arten in zwei Gattungen. Sie sehen aus, als hätten sie Lamellen, gehören aber zur Ordnung Boletales, also zu den Verwandten der Röhrlinge.",
+  "64207": "Saga ist eine Gattung der Laubheuschrecken (Tettigoniidae) mit etwa 15 Arten.",
   "67339": "Die Gloeophyllales sind eine Ordnung von Pilzen, die Holz zersetzen und dabei Braunfäule verursachen. Sie enthält nur eine Familie.",
   "67340": "Die Gloeophyllaceae sind die einzige Familie der Ordnung Gloeophyllales. Ihre Pilze zersetzen Holz und verursachen dabei Braunfäule.",
   "67853": "Die Porellales sind eine Ordnung der Lebermoose.",

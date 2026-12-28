@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import type { Chapter, Goal, Season } from "@umwelt/game-core";
-import type { Language } from "../data/country";
+import type { Goal, Level, Season } from "@umwelt/game-core";
+import type { Area, Language } from "../data/country";
 import { de } from "./de";
 import { en, type Texts } from "./en";
 
@@ -39,27 +39,33 @@ export function useLanguage(): readonly [Language, () => void] {
   return [language, toggle];
 }
 
-export const chapterText = (t: Texts, { id }: Chapter) => t.chapters[id as keyof Texts["chapters"]];
+export const levelText = (t: Texts, { id }: Level) => t.levels[id as keyof Texts["levels"]];
 export const goalText = (t: Texts, { id }: Goal) => t.goals[id as keyof Texts["goals"]];
 
 export const seasonText = (t: Texts, { id }: Season) => t.seasons.texts[id as keyof Texts["seasons"]["texts"]];
-
-export interface Area {
-  id: string;
-  name: string;
-  local: string;
-}
 
 export function areaName({ name, local }: Area, language: Language): string {
   return language === "de" ? local : name;
 }
 
-/** "in Bavaria". Saarland takes an article in German. */
+/** Areas whose German name takes an article, after "in" and after "für". */
+const WITH_ARTICLE: Record<string, readonly [string, string]> = {
+  "DE-SL": ["im Saarland", "das Saarland"],
+  "AT-1": ["im Burgenland", "das Burgenland"], "AT-6": ["in der Steiermark", "die Steiermark"],
+  CH: ["in der Schweiz", "die Schweiz"],
+  "CH-AG": ["im Aargau", "den Aargau"], "CH-JU": ["im Jura", "den Jura"], "CH-TG": ["im Thurgau", "den Thurgau"],
+  "CH-TI": ["im Tessin", "das Tessin"], "CH-VD": ["in der Waadt", "die Waadt"], "CH-VS": ["im Wallis", "das Wallis"],
+  "CZ-VY": ["in der Vysočina", "die Vysočina"],
+  "PL-PK": ["im Karpatenvorland", "das Karpatenvorland"],
+  SK: ["in der Slowakei", "die Slowakei"],
+};
+
+/** "in Bavaria". */
 export function inArea(area: Area, language: Language): string {
-  return language === "de" && area.id === "DE-SL" ? "im Saarland" : `in ${areaName(area, language)}`;
+  return (language === "de" && WITH_ARTICLE[area.id]?.[0]) || `in ${areaName(area, language)}`;
 }
 
 /** The same name after "typical of" or "typisch für". */
 export function ofArea(area: Area, language: Language): string {
-  return language === "de" && area.id === "DE-SL" ? "das Saarland" : areaName(area, language);
+  return (language === "de" && WITH_ARTICLE[area.id]?.[1]) || areaName(area, language);
 }

@@ -1,4 +1,4 @@
-"""Step 3: choose one freely licensed photo for each species in DE.json.
+"""Step 3: choose one freely licensed photo for each species in CE.json.
 
 The dataset says nothing about how good a photo is, so this step downloads the
 75-pixel version of a few candidates per species and keeps the one whose subject
@@ -114,7 +114,7 @@ def candidates(data: Path) -> list[tuple]:
 
 
 def choose(data: Path, out: Path) -> None:
-    taxa = json.loads((out / "DE.json").read_text("utf-8"))["taxa"]
+    taxa = json.loads((out / "CE.json").read_text("utf-8"))["taxa"]
     species = [i for i, rank in zip(taxa["id"], taxa["rank"]) if rank == max(taxa["rank"])]
     wanted = set(species)
     short_list = [c for c in candidates(data) if c[0] in wanted]
@@ -126,7 +126,7 @@ def choose(data: Path, out: Path) -> None:
                 if candidate[0] not in best or rating > best[candidate[0]][0]:
                     best[candidate[0]] = (rating, candidate)
     chosen = [best[i][1] if i in best else None for i in species]
-    write(out / "DE-photos.json", {
+    write(out / "CE-photos.json", {
         "licences": LICENCES,
         "id": [c[1] if c else 0 for c in chosen],
         "extension": [c[2] if c else "" for c in chosen],

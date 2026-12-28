@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { EARLY_BLOOMERS, SEASONS, STORY, TREES, matches, play } from "@umwelt/game-core";
-import { KINGDOMS, indexCountry, viewArea, type AreaView } from "../data/country";
-import { pathOf, tiersOf, toFind, walk, type SavedFind } from "./finds";
-import { PLACES, UnknownPlayer, newlyConfirmed, readRecords, toSaved, type Observation } from "./inaturalist";
-import raw from "../../public/data/DE.json?raw";
+import { ENOUGH, LEVELS, NEWCOMERS, SEASONS, TREES, matches, play, type Goal } from "@umwelt/game-core";
+import { KINGDOMS, indexCountry, isSpecies, viewArea, type AreaView } from "../data/country";
+import { pathOf, placesOf, somewhere, tiersOf, toFind, walk, type SavedFind } from "./finds";
+import { UnknownPlayer, newlyConfirmed, readRecords, toSaved, type Observation } from "./inaturalist";
+import raw from "../../public/data/CE.json?raw";
+import PLACES from "../data/place-ids.json";
 
 const country = indexCountry(JSON.parse(raw), KINGDOMS);
 const views = new Map<string, AreaView>();
@@ -17,50 +18,75 @@ const saved = (name: string, more: Partial<SavedFind> = {}): SavedFind => ({
   taxon: taxa.id[named(name)]!, on: "2026-12-27", area: "DE-BY", confirmed: true, ...more,
 });
 
-describe("the story and the seasons", () => {
-  const goals = [...STORY.flatMap((chapter) => chapter.goals), ...SEASONS];
+describe("the levels and the seasons", () => {
+  const goals = [...LEVELS.flatMap((level) => level.goals), ...SEASONS];
 
-  it("names the right taxa", () => {
-    const expected: Record<string, string> = {
-      birch: "Betula pendula", beech: "Fagus sylvatica", conifer: "Pinopsida", daisy: "Bellis perennis",
-      nettle: "Urtica dioica", moss: "Bryophyta", "orange-lichen": "Xanthoria parietina", mushroom: "Agaricomycetes",
-      blackbird: "Turdus merula", snail: "Gastropoda", spider: "Araneae", insect: "Insecta", "great-tit": "Parus major",
-      mallard: "Anas platyrhynchos", ladybird: "Coccinella septempunctata", bumblebee: "Bombus", butterfly: "Lepidoptera",
-      mammal: "Mammalia", fern: "Polypodiopsida", "winter-birds": "Aves", "autumn-mushrooms": "Agaricomycetes",
-    };
-    for (const [id, name] of Object.entries(expected)) {
-      expect(goals.find((goal) => goal.id === id)!.within, id).toEqual([taxa.id[named(name)]]);
+  it("name taxa that are on the map", () => {
+    for (const { id, within, except = [] } of goals) {
+      for (const taxon of [...within, ...except]) expect(taxon === 0 || country.positionOf.has(taxon), `${id} ${taxon}`).toBe(true);
     }
+  });
+
+  it("name the right taxa", () => {
     const names = (ids: readonly number[]) => ids.map((id) => taxa.name[country.positionOf.get(id)!]);
-    expect(names(EARLY_BLOOMERS)).toEqual([
-      "Anemonoides", "Ficaria", "Corydalis", "Pulmonaria", "Galanthus", "Leucojum", "Tussilago", "Viola", "Primula",
-      "Gagea", "Scilla", "Hepatica", "Petasites", "Adoxa", "Lathraea", "Chrysosplenium", "Caltha",
-    ]);
-    expect(names(goals.find(({ id }) => id === "summer-butterflies")!.within))
-      .toEqual(["Papilionidae", "Pieridae", "Nymphalidae", "Lycaenidae", "Hesperiidae", "Riodinidae"]);
+    const expected: Record<string, string[]> = {
+      conifer: ["Pinus", "Picea", "Abies", "Larix", "Pseudotsuga", "Taxus"],
+      shrubs: ["Corylus", "Crataegus", "Sambucus", "Prunus", "Cornus", "Euonymus", "Rosa", "Viburnum", "Ligustrum", "Berberis", "Frangula", "Rhamnus", "Lonicera", "Ilex", "Hedera"],
+      composites: ["Asteraceae"], mints: ["Lamiaceae"], "spore-plants": ["Bryophyta", "Marchantiophyta", "Polypodiopsida"],
+      "plant-families": ["Magnoliopsida", "Liliopsida"], songbirds: ["Passeriformes"], "bird-orders": ["Aves"],
+      swimmers: ["Anseriformes", "Podicipediformes", "Suliformes", "Gruiformes", "Charadriiformes", "Pelecaniformes", "Alcedinidae"],
+      lichens: ["Lecanoromycetes"], brackets: ["Polyporales", "Hymenochaetales"], mushrooms: ["Agaricales", "Boletales", "Russulales"],
+      "fungus-families": ["Fungi"], spiders: ["Araneae"], snails: ["Gastropoda"], "many-legs": ["Isopoda", "Diplopoda", "Chilopoda"],
+      spineless: ["Animalia"], beetles: ["Coleoptera"], moths: ["Lepidoptera"], wasps: ["Hymenoptera"], "insect-orders": ["Insecta"],
+      dragonflies: ["Odonata"], amphibians: ["Amphibia"], hoverflies: ["Syrphidae"], ladybirds: ["Coccinellidae"], mammals: ["Mammalia"],
+      bees: ["Apidae", "Andrenidae", "Megachilidae", "Halictidae", "Colletidae", "Melittidae"],
+      "plant-parasites": ["Cynipidae", "Cecidomyiidae", "Eriophyidae", "Pucciniales", "Erysiphaceae", "Rhytisma"],
+      waterside: [
+        "Alnus", "Phragmites", "Typha", "Iris", "Caltha", "Nymphaea", "Nuphar", "Lythrum", "Filipendula", "Petasites", "Butomus",
+        "Sagittaria", "Mentha", "Lycopus", "Eupatorium", "Lemna", "Hydrocharis", "Sparganium", "Hottonia", "Menyanthes", "Stratiotes", "Potamogeton",
+      ],
+      "winter-birds": ["Aves"], "autumn-mushrooms": ["Agaricomycetes"],
+      "early-bloomers": [
+        "Anemonoides", "Ficaria", "Corydalis", "Pulmonaria", "Galanthus", "Leucojum", "Tussilago", "Viola", "Primula",
+        "Gagea", "Scilla", "Hepatica", "Petasites", "Adoxa", "Lathraea", "Chrysosplenium", "Caltha",
+      ],
+      "summer-butterflies": ["Papilionidae", "Pieridae", "Nymphalidae", "Lycaenidae", "Hesperiidae", "Riodinidae"],
+    };
+    for (const [id, wanted] of Object.entries(expected)) expect(names(goals.find((goal) => goal.id === id)!.within), id).toEqual(wanted);
     for (const tree of TREES) expect(taxa.rank[country.positionOf.get(tree)!]).toBe(country.file.ranks.indexOf("genus"));
+    for (const newcomer of NEWCOMERS) expect(isSpecies(country, country.positionOf.get(newcomer)!)).toBe(true);
   });
 
-  it("can be finished in every state", () => {
-    for (const { id: area } of country.areas.slice(1)) {
-      const view = viewOf(area);
-      const reached = new Map(goals.map(({ id }) => [id, new Set<number>()]));
-      for (let species = country.firstSpecies; species < country.size; species++) {
-        if (!view.records[species]) continue;
-        const find = toFind(country, viewOf, { taxon: taxa.id[species]!, on: null, area, confirmed: true });
-        for (const goal of goals) {
-          const taxon = matches(goal, find);
-          if (taxon !== null) reached.get(goal.id)!.add(taxon);
-        }
+  /** The taxa that fill each goal when every species recorded in the area is found there. */
+  const reachedIn = (area: string) => {
+    const view = viewOf(area);
+    const reached = new Map(goals.map(({ id }) => [id, new Set<number>()]));
+    for (let species = country.firstSpecies; species < country.size; species++) {
+      if (!view.records[species]) continue;
+      const find = toFind(country, viewOf, { taxon: taxa.id[species]!, on: null, area, confirmed: true });
+      for (const goal of goals) {
+        const taxon = matches(goal, find);
+        if (taxon !== null) reached.get(goal.id)!.add(taxon);
       }
-      for (const { id, count } of goals) expect(reached.get(id)!.size, `${area} ${id}`).toBeGreaterThanOrEqual(count);
     }
+    return ({ id, count }: Goal) => reached.get(id)!.size >= count;
+  };
+
+  it("can be finished in every region, except in three with very few records", () => {
+    const stuck = country.regions.filter(({ id }) => {
+      const possible = reachedIn(id);
+      return LEVELS.some((level) => level.goals.filter(possible).length < ENOUGH);
+    });
+    expect(stuck.map(({ name }) => name)).toEqual(["Appenzell Innerrhoden", "Koroška", "Zasavska"]);
+  }, 30_000);
+
+  it("have seasons that can be finished in every country", () => {
+    for (const { id } of country.countries) expect(SEASONS.filter((season) => !reachedIn(id)(season)), id).toEqual([]);
   });
 
-  it("starts with trees", () => {
-    const first = ["Betula pendula", "Fagus sylvatica", "Picea abies", "Quercus robur", "Acer platanoides"];
+  it("start with trees and shrubs", () => {
+    const first = ["Fagus sylvatica", "Picea abies", "Hedera helix"];
     const journey = play(first.map((name) => toFind(country, viewOf, saved(name))));
-    expect(journey.chapter).toBe(1);
     expect(journey.level).toBe(1);
   });
 });
@@ -91,7 +117,7 @@ const NOW = Date.parse("2026-12-27T12:00:00Z");
 
 const observation = (id: number, name: string, more: Partial<Observation> = {}): Observation => ({
   id, observed_on: "2019-05-01", updated_at: "2026-12-20T10:00:00+01:00", quality_grade: "research",
-  taxon: { id: taxa.id[named(name)]!, name, rank_level: 10, ancestor_ids: [] }, place_ids: [7207, PLACES["DE-BY"]!],
+  taxon: { id: taxa.id[named(name)]!, name, rank_level: 10, ancestor_ids: [] }, place_ids: [7207, PLACES.areas["DE-BY"]],
   place_guess: "Isar, München", obscured: false, photos: [], ...more,
 });
 
@@ -124,7 +150,7 @@ describe("iNaturalist observations", () => {
     });
     expect(of({ observed_on: null })).toMatchObject({ on: null, confirmed: true });
     expect(of({ quality_grade: "needs_id" })!.confirmed).toBe(false);
-    expect(of({ place_ids: [7207] })!.area).toBeNull();
+    expect(of({ place_ids: [7207] })!.area).toBe("DE");
     expect(of({ quality_grade: "casual" })).toBeNull();
     expect(of({ taxon: null })).toBeNull();
   });
@@ -138,11 +164,19 @@ describe("iNaturalist observations", () => {
     expect(of({ place_guess: null })).not.toHaveProperty("place");
   });
 
-  it("ignores kingdoms that are not in play", () => {
-    expect(viewOf("DE").records[named("Fuligo septica")]).toBe(0);
-    expect(toSaved(country, observation(1, "Fuligo septica", {
-      taxon: { id: taxa.id[named("Fuligo septica")]!, name: "Fuligo septica", rank_level: 10, ancestor_ids: [48460, 47686] },
+  it("ignores kingdoms that are not on the map", () => {
+    expect(toSaved(country, observation(1, "Turdus merula", {
+      taxon: { id: 999999997, name: "Fuligo septica", rank_level: 10, ancestor_ids: [48460, 47686] },
     }))).toBeNull();
+  });
+
+  it("know the region of a find, also outside Germany", () => {
+    expect(toSaved(country, observation(1, "Turdus merula", { place_ids: [97391, 8057] }))).toMatchObject({ area: "AT" });
+    expect(toSaved(country, observation(1, "Turdus merula", { place_ids: [97391, 7236, 12678] }))).toMatchObject({ area: "CH-ZH" });
+    expect(toSaved(country, observation(1, "Turdus merula", { place_ids: [8147] }))).toMatchObject({ area: "LU" });
+    expect(toSaved(country, observation(1, "Turdus merula", { place_ids: [97391] }))).toMatchObject({ area: null });
+    expect(Object.keys(PLACES.areas).sort()).toEqual(country.regions.map(({ id }) => id).sort());
+    expect(Object.keys(PLACES.countries).sort()).toEqual(country.countries.map(({ id }) => id).sort());
   });
 
   it("uses the closest taxon that is known", () => {
@@ -164,10 +198,10 @@ describe("what a record unlocks", () => {
     expect(unlockedBy({ id: 999999998, name: "Turdus merula", rank_level: 11, ancestor_ids: [1, thrushes] }).size).toBe(0);
   });
 
-  it("is every group of a species, also when it is missing from our list", () => {
+  it("is nothing when the species is not on the map", () => {
     const stranger = { id: 999999999, name: "Turdus novus", rank_level: 10, ancestor_ids: [1, thrushes, 999999999] };
     expect(toSaved(country, observation(1, "Turdus merula", { taxon: stranger }))).toMatchObject({ taxon: thrushes, unlisted: "Turdus novus" });
-    expect([...unlockedBy(stranger)]).toEqual(pathOf(country, named("Turdus")).filter((step) => step !== null));
+    expect(unlockedBy(stranger).size).toBe(0);
   });
 });
 
@@ -184,6 +218,7 @@ describe("reading a player's records", () => {
     expect({ readAt, changed }).toEqual({ readAt: NOW, changed: "2026-12-20T10:00:00+01:00" });
     expect(urls.map(({ searchParams }) => searchParams.get("id_above"))).toEqual([null, "200", "400"]);
     expect(urls[0]!.searchParams.get("taxon_id")).toBe("1,47170,47126");
+    expect(urls[0]!.searchParams.get("place_id")!.split(",")).toHaveLength(10);
     expect(steps).toEqual([[200, 450], [400, 450], [450, 450]]);
   });
 
@@ -229,6 +264,32 @@ describe("reading a player's records", () => {
     const at = (id: number, more: Partial<SavedFind> = {}) => saved("Turdus merula", { observation: id, ...more });
     const old = [at(1, { confirmed: false }), at(2), at(3)];
     const now = [at(1), at(2), at(3, { taxon: 13094 }), at(4), at(5, { confirmed: false }), at(6, { taxon: 3 }), at(7, { taxon: 3, unlisted: "Avis nova" })];
-    expect(newlyConfirmed(country, old, now).map(({ observation: id }) => id)).toEqual([1, 3, 4, 7]);
+    expect(newlyConfirmed(country, old, now).map(({ observation: id }) => id)).toEqual([1, 3, 4]);
+  });
+});
+
+describe("the places of a species", () => {
+  const places = (...areas: (string | null)[]) => placesOf(country, areas.map((area) => ({ area }))).map(({ id }) => id);
+
+  it("are the countries and states of its observations, each once", () => {
+    expect(places("DE-BY")).toEqual(["DE", "DE-BY"]);
+    expect(places("DE-BE", "AT", "DE-BY", "DE-BY")).toEqual(["DE", "DE-BY", "DE-BE", "AT"]);
+    expect(places("DE-BY", "AT", "AT")).toEqual(["AT", "DE", "DE-BY"]);
+    expect(places("CH-ZH", null, "LU", "CH", "AT-9", "CH-ZH")).toEqual(["CH", "CH-ZH", "AT", "AT-9", "LU"]);
+    expect(places(null)).toEqual([]);
+    expect(places()).toEqual([]);
+  });
+
+  it("have a rarity, where Germany is the sum of its states", () => {
+    const species = named("Turdus merula");
+    const states = country.areas.filter(({ id }) => id.startsWith("DE-"));
+    expect(states).toHaveLength(16);
+    expect(viewOf("DE").records[species]).toBe(states.reduce((sum, { id }) => sum + viewOf(id).records[species]!, 0));
+    expect(viewOf("DE").totals.records).toBeLessThan(viewOf("CE").totals.records);
+  });
+
+  it("are drawn for pretend finds from where the species is reported", () => {
+    const species = named("Haliaeetus albicilla");
+    for (const share of [0, 0.3, 0.6, 0.999999]) expect(viewOf(somewhere(country, species, () => share)).records[species]).toBeGreaterThan(0);
   });
 });

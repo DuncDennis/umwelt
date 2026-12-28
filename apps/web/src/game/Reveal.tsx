@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
-import { LEVELS, XP, total, type Outcome } from "@umwelt/game-core";
-import { commonName, isSpecies, lineage, shortName } from "../data/country";
-import { DarkHex } from "../hex/DarkHex";
+import { LEVELS, TITLES, XP, total, type Outcome } from "@umwelt/game-core";
+import { commonName, lineage, shortName } from "../data/country";
 import { FacetPhoto, SHARP } from "../hex/FacetPhoto";
 import { HexText } from "../hex/HexShape";
-import { goalText, seasonText } from "../text";
+import { goalText, levelText, seasonText } from "../text";
 import { useAtlas } from "../ui/atlas";
 import type { SavedFind, ViewOf } from "./finds";
 import { Rarity } from "./Rarity";
@@ -35,22 +34,23 @@ export function Reveal({ find, outcome, viewOf, more, onClose }: {
     return () => clearTimeout(timer);
   }, [step, done]);
 
-  const name = find.unlisted ?? commonName(country, taxon, language);
+  const name = commonName(country, taxon, language);
   const sharpness = done ? SHARP : 1 + Math.floor(((SHARP - 1) * step * step) / (path.length * path.length));
   const { xp } = outcome;
-  const up = outcome.level.after > outcome.level.before;
+  /** A single find can complete several levels when the later ones were ready. */
+  const reached = outcome.levels.at(-1);
   const earned: [string, number][] = [
     [t.reveal.branches(xp.branches / XP.branch), xp.branches],
     [t.reveal.rarity, xp.rarity],
     [t.reveal.again, xp.repeat],
     [t.reveal.goals(outcome.goals.length), xp.goals],
-    [t.reveal.chapters(outcome.chapters.length), xp.chapters],
+    [t.reveal.levels(outcome.levels.length), xp.levels],
     [t.reveal.season, xp.seasons],
   ];
 
   return (
     <Sheet label={t.reveal.label(name)} className={`reveal ${done ? "done" : ""}`} onClose={onClose}>
-      <div className="portrait" onClick={() => setStep(path.length)}>{isSpecies(country, taxon) ? <FacetPhoto species={taxon} rings={sharpness} /> : <DarkHex taxon={taxon} />}</div>
+      <div className="portrait" onClick={() => setStep(path.length)}><FacetPhoto species={taxon} rings={sharpness} /></div>
       <ol className="branch">
         {path.map((above, i) => (
           <li key={above} className={i < step ? "lit" : undefined}>
@@ -63,9 +63,7 @@ export function Reveal({ find, outcome, viewOf, more, onClose }: {
       {done && (
         <div className="result">
           <h2>{name}</h2>
-          {isSpecies(country, taxon)
-            ? <Rarity species={taxon} area={find.area} viewOf={viewOf} />
-            : <p>{t.reveal.unlisted}</p>}
+          <Rarity species={taxon} finds={[find]} viewOf={viewOf} />
           {find.confirmed ? (
             <dl>
               {earned.filter(([, value]) => value > 0).map(([label, value]) => (
@@ -82,10 +80,11 @@ export function Reveal({ find, outcome, viewOf, more, onClose }: {
               {outcome.seasons.map(({ season }) => <li key={season.id}><span>{t.reveal.goalReached}</span> {seasonText(t, season).title}</li>)}
             </ul>
           )}
-          {up && (
+          {reached && (
             <div className="level-up">
-              <HexText text={LEVELS[outcome.level.after]!.title} />
-              <p>{t.game.level(outcome.level.after)}</p>
+              <HexText text={TITLES[LEVELS.indexOf(reached) + 1]!} />
+              <p>{t.game.level(LEVELS.indexOf(reached) + 1)}</p>
+              {outcome.levels.map((level) => <p key={level.id}>{levelText(t, level).learned}</p>)}
             </div>
           )}
           <button type="button" className="primary" onClick={onClose}>{more > 0 ? t.reveal.next(more) : t.reveal.back}</button>

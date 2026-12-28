@@ -3,7 +3,7 @@ import { commonName } from "../data/country";
 import { DarkHex } from "../hex/DarkHex";
 import { inArea, seasonText } from "../text";
 import { useAtlas } from "../ui/atlas";
-import { GoalPips, GoalRow, suggestionsFor } from "./Story";
+import { GoalPips, GoalRow, suggestionsFor } from "./Levels";
 import { Sheet } from "./Sheet";
 import { today, type Game } from "./useGame";
 
@@ -68,7 +68,6 @@ export function SeasonCard({ season, game, onSpecies, onClose }: {
   const isOpen = open.season === season;
   const taxa = reached(game, season, open.edition);
   const years = won(game, season);
-  const state = country.areas.find(({ id }) => id === game.area)!;
   const suggestions = isOpen && taxa.size < season.count
     ? suggestionsFor(game, country, (find) => {
       const taxon = matches(season, find);
@@ -82,7 +81,7 @@ export function SeasonCard({ season, game, onSpecies, onClose }: {
       {isOpen && (
         <p className="goal-state">
           <GoalPips goal={season} progress={Math.min(taxa.size, season.count)} />{" "}
-          {taxa.size >= season.count ? t.storyPage.goalDone : t.outOf(taxa.size, season.count)}
+          {taxa.size >= season.count ? t.levelsPage.goalDone : t.outOf(taxa.size, season.count)}
         </p>
       )}
       <p>{hint}</p>
@@ -90,8 +89,8 @@ export function SeasonCard({ season, game, onSpecies, onClose }: {
       {years.length > 0 && <p>{t.seasons.wonIn(years.map((year) => (season.from <= season.to ? `${year}` : `${year}/${String(year + 1).slice(2)}`)))}</p>}
       {suggestions.length > 0 && (
         <>
-          <h3>{t.storyPage.mostReported(inArea(state, language))}</h3>
-          <p>{t.storyPage.tapForPhoto}</p>
+          <h3>{t.levelsPage.mostReported(inArea(country.file.country, language))}</h3>
+          <p>{t.levelsPage.tapForPhoto}</p>
           <ul className="tiles">
             {suggestions.map((species) => (
               <li key={species}>

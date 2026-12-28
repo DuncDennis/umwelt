@@ -11,7 +11,7 @@ from pathlib import Path
 import duckdb
 
 # west, south, east, north. A little wider than the region itself.
-GERMANY = (5.8, 47.2, 15.1, 55.1)
+CENTRAL_EUROPE = (5.7, 45.3, 24.2, 55.2)
 
 
 def read_table(path: Path) -> str:
@@ -59,4 +59,4 @@ def extract(data: Path, bbox: tuple[float, float, float, float]) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, default=Path(__file__).parent / "data")
-    extract(parser.parse_args().data, GERMANY)
+    extract(parser.parse_args().data, CENTRAL_EUROPE)

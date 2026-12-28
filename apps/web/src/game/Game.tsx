@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ComponentProps } from "react";
-import { LEVELS, STORY, type Goal, type Season } from "@umwelt/game-core";
+import { LEVELS, TITLES, levelShare, needed, type Goal, type Season } from "@umwelt/game-core";
 import { ROOT, commonName, isSpecies, lineage, settle, shortName, speciesTotal, type Language } from "../data/country";
 import { useCountry, type Loaded } from "../data/load";
 import { prepareDefaultPhotos } from "../data/defaultPhoto";
@@ -7,7 +7,7 @@ import { ONLINE } from "../host";
 import { HexText } from "../hex/HexShape";
 import { cellAt, hexPath } from "../hex/grid";
 import { outside } from "../map/levels";
-import { TEXTS, areaName, chapterText, useLanguage } from "../text";
+import { TEXTS, levelText, useLanguage } from "../text";
 import { AtlasContext, useAtlas } from "../ui/atlas";
 import { LevelBar } from "../ui/LevelBar";
 import { Branches, Legend } from "../world/Branches";
@@ -20,7 +20,7 @@ import { LockedCard } from "./LockedCard";
 import { Reveal } from "./Reveal";
 import { SpeciesCard } from "./SpeciesCard";
 import { SeasonCard, SeasonRow, Seasons } from "./Seasons";
-import { GoalCard, Story, StoryGoals } from "./Story";
+import { GoalCard, LevelGoals, Levels } from "./Levels";
 import { useGame, type Celebration, type Game as GameState } from "./useGame";
 import "./game.css";
 
@@ -32,7 +32,7 @@ export function Game() {
   return <Play {...data} language={language} onLanguage={toggleLanguage} />;
 }
 
-const TABS = ["world", "story", "finds"] as const;
+const TABS = ["world", "levels", "finds"] as const;
 type Tab = (typeof TABS)[number];
 const tabNow = () => TABS.find((tab) => `#${tab}` === location.hash) ?? "world";
 
@@ -86,7 +86,7 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
 
   const atlas = useMemo(() => ({ country, photos, language, t }), [country, photos, language, t]);
   const whole = viewOf(country.file.country.id);
-  const chapter = STORY[journey.chapter];
+  const level = LEVELS[journey.level];
   const openGoal = (goal: Goal) => setPanel({ kind: "goal", goal });
   const openSeason = (season: Season) => setPanel({ kind: "season", season });
   const openSpecies = useCallback((species: number) => setPanel({ kind: "species", species }), []);
@@ -108,14 +108,6 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
       <div className="game" data-tab={tab}>
         <header>
           <h1><HexText text="umwelt" rows={17} /></h1>
-          <label>
-            <span className="hidden">{t.game.yourState}</span>
-            <select id="state" value={game.area} onChange={(event) => game.setArea(event.target.value)}>
-              {country.areas.slice(1).map((area) => (
-                <option key={area.id} value={area.id}>{areaName(area, language)}</option>
-              ))}
-            </select>
-          </label>
           <button type="button" lang={language === "en" ? "de" : "en"} aria-label={t.switchLanguage} onClick={onLanguage}>
             {language.toUpperCase()}
           </button>
@@ -145,14 +137,14 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
             <GroupTeaser taxon={focus} view={whole} onOpen={() => openGroup(focus)} />
             <Explorer view={whole} layout={layout} focus={focus} unlocked={seen} found={found} onOpen={open} />
             <Legend focus={focus} />
-            {chapter && (
+            {level && (
               <div className="next">
-                <p><a href="#story">{t.game.chapter(journey.chapter + 1, chapterText(t, chapter).title)}</a></p>
-                <StoryGoals chapter={chapter} game={game} onGoal={openGoal} />
+                <p><a href="#levels">{t.game.next(journey.level + 1, levelText(t, level).title)}</a></p>
+                <LevelGoals level={level} game={game} onGoal={openGoal} />
               </div>
             )}
             <div className="next">
-              <p><a href="#story">{t.seasons.label}</a></p>
+              <p><a href="#levels">{t.seasons.label}</a></p>
               <ul><SeasonRow game={game} onOpen={openSeason} /></ul>
             </div>
           </section>
@@ -160,7 +152,7 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
             {tab === "finds" ? <FindList game={game} onSpecies={openSpecies} /> : (
               <>
                 <Seasons game={game} onSeason={openSeason} />
-                <Story game={game} onGoal={openGoal} />
+                <Levels game={game} onGoal={openGoal} />
               </>
             )}
           </div>
@@ -216,25 +208,26 @@ function Explorer({ onOpen, ...props }: Omit<ComponentProps<typeof World>, "poin
   );
 }
 
-const XP_CELLS = 18;
+const CELLS = 18;
 
-/** The player: level name and the way to the next one, as a row of facets. */
-function Self({ game: { journey: { level, xp } } }: { game: GameState }) {
+/** The player: title and the way to the next level, as a row of facets. */
+function Self({ game: { journey: { level, xp, progress } } }: { game: GameState }) {
   const { t } = useAtlas();
-  const { title, from } = LEVELS[level]!;
-  const next = LEVELS[level + 1];
-  const share = next ? (xp - from) / (next.from - from) : 1;
+  const title = TITLES[level]!;
+  const next = LEVELS[level];
+  const share = next ? levelShare(next, progress) : 1;
+  const done = next ? next.goals.filter(({ id, count }) => progress.get(id)! >= count).length : 0;
   return (
     <section className="self" aria-label={t.game.you}>
       <HexText key={title} text={title} />
       <p>{t.game.level(level)}</p>
-      <svg viewBox={`-1 -1.05 ${((XP_CELLS + 0.5) * Math.sqrt(3) + 0.2).toFixed(2)} 3.6`} aria-hidden="true">
+      <svg viewBox={`-1 -1.05 ${((CELLS + 0.5) * Math.sqrt(3) + 0.2).toFixed(2)} 3.6`} aria-hidden="true">
         {[0, 1].map((row) =>
-          Array.from({ length: XP_CELLS }, (_, i) => (
-            <path key={`${row}/${i}`} d={hexPath([cellAt(i, row)], 0.86)} className={i * 2 + row < share * XP_CELLS * 2 ? "on" : undefined} />
+          Array.from({ length: CELLS }, (_, i) => (
+            <path key={`${row}/${i}`} d={hexPath([cellAt(i, row)], 0.86)} className={i * 2 + row < Math.floor(share * CELLS * 2) ? "on" : undefined} />
           )))}
       </svg>
-      <p>{next ? t.game.xpOf(xp, next.from) : t.game.xp(xp)}</p>
+      <p>{next ? t.game.goalsOf(done, needed(next)) : t.game.allLevels}<br /><small>{t.game.xp(xp)}</small></p>
     </section>
   );
 }

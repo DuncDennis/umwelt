@@ -1,5 +1,5 @@
 import { RANKS, TIERS, isTypical, type Find, type Path } from "@umwelt/game-core";
-import { ROOT, isSpecies, lineage, type AreaView, type Country } from "../data/country";
+import { ROOT, countryOf, isSpecies, isState, lineage, recordsByRegion, type Area, type AreaView, type Country } from "../data/country";
 
 /** A photo of an observation. Its author is the player. */
 export interface OwnPhoto {
@@ -11,15 +11,15 @@ export interface OwnPhoto {
 
 /** A find as it is kept on the device. Everything else about the game is worked out from these. */
 export interface SavedFind {
-  /** iNaturalist taxon id. The closest group that we know if the species is not on our list. */
+  /** iNaturalist taxon id. The closest group that we know if the species is not on the map. */
   taxon: number;
-  /** The scientific name of a species that is not on our list. */
+  /** The scientific name of a species that is not on the map. Such a find changes nothing. */
   unlisted?: string;
   /** Day of the observation, as in 2026-12-27. Null when iNaturalist hides it. */
   on: string | null;
   /** iNaturalist observation id. Practice finds have none. */
   observation?: number;
-  /** The state it was found in, or null if that is not known. */
+  /** The region it was found in, or null if that is not known. */
   area: string | null;
   /** Whether the iNaturalist community agrees on what it is. */
   confirmed: boolean;
@@ -37,14 +37,29 @@ export function pathOf(country: Country, taxon: number): Path {
   return path;
 }
 
-/** Only finds with a species unlock anything. It does not have to be on our list. */
-export function hasSpecies(country: Country, { taxon, unlisted }: SavedFind): boolean {
-  return unlisted !== undefined || isSpecies(country, country.positionOf.get(taxon)!);
+/** Only finds of a species that is on the map unlock anything. */
+export function hasSpecies(country: Country, { taxon }: SavedFind): boolean {
+  return isSpecies(country, country.positionOf.get(taxon)!);
+}
+
+/**
+ * Where the observations of a species were made: each country, followed by its states, those with the most first.
+ * Observations without a known place are left out.
+ */
+export function placesOf(country: Country, finds: readonly Pick<SavedFind, "area">[]): Area[] {
+  const counts = new Map<string, number>();
+  for (const { area } of finds) {
+    if (area === null) continue;
+    for (const id of new Set([countryOf(area), area])) counts.set(id, (counts.get(id) ?? 0) + 1);
+  }
+  const visited = (areas: readonly Area[]) => areas.filter(({ id }) => counts.has(id)).sort((a, b) => counts.get(b.id)! - counts.get(a.id)!);
+  const states = visited(country.regions.filter(({ id }) => isState(id)));
+  return visited(country.countries).flatMap((place) => [place, ...states.filter(({ id }) => countryOf(id) === place.id)]);
 }
 
 export type ViewOf = (area: string) => AreaView;
 
-/** How rare a species is in the whole country and in one state, both within its own group. */
+/** How rare a species is in all of Central Europe and in one region of it, both within its own group. */
 export interface TwoTiers {
   country: Find["tiers"]["country"];
   state: Find["tiers"]["state"];
@@ -62,11 +77,13 @@ export function tiersOf(country: Country, viewOf: ViewOf, taxon: number, area: s
 
 export function toFind(country: Country, viewOf: ViewOf, saved: SavedFind): Find {
   const taxon = country.positionOf.get(saved.taxon)!;
-  const { typical, ...tiers } = tiersOf(country, viewOf, taxon, saved.area);
-  return { path: pathOf(country, taxon), toSpecies: hasSpecies(country, saved), on: saved.on, counts: saved.confirmed, tiers, typical };
+  // Where iNaturalist hides the state, only the country may be known. That is no region to compare with.
+  const region = country.regions.some(({ id }) => id === saved.area) ? saved.area : null;
+  const { typical, ...tiers } = tiersOf(country, viewOf, taxon, region);
+  return { path: pathOf(country, taxon), on: saved.on, counts: saved.confirmed, tiers, typical };
 }
 
-/** Draws species at random, each as likely as its share of all records in the region. */
+/** Draws species at random, each as likely as its share of all records in the area. */
 export function walk(country: Country, view: AreaView, count: number, random: () => number = Math.random): number[] {
   const drawn = new Set<number>();
   const wanted = Math.min(count, view.totals.species);
@@ -81,4 +98,12 @@ export function walk(country: Country, view: AreaView, count: number, random: ()
     }
   }
   return [...drawn];
+}
+
+/** A region for a pretend find, drawn from those where the species is reported, each as likely as its records there. */
+export function somewhere(country: Country, species: number, random: () => number = Math.random): string {
+  const records = recordsByRegion(country, species);
+  let left = random() * records.reduce((sum, count) => sum + count, 0);
+  const at = records.findIndex((count) => (left -= count) < 0);
+  return country.regions[at]!.id;
 }

@@ -10,6 +10,7 @@ import { TEXTS, areaName, inArea, useLanguage } from "./text";
 import { AtlasContext } from "./ui/atlas";
 import { CircleMap } from "./ui/CircleMap";
 import { LevelBar } from "./ui/LevelBar";
+import { RegionOptions } from "./ui/RegionOptions";
 import { BranchList, SpeciesList } from "./ui/Lists";
 import { Search } from "./ui/Search";
 import { SpeciesSheet } from "./ui/SpeciesSheet";
@@ -103,9 +104,8 @@ function Explorer({ country, photos, language, onLanguage }: {
         <label className="area">
           <span className="hidden">{t.atlas.region}</span>
           <select value={place.area} onChange={(event) => go({ area: event.target.value, page: 0 })}>
-            {country.areas.map((one) => (
-              <option key={one.id} value={one.id}>{areaName(one, language)}</option>
-            ))}
+            <option value={country.file.country.id}>{areaName(country.file.country, language)}</option>
+            <RegionOptions />
           </select>
         </label>
         <button type="button" className="tool" lang={language === "en" ? "de" : "en"} aria-label={t.switchLanguage} onClick={onLanguage}>
