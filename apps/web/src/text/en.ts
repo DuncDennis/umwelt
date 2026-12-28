@@ -201,7 +201,7 @@ export const en = {
     next: "Next photo",
     /** The photo that iNaturalist shows first for a species. */
     defaultPhoto: "Species photo on iNaturalist",
-    toMap: "Go to the map",
+    toMap: "See on map",
     speciesPage: "Species page on iNaturalist",
     observations: (count: number) => (count === 1 ? "Your observation" : `Your ${number(count)} observations`),
     on: date,
