@@ -1,3 +1,5 @@
+import type { Kingdom } from "../data/country";
+
 const number = (value: number, digits = 0) =>
   value.toLocaleString("en", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const date = (day: string) =>
@@ -17,7 +19,8 @@ export const en = {
   /** From kingdom to species. */
   ranks: ["kingdom", "phylum", "class", "order", "family", "genus", "species"],
   tiers: { common: "common", uncommon: "uncommon", rare: "rare", epic: "epic", legendary: "legendary" },
-  odds: (oneIn: string) => `1 in ${oneIn} records`,
+  /** One record in this many of a kingdom. */
+  odds: (oneIn: string, kingdom: Kingdom) => `1 in ${oneIn} ${{ 1: "animal", 47126: "plant", 47170: "fungus" }[kingdom]} records`,
   outOf: (part: number, whole: number) => `${number(part)} of ${number(whole)}`,
   speciesOutOf: (part: number, whole: number) => `${number(part)} of ${number(whole)} species`,
   noPhoto: "No photo",
@@ -101,15 +104,24 @@ export const en = {
     rarity: "Rarity",
     notNature: "Rarity here means how rarely people report a species on iNaturalist, not necessarily how rare it is in nature.",
     whyNot: "Showy species near towns are reported often. Small, shy or hard-to-identify ones seem rarer than they are.",
-    rule: "All species of Central Europe are lined up by their number of observations. The least observed ones, which together make up only 0.1% of all observations, are legendary. The next 0.9% are epic, and so on:",
+    rule: (times: number) =>
+      `Each species is compared with its own kingdom: animals, plants or fungi. The fewer observations it has, the more surprising each one is. The yardstick is the average surprise of all observations in the kingdom. Species up to that are common. Each level after it is ${number(times)} times rarer than the one before.`,
+    /** The odds of the average observation in each kingdom. */
+    average: (animals: string, plants: string, fungi: string) =>
+      `In Central Europe, the average is a species with 1 in ${animals} animal, 1 in ${plants} plant or 1 in ${fungi} fungus observations.`,
     /** What the frame of a tier is made of. */
     frames: { common: "Bronze", uncommon: "Silver", rare: "Gold", epic: "Diamond", legendary: "Cosmic" },
-    shares: { common: "the other 80%", uncommon: "the next 15%", rare: "the next 4%", epic: "the next 0.9%", legendary: "the last 0.1%" },
-    /** The fewest and the most observations of a species in a tier. The common ones have no upper limit. */
-    counts: (species: number, from: number, to: number | null) =>
-      `${number(species)} species with ${to === null ? `${number(from)} or more` : `${number(from)} to ${number(to)}`} observations`,
+    /** How many times rarer than the average a tier is. The first one has no lower limit and the last one no upper limit. */
+    rarer: (from: number | null, to: number | null) => {
+      if (from === null) return "average or more often";
+      if (to === null) return `over ${number(from)} times rarer`;
+      return from === 1 ? `up to ${number(to)} times rarer` : `${number(from)} to ${number(to)} times rarer`;
+    },
+    species: (count: number) => `${number(count)} species`,
+    formula: (bits: number) =>
+      `In numbers: surprise = −log₂(share of the observations in the kingdom). The average is the entropy, and a level is ${number(bits)} bits wide.`,
     places: "The frames in your finds show the rarity in Central Europe. The card of a species adds each country and state where you observed it, worked out in the same way from the observations there.",
-    rarityData: "The numbers come from the iNaturalist open dataset of 27 November 2026. Only observations with a freely licensed photo and a confirmed species count. Species with fewer than 35 of these in Central Europe are not on the map.",
+    rarityData: "The numbers come from the iNaturalist open dataset of 27 November 2026: observations with a freely licensed photo and a confirmed species. Species with fewer than 35 of these in Central Europe are left out. So is all life that is not an animal, plant or fungus, such as bacteria, slime moulds and brown algae.",
     sources: "Sources",
     data: "Records and photos come from the iNaturalist open dataset, November 2026.",
     /** Followed by links to game-icons.net and its licence. */

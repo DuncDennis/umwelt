@@ -1,5 +1,5 @@
 import { TIERS, affinity } from "@umwelt/game-core";
-import { isState, oneIn, tierOf } from "../data/country";
+import { isState, lineage, oneIn, tierOf, type Kingdom } from "../data/country";
 import { hexPath, cellAt } from "../hex/grid";
 import { areaName, formatOdds, ofArea } from "../text";
 import { useApp } from "../ui/app";
@@ -20,7 +20,8 @@ export function Rarity({ species, finds, viewOf }: { species: number; finds: rea
   const { country, language, t } = useApp();
   const { country: whole } = country.file;
   const places = placesOf(country, finds);
-  const odds = (area: string) => oneIn(viewOf(area), species);
+  const kingdom = country.file.taxa.id[lineage(country, species)[0]!] as Kingdom;
+  const odds = (area: string) => oneIn(country, viewOf(area), species);
   return (
     <div className="rarity">
       {[whole, ...places].map((place) => {
@@ -31,7 +32,7 @@ export function Rarity({ species, finds, viewOf }: { species: number; finds: rea
             <span>{areaName(place, language)}</span>
             <Pips filled={known ? view.tier[species]! + 1 : 0} />
             <b>{known ? t.tiers[tierOf(view, species)] : t.card.neverRecorded}</b>
-            <small>{known && t.odds(formatOdds(odds(place.id), t))}</small>
+            <small>{known && t.odds(formatOdds(odds(place.id), t), kingdom)}</small>
           </div>
         );
       })}

@@ -1,4 +1,4 @@
-import { TIERS, assignTiers, type Tier } from "@umwelt/game-core";
+import { TIERS, assignTiers, averageSurprise, type Tier } from "@umwelt/game-core";
 
 /**
  * The file written by pipeline/build.py. Taxa are columns, with parents before children.
@@ -30,7 +30,8 @@ export const ROOT = -1;
  * Animals, plants and fungi, by iNaturalist taxon id. The data file also holds slime moulds, algae
  * outside the plants, bacteria and viruses. They are left out for now because they are hard to photograph.
  */
-export const KINGDOMS: readonly number[] = [1, 47126, 47170];
+export const KINGDOMS = [1, 47126, 47170] as const;
+export type Kingdom = (typeof KINGDOMS)[number];
 
 export interface Country {
   file: CountryFile;
@@ -130,17 +131,24 @@ export function viewArea(country: Country, areaId: string): AreaView {
   const { size, firstSpecies } = country;
   const { parent } = country.file.taxa;
   const local = areaRecords(country, areaId);
-  const recorded = new Map<number, number>();
-  for (let taxon = firstSpecies; taxon < size; taxon++) if (local[taxon]) recorded.set(taxon, local[taxon]!);
+  // Species are compared within their kingdom.
+  const recorded = new Map(country.kingdoms.map((id) => [country.positionOf.get(id)!, new Map<number, number>()]));
+  const kingdom = new Int32Array(size);
+  for (let taxon = 0; taxon < size; taxon++) {
+    kingdom[taxon] = parent[taxon] === ROOT ? taxon : kingdom[parent[taxon]!]!;
+    if (taxon >= firstSpecies && local[taxon]) recorded.get(kingdom[taxon]!)!.set(taxon, local[taxon]!);
+  }
 
   const tier = new Uint8Array(size);
   const records = Uint32Array.from(local);
   const species = new Uint32Array(size);
   const best = new Int32Array(size).fill(ROOT);
-  for (const [taxon, name] of assignTiers(recorded)) {
-    tier[taxon] = TIERS.indexOf(name);
-    species[taxon] = 1;
-    best[taxon] = taxon;
+  for (const members of recorded.values()) {
+    for (const [taxon, name] of assignTiers(members)) {
+      tier[taxon] = TIERS.indexOf(name);
+      species[taxon] = 1;
+      best[taxon] = taxon;
+    }
   }
 
   const totals = { records: 0, species: 0 };
@@ -175,23 +183,21 @@ export function tierOf(view: AreaView, taxon: number): Tier {
   return TIERS[view.tier[taxon]!]!;
 }
 
-/** For each tier its number of species in an area, and the fewest and most records that one of them has. */
-export function recordsPerTier(country: Country, view: AreaView): { species: number; from: number; to: number }[] {
-  const tiers = TIERS.map(() => ({ species: 0, from: Infinity, to: 0 }));
-  for (let taxon = country.firstSpecies; taxon < country.size; taxon++) {
-    const records = view.records[taxon]!;
-    if (records === 0) continue;
-    const tier = tiers[view.tier[taxon]!]!;
-    tier.species += 1;
-    tier.from = Math.min(tier.from, records);
-    tier.to = Math.max(tier.to, records);
-  }
-  return tiers;
+/** The number of species of each tier in an area. */
+export function speciesPerTier(country: Country, view: AreaView): number[] {
+  const counts = TIERS.map(() => 0);
+  for (let taxon = country.firstSpecies; taxon < country.size; taxon++) if (view.species[taxon]) counts[view.tier[taxon]!]! += 1;
+  return counts;
 }
 
-/** One record in this many of the area is of the species, which has to be recorded there. */
-export function oneIn(view: AreaView, species: number): number {
-  return view.totals.records / view.records[species]!;
+/** One record in this many of the species' kingdom is of the species, which has to be recorded in the area. */
+export function oneIn(country: Country, view: AreaView, species: number): number {
+  return view.records[lineage(country, species)[0]!]! / view.records[species]!;
+}
+
+/** The odds of a species that is as surprising as the average record of its kingdom. Rarer ones are not common. */
+export function typicalOneIn(country: Country, view: AreaView, kingdom: number): number {
+  return 2 ** averageSurprise(speciesBelow(country, view, kingdom).map((species) => view.records[species]!));
 }
 
 export function speciesTotal(view: AreaView, taxon: number): number {

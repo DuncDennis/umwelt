@@ -18,7 +18,7 @@ export const de: Texts = {
 
   ranks: ["Reich", "Stamm", "Klasse", "Ordnung", "Familie", "Gattung", "Art"],
   tiers: { common: "häufig", uncommon: "gelegentlich", rare: "selten", epic: "episch", legendary: "legendär" },
-  odds: (oneIn) => `1 von ${oneIn} Beobachtungen`,
+  odds: (oneIn, kingdom) => `1 von ${oneIn} ${{ 1: "Tierbeobachtungen", 47126: "Pflanzenbeobachtungen", 47170: "Pilzbeobachtungen" }[kingdom]}`,
   outOf: (part, whole) => `${number(part)} von ${number(whole)}`,
   speciesOutOf: (part, whole) => `${number(part)} von ${number(whole)} Arten`,
   noPhoto: "Kein Foto",
@@ -99,13 +99,21 @@ export const de: Texts = {
     rarity: "Seltenheit",
     notNature: "Seltenheit heißt hier, wie selten eine Art auf iNaturalist gemeldet wird, nicht unbedingt, wie selten sie in der Natur ist.",
     whyNot: "Auffällige Arten in der Nähe von Städten werden oft gemeldet. Kleine, scheue oder schwer bestimmbare Arten wirken seltener, als sie sind.",
-    rule: "Alle Arten Mitteleuropas werden nach der Zahl ihrer Beobachtungen geordnet. Die am seltensten beobachteten, die zusammen nur 0,1\u00a0% aller Beobachtungen ausmachen, sind legendär. Die nächsten 0,9\u00a0% sind episch, und so weiter:",
+    rule: (times) =>
+      `Jede Art wird mit ihrem eigenen Reich verglichen: Tiere, Pflanzen oder Pilze. Je weniger Beobachtungen sie hat, desto überraschender ist jede einzelne. Maßstab ist die durchschnittliche Überraschung aller Beobachtungen im Reich. Arten bis zu diesem Wert sind häufig. Jede weitere Stufe ist ${number(times)}-mal so selten wie die vorige.`,
+    average: (animals, plants, fungi) =>
+      `In Mitteleuropa entspricht der Durchschnitt einer Art mit 1 von ${animals} Tier-, 1 von ${plants} Pflanzen- oder 1 von ${fungi} Pilzbeobachtungen.`,
     frames: { common: "Bronze", uncommon: "Silber", rare: "Gold", epic: "Diamant", legendary: "Kosmisch" },
-    shares: { common: "die übrigen 80\u00a0%", uncommon: "die nächsten 15\u00a0%", rare: "die nächsten 4\u00a0%", epic: "die nächsten 0,9\u00a0%", legendary: "die letzten 0,1\u00a0%" },
-    counts: (species, from, to) =>
-      `${number(species)} Arten mit ${to === null ? `${number(from)} oder mehr` : `${number(from)} bis ${number(to)}`} Beobachtungen`,
+    rarer: (from, to) => {
+      if (from === null) return "Durchschnitt oder öfter";
+      if (to === null) return `über ${number(from)}-mal so selten`;
+      return from === 1 ? `bis ${number(to)}-mal so selten` : `${number(from)}- bis ${number(to)}-mal so selten`;
+    },
+    species: (count) => `${number(count)} Arten`,
+    formula: (bits) =>
+      `In Zahlen: Überraschung = −log₂(Anteil an den Beobachtungen im Reich). Der Durchschnitt ist die Entropie, und eine Stufe ist ${number(bits)} Bit breit.`,
     places: "Die Rahmen in deinen Funden zeigen die Seltenheit in Mitteleuropa. Auf der Karte einer Art steht sie auch für jedes Land und jede Region, in der du die Art beobachtet hast, genauso berechnet aus den Beobachtungen dort.",
-    rarityData: "Die Zahlen stammen aus dem offenen Datensatz von iNaturalist vom 27. November 2026. Es zählen nur Beobachtungen mit frei lizenziertem Foto und bestätigter Art. Arten mit weniger als 35 davon in Mitteleuropa sind nicht auf der Karte.",
+    rarityData: "Die Zahlen stammen aus dem offenen Datensatz von iNaturalist vom 27. November 2026: Beobachtungen mit frei lizenziertem Foto und bestätigter Art. Arten mit weniger als 35 davon in Mitteleuropa fehlen. Es fehlt auch alles Leben, das nicht zu den Tieren, Pflanzen oder Pilzen gehört, etwa Bakterien, Schleimpilze und Braunalgen.",
     sources: "Quellen",
     data: "Beobachtungen und Fotos stammen aus dem offenen Datensatz von iNaturalist, Stand November 2026.",
     icons: "Die meisten Symbole beruhen auf",

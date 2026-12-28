@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { KINGDOMS, ROOT, indexCountry, recordsPerTier, tierOf, viewsOf } from "../data/country";
+import { KINGDOMS, ROOT, indexCountry, speciesPerTier, tierOf, typicalOneIn, viewsOf } from "../data/country";
 import { branchesOf, isTypicalIn, newsOf, pathOf, placesOf, somewhere } from "./finds";
 import raw from "../../public/data/CE.json?raw";
 
@@ -16,13 +16,12 @@ describe("a typical species", () => {
   });
 });
 
-it("gives the species of Central Europe the levels that the info pop-up explains", () => {
-  const tiers = recordsPerTier(country, viewOf("CE"));
-  expect(tiers.reduce((sum, { species }) => sum + species, 0)).toBe(viewOf("CE").totals.species);
-  // A rarer level ends just below where the next one begins.
-  for (let i = 1; i < tiers.length; i++) expect(tiers[i]!.to).toBeLessThan(tiers[i - 1]!.from);
-  expect(tierOf(viewOf("CE"), named("Anas platyrhynchos"))).toBe("common");
-  expect(tierOf(viewOf("CE"), named("Lynx lynx"))).toBe("rare");
+it("rates the species of Central Europe within their kingdoms", () => {
+  const whole = viewOf("CE");
+  expect(speciesPerTier(country, whole).reduce((sum, species) => sum + species, 0)).toBe(whole.totals.species);
+  expect(["Anas platyrhynchos", "Canis lupus", "Lynx lynx", "Crex crex"].map((name) => tierOf(whole, named(name)))).toEqual(["common", "rare", "epic", "legendary"]);
+  // The info pop-up tells what the average record of each kingdom corresponds to.
+  expect(KINGDOMS.map((id) => Math.round(typicalOneIn(country, whole, country.positionOf.get(id)!)))).toEqual([1324, 1025, 349]);
 });
 
 describe("new finds", () => {

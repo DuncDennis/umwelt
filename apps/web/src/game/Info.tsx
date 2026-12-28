@@ -1,33 +1,36 @@
-import { TIERS } from "@umwelt/game-core";
-import { recordsPerTier, type AreaView } from "../data/country";
+import { BITS_PER_TIER, TIERS } from "@umwelt/game-core";
+import { KINGDOMS, speciesPerTier, typicalOneIn, type AreaView } from "../data/country";
 import { Frame } from "../hex/FacetPhoto";
+import { formatOdds } from "../text";
 import { useApp } from "../ui/app";
 import { Sheet } from "./Sheet";
 
 /** How to read the map and the rarity. The credits below have to stay. */
 export function Info({ whole, onClose }: { whole: AreaView; onClose: () => void }) {
   const { country, t } = useApp();
-  const counts = recordsPerTier(country, whole);
+  const counts = speciesPerTier(country, whole);
+  const [animals, plants, fungi] = KINGDOMS.map((id) => formatOdds(typicalOneIn(country, whole, country.positionOf.get(id)!), t));
+  /** The border below a tier, as how many times rarer than the average. */
+  const from = (tier: number) => 2 ** (BITS_PER_TIER * (tier - 1));
   return (
     <Sheet label={t.info.title} onClose={onClose}>
       <h2>{t.info.title}</h2>
       <p>{t.info.hexagons}</p>
       <h3>{t.info.rarity}</h3>
       <p><b>{t.info.notNature}</b> {t.info.whyNot}</p>
-      <p>{t.info.rule}</p>
+      <p>{t.info.rule(2 ** BITS_PER_TIER)} {t.info.average(animals!, plants!, fungi!)}</p>
       <ul className="tiers">
-        {TIERS.map((tier, i) => {
-          const { species, from, to } = counts[i]!;
-          return (
-            <li key={tier}>
-              <Frame tier={tier} />
-              <span><b>{t.tiers[tier]}</b> {t.info.shares[tier]}</span>
-              <span>{t.info.frames[tier]}</span>
-              <small>{t.info.counts(species, from, tier === "common" ? null : to)}</small>
-            </li>
-          );
-        })}
+        {TIERS.map((tier, i) => (
+          <li key={tier}>
+            <Frame tier={tier} />
+            <b>{t.tiers[tier]}</b>
+            <span>{t.info.frames[tier]}</span>
+            <small>{t.info.rarer(i === 0 ? null : from(i), i === TIERS.length - 1 ? null : from(i + 1))}</small>
+            <small>{t.info.species(counts[i]!)}</small>
+          </li>
+        ))}
       </ul>
+      <p><small>{t.info.formula(BITS_PER_TIER)}</small></p>
       <p>{t.info.places}</p>
       <p>{t.info.rarityData}</p>
       <h3>{t.info.sources}</h3>

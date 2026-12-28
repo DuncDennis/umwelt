@@ -88,25 +88,29 @@ npm run world -w @umwelt/web
 
 ## Rarity
 
-All species recorded in an area are lined up by their number of records, whatever group they belong to. A tier is a share of all these records. See `packages/game-core/src/rarity.ts`.
+Rarity is worked out separately for animals, plants and fungi, in Central Europe and in each country and state. See `packages/game-core/src/rarity.ts`.
 
-| Tier | Share of the area's records | Frame |
-| --- | --- | --- |
-| Common | the most recorded species, about 80% of records | bronze |
-| Uncommon | the next 15% | silver |
-| Rare | the next 4% | gold |
-| Epic | the next 0.9% | diamond |
-| Legendary | the last 0.1% | cosmic: a night sky with stars |
+- A species with the share p of its kingdom's records in an area has the surprise I = −log₂ p, in bits.
+- The reference is the average surprise of a record, which is the entropy H = Σ p · I. It rests on all records, so neither one very common species nor many very rare ones move it much. If every species were split in two, I and H would both grow by 1 bit, and nothing would change.
+- The tier follows from I − H. A tier is 2 bits wide (`BITS_PER_TIER`), so each one is 4 times rarer than the one before.
+
+| Tier | I − H in bits | Compared with the average | Frame |
+| --- | --- | --- | --- |
+| Common | up to 0 | as often or more often | bronze |
+| Uncommon | 0 to 2 | up to 4 times rarer | silver |
+| Rare | 2 to 4 | 4 to 16 times rarer | gold |
+| Epic | 4 to 6 | 16 to 64 times rarer | diamond |
+| Legendary | above 6 | over 64 times rarer | cosmic: a night sky with stars |
 
 The pictures in the list of finds have a frame for the tier in Central Europe, which is the main one. See `apps/web/src/hex/frame.ts`. The metals differ in lightness as well as in colour, and the name of the tier is in the tooltip, for screen readers and on the card of the species. The info pop-up explains the tiers and frames.
 
-So a tier does not hold a fixed number of species. The rarest species of the region, such as lost migrants, are not on the map at all.
+So a tier does not hold a fixed number of species, and it can be empty: no fungus is legendary in Central Europe, because the minimum of 35 records ends the list before. The rarest species of the region, such as lost migrants, are not on the map at all.
 
-Every species has two tiers: one for Central Europe and one for the region of the find. The two often differ. A species card always shows the first one. It adds the rarity in every country and state where the player's own observations of the species were made, each once, those with the most observations first. A species is **typical** of a region when it makes up at least twice as much of all records there as in all of Central Europe, with at least 20 records. White-tailed eagles in Mecklenburg-Vorpommern are an example.
+Every species has two tiers: one for Central Europe and one for the region of the find. The two often differ. A species card always shows the first one. It adds the rarity in every country and state where the player's own observations of the species were made, each once, those with the most observations first. A species is **typical** of a region when it makes up at least twice as much of its kingdom's records there as in all of Central Europe, with at least 20 records. White-tailed eagles in Mecklenburg-Vorpommern are an example.
 
-The result measures how rarely a species is reported, not how rare it is in nature. That is intended. Species that few people can tell apart, such as many fungi and mosses, therefore come out rarer than birds.
+The result measures how rarely a species is reported, not how rare it is in nature. That is intended. Species that few people can tell apart, such as many flies and mosses, therefore come out rarer than birds and trees.
 
-In a region with few records, such as Zasavska with 640, the tiers are rough. Species with equally many records share a tier, so where single records make up more than a small part of all records, no species is legendary.
+In a region with few records, such as Zasavska with 640, the tiers are rough. An area uses only its own records and does not lean on Central Europe. Where a kingdom has few records, even a single one is not surprising enough for the highest tiers. Liechtenstein, for example, has no epic or legendary species.
 
 ## Fair play
 

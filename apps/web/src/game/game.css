@@ -219,8 +219,7 @@ h1 .hex-text { height: 25px; }
 .tiers { display: grid; gap: 8px; }
 .tiers li { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; column-gap: 12px; align-items: baseline; }
 .tiers .facet-photo { grid-row: 1 / 3; align-self: center; }
-.tiers small { grid-column: 2 / -1; }
-.tiers b { display: inline-block; }
+.tiers li > :nth-child(odd):not(:first-child) { text-align: right; }
 .tiers b::first-letter { text-transform: capitalize; }
 .typical { padding: 8px 12px; background: var(--ink); color: #fff; font-size: 14px; }
 
