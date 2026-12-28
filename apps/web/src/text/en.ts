@@ -43,7 +43,6 @@ export const en = {
     found: "found",
     notFound: "not found yet",
     more: (count: number) => `${number(count)} more`,
-    legend: "One hexagon is one species. A species you find unlocks every group it belongs to, and nothing else. The other regions stay striped and nameless.",
     locked: "locked",
     unlocked: "unlocked",
     lockedRegion: "Locked region",
@@ -96,7 +95,7 @@ export const en = {
 
   info: {
     title: "About Umwelt",
-    placeholder: "This text is a placeholder. It will explain what Umwelt is and how to play.",
+    hexagons: "One hexagon is one species. A species you find unlocks every group it belongs to, and nothing else. The other regions stay striped and nameless.",
     sources: "Sources",
     data: "Records and photos come from the iNaturalist open dataset, November 2026. Rarity says how often people report a species there compared with its own group, not how many exist.",
     /** Followed by links to game-icons.net and its licence. */

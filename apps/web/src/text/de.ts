@@ -44,7 +44,6 @@ export const de: Texts = {
     found: "gefunden",
     notFound: "noch nicht gefunden",
     more: (count) => `${number(count)} weitere`,
-    legend: "Ein Sechseck ist eine Art. Eine gefundene Art schaltet alle Gruppen frei, zu denen sie gehört, und sonst nichts. Die anderen Gebiete bleiben gestreift und namenlos.",
     locked: "gesperrt",
     unlocked: "freigeschaltet",
     lockedRegion: "Gesperrtes Gebiet",
@@ -97,7 +96,7 @@ export const de: Texts = {
 
   info: {
     title: "Über Umwelt",
-    placeholder: "Dieser Text ist ein Platzhalter. Hier steht später, was Umwelt ist und wie man es spielt.",
+    hexagons: "Ein Sechseck ist eine Art. Eine gefundene Art schaltet alle Gruppen frei, zu denen sie gehört, und sonst nichts. Die anderen Gebiete bleiben gestreift und namenlos.",
     sources: "Quellen",
     data: "Beobachtungen und Fotos stammen aus dem offenen Datensatz von iNaturalist, Stand November 2026. Die Seltenheit sagt, wie oft eine Art dort im Vergleich zu ihrer eigenen Gruppe gemeldet wird, nicht, wie viele es von ihr gibt.",
     icons: "Die meisten Symbole beruhen auf",
