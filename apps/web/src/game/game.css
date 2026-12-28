@@ -60,7 +60,7 @@ small { font-size: 14px; color: var(--soft); }
 .pips path { fill: var(--faint); }
 .pips .on { fill: var(--hot); }
 
-.game { padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) calc(92px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); max-width: 1180px; margin: auto; }
+.game { padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) calc(76px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); max-width: 1180px; margin: auto; }
 .game > header { display: flex; align-items: center; gap: 4px; min-height: 56px; }
 h1 { display: flex; align-items: center; gap: 10px; margin-right: auto; line-height: 1; }
 .beta { padding: 4px 11px; background: var(--ink); color: #fff; font-size: 12px; font-weight: 700; clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 50%, calc(100% - 7px) 100%, 7px 100%, 0 50%); }
@@ -183,9 +183,10 @@ h1 .hex-text { height: 25px; }
 .facet-photo canvas { display: block; width: 100%; height: 100%; }
 .facet-photo small { position: absolute; inset: 0; display: grid; place-items: center; }
 
+/* The labels may reach a little into the area that an iPhone keeps free. The line at its lower edge stays clear. */
 .game > nav {
   position: fixed; z-index: 3; inset: auto 0 0; display: flex; align-items: center; justify-content: center; gap: 4px;
-  padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--ink); color: #fff;
+  padding: 2px 16px max(2px, env(safe-area-inset-bottom) - 14px); background: var(--ink); color: #fff;
 }
 .game > nav a { flex: 0 1 180px; display: grid; place-items: center; min-height: 48px; font-weight: 600; text-decoration: none; color: #d8c9ef; }
 .game > nav [aria-current] { color: #fff; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 7px; }
