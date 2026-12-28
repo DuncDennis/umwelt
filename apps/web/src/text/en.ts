@@ -94,6 +94,7 @@ export const en = {
     unknown: (login: string) => `iNaturalist knows nobody called ${login}. Check the spelling of the name.`,
     notRead: "not read yet",
     look: "Look for new finds",
+    profile: (login: string) => `Open ${login} on iNaturalist`,
     removeOne: (login: string) => `Remove ${login}`,
     reallyRemove: (login: string) => `Remove ${login} from this device? The finds stay on iNaturalist.`,
     remove: "Remove",

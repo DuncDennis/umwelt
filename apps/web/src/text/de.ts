@@ -94,6 +94,7 @@ export const de: Texts = {
     unknown: (login) => `Bei iNaturalist gibt es niemanden namens ${login}. Prüfe die Schreibweise.`,
     notRead: "noch nicht eingelesen",
     look: "Nach neuen Funden suchen",
+    profile: (login) => `${login} auf iNaturalist öffnen`,
     removeOne: (login) => `${login} entfernen`,
     reallyRemove: (login) => `${login} von diesem Gerät entfernen? Die Funde bleiben auf iNaturalist.`,
     remove: "Entfernen",

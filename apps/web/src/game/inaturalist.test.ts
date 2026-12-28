@@ -165,13 +165,13 @@ describe("the accounts on a device", () => {
       ],
     };
     expect(fromOldRecords(country, old)).toEqual({
-      login: "some_one", icon: null, picture: null,
+      login: "some_one", icon: null,
       records: { version: 6, finds: [find(1, 12716)], others: [4], changed: "2026-12-20T10:00:00Z", readAt: NOW },
     });
   });
 
   it("are read again when the copy does not fit the map any more", () => {
-    const account = { login: "some_one", icon: null, picture: null };
+    const account = { login: "some_one", icon: null };
     const good = { ...account, records: records([find(1, 12716)]) };
     expect(checked(country, good)).toBe(good);
     expect(checked(country, { ...account, records: records([find(1, 999999999)]) }).records).toBeNull();

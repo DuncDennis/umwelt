@@ -21,7 +21,7 @@ A species is on the map when it has at least 35 confirmed records in this area. 
 The state of a game is a function of the player's public iNaturalist records and nothing else. The same username gives the same world on every device. `play` in `packages/game-core` is that function. What is unlocked comes from `unlock`, and `play` adds XP, levels and seasons.
 
 - **The whole history counts,** however old a record is.
-- **On the device** are only the language and the saved accounts, each with its username, profile picture and a copy of the records. The copies make later visits fast and can be deleted without loss.
+- **On the device** are only the language and the saved accounts, each with its username, the address of the profile picture and a copy of the records. The copies make later visits fast and can be deleted without loss.
 - **The game never uses the location of the player,** and does not guess it. Only the places of the observations count: rarity uses the region in which each find was made. If iNaturalist tells only the country, the find has no rarity for a region. Goals suggest species that are often reported in all of Central Europe, and none for the goal of typical species, because that depends on the region.
 - **Progress can shrink** when a record is deleted or gets another name. It then matches iNaturalist again.
 - **Anyone can open anyone's world,** because the records are public.
@@ -42,9 +42,9 @@ The Finds page shows the species found in the group that is open on the map, and
 
 ### Accounts
 
-The account button at the top lists the accounts on the device. All of them are loaded when the app opens, so switching is instant. Removing one deletes everything the device holds about it. Beside them is the practice world with pretend finds, for trying the game without a username.
+The account button at the top lists the accounts on the device. All of them are loaded when the app opens, so switching is instant. A button beside each one opens the profile on iNaturalist. Removing one deletes everything the device holds about it. Beside them is the practice world with pretend finds, for trying the game without a username.
 
-An account is kept in IndexedDB, because several thousand finds each are too much for `localStorage`. The profile picture is stored as well if iNaturalist lets the page read it. Otherwise it is shown from its address. See `apps/web/src/game/accounts.ts`.
+An account is kept in IndexedDB, because several thousand finds each are too much for `localStorage`. The profile picture is only linked, because iNaturalist does not let other sites read it. Without a connection the first letter of the name stands in. See `apps/web/src/game/accounts.ts`.
 
 ### Reading the records
 

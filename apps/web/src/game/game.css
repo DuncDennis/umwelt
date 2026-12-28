@@ -306,9 +306,21 @@ form label { margin-top: 12px; }
 .account .avatar { flex: none; width: 40px; }
 .account:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .account[aria-current]::after { content: ""; flex: none; width: 13px; height: 15px; margin-right: 6px; background: var(--hot); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
-.remove { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-right: -10px; color: var(--soft); }
-.remove:hover { color: var(--hot); }
-.remove svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.tool { flex: none; display: grid; place-items: center; width: 44px; height: 44px; color: var(--soft); }
+.tool:last-child { margin-right: -10px; }
+.tool:hover { color: var(--hot); }
+.tool svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.title { display: flex; align-items: center; gap: 4px; min-height: 44px; margin: -9px 44px 6px 0; }
+/* Its name shows beside it as long as a mouse or the keyboard points at it. It turns while iNaturalist is asked. */
+.title h2 { flex: none; }
+.refresh { display: flex; align-items: center; min-height: 44px; }
+.refresh svg { flex: none; width: 44px; height: 44px; padding: 11px; fill: none; stroke: currentColor; stroke-width: 2; }
+.refresh span { visibility: hidden; font-size: 14px; font-weight: 600; line-height: 1.2; }
+.refresh:focus-visible span { visibility: visible; }
+@media (hover: hover) { .refresh:hover span { visibility: visible; } }
+.refresh:disabled { cursor: default; }
+.refresh[aria-busy="true"] svg { color: var(--hot); animation: turn 900ms linear infinite; }
+@keyframes turn { to { rotate: 1turn; } }
 .removing { padding: 12px 0; border-top: 1px solid var(--faint); }
 .removing button { margin: 10px 8px 0 0; }
 .accounts [role="status"]:empty { display: none; }

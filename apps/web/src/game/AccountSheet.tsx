@@ -27,7 +27,15 @@ export function AccountSheet({ game, onClose }: { game: Game; onClose: () => voi
   }, [accounts.length, onClose]);
   return (
     <Sheet label={t.accounts.title} className="accounts" onClose={onClose}>
-      <h2>{t.accounts.title}</h2>
+      <div className="title">
+        <h2>{t.accounts.title}</h2>
+        {login && (
+          <button type="button" className="refresh" aria-label={t.accounts.look} aria-busy={sync.state === "reading"} disabled={sync.state === "reading"} onClick={() => void game.read(login)}>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.500 10A6.500 6.500 0 1 1 14.300 5.100M14.800 1.500v4h-4" /></svg>
+            <span aria-hidden="true">{t.accounts.look}</span>
+          </button>
+        )}
+      </div>
       {accounts.length === 0 && <p>{t.accounts.howTo}</p>}
       <ul>
         {accounts.map((account) => <Row key={account.login} account={account} game={game} onClose={onClose} />)}
@@ -38,11 +46,6 @@ export function AccountSheet({ game, onClose }: { game: Game; onClose: () => voi
           </button>
         </li>
       </ul>
-      {login && (
-        <p className="refresh">
-          <button type="button" className="quiet" disabled={sync.state === "reading"} onClick={() => void game.read(login)}>{t.accounts.look}</button>
-        </p>
-      )}
       <SyncStatus game={game} />
       <Add key={accounts.length} game={game} onClose={onClose} />
       {!login && <Practice game={game} />}
@@ -84,7 +87,10 @@ function Row({ account, game, onClose }: { account: Account; game: Game; onClose
           <small>{species === null ? t.accounts.notRead : t.speciesOutOf(species, game.viewOf(country.file.country.id).totals.species)}</small>
         </span>
       </button>
-      <button type="button" className="remove" aria-label={t.accounts.removeOne(login)} title={t.accounts.removeOne(login)} onClick={() => setRemoving(true)}>
+      <a className="tool" href={`https://www.inaturalist.org/people/${encodeURIComponent(login)}`} target="_blank" rel="noreferrer" aria-label={t.accounts.profile(login)} title={t.accounts.profile(login)}>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 4H4v12h12v-4M11 4h5v5M16 4l-7 7" /></svg>
+      </a>
+      <button type="button" className="tool" aria-label={t.accounts.removeOne(login)} title={t.accounts.removeOne(login)} onClick={() => setRemoving(true)}>
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.500h14M8 5V3h4v2M5 5.500 6 17h8l1-11.500M8.500 8.500v5.500M11.500 8.500v5.500" /></svg>
       </button>
     </li>
