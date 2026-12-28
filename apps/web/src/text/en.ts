@@ -119,7 +119,7 @@ export const en = {
     species: (count: number) => `${number(count)} species`,
     formula: (bits: number) =>
       `In numbers: surprise = −log₂(share of the observations in the kingdom). The average is the entropy, and a level is ${number(bits)} bits wide.`,
-    places: "The frames in your finds show the rarity in Central Europe. The card of a species adds each country and state where you observed it, worked out in the same way from the observations there.",
+    places: "The frames in your finds show the rarity in Central Europe. The card of a species adds each country and state where you observed it, worked out in the same way from the observations there. The dot beside each place has the colour of the frame.",
     rarityData: "The numbers come from the iNaturalist open dataset of 27 November 2026: observations with a freely licensed photo and a confirmed species. Species with fewer than 35 of these in Central Europe are left out. So is all life that is not an animal, plant or fungus, such as bacteria, slime moulds and brown algae.",
     sources: "Sources",
     data: "Records and photos come from the iNaturalist open dataset, November 2026.",
