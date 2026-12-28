@@ -1,66 +1,77 @@
-import { useState } from "react";
-import { commonName, isSpecies } from "../data/country";
+import { useMemo, useState } from "react";
+import { ROOT, commonName, isSpecies, shortName, type AreaView } from "../data/country";
 import { FacetPhoto } from "../hex/FacetPhoto";
-import { ONLINE } from "../host";
 import { useApp } from "../ui/app";
-import { hasSpecies } from "./finds";
-import { ObservationList } from "./ObservationList";
+import { branchesOf, type Branch } from "./finds";
 import type { Game } from "./useGame";
 
+/** So many species show under each heading at first, so that all branches of a large group are close at hand. */
+const FIRST = 12;
 const STEP = 60;
 
-/** Everything found so far, newest first. */
-export function FindList({ game, onSpecies }: { game: Game; onSpecies: (species: number) => void }) {
-  const { country, language, t } = useApp();
-  const { finds, login, leave } = game;
-  const [shown, setShown] = useState(STEP);
-  const species = [...new Set(finds.map(({ taxon }) => country.positionOf.get(taxon)!).reverse())]
-    .filter((taxon) => isSpecies(country, taxon));
-  /** Neither of these adds to the number of species, so the player has to see where they are. */
-  const unlisted = finds.filter(({ unlisted }) => unlisted !== undefined).reverse();
-  const groupsOnly = finds.filter((find) => find.unlisted === undefined && !hasSpecies(country, find)).reverse();
-  const waiting = finds.filter(({ confirmed }) => !confirmed).length;
+/** The species found in the open group, ordered like the tree of life. A heading opens its group on the map. */
+export function FindList({ game, view, focus, onOpen }: { game: Game; view: AreaView; focus: number; onOpen: (taxon: number) => void }) {
+  const { country, t } = useApp();
+  const { found, species, login } = game;
+  const branches = useMemo(() => branchesOf(country, view, focus, found), [country, view, focus, found]);
+  const count = focus === ROOT ? species.size : found.get(focus) ?? 0;
+  const single = branches.filter(({ taxon }) => isSpecies(country, taxon)).map(({ taxon }) => taxon);
   return (
     <section className="finds" aria-label={t.finds.label}>
-      <h2>{species.length === 0 ? t.finds.nothing : t.finds.count(species.length)}</h2>
-      {!login && finds.length > 0 && <p>{t.finds.onlyPractice}</p>}
-      {species.length === 0 && <p>{t.finds.empty}</p>}
-      {waiting > 0 && <p>{t.finds.waiting(waiting)}</p>}
+      <h2>{count === 0 ? t.finds.nothing : t.finds.count(count)}</h2>
+      {!login && count > 0 && <p>{t.finds.onlyPractice}</p>}
+      {count === 0 && <p>{t.finds.empty}</p>}
+      {single.length > 0 && <Tiles species={single} first={STEP} onOpen={onOpen} />}
+      {branches.filter(({ taxon }) => !isSpecies(country, taxon)).map((branch) => {
+        // A handful of species needs no headings of its own. They still stand in the order of the tree.
+        const parts = branch.species.length > FIRST ? branch.parts : [];
+        return (
+          <section key={branch.taxon}>
+            <Heading branch={branch} level="h3" onOpen={onOpen} />
+            {parts.length === 0 && <Tiles species={branch.species} first={FIRST} onOpen={onOpen} />}
+            {parts.map((part) => (
+              <section key={part.taxon}>
+                <Heading branch={part} level="h4" onOpen={onOpen} />
+                <Tiles species={part.species} first={FIRST} onOpen={onOpen} />
+              </section>
+            ))}
+          </section>
+        );
+      })}
+    </section>
+  );
+}
+
+function Heading({ branch: { taxon, species }, level: Level, onOpen }: { branch: Branch; level: "h3" | "h4"; onOpen: (taxon: number) => void }) {
+  const { country, language, t } = useApp();
+  return (
+    <Level>
+      <button type="button" onClick={() => onOpen(taxon)}>
+        {shortName(commonName(country, taxon, language), language)} <small>{t.number(species.length)}</small>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7.500 4 6 6-6 6" /></svg>
+      </button>
+    </Level>
+  );
+}
+
+function Tiles({ species, first, onOpen }: { species: readonly number[]; first: number; onOpen: (species: number) => void }) {
+  const { country, language, t } = useApp();
+  const [shown, setShown] = useState(first);
+  return (
+    <>
       <ul className="tiles">
         {species.slice(0, shown).map((taxon) => (
           <li key={taxon}>
-            <button type="button" onClick={() => onSpecies(taxon)}>
+            <button type="button" onClick={() => onOpen(taxon)}>
               <FacetPhoto species={taxon} rings={17} />
               {commonName(country, taxon, language)}
             </button>
           </li>
         ))}
       </ul>
-      {species.length > shown && <button type="button" className="quiet" onClick={() => setShown(shown + STEP)}>{t.finds.more}</button>}
-      {unlisted.length > 0 && (
-        <div className="without-hexagon">
-          <ObservationList own={unlisted} title={t.finds.unlisted(unlisted.length)} named />
-          <p className="aside">{t.finds.unlistedWhy(game.viewOf(country.file.country.id).totals.species)}</p>
-        </div>
+      {species.length > shown && (
+        <button type="button" className="quiet" onClick={() => setShown(shown + STEP)}>{t.finds.more(species.length - shown)}</button>
       )}
-      {groupsOnly.length > 0 && (
-        <div className="without-hexagon">
-          <ObservationList own={groupsOnly} title={t.finds.groupsOnly(groupsOnly.length)} named />
-          <p className="aside">{t.finds.groupsOnlyWhy}</p>
-        </div>
-      )}
-      <div className="housekeeping">
-        {(login || finds.length > 0) && (
-          <button type="button" className="quiet" onClick={leave}>{login ? t.add.leave : t.finds.startOver}</button>
-        )}
-        {ONLINE && <a className="quiet" href={`#${country.file.country.id}-0`}>{t.finds.atlas}</a>}
-      </div>
-      <p className="aside">
-        {t.finds.about} {t.finds.icons}{" "}
-        <a href="https://game-icons.net" target="_blank" rel="noreferrer">game-icons.net</a>,{" "}
-        <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">CC BY 3.0</a>,{" "}
-        {t.finds.redrawn} {t.finds.notAffiliated}
-      </p>
-    </section>
+    </>
   );
 }

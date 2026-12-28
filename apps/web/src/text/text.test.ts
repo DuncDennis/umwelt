@@ -22,7 +22,7 @@ describe.each(["en", "de"] as const)("texts in %s", (language) => {
   it("cover all ranks, tiers, groups and titles", () => {
     expect(t.ranks).toHaveLength(RANKS.length);
     expect(Object.keys(t.tiers)).toEqual([...TIERS]);
-    for (const group of [...GROUPS, 0] as const) expect(t.groups[group] && t.oneIn[group]).toBeTruthy();
+    for (const group of [...GROUPS, 0] as const) expect(t.oneIn[group]).toBeTruthy();
     TITLES.forEach((_, level) => expect(t.game.level(level)).not.toContain("undefined"));
     for (let rank = 0; rank < RANKS.length - 1; rank++) expect(t.locked.group(rank)).not.toContain("undefined");
   });
@@ -38,8 +38,7 @@ function flat(value: unknown, path = ""): [string, string][] {
 it("has no text left in English", () => {
   const english = new Map(flat(TEXTS.en));
   const same = flat(TEXTS.de).filter(([path, text]) => text !== "" && english.get(path) === text).map(([path]) => path);
-  // "Region" is the same word in both.
-  expect(same).toEqual(["/atlas/region"]);
+  expect(same).toEqual([]);
 });
 
 it("uses only names of the chosen language, or else scientific ones", () => {

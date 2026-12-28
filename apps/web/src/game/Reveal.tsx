@@ -64,16 +64,12 @@ export function Reveal({ find, outcome, viewOf, more, onClose }: {
         <div className="result">
           <h2>{name}</h2>
           <Rarity species={taxon} finds={[find]} viewOf={viewOf} />
-          {find.confirmed ? (
-            <dl>
-              {earned.filter(([, value]) => value > 0).map(([label, value]) => (
-                <div key={label}><dt>{label}</dt><dd>+{value}</dd></div>
-              ))}
-              <div className="sum"><dt>XP</dt><dd>+{total(outcome)}</dd></div>
-            </dl>
-          ) : (
-            <p>{t.reveal.waiting}</p>
-          )}
+          <dl>
+            {earned.filter(([, value]) => value > 0).map(([label, value]) => (
+              <div key={label}><dt>{label}</dt><dd>+{value}</dd></div>
+            ))}
+            <div className="sum"><dt>XP</dt><dd>+{total(outcome)}</dd></div>
+          </dl>
           {outcome.goals.length + outcome.seasons.length > 0 && (
             <ul className="goals-done">
               {outcome.goals.map((goal) => <li key={goal.id}><span>{t.reveal.goalReached}</span> {goalText(t, goal).title}</li>)}

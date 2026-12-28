@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useApp } from "../ui/app";
-import { shapeOf } from "../ui/GroupIcon";
+import { shapeOf } from "./icons";
 import { cellOf, cellAt, hexPath, type Cell } from "./grid";
 
 interface Shape {

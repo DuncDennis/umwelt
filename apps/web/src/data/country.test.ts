@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  ROOT, indexCountry, lineage, presentChildren, recordsByRegion, settle, speciesBelow, tierOf, tierTotals, viewArea, type CountryFile,
+  ROOT, indexCountry, lineage, presentChildren, recordsByRegion, settle, speciesBelow, tierOf, viewArea, type CountryFile,
 } from "./country";
 
 /** Animals > Chordates > Birds > two families, and one plant. One is only found in the south. */
@@ -52,11 +52,9 @@ describe("a region's view of the tree", () => {
     expect(animals.positionOf.get(200)).toBe(A);
   });
 
-  it("rolls species and tiers up to every rank", () => {
+  it("rolls species up to every rank", () => {
     const view = viewArea(country, "XX");
     expect(view.species[0]).toBe(3);
-    expect(tierTotals(view, 0).reduce((a, b) => a + b)).toBe(3);
-    expect(tierTotals(view, ROOT).reduce((a, b) => a + b)).toBe(4);
     expect(view.best[0]).toBe(A);
   });
 

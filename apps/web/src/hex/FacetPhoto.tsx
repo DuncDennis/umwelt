@@ -104,7 +104,7 @@ export async function tilesOf(country: Country, photos: PhotoFile, species: numb
 
 /** The photo of a species as a hexagon of hexagonal pixels. */
 export function FacetPhoto({ species, rings: count, label }: { species: number; rings: number; label?: string }) {
-  const { country, photos } = useApp();
+  const { country, photos, t } = useApp();
   const canvas = useRef<HTMLCanvasElement>(null);
   const [missing, setMissing] = useState(false);
   useEffect(() => {
@@ -130,7 +130,7 @@ export function FacetPhoto({ species, rings: count, label }: { species: number; 
   return (
     <span className="facet-photo" role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
       <canvas ref={canvas} />
-      {missing && <small>No photo</small>}
+      {missing && <small>{t.noPhoto}</small>}
     </span>
   );
 }

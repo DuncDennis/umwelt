@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { commonName, shortName } from "../data/country";
 import type { Texts } from "../text";
 import { useApp } from "../ui/app";
 import type { SavedFind } from "./finds";
@@ -11,10 +10,9 @@ export function placeText(t: Texts, { place, rough }: SavedFind): string {
   return rough ? t.card.rough(place) : place;
 }
 
-/** Observations of the player. Each one links to its page on iNaturalist. `named` says what each one shows. */
-export function ObservationList({ own, title, named = false }: { own: readonly SavedFind[]; title: string; named?: boolean }) {
-  const { country, language, t } = useApp();
-  const Day = named ? "small" : "b";
+/** Observations of the player. Each one links to its page on iNaturalist. */
+export function ObservationList({ own, title }: { own: readonly SavedFind[]; title: string }) {
+  const { t } = useApp();
   const [all, setAll] = useState(false);
   return (
     <>
@@ -25,10 +23,8 @@ export function ObservationList({ own, title, named = false }: { own: readonly S
             <a href={`https://www.inaturalist.org/observations/${find.observation}`} target="_blank" rel="noreferrer">
               {find.photos?.[0] ? <img src={find.photos[0].url} alt="" loading="lazy" decoding="async" /> : <i />}
               <span>
-                {named && <b>{find.unlisted ?? shortName(commonName(country, country.positionOf.get(find.taxon)!, language), language)}</b>}
-                <Day>{find.on ? t.card.on(find.on) : t.card.noDate}</Day>
+                <b>{find.on ? t.card.on(find.on) : t.card.noDate}</b>
                 {placeText(t, find)}
-                {!find.confirmed && <small>{t.card.unconfirmed}</small>}
               </span>
               <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 4H4v12h12v-4M11 4h5v5M16 4l-7 7" /></svg>
             </a>
