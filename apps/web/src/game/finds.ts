@@ -1,5 +1,5 @@
 import { RANKS, isTypical, unlock, type Path } from "@umwelt/game-core";
-import { countryOf, isSpecies, isState, lineage, presentChildren, recordsByRegion, settle, type Area, type AreaView, type Country } from "../data/country";
+import { countryOf, isSpecies, isState, lineage, oneIn, presentChildren, recordsByRegion, settle, type Area, type AreaView, type Country } from "../data/country";
 
 /** A photo of an observation. Its author is the player. */
 export interface OwnPhoto {
@@ -91,10 +91,10 @@ export function placesOf(country: Country, finds: readonly Pick<SavedFind, "area
 
 export type ViewOf = (area: string) => AreaView;
 
-/** Whether a species is reported clearly more often in a region than in all of Central Europe, within its group. */
+/** Whether a species is reported clearly more often in a region than in all of Central Europe. */
 export function isTypicalIn(country: Country, viewOf: ViewOf, species: number, area: string): boolean {
   const [whole, local] = [viewOf(country.file.country.id), viewOf(area)];
-  return local.records[species]! > 0 && isTypical(whole.oneIn[species]!, local.oneIn[species]!, local.records[species]!);
+  return local.records[species]! > 0 && isTypical(oneIn(whole, species), oneIn(local, species), local.records[species]!);
 }
 
 /** A region for a pretend find, drawn from those where the species is reported, each as likely as its records there. */

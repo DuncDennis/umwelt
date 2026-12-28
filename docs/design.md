@@ -88,23 +88,25 @@ npm run world -w @umwelt/web
 
 ## Rarity
 
-Raw counts show where people look, not how common a species is. Umwelt compares a species with its own group in the same area and month, and leans on the wider region where there are few records. See `packages/game-core/src/rarity.ts`.
+All species recorded in an area are lined up by their number of records, whatever group they belong to. A tier is a share of all these records. See `packages/game-core/src/rarity.ts`.
 
-A tier is a chance of encounter. Within each group, such as birds or plants:
+| Tier | Share of the area's records | Frame |
+| --- | --- | --- |
+| Common | the most recorded species, about 80% of records | bronze |
+| Uncommon | the next 15% | silver |
+| Rare | the next 4% | gold |
+| Epic | the next 0.9% | diamond |
+| Legendary | the last 0.1% | cosmic: a night sky with stars |
 
-| Tier | Share of the group's records |
-| --- | --- |
-| Common | the most recorded species, about 80% of records |
-| Uncommon | the next 15% |
-| Rare | the next 4% |
-| Epic | the next 0.9% |
-| Legendary | the last 0.1% |
+The pictures in the list of finds have a frame for the tier in Central Europe, which is the main one. See `apps/web/src/hex/frame.ts`. The metals differ in lightness as well as in colour, and the name of the tier is in the tooltip, for screen readers and on the card of the species. The info pop-up explains the tiers and frames.
 
 So a tier does not hold a fixed number of species. The rarest species of the region, such as lost migrants, are not on the map at all.
 
-Every species has two tiers: one for Central Europe and one for the region of the find. The two often differ. A species card always shows the first one. It adds the rarity in every country and state where the player's own observations of the species were made, each once, those with the most observations first. A species is **typical** of a region when it makes up at least twice as much of its group's records there as in all of Central Europe, with at least 20 records. White-tailed eagles in Mecklenburg-Vorpommern are an example.
+Every species has two tiers: one for Central Europe and one for the region of the find. The two often differ. A species card always shows the first one. It adds the rarity in every country and state where the player's own observations of the species were made, each once, those with the most observations first. A species is **typical** of a region when it makes up at least twice as much of all records there as in all of Central Europe, with at least 20 records. White-tailed eagles in Mecklenburg-Vorpommern are an example.
 
-The result measures how rarely a species is reported, not how rare it is in nature. That is intended. In a region with few records, such as Zasavska with 640, the tiers are rough.
+The result measures how rarely a species is reported, not how rare it is in nature. That is intended. Species that few people can tell apart, such as many fungi and mosses, therefore come out rarer than birds.
+
+In a region with few records, such as Zasavska with 640, the tiers are rough. Species with equally many records share a tier, so where single records make up more than a small part of all records, no species is legendary.
 
 ## Fair play
 

@@ -1,5 +1,5 @@
 import { TIERS, affinity } from "@umwelt/game-core";
-import { groupOf, isState, tierOf } from "../data/country";
+import { isState, oneIn, tierOf } from "../data/country";
 import { hexPath, cellAt } from "../hex/grid";
 import { areaName, formatOdds, ofArea } from "../text";
 import { useApp } from "../ui/app";
@@ -18,10 +18,9 @@ function Pips({ filled }: { filled: number }) {
 /** Rarity in all of Central Europe, and in each country and state where the observations were made. */
 export function Rarity({ species, finds, viewOf }: { species: number; finds: readonly Pick<SavedFind, "area">[]; viewOf: ViewOf }) {
   const { country, language, t } = useApp();
-  const group = groupOf(country, species);
   const { country: whole } = country.file;
   const places = placesOf(country, finds);
-  const oneIn = (area: string) => viewOf(area).oneIn[species]!;
+  const odds = (area: string) => oneIn(viewOf(area), species);
   return (
     <div className="rarity">
       {[whole, ...places].map((place) => {
@@ -32,13 +31,13 @@ export function Rarity({ species, finds, viewOf }: { species: number; finds: rea
             <span>{areaName(place, language)}</span>
             <Pips filled={known ? view.tier[species]! + 1 : 0} />
             <b>{known ? t.tiers[tierOf(view, species)] : t.card.neverRecorded}</b>
-            <small>{known && t.odds(formatOdds(oneIn(place.id), t), t.oneIn[group])}</small>
+            <small>{known && t.odds(formatOdds(odds(place.id), t))}</small>
           </div>
         );
       })}
       {/* A find counts as typical by its region, not by a country with states. */}
       {places.filter(({ id }) => country.regions.some((region) => region.id === id) && isTypicalIn(country, viewOf, species, id)).map((place) => (
-        <p key={place.id} className="typical">{t.card.typical(ofArea(place, language), affinity(oneIn(whole.id), oneIn(place.id)))}</p>
+        <p key={place.id} className="typical">{t.card.typical(ofArea(place, language), affinity(odds(whole.id), odds(place.id)))}</p>
       ))}
     </div>
   );

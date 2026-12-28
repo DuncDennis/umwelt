@@ -1,3 +1,4 @@
+import type { Tier } from "@umwelt/game-core";
 import { useEffect, useRef, useState } from "react";
 import type { Country, PhotoFile } from "../data/country";
 import { defaultPhoto } from "../data/defaultPhoto";
@@ -5,6 +6,7 @@ import { mayAdapt, photoUrl } from "../data/photos";
 import { loadPixels, type Pixels } from "../host";
 import { useApp } from "../ui/app";
 import { inkFor, type Rgb } from "./color";
+import { FRAME, FRAME_EDGE, frameInk } from "./frame";
 import { rings, traceHex, type Cell } from "./grid";
 
 const cache = new Map<number, Promise<Pixels>>();
@@ -69,18 +71,32 @@ function see({ image, x, y, size }: Pixels, cells: readonly Cell[], count: numbe
   });
 }
 
-function paint(canvas: HTMLCanvasElement, colours: readonly Rgb[], count: number) {
+/** Draws a picture with this many rings of facets, or nothing in its place while `colours` is null, and the frame around it. */
+function paint(canvas: HTMLCanvasElement, colours: readonly Rgb[] | null, count: number, frame?: Tier) {
   const context = canvas.getContext("2d")!;
   const side = Math.round(canvas.clientWidth * Math.min(3, devicePixelRatio || 1));
   if (side === 0) return;
   canvas.width = canvas.height = side;
-  const scale = side / (Math.sqrt(3) * (2 * count + 1));
-  rings(count).forEach((cell, i) => {
+  // One more facet across leaves room for the line around a frame.
+  const scale = side / (Math.sqrt(3) * (2 * count + (frame ? 2 * FRAME + 2 : 1)));
+  const fill = (cell: Cell, size: number, ink: string) => {
     context.beginPath();
-    traceHex(context, side / 2 + cell.x * scale, side / 2 + cell.y * scale, scale * (count > 14 ? 1.02 : 0.95));
-    context.fillStyle = inkFor(colours[i]!, cell.q, cell.r, count >= DITHER_FROM);
+    traceHex(context, side / 2 + cell.x * scale, side / 2 + cell.y * scale, scale * size);
+    context.fillStyle = ink;
     context.fill();
-  });
+  };
+  if (colours) rings(count).forEach((cell, i) => fill(cell, count > 14 ? 1.02 : 0.95, inkFor(colours[i]!, cell.q, cell.r, count >= DITHER_FROM)));
+  if (!frame) return;
+  const around = rings(count + FRAME).filter(({ q, r }) => Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)) > count);
+  for (const cell of around) fill(cell, 1.5, FRAME_EDGE);
+  for (const cell of around) fill(cell, 1.02, frameInk(frame, cell));
+}
+
+/** Paints now and whenever the canvas changes its size, until the returned function is called. */
+function keepPainted(canvas: HTMLCanvasElement, draw: () => void): () => void {
+  const resized = new ResizeObserver(draw);
+  resized.observe(canvas);
+  return () => resized.disconnect();
 }
 
 /** One facet of a picture that fills a hexagon with a point at the top and corners 1 away from the middle. */
@@ -102,23 +118,22 @@ export async function tilesOf(country: Country, photos: PhotoFile, species: numb
   });
 }
 
-/** The photo of a species as a hexagon of hexagonal pixels. */
-export function FacetPhoto({ species, rings: count, label }: { species: number; rings: number; label?: string }) {
+/** The photo of a species as a hexagon of hexagonal pixels, with a frame for its rarity if one is given. */
+export function FacetPhoto({ species, rings: count, label, frame }: { species: number; rings: number; label?: string; frame?: Tier }) {
   const { country, photos, t } = useApp();
   const canvas = useRef<HTMLCanvasElement>(null);
   const [missing, setMissing] = useState(false);
   useEffect(() => {
     let current = true;
-    let stop = () => {};
+    let colours: Rgb[] | null = null;
+    const draw = () => canvas.current && paint(canvas.current, colours, count, frame);
+    const stop = keepPainted(canvas.current!, draw);
     setMissing(false);
     pixelsOf(country, photos, species).then(
       (pixels) => {
-        if (!current || !canvas.current) return;
-        const colours = see(pixels, rings(count), count);
-        const draw = () => canvas.current && paint(canvas.current, colours, count);
-        const resized = new ResizeObserver(draw);
-        resized.observe(canvas.current);
-        stop = () => resized.disconnect();
+        if (!current) return;
+        colours = see(pixels, rings(count), count);
+        draw();
       },
       () => current && setMissing(true),
     );
@@ -126,11 +141,18 @@ export function FacetPhoto({ species, rings: count, label }: { species: number; 
       current = false;
       stop();
     };
-  }, [country, photos, species, count]);
+  }, [country, photos, species, count, frame]);
   return (
     <span className="facet-photo" role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
       <canvas ref={canvas} />
       {missing && <small>{t.noPhoto}</small>}
     </span>
   );
+}
+
+/** The frame of a tier without a picture, for explaining it. */
+export function Frame({ tier }: { tier: Tier }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => keepPainted(canvas.current!, () => canvas.current && paint(canvas.current, null, 4, tier)), [tier]);
+  return <span className="facet-photo" aria-hidden="true"><canvas ref={canvas} /></span>;
 }

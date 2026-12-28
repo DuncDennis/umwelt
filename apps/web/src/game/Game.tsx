@@ -171,7 +171,7 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
       </div>
 
       {panel?.kind === "accounts" && <AccountSheet game={game} onClose={close} />}
-      {panel?.kind === "info" && <Info onClose={close} />}
+      {panel?.kind === "info" && <Info whole={whole} onClose={close} />}
       {panel?.kind === "reveal" && (
         <Reveal
           news={panel.news}

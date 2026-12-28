@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { KINGDOMS, ROOT, indexCountry, viewsOf } from "../data/country";
+import { KINGDOMS, ROOT, indexCountry, recordsPerTier, tierOf, viewsOf } from "../data/country";
 import { branchesOf, isTypicalIn, newsOf, pathOf, placesOf, somewhere } from "./finds";
 import raw from "../../public/data/CE.json?raw";
 
@@ -14,6 +14,15 @@ describe("a typical species", () => {
     expect(isTypicalIn(country, viewOf, eagle, "DE-MV")).toBe(true);
     expect(isTypicalIn(country, viewOf, eagle, "DE-BY")).toBe(false);
   });
+});
+
+it("gives the species of Central Europe the levels that the info pop-up explains", () => {
+  const tiers = recordsPerTier(country, viewOf("CE"));
+  expect(tiers.reduce((sum, { species }) => sum + species, 0)).toBe(viewOf("CE").totals.species);
+  // A rarer level ends just below where the next one begins.
+  for (let i = 1; i < tiers.length; i++) expect(tiers[i]!.to).toBeLessThan(tiers[i - 1]!.from);
+  expect(tierOf(viewOf("CE"), named("Anas platyrhynchos"))).toBe("common");
+  expect(tierOf(viewOf("CE"), named("Lynx lynx"))).toBe("rare");
 });
 
 describe("new finds", () => {

@@ -3,7 +3,7 @@ export const TYPICAL_FROM = 2;
 /** Fewer records than this say too little about a state. */
 export const TYPICAL_RECORDS = 20;
 
-/** How many times more often a species is reported in a state than in the whole country, within its group. */
+/** How many times more often a species is reported in a state than in the whole country. */
 export function affinity(oneInCountry: number, oneInState: number): number {
   if (!(oneInCountry >= 1 && oneInState >= 1)) throw new RangeError("odds must be at least 1");
   return oneInCountry / oneInState;

@@ -17,12 +17,7 @@ export const en = {
   /** From kingdom to species. */
   ranks: ["kingdom", "phylum", "class", "order", "family", "genus", "species"],
   tiers: { common: "common", uncommon: "uncommon", rare: "rare", epic: "epic", legendary: "legendary" },
-  /** The records of each group within which species are compared, by iNaturalist taxon id. 0 is for everything else. */
-  oneIn: {
-    3: "bird", 40151: "mammal", 26036: "reptile", 20978: "amphibian", 47178: "fish", 47158: "insect",
-    47119: "arachnid", 47115: "mollusc", 47126: "plant", 47170: "fungus", 0: "other",
-  },
-  odds: (oneIn: string, group: string) => `1 in ${oneIn} ${group} records`,
+  odds: (oneIn: string) => `1 in ${oneIn} records`,
   outOf: (part: number, whole: number) => `${number(part)} of ${number(whole)}`,
   speciesOutOf: (part: number, whole: number) => `${number(part)} of ${number(whole)} species`,
   noPhoto: "No photo",
@@ -103,8 +98,20 @@ export const en = {
   info: {
     title: "About Umwelt",
     hexagons: "One hexagon is one species. A species you find unlocks every group it belongs to, and nothing else. The other regions stay striped and nameless.",
+    rarity: "Rarity",
+    notNature: "Rarity here means how rarely people report a species on iNaturalist, not necessarily how rare it is in nature.",
+    whyNot: "Showy species near towns are reported often. Small, shy or hard-to-identify ones seem rarer than they are.",
+    rule: "All species of Central Europe are lined up by their number of observations. The least observed ones, which together make up only 0.1% of all observations, are legendary. The next 0.9% are epic, and so on:",
+    /** What the frame of a tier is made of. */
+    frames: { common: "Bronze", uncommon: "Silver", rare: "Gold", epic: "Diamond", legendary: "Cosmic" },
+    shares: { common: "the other 80%", uncommon: "the next 15%", rare: "the next 4%", epic: "the next 0.9%", legendary: "the last 0.1%" },
+    /** The fewest and the most observations of a species in a tier. The common ones have no upper limit. */
+    counts: (species: number, from: number, to: number | null) =>
+      `${number(species)} species with ${to === null ? `${number(from)} or more` : `${number(from)} to ${number(to)}`} observations`,
+    places: "The frames in your finds show the rarity in Central Europe. The card of a species adds each country and state where you observed it, worked out in the same way from the observations there.",
+    rarityData: "The numbers come from the iNaturalist open dataset of 27 November 2026. Only observations with a freely licensed photo and a confirmed species count. Species with fewer than 35 of these in Central Europe are not on the map.",
     sources: "Sources",
-    data: "Records and photos come from the iNaturalist open dataset, November 2026. Rarity says how often people report a species there compared with its own group, not how many exist.",
+    data: "Records and photos come from the iNaturalist open dataset, November 2026.",
     /** Followed by links to game-icons.net and its licence. */
     icons: "Most icons are based on",
     redrawn: "redrawn as hexagons.",
