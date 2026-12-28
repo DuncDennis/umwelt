@@ -1,43 +1,18 @@
 import { isSpecies, type Country } from "../data/country";
 import type { SavedFind } from "./finds";
-import { RECORDS_VERSION, type Player, type Records } from "./inaturalist";
+import { RECORDS_VERSION, type Records } from "./inaturalist";
 
 /** A player whose finds are kept on the device. Everything in here can be read again from iNaturalist. */
 export interface Account {
   login: string;
-  /** Address of the profile picture. */
+  /** Address of the profile picture. iNaturalist does not let other sites read the picture itself, so it cannot be stored. */
   icon: string | null;
-  /** The profile picture itself as a data address, so that it needs no connection. Null where iNaturalist does not let the page read it. */
-  picture: string | null;
   /** Null until the records are read, and after a change of what a copy holds. */
   records: Records | null;
 }
 
 /** iNaturalist does not tell upper from lower case. */
 export const sameLogin = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
-
-/** The account after a visit to iNaturalist. */
-export async function toAccount({ login, icon_url: icon }: Player, records: Records, old: Account | null): Promise<Account> {
-  const picture = icon === null ? null : old?.icon === icon && old.picture ? old.picture : await readPicture(icon);
-  return { login, icon, picture, records };
-}
-
-async function readPicture(url: string): Promise<string | null> {
-  try {
-    const response = await fetch(url);
-    if (!response.ok) return null;
-    const blob = await response.blob();
-    return await new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result as string);
-      reader.onerror = () => reject(reader.error);
-      reader.readAsDataURL(blob);
-    });
-  } catch {
-    // The page then shows the picture from its address.
-    return null;
-  }
-}
 
 const STORE = "accounts";
 
@@ -96,5 +71,5 @@ export function fromOldRecords(country: Country, old: OldRecords): Account {
     if (isSpecies(country, taxon)) finds.push(find);
     else if (unlisted !== undefined) others.push(find.observation!);
   }
-  return { login: old.login, icon: null, picture: null, records: { version: RECORDS_VERSION, finds, others, changed: old.changed, readAt: old.readAt } };
+  return { login: old.login, icon: null, records: { version: RECORDS_VERSION, finds, others, changed: old.changed, readAt: old.readAt } };
 }
