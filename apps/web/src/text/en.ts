@@ -75,6 +75,7 @@ export const en = {
 
   levelBar: {
     label: "Level in the tree of life",
+    path: "Path to this group",
     back: (rank: string, name: string) => `Back to ${rank}: ${name}`,
   },
 

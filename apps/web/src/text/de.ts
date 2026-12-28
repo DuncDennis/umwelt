@@ -72,6 +72,7 @@ export const de: Texts = {
 
   levelBar: {
     label: "Ebene im Baum des Lebens",
+    path: "Weg zu dieser Gruppe",
     back: (rank, name) => `Zurück zu ${rank}: ${name}`,
   },
 

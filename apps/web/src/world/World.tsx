@@ -281,7 +281,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
     drawRegion(context, density(), camera, outline);
   }, [country, view, layout, camera, pointed, moving, width, height]);
 
-  /** The region under the pointer, or the one next to it when the pointer is at sea. */
+  /** The branch of the focus under the pointer, or the one next to it when the pointer is at sea. Land outside the focus does not react. */
   const regionAt = (event: { clientX: number; clientY: number }): number | null => {
     if (!camera) return null;
     const box = canvas.current!.getBoundingClientRect();
@@ -291,9 +291,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
     const { q, r } = gridAt(x, y);
     const start = cellAtGrid(q, r);
     if (start < 0) return null;
-    const cell = nearestLand(layout, start, Math.round((FINGER * scale) / 1.6));
-    if (cell === null) return null;
-    return regions[layout.speciesAt[cell]!]!;
+    return branchNear(layout, scene.branch, start, Math.round((FINGER * scale) / 1.6));
   };
 
   const point = (event: ReactPointerEvent) => {
@@ -397,12 +395,14 @@ export function pickPictures({ cellOf }: Layout, glow: Uint8Array, camera: Camer
   return picked;
 }
 
-function nearestLand({ speciesAt }: Layout, start: number, reach: number): number | null {
+/** The branch on a cell, or for a cell at sea the closest one within reach. `branch` holds the one of each cell, or -1. */
+export function branchNear({ speciesAt }: Layout, branch: Int32Array, start: number, reach: number): number | null {
+  if (speciesAt[start]! >= 0 && branch[start]! < 0) return null;
   const seen = new Set([start]);
   let edge = [start];
   for (let steps = 0; steps <= reach; steps++) {
-    const land = edge.find((cell) => speciesAt[cell]! >= 0);
-    if (land !== undefined) return land;
+    const near = edge.find((cell) => branch[cell]! >= 0);
+    if (near !== undefined) return branch[near]!;
     const next: number[] = [];
     for (const cell of edge) {
       for (const step of STEPS) {
