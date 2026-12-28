@@ -11,15 +11,15 @@ export interface OwnPhoto {
 
 /** A find as it is kept on the device. Everything else about the game is worked out from these. */
 export interface SavedFind {
-  /** iNaturalist taxon id. The closest group that we know if the species is not on our list. */
+  /** iNaturalist taxon id. The closest group that we know if the species is not on the map. */
   taxon: number;
-  /** The scientific name of a species that is not on our list. */
+  /** The scientific name of a species that is not on the map. Such a find changes nothing. */
   unlisted?: string;
   /** Day of the observation, as in 2026-12-27. Null when iNaturalist hides it. */
   on: string | null;
   /** iNaturalist observation id. Practice finds have none. */
   observation?: number;
-  /** The state it was found in, or null if that is not known. */
+  /** The region it was found in, or null if that is not known. */
   area: string | null;
   /** Whether the iNaturalist community agrees on what it is. */
   confirmed: boolean;
@@ -37,14 +37,14 @@ export function pathOf(country: Country, taxon: number): Path {
   return path;
 }
 
-/** Only finds with a species unlock anything. It does not have to be on our list. */
-export function hasSpecies(country: Country, { taxon, unlisted }: SavedFind): boolean {
-  return unlisted !== undefined || isSpecies(country, country.positionOf.get(taxon)!);
+/** Only finds of a species that is on the map unlock anything. */
+export function hasSpecies(country: Country, { taxon }: SavedFind): boolean {
+  return isSpecies(country, country.positionOf.get(taxon)!);
 }
 
 export type ViewOf = (area: string) => AreaView;
 
-/** How rare a species is in the whole country and in one state, both within its own group. */
+/** How rare a species is in all of Central Europe and in one region of it, both within its own group. */
 export interface TwoTiers {
   country: Find["tiers"]["country"];
   state: Find["tiers"]["state"];
@@ -63,7 +63,7 @@ export function tiersOf(country: Country, viewOf: ViewOf, taxon: number, area: s
 export function toFind(country: Country, viewOf: ViewOf, saved: SavedFind): Find {
   const taxon = country.positionOf.get(saved.taxon)!;
   const { typical, ...tiers } = tiersOf(country, viewOf, taxon, saved.area);
-  return { path: pathOf(country, taxon), toSpecies: hasSpecies(country, saved), on: saved.on, counts: saved.confirmed, tiers, typical };
+  return { path: pathOf(country, taxon), on: saved.on, counts: saved.confirmed, tiers, typical };
 }
 
 /** Draws species at random, each as likely as its share of all records in the region. */

@@ -30,9 +30,9 @@ cd ..
 
 | File | Contents |
 | --- | --- |
-| `DE.json` | Taxonomy, English and German names, and records per species and state |
-| `DE-photos.json` | One freely licensed photo per species, with its licence and credit |
-| `DE-texts-en.json`, `DE-texts-de.json` | A short text on each group from kingdom to genus, with the title of its Wikipedia article |
+| `CE.json` | Taxonomy, English and German names, and records per species and region |
+| `CE-photos.json` | One freely licensed photo per species, with its licence and credit |
+| `CE-texts-en.json`, `CE-texts-de.json` | A short text on each group from kingdom to genus, with the title of its Wikipedia article |
 
 Rarity is not stored. The app works it out from the record counts with `packages/game-core/src/rarity.ts`, so there is only one formula.
 
@@ -51,5 +51,5 @@ Rarity is not stored. The app works it out from the record counts with `packages
 
 - [iNaturalist open dataset](https://github.com/inaturalist/inaturalist-open-data), export of 27 November 2026
 - iNaturalist taxonomy archive, 1 December 2026
-- Introductions of [Wikipedia](https://www.wikipedia.org/) articles, through the iNaturalist API and from German Wikipedia in December 2026, under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The shortened and translated versions in `DE-texts-*.json` and `text_choices.json` are under the same licence, not under MIT
+- Introductions of [Wikipedia](https://www.wikipedia.org/) articles, through the iNaturalist API and from German Wikipedia in December 2026, under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The shortened and translated versions in `CE-texts-*.json` and `text_choices.json` are under the same licence, not under MIT
 - [Natural Earth](https://www.naturalearthdata.com/) state outlines, public domain

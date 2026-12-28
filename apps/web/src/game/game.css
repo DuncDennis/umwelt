@@ -145,14 +145,14 @@ h1 .hex-text { height: 25px; }
 .goal small { text-align: right; }
 .goal.done span { color: var(--soft); text-decoration: line-through; }
 
-/* Seasons and story */
+/* Seasons and levels */
 .seasons { margin-bottom: 28px; }
 .seasons h2 { font-size: 22px; }
 .seasons > p { margin: 4px 0 8px; }
 .seasons summary { padding: 12px 0; font-weight: 600; cursor: pointer; }
 .seasons details .goal { grid-template-columns: minmax(0, 1fr) auto; padding: 6px 0; }
-.story > ol > li { position: relative; padding: 0 0 20px 52px; }
-.story > ol > li:not(:last-child)::before { content: ""; position: absolute; left: 17px; top: 20px; bottom: 0; width: 2px; background: var(--faint); }
+.path > ol > li { position: relative; padding: 0 0 20px 52px; }
+.path > ol > li:not(:last-child)::before { content: ""; position: absolute; left: 17px; top: 20px; bottom: 0; width: 2px; background: var(--faint); }
 .number {
   position: absolute; left: 0; top: -6px; display: grid; place-items: center; width: 36px; height: 41px; font-weight: 700;
   background: var(--faint); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
@@ -160,10 +160,10 @@ h1 .hex-text { height: 25px; }
 .now > .number { background: var(--hot); color: #fff; }
 .past > .number { background: var(--ink); color: #fff; }
 .ahead h3 { color: var(--soft); font-weight: 500; }
-.story summary { display: flex; justify-content: space-between; align-items: center; cursor: pointer; list-style: none; }
-.story summary::-webkit-details-marker { display: none; }
+.path summary { display: flex; justify-content: space-between; align-items: center; cursor: pointer; list-style: none; }
+.path summary::-webkit-details-marker { display: none; }
 .now h3 { font-size: 22px; }
-.story details > p { margin: 6px 0 10px; max-width: 60ch; }
+.path details > p { margin: 6px 0 10px; max-width: 60ch; }
 
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 14px 10px; margin: 14px 0; }
 .tiles button { display: grid; gap: 4px; width: 100%; font-size: 14px; line-height: 1.2; text-align: center; font-weight: 600; }
@@ -270,6 +270,7 @@ nav .primary:focus-visible { box-shadow: inset 0 0 0 4px #fff; }
 .goals-done span { font-weight: 400; }
 .level-up { padding: 16px; background: var(--hot); }
 .level-up .hex-text { height: 34px; margin-bottom: 8px; }
+.level-up p + p { margin-top: 8px; }
 .reveal .typical { background: #45305f; }
 
 label { display: block; font-weight: 600; }
@@ -284,7 +285,7 @@ form label { margin-top: 12px; }
 .hits i { color: var(--soft); }
 
 @media (max-width: 899px) {
-  [data-tab="world"] .side, [data-tab="story"] .view, [data-tab="finds"] .view { display: none; }
+  [data-tab="world"] .side, [data-tab="levels"] .view, [data-tab="finds"] .view { display: none; }
 }
 @media (min-width: 900px) {
   main { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 48px; align-items: start; }

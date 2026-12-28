@@ -321,7 +321,7 @@ def from_wikipedia(data: Path, tree: Tree, groups: list[int]) -> dict[int, list[
 
 
 def choose(data: Path, out: Path) -> None:
-    tree = Tree(json.loads((out / "DE.json").read_text("utf-8"))["taxa"])
+    tree = Tree(json.loads((out / "CE.json").read_text("utf-8"))["taxa"])
     ids = tree.taxa["id"]
     groups = tree.groups()
     for language in LANGUAGES:
@@ -345,7 +345,7 @@ def choose(data: Path, out: Path) -> None:
             for taxon, text in CHOICES["translated"].items():
                 texts.setdefault(int(taxon), [text, title_of(english[taxon][0]), "en"])
         (data / f"doubtful_{language}.json").write_text(json.dumps(doubtful, ensure_ascii=False, indent=0), "utf-8")
-        write(out / f"DE-texts-{language}.json", texts)
+        write(out / f"CE-texts-{language}.json", texts)
         print(f"{language}: {len(texts):,} of {len(groups):,} groups have a text, {len(doubtful):,} were left out as doubtful")
 
 

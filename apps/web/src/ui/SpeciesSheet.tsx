@@ -15,13 +15,14 @@ interface Props {
   onArea: (area: string) => void;
 }
 
-/** Rough positions of the German states, as column and row. */
+/** Rough positions of the regions, as column and row. */
 const TILES: Record<string, [number, number]> = {
   "DE-SH": [2, 1], "DE-MV": [3, 1],
   "DE-HB": [1, 2], "DE-HH": [2, 2], "DE-BE": [3, 2], "DE-BB": [4, 2],
-  "DE-NW": [1, 3], "DE-NI": [2, 3], "DE-ST": [3, 3], "DE-SN": [4, 3],
-  "DE-RP": [1, 4], "DE-HE": [2, 4], "DE-TH": [3, 4],
-  "DE-SL": [1, 5], "DE-BW": [2, 5], "DE-BY": [3, 5],
+  "DE-NW": [1, 3], "DE-NI": [2, 3], "DE-ST": [3, 3], "DE-SN": [4, 3], PL: [5, 3],
+  LU: [1, 4], "DE-RP": [2, 4], "DE-HE": [3, 4], "DE-TH": [4, 4], CZ: [5, 4],
+  "DE-SL": [1, 5], "DE-BW": [2, 5], "DE-BY": [3, 5], AT: [4, 5], SK: [5, 5],
+  CH: [1, 6], LI: [2, 6], SI: [4, 6], HU: [5, 6],
 };
 
 export function SpeciesSheet({ taxon, view, viewOf, onClose, onOpen, onArea }: Props) {
@@ -72,12 +73,12 @@ export function SpeciesSheet({ taxon, view, viewOf, onClose, onOpen, onArea }: P
 
         <h3>{t.atlas.across}</h3>
         <div className="tiles">
-          {country.areas.filter(({ id }) => TILES[id]).map((state) => {
-            const { id } = state;
+          {country.areas.filter(({ id }) => TILES[id]).map((region) => {
+            const { id } = region;
             const there = viewOf(id);
             const tier = there.records[taxon] ? tierOf(there, taxon) : null;
             const [column, row] = TILES[id]!;
-            const label = `${areaName(state, language)}: ${tier === null ? t.atlas.noRecordsShort : t.tiers[tier]}`;
+            const label = `${areaName(region, language)}: ${tier === null ? t.atlas.noRecordsShort : t.tiers[tier]}`;
             return (
               <button
                 key={id}
@@ -90,7 +91,7 @@ export function SpeciesSheet({ taxon, view, viewOf, onClose, onOpen, onArea }: P
                 onClick={() => onArea(id)}
               >
                 {tier ? <TierIcon tier={tier} size={20} /> : <span className="none">–</span>}
-                {id.slice(3)}
+                {id.replace("DE-", "")}
               </button>
             );
           })}

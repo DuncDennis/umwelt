@@ -4,7 +4,7 @@ Umwelt is a playful, educational game built around your iNaturalist account. You
 
 An animal's *Umwelt* is the world as that animal perceives it, a term from the biologist Jakob von Uexküll.
 
-**Status:** playable prototype. Enter your iNaturalist username, and every species you ever identified unlocks its branch of the tree of life. There is no account and no database: your public observations alone decide how far you are. The first region is Germany.
+**Status:** playable prototype. Enter your iNaturalist username, and every species you ever identified unlocks its branch of the tree of life. There is no account and no database: your public observations alone decide how far you are. The first region is Central Europe: Germany, Austria, Switzerland, Liechtenstein, Luxembourg, Czechia, Poland, Slovakia, Hungary and Slovenia.
 
 Umwelt is a non-commercial project. It is not affiliated with or endorsed by iNaturalist.
 
@@ -35,4 +35,4 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md). Ideas are welcome as issues, using the 
 
 ## Licence
 
-The code is under the [MIT licence](LICENSE). Artwork is covered in [art/README.md](art/README.md). Species data and photos keep the licences of their sources. The texts on groups, in `apps/web/public/data/DE-texts-*.json` and `pipeline/text_choices.json`, are adapted from Wikipedia and under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+The code is under the [MIT licence](LICENSE). Artwork is covered in [art/README.md](art/README.md). Species data and photos keep the licences of their sources. The texts on groups, in `apps/web/public/data/CE-texts-*.json` and `pipeline/text_choices.json`, are adapted from Wikipedia and under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

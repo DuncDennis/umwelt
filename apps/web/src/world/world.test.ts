@@ -1,7 +1,7 @@
 import { RANKS } from "@umwelt/game-core";
 import { expect, test } from "vitest";
-import plan from "../../public/data/DE-world.json?raw";
-import raw from "../../public/data/DE.json?raw";
+import plan from "../../public/data/CE-world.json?raw";
+import raw from "../../public/data/CE.json?raw";
 import {
   KINGDOMS, ROOT, indexCountry, isSpecies, lineage, presentChildren, settle, speciesBelow, viewArea, type CountryFile,
 } from "../data/country";

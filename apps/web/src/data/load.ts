@@ -18,7 +18,7 @@ async function load<T>(file: string): Promise<T> {
 export function useCountry(): Loaded | "failed" | null {
   const [data, setData] = useState<Loaded | "failed" | null>(null);
   useEffect(() => {
-    Promise.all([load<CountryFile>("DE.json"), load<PhotoFile>("DE-photos.json"), load<number[]>("DE-world.json")]).then(
+    Promise.all([load<CountryFile>("CE.json"), load<PhotoFile>("CE-photos.json"), load<number[]>("CE-world.json")]).then(
       ([file, photos, plan]) => setData({ country: indexCountry(file, KINGDOMS), photos, plan }),
       () => setData("failed"),
     );

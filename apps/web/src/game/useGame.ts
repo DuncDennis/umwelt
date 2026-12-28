@@ -9,7 +9,7 @@ import { RECORDS_VERSION, UnknownPlayer, newlyConfirmed, readRecords, type Recor
 /** What the player chose on this device. Progress is not in here, because it follows from the finds. */
 export interface Save {
   version: 2;
-  /** The player's state. It decides what the game suggests, not what a find is worth. */
+  /** The player's region. It decides what the game suggests, not what a find is worth. */
   area: string;
   /** The iNaturalist username, or empty in the practice world. */
   login: string;

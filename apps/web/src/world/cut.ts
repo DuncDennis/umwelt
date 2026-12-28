@@ -93,10 +93,13 @@ export function cutter(bend: (cell: number, size: number) => number) {
     return length;
   };
 
-  return (area: Int32Array, size: number): [Int32Array, Int32Array] => {
+  /** The best cut, or with `choice` the next best ones that leave both parts connected, if there are that many. */
+  return (area: Int32Array, size: number, choice = 0): [Int32Array, Int32Array] | null => {
     const along = new Float64Array(area.length);
     const bends = Float64Array.from(area, (cell) => bend(cell, area.length));
     let best: { score: number; first: Uint8Array } | null = null;
+    /** Different cuts without loose cells, by their first part. Only small areas need more than the best one. */
+    const others = new Map<string, { score: number; first: Uint8Array }>();
     for (let i = 0; i < ANGLES; i++) {
       const angle = (2 * Math.PI * (i + 0.27)) / ANGLES;
       const [ax, ay] = [Math.cos(angle), Math.sin(angle)];
@@ -105,9 +108,17 @@ export function cutter(bend: (cell: number, size: number) => number) {
       const limit = smallest(along.slice(), size);
       for (let j = 0; j < area.length; j++) part[area[j]!] = along[j]! < limit ? 1 : 2;
       const length = border(area);
-      if (best && length >= best.score) continue;
-      const score = length + (whole(area) ? 0 : BROKEN);
-      if (!best || score < best.score) best = { score, first: Uint8Array.from(area, (cell) => part[cell]!) };
+      if (choice === 0 && best && length >= best.score) continue;
+      const cut = { score: length + (whole(area) ? 0 : BROKEN), first: Uint8Array.from(area, (cell) => part[cell]!) };
+      if (!best || cut.score < best.score) best = cut;
+      if (choice > 0 && cut.score < BROKEN) others.set(cut.first.join(""), cut);
+    }
+    if (choice > 0) {
+      best = [...others.values()].sort((a, b) => a.score - b.score)[choice] ?? null;
+      if (!best) {
+        for (const cell of area) part[cell] = 0;
+        return null;
+      }
     }
     area.forEach((cell, j) => (part[cell] = best!.first[j]!));
     if (best!.score >= BROKEN) mend(area);

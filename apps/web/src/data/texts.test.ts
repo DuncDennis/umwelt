@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import raw from "../../public/data/DE.json?raw";
-import rawDe from "../../public/data/DE-texts-de.json?raw";
-import rawEn from "../../public/data/DE-texts-en.json?raw";
+import raw from "../../public/data/CE.json?raw";
+import rawDe from "../../public/data/CE-texts-de.json?raw";
+import rawEn from "../../public/data/CE-texts-en.json?raw";
 import { KINGDOMS, genusTotal, indexCountry, isSpecies, speciesTotal, viewArea, type CountryFile } from "./country";
 import { articleUrl, textFor, type TextFile } from "./texts";
 
@@ -48,7 +48,7 @@ it("links to the article in the language it was written in", () => {
 });
 
 it("counts the genera of a group", () => {
-  const view = viewArea(country, "DE");
+  const view = viewArea(country, "CE");
   const genera = genusTotal(country, view, at(BIRDS));
   expect(genera).toBeGreaterThan(50);
   expect(genera).toBeLessThan(speciesTotal(view, at(BIRDS)));

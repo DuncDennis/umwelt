@@ -1,4 +1,4 @@
-import type { Goal } from "./story";
+import type { Goal } from "./levels";
 
 /** A goal with a time window that comes back every year. Its texts are in the app, by id. */
 export interface Season extends Goal {

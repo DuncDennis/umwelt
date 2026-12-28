@@ -1,6 +1,9 @@
 import { TIERS, assignTiers, rarityBits, type Tier } from "@umwelt/game-core";
 
-/** The file written by pipeline/build.py. Taxa are columns, with parents before children. */
+/**
+ * The file written by pipeline/build.py. Taxa are columns, with parents before children.
+ * The "country" is all of Central Europe, and its areas are the German states and the other countries.
+ */
 export interface CountryFile {
   country: { id: string; name: string; local: string };
   ranks: string[];
