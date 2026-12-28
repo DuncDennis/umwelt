@@ -4,9 +4,15 @@ import { Frame } from "../hex/FacetPhoto";
 import { formatOdds } from "../text";
 import { useApp } from "../ui/app";
 import { Sheet } from "./Sheet";
+import { installBrowser } from "./install";
 
 /** How to read the map and the rarity. The credits below have to stay. */
-export function Info({ whole, onClose }: { whole: AreaView; onClose: () => void }) {
+export function Info({ whole, onInstall, onLegal, onClose }: {
+  whole: AreaView;
+  onInstall: () => void;
+  onLegal: () => void;
+  onClose: () => void;
+}) {
   const { country, t } = useApp();
   const counts = speciesPerTier(country, whole);
   const [animals, plants, fungi] = KINGDOMS.map((id) => formatOdds(typicalOneIn(country, whole, country.positionOf.get(id)!), t));
@@ -16,6 +22,7 @@ export function Info({ whole, onClose }: { whole: AreaView; onClose: () => void 
     <Sheet label={t.info.title} onClose={onClose}>
       <h2>{t.info.title}</h2>
       <p>{t.info.hexagons}</p>
+      {installBrowser() && <p><button type="button" className="quiet" onClick={onInstall}>{t.install.title}</button></p>}
       <h3>{t.info.rarity}</h3>
       <p><b>{t.info.notNature}</b></p>
       <p>{t.info.rule(2 ** BITS_PER_TIER)} {t.info.average(animals!, plants!, fungi!)}</p>
@@ -42,6 +49,7 @@ export function Info({ whole, onClose }: { whole: AreaView; onClose: () => void 
         {t.info.redrawn}
       </p>
       <p>{t.info.notAffiliated}</p>
+      <p><button type="button" className="quiet" onClick={onLegal}>{t.legal.title}</button></p>
     </Sheet>
   );
 }
