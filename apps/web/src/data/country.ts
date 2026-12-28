@@ -50,7 +50,7 @@ export interface Country {
   group: Int32Array;
   /** Familiar groups found in this country, as positions. */
   shortcuts: { taxon: number; group: Group }[];
-  areas: { id: string; name: string; local: string }[];
+  areas: Area[];
 }
 
 /** One area's counts and tiers, rolled up the tree. */
@@ -68,6 +68,18 @@ export interface AreaView {
   best: Int32Array;
   totals: { records: number; species: number; tiers: number[] };
 }
+
+export interface Area {
+  id: string;
+  name: string;
+  local: string;
+}
+
+/** Germany is not an area of the data file, but the sum of its states. */
+export const GERMANY: Area = { id: "DE", name: "Germany", local: "Deutschland" };
+
+/** Whether an area is a German state. */
+export const isState = (area: string) => area.startsWith("DE-");
 
 /** Kingdoms that are not in play count as if nobody had recorded them. */
 export function indexCountry(file: CountryFile, kingdoms?: readonly number[]): Country {
@@ -107,7 +119,7 @@ export function indexCountry(file: CountryFile, kingdoms?: readonly number[]): C
 function areaRecords(country: Country, areaId: string): Float64Array {
   const records = new Float64Array(country.size);
   for (const area of country.file.areas) {
-    if (areaId !== country.file.country.id && areaId !== area.id) continue;
+    if (areaId !== country.file.country.id && areaId !== area.id && !(areaId === GERMANY.id && isState(area.id))) continue;
     let position = country.firstSpecies;
     area.species.forEach((step, i) => {
       position += step;
@@ -117,6 +129,7 @@ function areaRecords(country: Country, areaId: string): Float64Array {
   return records;
 }
 
+/** Works for all of Central Europe, a country or a German state. */
 export function viewArea(country: Country, areaId: string): AreaView {
   const { size, firstSpecies, group } = country;
   const { parent } = country.file.taxa;
@@ -149,25 +162,17 @@ export function viewArea(country: Country, areaId: string): AreaView {
   }
 
   const tier = new Uint8Array(size);
-  for (const members of bits.values()) {
-    for (const [taxon, name] of assignTiers(members)) tier[taxon] = TIERS.indexOf(name);
-  }
-  return rollUp(country, areaId, local, tier, oneIn);
-}
-
-/** Adds the species with records up, from the genera to all life. */
-function rollUp(country: Country, id: string, local: ArrayLike<number>, tier: Uint8Array, oneIn: Float64Array): AreaView {
-  const { size, firstSpecies } = country;
-  const { parent } = country.file.taxa;
   const tierCounts = new Uint32Array(size * TIERS.length);
   const records = Uint32Array.from(local);
   const species = new Uint32Array(size);
   const best = new Int32Array(size).fill(ROOT);
-  for (let taxon = firstSpecies; taxon < size; taxon++) {
-    if (!local[taxon]) continue;
-    species[taxon] = 1;
-    best[taxon] = taxon;
-    tierCounts[taxon * TIERS.length + tier[taxon]!] = 1;
+  for (const members of bits.values()) {
+    for (const [taxon, name] of assignTiers(members)) {
+      tier[taxon] = TIERS.indexOf(name);
+      species[taxon] = 1;
+      best[taxon] = taxon;
+      tierCounts[taxon * TIERS.length + tier[taxon]!] = 1;
+    }
   }
 
   const totals = { records: 0, species: 0, tiers: TIERS.map(() => 0) };
@@ -189,13 +194,7 @@ function rollUp(country: Country, id: string, local: ArrayLike<number>, tier: Ui
       tierCounts[above * TIERS.length + t]! += tierCounts[taxon * TIERS.length + t]!;
     });
   }
-  return { id, records, species, tier, tierCounts, oneIn, best, totals };
-}
-
-/** The same area with only some of its species. Their records and tiers stay as they are. */
-export function onlySpecies(country: Country, view: AreaView, keep: (species: number) => boolean): AreaView {
-  const local = view.records.map((records, taxon) => (isSpecies(country, taxon) && keep(taxon) ? records : 0));
-  return rollUp(country, view.id, local, view.tier, view.oneIn);
+  return { id: areaId, records, species, tier, tierCounts, oneIn, best, totals };
 }
 
 export function isSpecies(country: Country, taxon: number): boolean {

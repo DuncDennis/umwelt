@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ENOUGH, LEVELS, NEWCOMERS, SEASONS, TREES, matches, play, type Goal } from "@umwelt/game-core";
 import { KINGDOMS, indexCountry, isSpecies, viewArea, type AreaView } from "../data/country";
-import { pathOf, tiersOf, toFind, walk, type SavedFind, usualRegion } from "./finds";
+import { pathOf, placesOf, somewhere, tiersOf, toFind, walk, type SavedFind } from "./finds";
 import { PLACES, UnknownPlayer, newlyConfirmed, readRecords, toSaved, type Observation } from "./inaturalist";
 import raw from "../../public/data/CE.json?raw";
 
@@ -254,9 +254,28 @@ describe("reading a player's records", () => {
   });
 });
 
-it("knows the region with most of the finds", () => {
-  const at = (area: string | null) => saved("Turdus merula", { area });
-  expect(usualRegion([at("DE-BE"), at("AT"), at(null), at(null), at("AT")])).toBe("AT");
-  expect(usualRegion([at(null)])).toBeNull();
-  expect(usualRegion([])).toBeNull();
+describe("the places of a species", () => {
+  const places = (...areas: (string | null)[]) => placesOf(country, areas.map((area) => ({ area }))).map(({ id }) => id);
+
+  it("are the countries and states of its observations, each once", () => {
+    expect(places("DE-BY")).toEqual(["DE", "DE-BY"]);
+    expect(places("DE-BE", "AT", "DE-BY", "DE-BY")).toEqual(["DE", "DE-BY", "DE-BE", "AT"]);
+    expect(places("DE-BY", "AT", "AT")).toEqual(["AT", "DE", "DE-BY"]);
+    expect(places("CH", null, "CH")).toEqual(["CH"]);
+    expect(places(null)).toEqual([]);
+    expect(places()).toEqual([]);
+  });
+
+  it("have a rarity, where Germany is the sum of its states", () => {
+    const species = named("Turdus merula");
+    const states = country.areas.filter(({ id }) => id.startsWith("DE-"));
+    expect(states).toHaveLength(16);
+    expect(viewOf("DE").records[species]).toBe(states.reduce((sum, { id }) => sum + viewOf(id).records[species]!, 0));
+    expect(viewOf("DE").totals.records).toBeLessThan(viewOf("CE").totals.records);
+  });
+
+  it("are drawn for pretend finds from where the species is reported", () => {
+    const species = named("Haliaeetus albicilla");
+    for (const share of [0, 0.3, 0.6, 0.999999]) expect(viewOf(somewhere(country, viewOf, species, () => share)).records[species]).toBeGreaterThan(0);
+  });
 });

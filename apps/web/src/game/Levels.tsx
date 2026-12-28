@@ -82,7 +82,7 @@ export function Levels({ game, onGoal }: { game: Game; onGoal: (goal: Goal) => v
 const SUGGESTIONS = 4;
 
 /**
- * The species in the player's region that would help with a goal, most reported first.
+ * The species that would help with a goal, those most reported in Central Europe first.
  * `adds` says which taxon a find would add to the goal, or null if none.
  */
 export function suggestionsFor(
@@ -90,18 +90,19 @@ export function suggestionsFor(
   country: Country,
   adds: (find: Pick<Find, "path" | "tiers" | "typical">, species: number) => number | null,
 ): number[] {
-  const { viewOf, area } = game;
-  const local = viewOf(area);
+  const { viewOf } = game;
+  const whole = viewOf(country.file.country.id);
   const candidates: number[] = [];
   for (let species = country.firstSpecies; species < country.size; species++) {
-    if (local.records[species]! > 0) candidates.push(species);
+    if (whole.records[species]! > 0) candidates.push(species);
   }
-  candidates.sort((a, b) => local.records[b]! - local.records[a]!);
+  candidates.sort((a, b) => whole.records[b]! - whole.records[a]!);
   const chosen: number[] = [];
   const taken = new Set<number>();
   for (const species of candidates) {
-    const { typical, ...tiers } = tiersOf(country, viewOf, species, area);
-    const taxon = adds({ path: pathOf(country, species), tiers, typical }, species);
+    const { country: tier } = tiersOf(country, viewOf, species, null);
+    // The region of a find is not known beforehand, so its tier is guessed and no species is suggested as typical.
+    const taxon = adds({ path: pathOf(country, species), tiers: { country: tier, state: tier }, typical: false }, species);
     // One species per genus, family or order, whichever the goal counts.
     if (taxon === null || taken.has(taxon)) continue;
     taken.add(taxon);
@@ -126,7 +127,6 @@ export function GoalCard({ goal, game, onSpecies, onClose }: {
     if (taxon === null || unlocked.has(species) || (goal.count > 1 && unlocked.has(country.positionOf.get(taxon)!))) return null;
     return taxon;
   }) : [];
-  const region = country.areas.find(({ id }) => id === game.area)!;
   return (
     <Sheet label={title} onClose={onClose}>
       <h2>{title}</h2>
@@ -136,7 +136,7 @@ export function GoalCard({ goal, game, onSpecies, onClose }: {
       <p>{hint}</p>
       {suggestions.length > 0 && (
         <>
-          <h3>{t.levelsPage.mostReported(inArea(region, language))}</h3>
+          <h3>{t.levelsPage.mostReported(inArea(country.file.country, language))}</h3>
           <p>{t.levelsPage.tapForPhoto}</p>
           <ul className="tiles">
             {suggestions.map((species) => (

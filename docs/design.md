@@ -22,7 +22,7 @@ The state of a game is a function of the player's public iNaturalist records and
 
 - **The whole history counts,** however old a record is.
 - **On the device** are only the username, the language and a copy of the records. The copy makes later visits fast and can be deleted without loss.
-- **The region of the player** decides which species the game suggests, and which region a species card compares. It is that of the place behind the 100 km switch while that is on, otherwise the one with most of the finds, and Bavaria for a player without finds. There is no menu for it. Rarity uses the region in which each find was made, so none of this changes XP.
+- **The game never uses the location of the player,** and does not guess it. Only the places of the observations count: rarity uses the region in which each find was made. Goals suggest species that are often reported in all of Central Europe, and none for the goal of typical species, because that depends on the region.
 - **Progress can shrink** when a record is deleted or gets another name. It then matches iNaturalist again.
 - **Anyone can open anyone's world,** because the records are public.
 
@@ -105,16 +105,6 @@ The pixels of the game are hexagons.
 npm run world -w @umwelt/web
 ```
 
-### Only what lives nearby
-
-A switch above the map hides every species that has no confirmed record within 100 km. It is off at the start and after every reload.
-
-- The browser is asked for the location only when the switch is used. The location stays on the device and is not stored. Without it, or outside the map, the player chooses a town.
-- The suggestions for goals then fit the region of that place. `CE-outlines.json` holds rough outlines of the regions, so that the device can tell which one it is in.
-- Hidden species become water. All others keep their place, and groups without a species nearby are gone.
-- The player's own finds always stay. XP, goals and rarity do not change.
-- `CE-nearby.json` holds the answer for cells of about 22 by 21 km, measured from the middle of the cell. So the limit is off by up to 16 km, and by more for threatened species whose places iNaturalist blurs. Both files are loaded only when the switch is used. The radius is fixed in the file, see `pipeline/README.md`.
-
 ## Rarity
 
 Raw counts show where people look, not how common a species is. Umwelt compares a species with its own group in the same area and month, and leans on the wider region where there are few records. See `packages/game-core/src/rarity.ts`.
@@ -131,7 +121,7 @@ A tier is a chance of encounter. Within each group, such as birds or plants:
 
 So a tier does not hold a fixed number of species. The rarest species of the region, such as lost migrants, are not on the map at all.
 
-Every species has two tiers: one for Central Europe and one for the region. The two often differ. A species is **typical** of a region when it makes up at least twice as much of its group's records there as in all of Central Europe, with at least 20 records. White-tailed eagles in Mecklenburg-Vorpommern are an example.
+Every species has two tiers: one for Central Europe and one for the region of the find. The two often differ. A species card always shows the first one. It adds the rarity in every country and German state where the player's own observations of the species were made, each once, those with the most observations first. A species is **typical** of a region when it makes up at least twice as much of its group's records there as in all of Central Europe, with at least 20 records. White-tailed eagles in Mecklenburg-Vorpommern are an example.
 
 The result measures how rarely a species is reported, not how rare it is in nature. That is intended.
 

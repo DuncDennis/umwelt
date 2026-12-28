@@ -63,7 +63,7 @@ export function Reveal({ find, outcome, viewOf, more, onClose }: {
       {done && (
         <div className="result">
           <h2>{name}</h2>
-          <Rarity species={taxon} area={find.area} viewOf={viewOf} />
+          <Rarity species={taxon} finds={[find]} viewOf={viewOf} />
           {find.confirmed ? (
             <dl>
               {earned.filter(([, value]) => value > 0).map(([label, value]) => (

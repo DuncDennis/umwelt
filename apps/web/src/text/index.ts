@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Goal, Level, Season } from "@umwelt/game-core";
-import type { Language } from "../data/country";
+import type { Area, Language } from "../data/country";
 import { de } from "./de";
 import { en, type Texts } from "./en";
 
@@ -43,12 +43,6 @@ export const levelText = (t: Texts, { id }: Level) => t.levels[id as keyof Texts
 export const goalText = (t: Texts, { id }: Goal) => t.goals[id as keyof Texts["goals"]];
 
 export const seasonText = (t: Texts, { id }: Season) => t.seasons.texts[id as keyof Texts["seasons"]["texts"]];
-
-export interface Area {
-  id: string;
-  name: string;
-  local: string;
-}
 
 export function areaName({ name, local }: Area, language: Language): string {
   return language === "de" ? local : name;

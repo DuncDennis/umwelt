@@ -1,4 +1,4 @@
-"""Step 6: a short text on every group, from kingdom to genus, in English and German.
+"""Step 4: a short text on every group, from kingdom to genus, in English and German.
 
 iNaturalist keeps the introduction of the Wikipedia article on each taxon. This step asks its API
 for them, checks that an article is really about the group, and shortens it to a few sentences.

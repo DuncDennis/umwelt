@@ -13,13 +13,11 @@ import { INK, drawRegion, drawWorld } from "./draw";
 import { SHEET, STEPS, X, Y, cellAtGrid } from "./grid";
 import type { Layout } from "./layout";
 import { outlineOf } from "./outline";
-import { FOUND, glowOf, groundOf, isNamed, regionsOf, type Tints } from "./light";
+import { FOUND, glowOf, groundOf, isNamed, regionsOf, tintsOf } from "./light";
 
 interface Props {
   view: AreaView;
   layout: Layout;
-  /** The colours of the whole world, so that they stay when some species are hidden. */
-  tints: Tints;
   /** The group that fills the map. */
   focus: number;
   /** Unlocked taxa, as positions. */
@@ -71,7 +69,7 @@ interface Label {
 }
 
 /** The tree of life as a world. Every hexagon of land is one species, and every group is one region. */
-export function World({ view, layout, tints, focus, unlocked, found, pointed, onPoint, onOpen }: Props) {
+export function World({ view, layout, focus, unlocked, found, pointed, onPoint, onOpen }: Props) {
   const { country, photos, language, t } = useAtlas();
   const canvas = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
@@ -95,6 +93,7 @@ export function World({ view, layout, tints, focus, unlocked, found, pointed, on
   };
   useLayoutEffect(placeSignpost);
 
+  const tints = useMemo(() => tintsOf(country, view, layout), [country, view, layout]);
   const regions = useMemo(() => regionsOf(country, focus), [country, focus]);
   const glow = useMemo(() => glowOf(country, regions, unlocked), [country, regions, unlocked]);
   const grounds = useMemo(() => {
@@ -257,7 +256,7 @@ export function World({ view, layout, tints, focus, unlocked, found, pointed, on
   }, [country, photos, layout, scene, camera, regions, glow, tints, grounds, pictured, width, height, loaded]);
 
   const outlines = useRef(new Map<number, Path2D>());
-  useEffect(() => outlines.current.clear(), [country, layout]);
+  useEffect(() => outlines.current.clear(), [country, view, layout]);
 
   useEffect(() => {
     const target = overlay.current!;
@@ -270,7 +269,7 @@ export function World({ view, layout, tints, focus, unlocked, found, pointed, on
     let outline = outlines.current.get(pointed);
     if (!outline) {
       outline = new Path2D();
-      for (const loop of outlineOf(cellsOf(country, layout, pointed))) {
+      for (const loop of outlineOf(new Set(speciesBelow(country, view, pointed).map((species) => layout.cellOf[species]!)))) {
         for (let i = 0; i < loop.length; i += 2) {
           if (i === 0) outline.moveTo(loop[0]!, loop[1]!);
           else outline.lineTo(loop[i]!, loop[i + 1]!);
@@ -280,7 +279,7 @@ export function World({ view, layout, tints, focus, unlocked, found, pointed, on
       outlines.current.set(pointed, outline);
     }
     drawRegion(context, density(), camera, outline);
-  }, [country, layout, camera, pointed, moving, width, height]);
+  }, [country, view, layout, camera, pointed, moving, width, height]);
 
   /** The region under the pointer, or the one next to it when the pointer is at sea. */
   const regionAt = (event: { clientX: number; clientY: number }): number | null => {
@@ -379,18 +378,6 @@ const Names = memo(function Names({ labels, focus, unlocked }: { labels: Label[]
     </div>
   );
 });
-
-/** All cells of a group, also those of hidden species, so that its outline is one shape. */
-function cellsOf(country: Country, { cellOf }: Layout, group: number): Set<number> {
-  const cells = new Set<number>();
-  const open = [group];
-  while (open.length > 0) {
-    const taxon = open.pop()!;
-    if (cellOf[taxon]! >= 0) cells.add(cellOf[taxon]!);
-    open.push(...country.childrenOf(taxon));
-  }
-  return cells;
-}
 
 /** The finds in view that show a picture. None covers another one, and those without room stay dots. */
 export function pickPictures({ cellOf }: Layout, glow: Uint8Array, camera: Camera, aspect: number, size: number): Set<number> {

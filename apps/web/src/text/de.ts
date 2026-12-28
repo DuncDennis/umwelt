@@ -16,7 +16,6 @@ export const de: Texts = {
   failed: "Die Artendaten konnten nicht geladen werden. Prüfe deine Verbindung und lade die Seite neu.",
   switchLanguage: "Switch to English",
   close: "Schließen",
-  germany: "Deutschland",
 
   ranks: ["Reich", "Stamm", "Klasse", "Ordnung", "Familie", "Gattung", "Art"],
   tiers: { common: "häufig", uncommon: "gelegentlich", rare: "selten", epic: "episch", legendary: "legendär" },
@@ -69,26 +68,6 @@ export const de: Texts = {
     unknownCount: (count) => `${number(count)} unbekannte ${count === 1 ? "Art" : "Arten"}`,
     oneSpeciesEach: "Je eine Art genügt",
     tapAgain: "Zum Öffnen nochmal tippen",
-  },
-
-  nearby: {
-    only: (km) => `Nur Arten bis ${km} km um dich`,
-    aroundYou: (km) => `Arten bis ${km} km um dich`,
-    around: (km, town) => `Arten bis ${km} km um ${town}`,
-    asking: "Einen Moment …",
-    failed: "Das hat nicht geklappt. Prüfe deine Verbindung und versuch es noch einmal.",
-    choose: "Ort wählen",
-    why: {
-      chosen: "Die Karte zeigt dann nur die Arten, die rund um diesen Ort beobachtet wurden, und deine eigenen Funde. Auch die Vorschläge für Ziele richten sich dann nach dem Ort.",
-      refused: "Dein Gerät verrät nicht, wo du bist. Wähle stattdessen den nächsten Ort.",
-      far: "Du bist anscheinend außerhalb der Karte. Wähle einen Ort in Mitteleuropa.",
-    },
-    town: "Ort",
-    pick: "Bitte wählen",
-    show: "Zeigen",
-    useDevice: "Standort meines Geräts verwenden",
-    about: (km) =>
-      `Eine Art erscheint, wenn es im Umkreis von etwa ${km} km eine bestätigte Beobachtung mit frei lizenziertem Foto gibt. Die Grenze ist bis zu 16 km ungenau. Dein Standort bleibt auf diesem Gerät und wird nicht gespeichert.`,
   },
 
   levelBar: {
@@ -216,7 +195,6 @@ export const de: Texts = {
       `${["Dieses Reich", "Dieser Stamm", "Diese Klasse", "Diese Ordnung", "Diese Familie", "Diese Gattung"][rank]} ist noch gesperrt. Eine einzige Art daraus genügt zum Freischalten.`,
     recorded: (count, place) =>
       `${number(count)} ${count === 1 ? "Art daraus wurde" : "Arten daraus wurden"} ${place} schon gemeldet.`,
-    nobody: (place) => `Bisher gibt es ${place} keine bestätigte Beobachtung daraus.`,
   },
 
   group: {

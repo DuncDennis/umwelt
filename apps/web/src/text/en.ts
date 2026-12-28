@@ -16,7 +16,6 @@ export const en = {
   failed: "The species data did not load. Check your connection and reload the page.",
   switchLanguage: "Auf Deutsch umschalten",
   close: "Close",
-  germany: "Germany",
 
   /** From kingdom to species. */
   ranks: ["kingdom", "phylum", "class", "order", "family", "genus", "species"],
@@ -72,26 +71,6 @@ export const en = {
     unknownCount: (count: number) => `${number(count)} unknown species`,
     oneSpeciesEach: "One species unlocks each",
     tapAgain: "Tap again to open",
-  },
-
-  nearby: {
-    only: (km: number) => `Only species within ${km} km of you`,
-    aroundYou: (km: number) => `Species within ${km} km of you`,
-    around: (km: number, town: string) => `Species within ${km} km of ${town}`,
-    asking: "One moment…",
-    failed: "That did not work. Check your connection and try again.",
-    choose: "Choose a town",
-    why: {
-      chosen: "The map then shows only the species that were recorded around this town, and your own finds. Suggestions for goals follow the town too.",
-      refused: "Your device does not tell where you are. Choose the closest town instead.",
-      far: "You seem to be outside the map. Choose a town in Central Europe.",
-    },
-    town: "Town",
-    pick: "Pick one",
-    show: "Show",
-    useDevice: "Use the place of my device",
-    about: (km: number) =>
-      `A species shows when someone has a confirmed observation of it with an open photo licence within about ${km} km. The limit is off by up to 16 km. Your location stays on this device and is not saved.`,
   },
 
   levelBar: {
@@ -222,7 +201,6 @@ export const en = {
     group: (rank: number): string => `This ${en.ranks[rank]} is still locked. A single species from it unlocks it.`,
     recorded: (count: number, place: string) =>
       `${number(count)} of its species ${count === 1 ? "has" : "have"} been recorded ${place}.`,
-    nobody: (place: string) => `Nobody has a confirmed record of it ${place} yet.`,
   },
 
   group: {

@@ -68,7 +68,6 @@ export function SeasonCard({ season, game, onSpecies, onClose }: {
   const isOpen = open.season === season;
   const taxa = reached(game, season, open.edition);
   const years = won(game, season);
-  const region = country.areas.find(({ id }) => id === game.area)!;
   const suggestions = isOpen && taxa.size < season.count
     ? suggestionsFor(game, country, (find) => {
       const taxon = matches(season, find);
@@ -90,7 +89,7 @@ export function SeasonCard({ season, game, onSpecies, onClose }: {
       {years.length > 0 && <p>{t.seasons.wonIn(years.map((year) => (season.from <= season.to ? `${year}` : `${year}/${String(year + 1).slice(2)}`)))}</p>}
       {suggestions.length > 0 && (
         <>
-          <h3>{t.levelsPage.mostReported(inArea(region, language))}</h3>
+          <h3>{t.levelsPage.mostReported(inArea(country.file.country, language))}</h3>
           <p>{t.levelsPage.tapForPhoto}</p>
           <ul className="tiles">
             {suggestions.map((species) => (

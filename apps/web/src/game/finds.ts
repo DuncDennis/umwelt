@@ -1,5 +1,5 @@
 import { RANKS, TIERS, isTypical, type Find, type Path } from "@umwelt/game-core";
-import { ROOT, isSpecies, lineage, type AreaView, type Country } from "../data/country";
+import { GERMANY, ROOT, isSpecies, isState, lineage, type Area, type AreaView, type Country } from "../data/country";
 
 /** A photo of an observation. Its author is the player. */
 export interface OwnPhoto {
@@ -42,11 +42,20 @@ export function hasSpecies(country: Country, { taxon }: SavedFind): boolean {
   return isSpecies(country, country.positionOf.get(taxon)!);
 }
 
-/** The region with most of the finds, or null without any. */
-export function usualRegion(finds: readonly SavedFind[]): string | null {
+/**
+ * Where the observations of a species were made: each country, followed by its states, those with the most first.
+ * Observations without a known place are left out.
+ */
+export function placesOf(country: Country, finds: readonly Pick<SavedFind, "area">[]): Area[] {
   const counts = new Map<string, number>();
-  for (const { area } of finds) if (area) counts.set(area, (counts.get(area) ?? 0) + 1);
-  return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+  const add = (area: string) => counts.set(area, (counts.get(area) ?? 0) + 1);
+  for (const { area } of finds) {
+    if (area === null) continue;
+    add(area);
+    if (isState(area)) add(GERMANY.id);
+  }
+  const visited = [GERMANY, ...country.areas].filter(({ id }) => counts.has(id)).sort((a, b) => counts.get(b.id)! - counts.get(a.id)!);
+  return visited.filter(({ id }) => !isState(id)).flatMap((place) => (place === GERMANY ? [place, ...visited.filter(({ id }) => isState(id))] : [place]));
 }
 
 export type ViewOf = (area: string) => AreaView;
@@ -73,7 +82,7 @@ export function toFind(country: Country, viewOf: ViewOf, saved: SavedFind): Find
   return { path: pathOf(country, taxon), on: saved.on, counts: saved.confirmed, tiers, typical };
 }
 
-/** Draws species at random, each as likely as its share of all records in the region. */
+/** Draws species at random, each as likely as its share of all records in the area. */
 export function walk(country: Country, view: AreaView, count: number, random: () => number = Math.random): number[] {
   const drawn = new Set<number>();
   const wanted = Math.min(count, view.totals.species);
@@ -88,4 +97,11 @@ export function walk(country: Country, view: AreaView, count: number, random: ()
     }
   }
   return [...drawn];
+}
+
+/** A region for a pretend find, drawn from those where the species is reported, each as likely as its records there. */
+export function somewhere(country: Country, viewOf: ViewOf, species: number, random: () => number = Math.random): string {
+  const regions = country.areas.slice(1);
+  let left = random() * viewOf(country.file.country.id).records[species]!;
+  return (regions.find(({ id }) => (left -= viewOf(id).records[species]!) < 0) ?? regions.at(-1)!).id;
 }

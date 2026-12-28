@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ComponentProps } from "react";
 import { LEVELS, TITLES, levelShare, needed, type Goal, type Season } from "@umwelt/game-core";
-import { ROOT, commonName, isSpecies, lineage, onlySpecies, settle, shortName, speciesTotal, type Country, type Language } from "../data/country";
+import { ROOT, commonName, isSpecies, lineage, settle, shortName, speciesTotal, type Country, type Language } from "../data/country";
 import { useCountry, type Loaded } from "../data/load";
 import { prepareDefaultPhotos } from "../data/defaultPhoto";
 import { ONLINE } from "../host";
@@ -11,14 +11,12 @@ import { TEXTS, levelText, useLanguage } from "../text";
 import { AtlasContext, useAtlas } from "../ui/atlas";
 import { LevelBar } from "../ui/LevelBar";
 import { Branches, Legend } from "../world/Branches";
-import { layoutOf, submerge } from "../world/layout";
-import { tintsOf } from "../world/light";
+import { layoutOf } from "../world/layout";
 import { World } from "../world/World";
 import { AddFind } from "./AddFind";
 import { FindList } from "./FindList";
 import { GroupCard, GroupTeaser } from "./GroupCard";
 import { LockedCard } from "./LockedCard";
-import { NearbySwitch, TownChooser, useNearby } from "./Nearby";
 import { Reveal } from "./Reveal";
 import { SpeciesCard } from "./SpeciesCard";
 import { SeasonCard, SeasonRow, Seasons } from "./Seasons";
@@ -51,9 +49,7 @@ type Panel =
 
 function Play({ country, photos, plan, language, onLanguage }: Loaded & { language: Language; onLanguage: () => void }) {
   const t = TEXTS[language];
-  const nearby = useNearby(country);
-  const place = nearby.state.step === "on" ? nearby.state : null;
-  const own = useGame(country, place?.region ?? null);
+  const own = useGame(country);
   // For testing during development. It lasts until the page reloads and touches no finds, XP or saved data.
   const [allOpen, setAllOpen] = useState(false);
   const unlocked = useMemo(() => (allOpen ? withAllGroups(country, own.unlocked) : own.unlocked), [country, own.unlocked, allOpen]);
@@ -61,6 +57,8 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
   const { viewOf, journey, found, celebrations, celebrated } = game;
   const [tab, setTab] = useState<Tab>(tabNow);
   const [wanted, setFocus] = useState(ROOT);
+  // Another username or a deleted record can lock the group on the map again. Then the closest one above it shows.
+  const focus = useMemo(() => lineage(country, wanted).findLast((taxon) => unlocked.has(taxon)) ?? ROOT, [country, wanted, unlocked]);
   const [panel, setPanel] = useState<Panel | null>(() => (ONLINE && !game.login && game.finds.length === 0 ? { kind: "add" } : null));
   // The world keeps the old light until the celebration is over, and then spreads the new one.
   const [seen, setSeen] = useState(unlocked);
@@ -88,35 +86,22 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
 
   const atlas = useMemo(() => ({ country, photos, language, t }), [country, photos, language, t]);
   const whole = viewOf(country.file.country.id);
-  const near = place?.near;
-  /** What is on the map: every species, or only those recorded nearby. The player's own finds always stay. */
-  const shown = useMemo(
-    () => (near ? onlySpecies(country, whole, (species) => near.has(species) || own.unlocked.has(species)) : whole),
-    [country, whole, near, own.unlocked],
-  );
-  // Another username, a deleted record or the filter can take the group off the map. Then the closest one above it shows.
-  const focus = useMemo(
-    () => lineage(country, wanted).findLast((taxon) => unlocked.has(taxon) && speciesTotal(shown, taxon) > 0) ?? ROOT,
-    [country, wanted, unlocked, shown],
-  );
   const level = LEVELS[journey.level];
   const openGoal = (goal: Goal) => setPanel({ kind: "goal", goal });
   const openSeason = (season: Season) => setPanel({ kind: "season", season });
   const openSpecies = useCallback((species: number) => setPanel({ kind: "species", species }), []);
   const openGroup = useCallback((taxon: number) => setPanel({ kind: "group", taxon }), []);
-  const world = useMemo(() => layoutOf(country, plan), [country, plan]);
-  const tints = useMemo(() => tintsOf(country, whole, world), [country, whole, world]);
-  const layout = useMemo(() => (shown === whole ? world : submerge(world, shown)), [world, whole, shown]);
-  const up = outside(country, shown, { taxon: focus, page: 0 })?.taxon;
+  const layout = useMemo(() => layoutOf(country, plan), [country, plan]);
+  const up = outside(country, whole, { taxon: focus, page: 0 })?.taxon;
   /** Zooms into an unlocked group. A species, or a group with a single one, opens a card instead. */
   const open = useCallback((branch: number) => {
     if (!unlocked.has(branch)) return setPanel({ kind: "locked", taxon: branch });
-    const taxon = shown.species[branch] === 1 ? shown.best[branch]! : branch;
+    const taxon = whole.species[branch] === 1 ? whole.best[branch]! : branch;
     // The only species may still be unknown, while its groups are not.
     if (!unlocked.has(taxon)) openGroup(lineage(country, taxon).findLast((step) => unlocked.has(step))!);
     else if (isSpecies(country, taxon)) openSpecies(taxon);
-    else setFocus(settle(country, shown, taxon, (inner) => unlocked.has(inner)));
-  }, [country, shown, unlocked, openSpecies, openGroup]);
+    else setFocus(settle(country, whole, taxon, (inner) => unlocked.has(inner)));
+  }, [country, whole, unlocked, openSpecies, openGroup]);
 
   return (
     <AtlasContext value={atlas}>
@@ -137,7 +122,7 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
                 {allOpen ? t.game.testOff : t.game.testOn}
               </button>
             )}
-            <LevelBar taxon={focus} view={shown} onOpen={setFocus} />
+            <LevelBar taxon={focus} view={whole} onOpen={setFocus} />
             <div className="here">
               {up !== undefined && (
                 <button type="button" aria-label={t.game.backOut} onClick={() => setFocus(up)}>
@@ -146,12 +131,11 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
               )}
               <h2>{shortName(commonName(country, focus, language), language)}</h2>
               <p>
-                {t.speciesOutOf(focus === ROOT ? journey.species.size : found.get(focus) ?? 0, speciesTotal(shown, focus))}
+                {t.speciesOutOf(focus === ROOT ? journey.species.size : found.get(focus) ?? 0, speciesTotal(whole, focus))}
               </p>
             </div>
             <GroupTeaser taxon={focus} view={whole} onOpen={() => openGroup(focus)} />
-            <NearbySwitch nearby={nearby} />
-            <Explorer view={shown} layout={layout} tints={tints} focus={focus} unlocked={seen} found={found} onOpen={open} />
+            <Explorer view={whole} layout={layout} focus={focus} unlocked={seen} found={found} onOpen={open} />
             <Legend focus={focus} />
             {level && (
               <div className="next">
@@ -182,7 +166,6 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
         </nav>
       </div>
 
-      <TownChooser nearby={nearby} />
       {panel?.kind === "add" && <AddFind game={game} onClose={() => setPanel(null)} />}
       {panel?.kind === "reveal" && (
         <Reveal

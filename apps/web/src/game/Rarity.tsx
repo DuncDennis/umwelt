@@ -1,10 +1,10 @@
 import { TIERS, affinity } from "@umwelt/game-core";
-import { groupOf } from "../data/country";
+import { GERMANY, groupOf, isState, tierOf } from "../data/country";
 import { hexPath, cellAt } from "../hex/grid";
 import { areaName, ofArea } from "../text";
 import { useAtlas } from "../ui/atlas";
 import { formatOdds } from "../ui/Lists";
-import { tiersOf, type ViewOf } from "./finds";
+import { placesOf, tiersOf, type SavedFind, type ViewOf } from "./finds";
 
 const PIPS = TIERS.map((_, i) => hexPath([cellAt(i, 0)], 0.88));
 
@@ -16,31 +16,31 @@ function Pips({ filled }: { filled: number }) {
   );
 }
 
-/** Rarity on two levels: the whole country, and the player's state. */
-export function Rarity({ species, area, viewOf }: { species: number; area: string | null; viewOf: ViewOf }) {
+/** Rarity in all of Central Europe, and in each country and German state where the observations were made. */
+export function Rarity({ species, finds, viewOf }: { species: number; finds: readonly Pick<SavedFind, "area">[]; viewOf: ViewOf }) {
   const { country, language, t } = useAtlas();
-  const tiers = tiersOf(country, viewOf, species, area);
   const group = groupOf(country, species);
-  const whole = viewOf(country.file.country.id);
-  const rows = [
-    { place: country.file.country, tier: tiers.country },
-    ...country.areas.filter(({ id }) => id === area).map((place) => ({ place, tier: tiers.state })),
-  ];
+  const { country: whole } = country.file;
+  const places = placesOf(country, finds);
+  const oneIn = (area: string) => viewOf(area).oneIn[species]!;
   return (
     <div className="rarity">
-      {rows.map(({ place, tier }) => (
-        <div key={place.id}>
-          <span>{areaName(place, language)}</span>
-          <Pips filled={tier === null ? 0 : TIERS.indexOf(tier) + 1} />
-          <b>{tier === null ? t.card.neverRecorded : t.tiers[tier]}</b>
-          <small>{tier !== null && t.odds(formatOdds(viewOf(place.id).oneIn[species]!, t), t.oneIn[group])}</small>
-        </div>
+      {[whole, ...places].map((place) => {
+        const view = viewOf(place.id);
+        const known = view.records[species]! > 0;
+        return (
+          <div key={place.id} className={isState(place.id) ? "state" : undefined}>
+            <span>{areaName(place, language)}</span>
+            <Pips filled={known ? view.tier[species]! + 1 : 0} />
+            <b>{known ? t.tiers[tierOf(view, species)] : t.card.neverRecorded}</b>
+            <small>{known && t.odds(formatOdds(oneIn(place.id), t), t.oneIn[group])}</small>
+          </div>
+        );
+      })}
+      {/* A find counts as typical by its region, and Germany is not one, but 16. */}
+      {places.filter(({ id }) => id !== GERMANY.id && tiersOf(country, viewOf, species, id).typical).map((place) => (
+        <p key={place.id} className="typical">{t.card.typical(ofArea(place, language), affinity(oneIn(whole.id), oneIn(place.id)))}</p>
       ))}
-      {tiers.typical && (
-        <p className="typical">
-          {t.card.typical(ofArea(rows[1]!.place, language), affinity(whole.oneIn[species]!, viewOf(area!).oneIn[species]!))}
-        </p>
-      )}
     </div>
   );
 }
