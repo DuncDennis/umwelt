@@ -99,9 +99,9 @@ export const de: Texts = {
     rarity: "Seltenheit",
     notNature: "Seltenheit heißt hier, wie selten eine Art auf iNaturalist gemeldet wird, nicht unbedingt, wie selten sie in der Natur ist.",
     whyNot: "Auffällige Arten in der Nähe von Städten werden oft gemeldet. Kleine, scheue oder schwer bestimmbare Arten wirken seltener, als sie sind.",
-    rule: "Alle Arten Mitteleuropas werden nach der Zahl ihrer Beobachtungen geordnet. Die am seltensten beobachteten, die zusammen nur 0,1 % aller Beobachtungen ausmachen, sind legendär. Die nächsten 0,9 % sind episch, und so weiter:",
+    rule: "Alle Arten Mitteleuropas werden nach der Zahl ihrer Beobachtungen geordnet. Die am seltensten beobachteten, die zusammen nur 0,1\u00a0% aller Beobachtungen ausmachen, sind legendär. Die nächsten 0,9\u00a0% sind episch, und so weiter:",
     frames: { common: "Bronze", uncommon: "Silber", rare: "Gold", epic: "Diamant", legendary: "Kosmisch" },
-    shares: { common: "die übrigen 80 %", uncommon: "die nächsten 15 %", rare: "die nächsten 4 %", epic: "die nächsten 0,9 %", legendary: "die letzten 0,1 %" },
+    shares: { common: "die übrigen 80\u00a0%", uncommon: "die nächsten 15\u00a0%", rare: "die nächsten 4\u00a0%", epic: "die nächsten 0,9\u00a0%", legendary: "die letzten 0,1\u00a0%" },
     counts: (species, from, to) =>
       `${number(species)} Arten mit ${to === null ? `${number(from)} oder mehr` : `${number(from)} bis ${number(to)}`} Beobachtungen`,
     places: "Die Rahmen in deinen Funden zeigen die Seltenheit in Mitteleuropa. Auf der Karte einer Art steht sie auch für jedes Land und jede Region, in der du die Art beobachtet hast, genauso berechnet aus den Beobachtungen dort.",
