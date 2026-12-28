@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { commonName, isSpecies } from "../data/country";
 import { FacetPhoto } from "../hex/FacetPhoto";
-import { ONLINE } from "../host";
 import { useApp } from "../ui/app";
 import { hasSpecies } from "./finds";
 import { ObservationList } from "./ObservationList";
@@ -53,7 +52,6 @@ export function FindList({ game, onSpecies }: { game: Game; onSpecies: (species:
         {(login || finds.length > 0) && (
           <button type="button" className="quiet" onClick={leave}>{login ? t.add.leave : t.finds.startOver}</button>
         )}
-        {ONLINE && <a className="quiet" href={`#${country.file.country.id}-0`}>{t.finds.atlas}</a>}
       </div>
       <p className="aside">
         {t.finds.about} {t.finds.icons}{" "}

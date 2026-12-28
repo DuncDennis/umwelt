@@ -1,6 +1,6 @@
 import { lineage } from "../data/country";
 import { useApp } from "../ui/app";
-import { shapeOf } from "../ui/GroupIcon";
+import { shapeOf } from "./icons";
 import { HexIcon } from "./HexShape";
 
 /** Stands for a taxon that the player has not found: a dark hexagon with the icon of its closest group. */

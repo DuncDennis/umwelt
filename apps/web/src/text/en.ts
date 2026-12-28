@@ -1,5 +1,3 @@
-import type { Tier } from "@umwelt/game-core";
-
 const number = (value: number, digits = 0) =>
   value.toLocaleString("en", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const date = (day: string) =>
@@ -10,7 +8,6 @@ export const en = {
   number,
 
   loading: "The land rises from the sea…",
-  loadingAtlas: "Loading the tree of life…",
   failed: "The species data did not load. Check your connection and reload the page.",
   switchLanguage: "Auf Deutsch umschalten",
   close: "Close",
@@ -18,11 +15,7 @@ export const en = {
   /** From kingdom to species. */
   ranks: ["kingdom", "phylum", "class", "order", "family", "genus", "species"],
   tiers: { common: "common", uncommon: "uncommon", rare: "rare", epic: "epic", legendary: "legendary" },
-  /** Groups within which species are compared, by iNaturalist taxon id. 0 is for everything else. */
-  groups: {
-    3: "Birds", 40151: "Mammals", 26036: "Reptiles", 20978: "Amphibians", 47178: "Fishes", 47158: "Insects",
-    47119: "Arachnids", 47115: "Molluscs", 47126: "Plants", 47170: "Fungi", 0: "Everything else",
-  },
+  /** The records of each group within which species are compared, by iNaturalist taxon id. 0 is for everything else. */
   oneIn: {
     3: "bird", 40151: "mammal", 26036: "reptile", 20978: "amphibian", 47178: "fish", 47158: "insect",
     47119: "arachnid", 47115: "mollusc", 47126: "plant", 47170: "fungus", 0: "other",
@@ -33,7 +26,6 @@ export const en = {
   photoFree: "Photo: no rights reserved (CC0)",
   photoReserved: (author: string) => `Photo © ${author}, all rights reserved`,
   photoCredit: (author: string, licence: string) => `Photo © ${author}, some rights reserved (${licence})`,
-  openOnINaturalist: "Open on iNaturalist",
 
   game: {
     tabs: { world: "World", finds: "Finds" },
@@ -115,7 +107,6 @@ export const en = {
     groupsOnlyWhy: "On iNaturalist only the group is identified so far. Nothing is unlocked before a species is identified.",
     onlyPractice: "These are practice finds. Enter your iNaturalist username to see your own world.",
     startOver: "Remove practice finds",
-    atlas: "Open the full atlas, without locks",
     about: "Rarity says how often people report a species on iNaturalist compared with its own group, not how many exist. Records and photos come from the iNaturalist open dataset, November 2026.",
     /** Followed by links to game-icons.net and its licence. */
     icons: "Most icons are based on",
@@ -182,43 +173,6 @@ export const en = {
       { title: "What is a family?", text: "A family brings together closely related genera. With some practice you can recognise many families at first sight, such as ladybirds or tits. Scientific family names end in -idae for animals and in -aceae for plants and fungi." },
       { title: "What is a genus?", text: "A genus brings together the species that are most closely related. It gives them the first part of their scientific name: the great tit is called Parus major and belongs to the genus Parus." },
     ],
-  },
-
-  atlas: {
-    region: "Region",
-    back: "Back",
-    backTo: (name: string) => `Back to ${name}`,
-    species: (count: number) => `${number(count)} species`,
-    speciesOf: (count: number, tier: Tier): string => `${number(count)} ${en.tiers[tier]} species`,
-    nothing: (place: string) => `Nothing on this branch has confirmed records ${place}.`,
-    more: (count: number) => `${number(count)} more`,
-    list: "List",
-    branches: "Branches",
-    allSpecies: "All species",
-    order: "Order",
-    commonFirst: "Most common first",
-    rarestFirst: "Rarest first",
-    showMore: (left: number) => `Show more (${number(left)} left)`,
-    oneRarity: "Show one rarity",
-    search: "Search",
-    searchHint: "Find a species or group",
-    noHits: "Nothing with that name has records here.",
-    records: (oneIn: string, group: string, records: number) =>
-      `About 1 in ${oneIn} ${group} records, from ${number(records)} ${records === 1 ? "record" : "records"}.`,
-    noRecords: (place: string) => `No confirmed records ${place} yet.`,
-    noRecordsShort: "no records",
-    across: "Across Central Europe",
-    placeInTree: "Place in the tree",
-    method: "What common and rare mean here",
-    methodTiers: "A tier says how often a species turns up among the records of its own group, such as birds or plants, in the chosen region. Common species make up about 80% of the group's records, uncommon ones the next 15%, rare ones 4%, epic ones 0.9% and legendary ones the last 0.1%.",
-    methodMeaning: "This measures how often people report a species, not how many there are. Showy species are reported more, small and nocturnal ones less. A legendary species can also be a lost migrant, an escaped pet or a mistaken identification.",
-    /** Followed by a link to the dataset. */
-    basedOn: "Based on research-grade records with a freely licensed photo from the",
-    dataset: "iNaturalist open dataset",
-    asOf: "as of November 2026. Umwelt is not affiliated with iNaturalist.",
-    /** Followed by links to game-icons.net and its licence. */
-    icons: "Most icons are by Lorc, Delapouite and contributors of",
-    under: "under",
   },
 };
 

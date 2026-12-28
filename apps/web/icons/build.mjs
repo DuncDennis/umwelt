@@ -1,5 +1,5 @@
 /**
- * Collects the icons named in taxa.json into src/ui/icons.json, so that the app
+ * Collects the icons named in taxa.json into src/hex/icons.json, so that the app
  * does not ship the whole set. Run it after changing taxa.json or icons/own:
  *   npm run icons -w @umwelt/web
  */
@@ -19,5 +19,5 @@ for (const name of [...new Set(Object.values(taxa))].sort()) {
     shapes[name] = icon.body;
   }
 }
-writeFileSync(new URL("../src/ui/icons.json", here), `${JSON.stringify({ taxa, shapes })}\n`);
+writeFileSync(new URL("../src/hex/icons.json", here), `${JSON.stringify({ taxa, shapes })}\n`);
 console.log(`${Object.keys(shapes).length} icons for ${Object.keys(taxa).length} taxa`);

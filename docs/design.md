@@ -9,7 +9,7 @@
 
 XP, levels and season challenges are not in the game for now, see `docs/decisions/0011-only-the-basics.md`.
 
-Only animals, plants and fungi are in play for now. Slime moulds, brown algae, diatoms, bacteria and viruses are hard to photograph. They may return in a later version. `KINGDOMS` in `pipeline/build.py` and in `apps/web/src/data/country.ts` decides which kingdoms take part, in the atlas too.
+Only animals, plants and fungi are in play for now. Slime moulds, brown algae, diatoms, bacteria and viruses are hard to photograph. They may return in a later version. `KINGDOMS` in `pipeline/build.py` and in `apps/web/src/data/country.ts` decides which kingdoms take part.
 
 ## The area and its species
 
@@ -99,19 +99,6 @@ The result measures how rarely a species is reported, not how rare it is in natu
 - Reward confirmed observations and variety.
 - Never show locations of sensitive species, and never pay extra for threatened species or nests.
 - Point players to areas, not to exact spots.
-
-## Exploring the tree
-
-The atlas at `#CE-0` shows everything without locks. It is linked from the Finds page. The player picks a region and zooms through the tree of life by tapping circles.
-
-- Every circle is a branch, and the circles inside it are its next level. At most eight show at once. The smaller branches wait behind a "more" circle.
-- A bigger circle has more species. A species circle is bigger when it is recorded more often.
-- The higher levels have icons. Branches without one show a photo.
-- The outline of the large circle shows how its species are spread over the tiers.
-- A bar with the seven ranks shows the current level.
-- Ranks with only one branch are skipped, so every tap offers a choice.
-- The menu holds each country and its regions. An area's tiers come from its own records, so the same species can be common in one and epic in another.
-- The look is neutral on purpose. A theme for the levels is still to be chosen.
 
 ## Testing the map
 
