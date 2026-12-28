@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  ROOT, indexCountry, lineage, presentChildren, recordsByRegion, settle, speciesBelow, tierOf, viewArea, type CountryFile,
+  ROOT, indexCountry, lineage, oneIn, presentChildren, recordsByRegion, settle, speciesBelow, tierOf, typicalOneIn, viewArea, type CountryFile,
 } from "./country";
 
 /** Animals > Chordates > Birds > two families, and one plant. One is only found in the south. */
@@ -64,10 +64,12 @@ describe("a region's view of the tree", () => {
     expect(presentChildren(country, south, ROOT)).toEqual([0]);
   });
 
-  it("rates a species by the area and compares it only with its own group", () => {
-    expect(tierOf(viewArea(country, "XA-NO"), B)).toBe("uncommon");
+  it("rates a species by the records of its kingdom in the area", () => {
+    const north = viewArea(country, "XA-NO");
+    expect([A, B, P].map((species) => tierOf(north, species))).toEqual(["common", "uncommon", "common"]);
+    expect([A, B, P].map((species) => oneIn(country, north, species))).toEqual([1100 / 900, 5.5, 1]);
+    expect(typicalOneIn(country, north, 1)).toBe(1);
     expect(tierOf(viewArea(country, "XA-SO"), C)).toBe("common");
-    expect(tierOf(viewArea(country, "XA-NO"), P)).toBe("common");
   });
 
   it("skips ranks with a single branch", () => {

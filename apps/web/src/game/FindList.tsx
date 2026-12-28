@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ROOT, commonName, isSpecies, shortName, type AreaView } from "../data/country";
+import { ROOT, commonName, isSpecies, shortName, tierOf, type AreaView } from "../data/country";
 import { FacetPhoto } from "../hex/FacetPhoto";
 import { useApp } from "../ui/app";
 import { branchesOf, type Branch } from "./finds";
@@ -21,18 +21,18 @@ export function FindList({ game, view, focus, onOpen }: { game: Game; view: Area
       <h2>{count === 0 ? t.finds.nothing : t.finds.count(count)}</h2>
       {!login && count > 0 && <p>{t.finds.onlyPractice}</p>}
       {count === 0 && (login ? <p>{t.finds.empty}</p> : <p>{t.finds.emptyPractice} <a href="#add">{t.finds.toAdd}</a></p>)}
-      {single.length > 0 && <Tiles species={single} first={STEP} onOpen={onOpen} />}
+      {single.length > 0 && <Tiles view={view} species={single} first={STEP} onOpen={onOpen} />}
       {branches.filter(({ taxon }) => !isSpecies(country, taxon)).map((branch) => {
         // A handful of species needs no headings of its own. They still stand in the order of the tree.
         const parts = branch.species.length > FIRST ? branch.parts : [];
         return (
           <section key={branch.taxon}>
             <Heading branch={branch} level="h3" onOpen={onOpen} />
-            {parts.length === 0 && <Tiles species={branch.species} first={FIRST} onOpen={onOpen} />}
+            {parts.length === 0 && <Tiles view={view} species={branch.species} first={FIRST} onOpen={onOpen} />}
             {parts.map((part) => (
               <section key={part.taxon}>
                 <Heading branch={part} level="h4" onOpen={onOpen} />
-                <Tiles species={part.species} first={FIRST} onOpen={onOpen} />
+                <Tiles view={view} species={part.species} first={FIRST} onOpen={onOpen} />
               </section>
             ))}
           </section>
@@ -54,20 +54,25 @@ function Heading({ branch: { taxon, species }, level: Level, onOpen }: { branch:
   );
 }
 
-function Tiles({ species, first, onOpen }: { species: readonly number[]; first: number; onOpen: (species: number) => void }) {
+/** The frame of a picture shows the rarity in Central Europe. */
+function Tiles({ view, species, first, onOpen }: { view: AreaView; species: readonly number[]; first: number; onOpen: (species: number) => void }) {
   const { country, language, t } = useApp();
   const [shown, setShown] = useState(first);
   return (
     <>
       <ul className="tiles">
-        {species.slice(0, shown).map((taxon) => (
-          <li key={taxon}>
-            <button type="button" onClick={() => onOpen(taxon)}>
-              <FacetPhoto species={taxon} rings={17} />
-              {commonName(country, taxon, language)}
-            </button>
-          </li>
-        ))}
+        {species.slice(0, shown).map((taxon) => {
+          const tier = tierOf(view, taxon);
+          return (
+            <li key={taxon}>
+              <button type="button" title={t.tiers[tier]} onClick={() => onOpen(taxon)}>
+                <FacetPhoto species={taxon} rings={17} frame={tier} />
+                {commonName(country, taxon, language)}
+                <span className="hidden">, {t.tiers[tier]}</span>
+              </button>
+            </li>
+          );
+        })}
       </ul>
       {species.length > shown && (
         <button type="button" className="quiet" onClick={() => setShown(shown + STEP)}>{t.finds.more(species.length - shown)}</button>

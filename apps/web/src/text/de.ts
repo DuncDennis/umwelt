@@ -18,13 +18,7 @@ export const de: Texts = {
 
   ranks: ["Reich", "Stamm", "Klasse", "Ordnung", "Familie", "Gattung", "Art"],
   tiers: { common: "häufig", uncommon: "gelegentlich", rare: "selten", epic: "episch", legendary: "legendär" },
-  oneIn: {
-    3: "Vogelbeobachtungen", 40151: "Säugetierbeobachtungen", 26036: "Reptilienbeobachtungen",
-    20978: "Amphibienbeobachtungen", 47178: "Fischbeobachtungen", 47158: "Insektenbeobachtungen",
-    47119: "Spinnentierbeobachtungen", 47115: "Weichtierbeobachtungen", 47126: "Pflanzenbeobachtungen",
-    47170: "Pilzbeobachtungen", 0: "übrigen Beobachtungen",
-  },
-  odds: (oneIn, group) => `1 von ${oneIn} ${group}`,
+  odds: (oneIn, kingdom) => `1 von ${oneIn} ${{ 1: "Tierbeobachtungen", 47126: "Pflanzenbeobachtungen", 47170: "Pilzbeobachtungen" }[kingdom]}`,
   outOf: (part, whole) => `${number(part)} von ${number(whole)}`,
   speciesOutOf: (part, whole) => `${number(part)} von ${number(whole)} Arten`,
   noPhoto: "Kein Foto",
@@ -53,7 +47,7 @@ export const de: Texts = {
     lockedCount: (count) => `${number(count)} ${count === 1 ? "gesperrtes Gebiet" : "gesperrte Gebiete"}`,
     unknownCount: (count) => `${number(count)} unbekannte ${count === 1 ? "Art" : "Arten"}`,
     oneSpeciesEach: "Je eine Art genügt",
-    tapAgain: "Zum Öffnen nochmal tippen",
+    tapAgain: "zum Öffnen nochmal tippen",
   },
 
   rankBar: {
@@ -102,8 +96,25 @@ export const de: Texts = {
   info: {
     title: "Über Umwelt",
     hexagons: "Ein Sechseck ist eine Art. Eine gefundene Art schaltet alle Gruppen frei, zu denen sie gehört, und sonst nichts. Die anderen Gebiete bleiben gestreift und namenlos.",
+    rarity: "Seltenheit",
+    notNature: "Seltenheit heißt hier, wie selten eine Art auf iNaturalist gemeldet wird, nicht unbedingt, wie selten sie in der Natur ist.",
+    rule: (times) =>
+      `Jede Art wird mit ihrem eigenen Reich verglichen: Tiere, Pflanzen oder Pilze. Je weniger Beobachtungen sie hat, desto überraschender ist jede einzelne. Maßstab ist die durchschnittliche Überraschung aller Beobachtungen im Reich. Arten bis zu diesem Wert sind häufig. Jede weitere Stufe ist bis zu ${number(times)}-mal so selten wie die vorige.`,
+    average: (animals, plants, fungi) =>
+      `In Mitteleuropa entspricht der Durchschnitt einer Art mit 1 von ${animals} Tier-, 1 von ${plants} Pflanzen- oder 1 von ${fungi} Pilzbeobachtungen.`,
+    frames: { common: "Bronze", uncommon: "Silber", rare: "Gold", epic: "Diamant", legendary: "Kosmisch" },
+    rarer: (from, to) => {
+      if (from === null) return "Durchschnitt oder öfter";
+      if (to === null) return `über ${number(from)}-mal so selten`;
+      return from === 1 ? `bis ${number(to)}-mal so selten` : `${number(from)}- bis ${number(to)}-mal so selten`;
+    },
+    species: (count) => `${number(count)} Arten`,
+    formula: (bits) =>
+      `In Zahlen: Überraschung = −log₂(Anteil an den Beobachtungen im Reich). Der Durchschnitt ist die Entropie, und eine Stufe ist ${number(bits)} Bit breit.`,
+    places: "Die Rahmen in deinen Funden zeigen die Seltenheit in Mitteleuropa. Auf der Karte einer Art steht sie auch für jedes Land und jede Region, in der du die Art beobachtet hast, genauso berechnet aus den Beobachtungen dort.",
+    rarityData: "Die Zahlen stammen aus dem offenen Datensatz von iNaturalist vom 27. November 2026: Beobachtungen mit frei lizenziertem Foto und bestätigter Art. Arten mit weniger als 35 davon in Mitteleuropa fehlen. Es fehlt auch alles Leben, das nicht zu den Tieren, Pflanzen oder Pilzen gehört, etwa Bakterien, Schleimpilze und Braunalgen.",
     sources: "Quellen",
-    data: "Beobachtungen und Fotos stammen aus dem offenen Datensatz von iNaturalist, Stand November 2026. Die Seltenheit sagt, wie oft eine Art dort im Vergleich zu ihrer eigenen Gruppe gemeldet wird, nicht, wie viele es von ihr gibt.",
+    data: "Beobachtungen und Fotos stammen aus dem offenen Datensatz von iNaturalist, Stand November 2026.",
     icons: "Die meisten Symbole beruhen auf",
     redrawn: "neu gezeichnet aus Sechsecken.",
     notAffiliated: "Umwelt gehört nicht zu iNaturalist.",

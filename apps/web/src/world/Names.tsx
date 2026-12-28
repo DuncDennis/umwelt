@@ -30,9 +30,9 @@ export const Names = memo(function Names({ labels, focus, unlocked }: { labels: 
   );
 });
 
-/** Says what the pointer is on. The map moves it without a new render, see placeSignpost in World.tsx. */
+/** Says what the pointer is on. It follows the mouse without a new render, see placeSignpost in World.tsx. For a finger it stands at the top of the map. */
 export function Signpost({ ref, taxon, view, unlocked, found, finger }: {
-  ref: Ref<HTMLDivElement>;
+  ref: Ref<HTMLDivElement> | null;
   taxon: number;
   view: AreaView;
   unlocked: ReadonlySet<number>;
@@ -43,7 +43,7 @@ export function Signpost({ ref, taxon, view, unlocked, found, finger }: {
 }) {
   const { country, language, t } = useApp();
   return (
-    <div ref={ref} className="signpost" role="status">
+    <div ref={ref} className={finger ? "signpost fixed" : "signpost"} role="status">
       <b>
         {isNamed(country, unlocked, taxon) ? commonName(country, taxon, language)
           : isSpecies(country, taxon) ? t.world.unknownSpecies : t.world.lockedRegion}
@@ -53,8 +53,8 @@ export function Signpost({ ref, taxon, view, unlocked, found, finger }: {
         {isSpecies(country, taxon)
           ? unlocked.has(taxon) ? t.world.found : t.world.notFound
           : unlocked.has(taxon) ? t.speciesOutOf(found.get(taxon) ?? 0, view.species[taxon]!) : t.world.oneSpecies}
+        {finger && ` · ${t.world.tapAgain}`}
       </span>
-      {finger && <span>{t.world.tapAgain}</span>}
     </div>
   );
 }

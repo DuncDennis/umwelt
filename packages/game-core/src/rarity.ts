@@ -1,66 +1,38 @@
 export const TIERS = ["common", "uncommon", "rare", "epic", "legendary"] as const;
 export type Tier = (typeof TIERS)[number];
 
-/**
- * The rarest tiers' share of a group's records: one bird record in 1,000 is of a
- * legendary species, one in 100 is of an epic or legendary one, and so on.
- */
-export const RARER_THAN = { legendary: 0.001, epic: 0.01, rare: 0.05, uncommon: 0.2 } as const;
+/** The width of a tier in bits. With 2 bits, each tier is 4 times rarer than the one before. */
+export const BITS_PER_TIER = 2;
 
-export interface LocalCount {
-  /** Records of the species in this area and month. */
-  species: number;
-  /** Records of its whole group, such as birds, in the same area and month. */
-  group: number;
-  /** The species' share of its group in the wider region, above 0 and at most 1. */
-  regionalShare: number;
+/** Rounding must not lift a species over a border, for example where all species have equally many records. */
+const TOLERANCE = 1e-9;
+
+/** How surprising a record is, in bits, when it is of something that holds this share of all records. */
+const surprise = (share: number) => -Math.log2(share);
+
+/**
+ * How surprising a record of a group is on average, in bits: the entropy of its records.
+ * It rests on all records, so a single common species or many very rare ones hardly move it.
+ */
+export function averageSurprise(counts: Iterable<number>): number {
+  const all = [...counts];
+  const total = all.reduce((sum, count) => sum + count, 0);
+  return all.reduce((sum, count) => sum + (count / total) * surprise(count / total), 0);
 }
 
 /**
- * How surprising a record is, in bits: -log2 of the species' share of its group.
- * Areas with few records lean on the wider region. `smoothing` is the number of
- * records at which the area and the region count equally.
+ * Sorts the species of one group, such as all animals of an area, into tiers by their number of records.
+ * A species is common when a record of it is no more surprising than the average record of the group.
+ * Above that, a new tier begins every BITS_PER_TIER bits. A small group may not reach the highest tiers.
  */
-export function rarityBits(count: LocalCount, smoothing = 50): number {
-  const { species, group, regionalShare } = count;
-  if (species < 0 || group < species) {
-    throw new RangeError("species must be between 0 and group");
-  }
-  if (!(regionalShare > 0 && regionalShare <= 1)) {
-    throw new RangeError("regionalShare must be above 0 and at most 1");
-  }
-  if (!(smoothing > 0)) throw new RangeError("smoothing must be above 0");
-  return -Math.log2((species + smoothing * regionalShare) / (group + smoothing));
-}
-
-/**
- * Sorts the species of one group into tiers by how many of the group's records
- * go to rarer species. A tier is therefore a chance of encounter and
- * not a fixed number of species: a few common birds make up most bird records.
- * Species with equal rarity share a tier.
- */
-export function assignTiers(bitsBySpecies: ReadonlyMap<number, number>): Map<number, Tier> {
-  const countAt = new Map<number, number>();
-  let total = 0;
-  for (const bits of bitsBySpecies.values()) {
-    countAt.set(bits, (countAt.get(bits) ?? 0) + 1);
-    total += 2 ** -bits;
-  }
-  const tierAt = new Map<number, Tier>();
-  let rarer = 0;
-  for (const [bits, count] of [...countAt].sort(([a], [b]) => b - a)) {
-    const share = 2 ** -bits / total;
-    // Half of its own share, so that the only species of a group is common.
-    tierAt.set(bits, tierFor(rarer + share / 2));
-    rarer += share * count;
-  }
-  return new Map([...bitsBySpecies].map(([taxonId, bits]) => [taxonId, tierAt.get(bits)!]));
-}
-
-function tierFor(rarerShare: number): Tier {
-  if (rarerShare < RARER_THAN.legendary) return "legendary";
-  if (rarerShare < RARER_THAN.epic) return "epic";
-  if (rarerShare < RARER_THAN.rare) return "rare";
-  if (rarerShare < RARER_THAN.uncommon) return "uncommon";
-  return "common";
+export function assignTiers(recordsBySpecies: ReadonlyMap<number, number>): Map<number, Tier> {
+  const counts = [...recordsBySpecies.values()];
+  if (!counts.every((records) => records > 0)) throw new RangeError("records must be above 0");
+  const total = counts.reduce((sum, records) => sum + records, 0);
+  const average = averageSurprise(counts);
+  return new Map([...recordsBySpecies].map(([taxonId, records]) => {
+    const above = surprise(records / total) - average;
+    const tier = Math.max(0, Math.ceil((above - TOLERANCE) / BITS_PER_TIER));
+    return [taxonId, TIERS[Math.min(tier, TIERS.length - 1)]!];
+  }));
 }

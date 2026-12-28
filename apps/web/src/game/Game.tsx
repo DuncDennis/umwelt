@@ -148,7 +148,7 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
           <section className="view" aria-label={t.game.tree}>
             <Explorer view={whole} layout={layout} focus={focus} unlocked={seen} found={found} onOpen={open} onOut={() => up !== null && setFocus(up)} />
             <GroupTeaser taxon={focus} view={whole} onOpen={() => openGroup(focus)} />
-            <Legend focus={focus} />
+            <Legend />
           </section>
           <div className="side">
             {practising && (
@@ -171,7 +171,7 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
       </div>
 
       {panel?.kind === "accounts" && <AccountSheet game={game} onClose={close} />}
-      {panel?.kind === "info" && <Info onClose={close} />}
+      {panel?.kind === "info" && <Info whole={whole} onClose={close} />}
       {panel?.kind === "reveal" && (
         <Reveal
           news={panel.news}

@@ -1,7 +1,7 @@
 import { RANKS, TIERS } from "@umwelt/game-core";
 import { describe, expect, it } from "vitest";
 import raw from "../../public/data/CE.json?raw";
-import { GROUPS, ROOT, commonName, indexCountry, shortName, type CountryFile } from "../data/country";
+import { ROOT, commonName, indexCountry, shortName, type CountryFile } from "../data/country";
 import { TEXTS, inArea, ofArea } from "./index";
 
 const country = indexCountry(JSON.parse(raw) as CountryFile);
@@ -10,10 +10,9 @@ const { taxa } = country.file;
 describe.each(["en", "de"] as const)("texts in %s", (language) => {
   const t = TEXTS[language];
 
-  it("cover all ranks, tiers and groups", () => {
+  it("cover all ranks and tiers", () => {
     expect(t.ranks).toHaveLength(RANKS.length);
     expect(Object.keys(t.tiers)).toEqual([...TIERS]);
-    for (const group of [...GROUPS, 0] as const) expect(t.oneIn[group]).toBeTruthy();
     for (let rank = 0; rank < RANKS.length - 1; rank++) expect(t.locked.group(rank)).not.toContain("undefined");
   });
 });
@@ -27,7 +26,8 @@ function flat(value: unknown, path = ""): [string, string][] {
 
 it("has no text left in English", () => {
   const english = new Map(flat(TEXTS.en));
-  const same = flat(TEXTS.de).filter(([path, text]) => text !== "" && english.get(path) === text).map(([path]) => path);
+  // Bronze and gold have the same name in both languages.
+  const same = flat(TEXTS.de).filter(([path, text]) => text !== "" && !path.startsWith("/info/frames") && english.get(path) === text).map(([path]) => path);
   expect(same).toEqual([]);
 });
 

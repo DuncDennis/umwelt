@@ -1,66 +1,41 @@
 import { describe, expect, it } from "vitest";
-import { assignTiers, rarityBits } from "./rarity";
+import { BITS_PER_TIER, TIERS, assignTiers, averageSurprise } from "./rarity";
 
-describe("rarityBits", () => {
-  it("uses the regional share where there are no local records", () => {
-    expect(rarityBits({ species: 0, group: 0, regionalShare: 0.25 })).toBe(2);
-  });
+/** The tiers of species with these numbers of records, in the same order. */
+const tiersOf = (...records: number[]) => [...assignTiers(new Map(records.map((count, i) => [i, count]))).values()];
 
-  it("follows local records once there are many", () => {
-    const bits = rarityBits({ species: 500_000, group: 1_000_000, regionalShare: 0.01 });
-    expect(bits).toBeCloseTo(1, 3);
-  });
-
-  it("does not change when only the overall recording effort grows", () => {
-    const quiet = rarityBits({ species: 10, group: 1_000, regionalShare: 0.01 });
-    const busy = rarityBits({ species: 1_000, group: 100_000, regionalShare: 0.01 });
-    expect(quiet).toBeCloseTo(busy, 10);
-  });
-
-  it("rejects impossible counts", () => {
-    expect(() => rarityBits({ species: 5, group: 4, regionalShare: 0.1 })).toThrow(RangeError);
-    expect(() => rarityBits({ species: 0, group: 4, regionalShare: 0 })).toThrow(RangeError);
+describe("averageSurprise", () => {
+  it("is the entropy of the records in bits", () => {
+    expect(averageSurprise([7])).toBe(0);
+    expect(averageSurprise([5, 5, 5, 5])).toBeCloseTo(2);
+    expect(averageSurprise([2, 1, 1])).toBeCloseTo(1.5);
   });
 });
 
 describe("assignTiers", () => {
-  it("gives a large group every tier, from common to legendary", () => {
-    const tiers = assignTiers(new Map(Array.from({ length: 100 }, (_, i) => [i, i])));
-    expect(tiers.get(0)).toBe("common");
-    expect(tiers.get(99)).toBe("legendary");
-    expect(new Set(tiers.values()).size).toBe(5);
+  it("begins above the average record, and then with every step of equal width", () => {
+    // Half a tier above the border, one tier apart. The common species hold nearly all records.
+    const common = Array<number>(16).fill(2 ** 30);
+    const steps = TIERS.slice(1).map((_, i) => 2 ** (30 - BITS_PER_TIER * (i + 0.5)));
+    expect(tiersOf(...common, ...steps).slice(15)).toEqual([...TIERS]);
   });
 
-  it("follows the share of records, not the number of species", () => {
-    // 100 rare species share a tenth of the records, and one species has the rest.
-    const bits = new Map([[0, -Math.log2(0.9)]]);
-    for (let i = 1; i <= 100; i++) bits.set(i, -Math.log2(0.001) + i / 1000);
-    const tiers = [...assignTiers(bits).values()];
-    expect(tiers[0]).toBe("common");
-    expect(tiers.filter((tier) => tier === "uncommon").length).toBeGreaterThan(40);
+  it("does not change when only the overall recording effort grows", () => {
+    const quiet = [1, 5, 40, 300, 2_000];
+    expect(tiersOf(...quiet.map((records) => records * 100))).toEqual(tiersOf(...quiet));
   });
 
-  it("makes the rarest species legendary even when many are tied", () => {
-    const bits = new Map([[0, 0]]);
-    for (let i = 1; i <= 100; i++) bits.set(i, 12);
-    expect(assignTiers(bits).get(100)).toBe("legendary");
+  it("calls a species common as long as it is no more surprising than the average record", () => {
+    expect(tiersOf(1)).toEqual(["common"]);
+    for (const species of [3, 7, 49, 1_000]) expect(new Set(tiersOf(...Array<number>(species).fill(3)))).toEqual(new Set(["common"]));
   });
 
-  it("does not call the only species of a group rare", () => {
-    expect(assignTiers(new Map([[1, 0]])).get(1)).toBe("common");
+  it("has no legendary species where there are too few records for one", () => {
+    expect(tiersOf(20, 10, 5, 1)).not.toContain("legendary");
   });
 
-  it("calls a species legendary when rarer ones have under a thousandth of records", () => {
-    const bits = new Map([1_000_000, 100_000, 30_000, 5_000, 500].map((n, i) => [i, -Math.log2(n / 1_135_500)]));
-    expect([...assignTiers(bits).values()]).toEqual(["common", "uncommon", "rare", "epic", "legendary"]);
-  });
-
-  it("keeps equally rare species in the same tier", () => {
-    const tiers = assignTiers(new Map([[1, 3], [2, 3], [3, 3]]));
-    expect(new Set(tiers.values()).size).toBe(1);
-  });
-
-  it("accepts an empty group", () => {
-    expect(assignTiers(new Map()).size).toBe(0);
+  it("accepts an empty group, but no species without records", () => {
+    expect(tiersOf()).toEqual([]);
+    expect(() => tiersOf(5, 0)).toThrow(RangeError);
   });
 });

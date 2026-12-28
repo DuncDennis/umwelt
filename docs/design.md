@@ -63,13 +63,14 @@ The pixels of the game are hexagons.
 - **Neighbours are relatives.** From the kingdoms down to the families, land is divided where evolution divided, so a group lies next to its closest relatives. Animals and fungi share a continent, because they are closer to each other than to plants. Not every pair of neighbours is closely related: a flat map cannot show a whole tree. The tree comes from the Open Tree of Life, see `pipeline/tree.py`.
 - **A species keeps its place.** Zooming in moves the view closer on the same map, and what lies around the open group stays in sight as a faint shadow. During a zoom, land that leaves or joins the open group fades as a whole, up to its coast. See `apps/web/src/world/transition.ts`.
 - **Locked regions** are striped and have no name, only a lock. Hovering tells their rank, and their card also the number of species. The three kingdoms are the exception: their names always show. See `isNamed` in `apps/web/src/world/light.ts`.
-- **Names** of unlocked regions show on hover with a mouse. On a touch screen the first tap shows the name and the second tap opens the region.
+- **Names** of unlocked regions show on hover with a mouse. A finger cannot hover, so its first tap on a region selects it: the region lights up and its name stands at the top of the map. A second tap opens it, and a tap on another region selects that one instead. A tap beside the regions, such as at sea, takes the selection back, and the next one zooms out. What pressed decides, not the size of the screen. See `apps/web/src/world/tap.ts`.
+- **The colour key** below the map is grey, because it holds for all kingdoms.
 - **Colour** shows the hierarchy. Plants are green, animals orange-yellow and fungi brown. Every class, order, family and genus varies the colour of the group above it, with smaller steps from rank to rank. Siblings that touch on the map get clearly different steps. See `tintsOf` in `apps/web/src/world/light.ts`. Colour says nothing about rarity.
 - **The map is only as fine as what is unlocked.** Hexagons and relief show only where the genus is unlocked. Every locked group is one flat area in the average colour of its species, however deep it lies in the open group. It is darkened by its rank: a locked phylum most, a genus hardly, a species not at all. The tone of a group therefore stays the same while zooming, until it is a region of the current level itself. A few finds give large areas with detail along their paths, and more finds make the map finer. See `patchesOf` and `darknessOf` in `apps/web/src/world/light.ts`.
 - **What a region looks like** depends on the open group. An unlocked branch of it is in daylight, and a find is white. A locked branch of the open group also gets soft diagonal stripes and is darker than any unlocked land of its kingdom. Dark yellow leans towards orange, because it would look olive. An unlocked class is in daylight as a whole, and its locked orders get their stripes after zooming in. Everything outside the open group is one faint colour, without borders, coast or finds.
 - **Small groups** are too small to tap from afar. The row of buttons below the map opens every unlocked branch, however small, and counts the locked ones.
 - From afar a hexagon is only two or three pixels wide on a phone, so finds are drawn larger there, like towns on a map. As soon as families are the regions on the map, found species show their picture. In large orders the hexagons are too small for that, so pictures cover their surroundings, and a find without room stays a dot. Higher up, all finds are white dots. A picture does not change what hovering or a click does: both mean the region of the current level.
-- **Only the branches of the open group react** to the pointer, locked or unlocked. A click anywhere else on the map zooms out one level, as the back button does.
+- **Only the branches of the open group react** to the pointer, locked or unlocked. A mouse click anywhere else on the map zooms out one level, as the back button does.
 - **The path** from the kingdom to the current group stands in small grey print below the rank bar.
 - **Hovering** must stay cheap. The lit region is one outline (`outline.ts`) instead of thousands of hexagons, and moving the pointer renders only the signpost.
 - **Species pictures** are the default photos of iNaturalist, redrawn as hexagons in 31 fixed inks. This gives every species pixel art without drawing 10,000 pictures. Where the licence of the default photo forbids changes, the picture comes from the freely licensed photo in `CE-photos.json`.
@@ -88,23 +89,29 @@ npm run world -w @umwelt/web
 
 ## Rarity
 
-Raw counts show where people look, not how common a species is. Umwelt compares a species with its own group in the same area and month, and leans on the wider region where there are few records. See `packages/game-core/src/rarity.ts`.
+Rarity is worked out separately for animals, plants and fungi, in Central Europe and in each country and state. See `packages/game-core/src/rarity.ts`.
 
-A tier is a chance of encounter. Within each group, such as birds or plants:
+- A species with the share p of its kingdom's records in an area has the surprise I = −log₂ p, in bits.
+- The reference is the average surprise of a record, which is the entropy H = Σ p · I. It rests on all records, so neither one very common species nor many very rare ones move it much. If every species were split in two, I and H would both grow by 1 bit, and nothing would change.
+- The tier follows from I − H. A tier is 2 bits wide (`BITS_PER_TIER`), so each one is 4 times rarer than the one before.
 
-| Tier | Share of the group's records |
-| --- | --- |
-| Common | the most recorded species, about 80% of records |
-| Uncommon | the next 15% |
-| Rare | the next 4% |
-| Epic | the next 0.9% |
-| Legendary | the last 0.1% |
+| Tier | I − H in bits | Compared with the average | Frame |
+| --- | --- | --- | --- |
+| Common | up to 0 | as often or more often | bronze |
+| Uncommon | 0 to 2 | up to 4 times rarer | silver |
+| Rare | 2 to 4 | 4 to 16 times rarer | gold |
+| Epic | 4 to 6 | 16 to 64 times rarer | diamond |
+| Legendary | above 6 | over 64 times rarer | cosmic: a night sky with stars |
 
-So a tier does not hold a fixed number of species. The rarest species of the region, such as lost migrants, are not on the map at all.
+The pictures in the list of finds have a frame for the tier in Central Europe, which is the main one. See `apps/web/src/hex/frame.ts`. The metals differ in lightness as well as in colour, and the name of the tier is in the tooltip, for screen readers and on the card of the species. The info pop-up explains the tiers and frames.
 
-Every species has two tiers: one for Central Europe and one for the region of the find. The two often differ. A species card always shows the first one. It adds the rarity in every country and state where the player's own observations of the species were made, each once, those with the most observations first. A species is **typical** of a region when it makes up at least twice as much of its group's records there as in all of Central Europe, with at least 20 records. White-tailed eagles in Mecklenburg-Vorpommern are an example.
+So a tier does not hold a fixed number of species, and it can be empty: no fungus is legendary in Central Europe, because the minimum of 35 records ends the list before. The rarest species of the region, such as lost migrants, are not on the map at all.
 
-The result measures how rarely a species is reported, not how rare it is in nature. That is intended. In a region with few records, such as Zasavska with 640, the tiers are rough.
+Every species has two tiers: one for Central Europe and one for the region of the find. The two often differ. A species card always shows the first one. It adds the rarity in every country and state where the player's own observations of the species were made, each once, those with the most observations first. A species is **typical** of a region when it makes up at least twice as much of its kingdom's records there as in all of Central Europe, with at least 20 records. White-tailed eagles in Mecklenburg-Vorpommern are an example.
+
+The result measures how rarely a species is reported, not how rare it is in nature. That is intended. Species that few people can tell apart, such as many flies and mosses, therefore come out rarer than birds and trees.
+
+In a region with few records, such as Zasavska with 640, the tiers are rough. An area uses only its own records and does not lean on Central Europe. Where a kingdom has few records, even a single one is not surprising enough for the highest tiers. Liechtenstein, for example, has no epic or legendary species.
 
 ## Fair play
 

@@ -1,3 +1,5 @@
+import type { Kingdom } from "../data/country";
+
 const number = (value: number, digits = 0) =>
   value.toLocaleString("en", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const date = (day: string) =>
@@ -17,12 +19,8 @@ export const en = {
   /** From kingdom to species. */
   ranks: ["kingdom", "phylum", "class", "order", "family", "genus", "species"],
   tiers: { common: "common", uncommon: "uncommon", rare: "rare", epic: "epic", legendary: "legendary" },
-  /** The records of each group within which species are compared, by iNaturalist taxon id. 0 is for everything else. */
-  oneIn: {
-    3: "bird", 40151: "mammal", 26036: "reptile", 20978: "amphibian", 47178: "fish", 47158: "insect",
-    47119: "arachnid", 47115: "mollusc", 47126: "plant", 47170: "fungus", 0: "other",
-  },
-  odds: (oneIn: string, group: string) => `1 in ${oneIn} ${group} records`,
+  /** One record in this many of a kingdom. */
+  odds: (oneIn: string, kingdom: Kingdom) => `1 in ${oneIn} ${{ 1: "animal", 47126: "plant", 47170: "fungus" }[kingdom]} records`,
   outOf: (part: number, whole: number) => `${number(part)} of ${number(whole)}`,
   speciesOutOf: (part: number, whole: number) => `${number(part)} of ${number(whole)} species`,
   noPhoto: "No photo",
@@ -51,7 +49,7 @@ export const en = {
     lockedCount: (count: number) => `${number(count)} locked ${count === 1 ? "region" : "regions"}`,
     unknownCount: (count: number) => `${number(count)} unknown species`,
     oneSpeciesEach: "One species unlocks each",
-    tapAgain: "Tap again to open",
+    tapAgain: "tap again to open",
   },
 
   rankBar: {
@@ -103,8 +101,28 @@ export const en = {
   info: {
     title: "About Umwelt",
     hexagons: "One hexagon is one species. A species you find unlocks every group it belongs to, and nothing else. The other regions stay striped and nameless.",
+    rarity: "Rarity",
+    notNature: "Rarity here means how rarely people report a species on iNaturalist, not necessarily how rare it is in nature.",
+    rule: (times: number) =>
+      `Each species is compared with its own kingdom: animals, plants or fungi. The fewer observations it has, the more surprising each one is. The yardstick is the average surprise of all observations in the kingdom. Species up to that are common. Each level after it is up to ${number(times)} times rarer than the one before.`,
+    /** The odds of the average observation in each kingdom. */
+    average: (animals: string, plants: string, fungi: string) =>
+      `In Central Europe, the average is a species with 1 in ${animals} animal, 1 in ${plants} plant or 1 in ${fungi} fungus observations.`,
+    /** What the frame of a tier is made of. */
+    frames: { common: "Bronze", uncommon: "Silver", rare: "Gold", epic: "Diamond", legendary: "Cosmic" },
+    /** How many times rarer than the average a tier is. The first one has no lower limit and the last one no upper limit. */
+    rarer: (from: number | null, to: number | null) => {
+      if (from === null) return "average or more often";
+      if (to === null) return `over ${number(from)} times rarer`;
+      return from === 1 ? `up to ${number(to)} times rarer` : `${number(from)} to ${number(to)} times rarer`;
+    },
+    species: (count: number) => `${number(count)} species`,
+    formula: (bits: number) =>
+      `In numbers: surprise = −log₂(share of the observations in the kingdom). The average is the entropy, and a level is ${number(bits)} bits wide.`,
+    places: "The frames in your finds show the rarity in Central Europe. The card of a species adds each country and state where you observed it, worked out in the same way from the observations there.",
+    rarityData: "The numbers come from the iNaturalist open dataset of 27 November 2026: observations with a freely licensed photo and a confirmed species. Species with fewer than 35 of these in Central Europe are left out. So is all life that is not an animal, plant or fungus, such as bacteria, slime moulds and brown algae.",
     sources: "Sources",
-    data: "Records and photos come from the iNaturalist open dataset, November 2026. Rarity says how often people report a species there compared with its own group, not how many exist.",
+    data: "Records and photos come from the iNaturalist open dataset, November 2026.",
     /** Followed by links to game-icons.net and its licence. */
     icons: "Most icons are based on",
     redrawn: "redrawn as hexagons.",

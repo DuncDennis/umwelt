@@ -12,6 +12,7 @@ import { Names, Signpost } from "./Names";
 import { outlineOf } from "./outline";
 import { branchNear, pickPictures } from "./pick";
 import { sceneOf } from "./scene";
+import { tapOn } from "./tap";
 import { transition, type Shot } from "./transition";
 import { usePictures } from "./usePictures";
 
@@ -53,8 +54,21 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
   const shown = useRef<Shot | null>(null);
   const [moving, setMoving] = useState(false);
   const { pictureOf, loaded } = usePictures(moving);
-  /** What points at the map. Null when a button below the map lights up the region. */
+  /** What points at the region on the map. Null when a button below the map lights it up. */
   const [by, setBy] = useState<"mouse" | "finger" | null>(null);
+  /** The region that it pointed at last. */
+  const [aim, setAim] = useState<number | null>(null);
+  const pointAt = (region: number | null, how: "mouse" | "finger" | null) => {
+    setBy(how);
+    setAim(region);
+    onPoint(region);
+  };
+  // A zoom or a button below the map changes the region. Then no finger has selected it.
+  useLayoutEffect(() => {
+    if (pointed !== aim) setBy(null);
+  }, [pointed, aim]);
+  /** What pressed last. The click itself does not say so in every browser. */
+  const pressing = useRef("mouse");
   const signpost = useRef<HTMLDivElement>(null);
   const pointer = useRef({ x: 0, y: 0 });
   /** Moves the signpost without a new render, because this happens with every movement of the mouse. */
@@ -176,30 +190,22 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
     const box = canvas.current!.getBoundingClientRect();
     pointer.current = { x: event.clientX - box.left, y: event.clientY - box.top };
     placeSignpost();
-    setBy("mouse");
-    onPoint(regionAt(event));
+    pointAt(regionAt(event), "mouse");
   };
 
-  /** A click opens a region, and one outside the open group zooms out. A finger cannot hover, so its first tap shows the name and the second one opens. */
-  const press = (event: PointerEvent) => {
+  /** A click opens a region, and one outside the open group zooms out. A finger selects first, see tapOn. */
+  const press = (event: MouseEvent) => {
+    const touch = pressing.current === "touch";
     // The second half of a double click would hit whatever the zoom brings.
-    const touch = event.pointerType === "touch";
     if (moving || (!touch && event.detail > 1)) return;
     const region = regionAt(event);
-    if (region !== null && (!touch || region === pointed)) {
-      setBy(null);
-      onOpen(region);
-      return;
-    }
-    if (region === null && focus !== ROOT) {
-      setBy(null);
-      onOut();
-      return;
-    }
-    const box = canvas.current!.getBoundingClientRect();
-    pointer.current = { x: event.clientX - box.left, y: event.clientY - box.top };
-    setBy(touch ? "finger" : "mouse");
-    onPoint(region);
+    // What the mouse is on counts as selected.
+    const action = tapOn(region, touch ? (by === "finger" ? pointed : null) : region, focus !== ROOT);
+    if (action === "select") return pointAt(region, "finger");
+    if (action === null) return;
+    pointAt(null, null);
+    if (action === "open") onOpen(region!);
+    if (action === "leave") onOut();
   };
 
   return (
@@ -210,15 +216,15 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
         onPointerMove={point}
         onPointerLeave={(event) => {
           if (event.pointerType === "touch") return;
-          setBy(null);
-          onPoint(null);
+          pointAt(null, null);
         }}
-        onClick={(event) => press(event.nativeEvent as PointerEvent)}
+        onPointerDown={(event) => (pressing.current = event.pointerType)}
+        onClick={(event) => press(event.nativeEvent)}
       />
       <canvas ref={overlay} className="overlay" />
       <Names key={focus} labels={labels} focus={focus} unlocked={unlocked} />
       {pointed !== null && by && !moving && (
-        <Signpost ref={signpost} taxon={pointed} view={view} unlocked={unlocked} found={found} finger={by === "finger"} />
+        <Signpost key={by} ref={by === "mouse" ? signpost : null} taxon={pointed} view={view} unlocked={unlocked} found={found} finger={by === "finger"} />
       )}
     </div>
   );
