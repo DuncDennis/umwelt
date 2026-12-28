@@ -4,8 +4,13 @@ import { SHEET, STEPS, X, Y } from "./grid";
 import { around } from "./layout";
 import { hills } from "./noise";
 
-/** Where each kingdom lies: direction from the first one in degrees, clockwise from the east. */
-const DIRECTION: Record<number, number> = { 47126: 114, 47170: 64 };
+/** How taxa are related: a taxon, or the branches of a split. A split with more than two branches is unresolved. */
+export type Tree = number | readonly Tree[];
+/** The tree of the groups directly in a group, by taxon id. Written by pipeline/tree.py. */
+export type Relatives = Readonly<Record<string, Tree>>;
+
+/** Where each continent lies: direction from the first one in degrees, clockwise from the east. */
+const DIRECTION = [0, 114, 64];
 /** Sea between two continents, in cells. */
 const STRAIT = 9;
 
@@ -16,11 +21,12 @@ const SMALL = 60;
 const shore = (land: number) => Math.ceil(5.5 * Math.sqrt(land) + 6);
 
 /**
- * Every kingdom is a continent, every phylum and class an island of it, and every smaller group a country,
- * a province or a district. Every group below the phyla is one connected area with exactly one hexagon per species.
+ * Every branch at the root of life is a continent, every phylum and class an island of it, and every smaller group
+ * a country, a province or a district. Every group below the phyla is one connected area with exactly one hexagon
+ * per species. Down to the families, land is divided where evolution divided, so the closest relatives share a border.
  * Returns the cell of each species, first species first, or -1 for those that are not in play.
  */
-export function planWorld(country: Country, view: AreaView): number[] {
+export function planWorld(country: Country, view: AreaView, relatives: Relatives): number[] {
   const { id, rank, parent } = country.file.taxa;
   const classRank = country.file.ranks.indexOf("class");
   const cellOf = new Int32Array(country.size).fill(-1);
@@ -44,13 +50,34 @@ export function planWorld(country: Country, view: AreaView): number[] {
     return rooms.get(taxon)!;
   }
 
+  const roomOf = (tree: Tree): number => (typeof tree === "number" ? room(tree) : tree.reduce<number>((sum, branch) => sum + roomOf(branch), 0));
+
+  /** The branches of a group. Species and genera have no known tree, so they are all beside each other. */
+  const branchesOf = (taxon: number): readonly Tree[] => {
+    const children = presentChildren(country, view, taxon);
+    const known = relatives[taxon === ROOT ? ROOT : id[taxon]!];
+    if (known === undefined) return children;
+    const present = new Set(children);
+    const prune = (tree: Tree): Tree[] => {
+      if (typeof tree === "number") {
+        const position = country.positionOf.get(tree);
+        return position !== undefined && present.delete(position) ? [position] : [];
+      }
+      const branches = tree.flatMap(prune);
+      return branches.length > 1 ? [branches.sort((a, b) => roomOf(b) - roomOf(a))] : branches;
+    };
+    const tree = prune(known)[0];
+    if (present.size > 0) throw new Error("The tree lacks groups that are on the map. Run pipeline/tree.py.");
+    return typeof tree === "object" ? tree : children;
+  };
+
   /**
    * The area is cut in two again and again. Each cut follows the tree and leaves a short border.
    * Returns whether every group got a connected area.
    */
-  const place = (taxa: readonly number[], area: Int32Array): boolean => {
+  const place = (taxa: readonly Tree[], area: Int32Array): boolean => {
     if (taxa.length > 1) {
-      const sizes = taxa.map(room);
+      const sizes = taxa.map(roomOf);
       let first = 1;
       let size = sizes[0]!;
       while (first < taxa.length - 1 && size + sizes[first]! / 2 < area.length / 2) size += sizes[first++]!;
@@ -73,26 +100,27 @@ export function planWorld(country: Country, view: AreaView): number[] {
       return false;
     }
     const taxon = taxa[0]!;
+    if (typeof taxon === "object") return place(taxon, area);
     if (isSpecies(country, taxon)) {
       cellOf[taxon] = area[0]!;
       return true;
     }
     const own = isIsland(taxon) ? emerge(area, inner(taxon)) : area;
-    return place(presentChildren(country, view, taxon), own) && connected(own);
+    return place(branchesOf(taxon), own) && connected(own);
   };
 
   const taken = new Uint8Array(SHEET);
   const radius = (cells: number) => Math.sqrt((cells * 2.6) / Math.PI);
-  const kingdoms = presentChildren(country, view, ROOT);
-  const first = kingdoms.length > 0 ? radius(room(kingdoms[0]!)) : 0;
-  kingdoms.forEach((kingdom, i) => {
-    const size = room(kingdom);
-    const angle = ((DIRECTION[id[kingdom]!] ?? 200 + 40 * i) * Math.PI) / 180;
+  const continents = branchesOf(ROOT);
+  const first = continents.length > 0 ? radius(roomOf(continents[0]!)) : 0;
+  continents.forEach((branch, i) => {
+    const size = roomOf(branch);
+    const angle = ((DIRECTION[i] ?? 200 + 40 * i) * Math.PI) / 180;
     const away = i === 0 ? 0 : first + radius(size) * 0.95 + STRAIT;
     const area = continent(away * Math.cos(angle), away * Math.sin(angle) - first * 0.6, size, taken, i);
     for (const [cell] of around(area, STRAIT)) taken[cell] = 1;
     for (const cell of area) taken[cell] = 1;
-    place([kingdom], area);
+    place([branch], area);
   });
 
   return [...cellOf.subarray(country.firstSpecies)];

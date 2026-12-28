@@ -5,22 +5,25 @@ import raw from "../../public/data/CE.json?raw";
 import {
   KINGDOMS, ROOT, indexCountry, isSpecies, lineage, presentChildren, settle, speciesBelow, viewArea, type CountryFile,
 } from "../data/country";
+import { labOf, type Rgb } from "../hex/color";
 import { between, frame } from "./camera";
 import { STEPS, X, Y } from "./grid";
 import { layoutOf } from "./layout";
-import { FOUND, LOCKED, OPEN, glowOf, isNamed, regionsOf, tintsOf } from "./light";
+import { FOUND, LOCKED, OPEN, OUTSIDE, averagesOf, darknessOf, glowOf, groundOf, isNamed, patchesOf, regionsOf, shade, tintsOf } from "./light";
 import { outlineOf } from "./outline";
-import { planWorld } from "./plan";
-import { pickPictures } from "./World";
+import { planWorld, type Relatives, type Tree } from "./plan";
+import tree from "./tree.json?raw";
+import { branchNear, pickPictures } from "./World";
 
 const country = indexCountry(JSON.parse(raw) as CountryFile, KINGDOMS);
 const view = viewArea(country, country.file.country.id);
 const layout = layoutOf(country, JSON.parse(plan) as number[]);
+const relatives = JSON.parse(tree) as Relatives;
 const { rank } = country.file.taxa;
 const cellsOf = (group: number) => speciesBelow(country, view, group).map((species) => layout.cellOf[species]!);
 
 test("the saved plan is up to date (npm run world -w @umwelt/web)", () => {
-  expect(JSON.stringify(planWorld(country, view)) === plan).toBe(true);
+  expect(JSON.stringify(planWorld(country, view, relatives)) === plan).toBe(true);
 }, 20_000);
 
 test("every species has exactly one hexagon of land", () => {
@@ -43,6 +46,24 @@ test("every group from the classes down is one connected region", () => {
   expect(broken).toEqual([]);
 });
 
+test("groups in one class share a border with their closest relatives", () => {
+  const { positionOf } = country;
+  const membersOf = (branch: Tree): number[] => (typeof branch === "number" ? [positionOf.get(branch)!] : branch.flatMap(membersOf));
+  const apart: number[][] = [];
+  const check = (branch: Tree) => {
+    if (typeof branch === "number") return;
+    branch.forEach(check);
+    if (branch.length !== 2) return;
+    const [land, other] = branch.map((side) => new Set(membersOf(side).flatMap(cellsOf))) as [Set<number>, Set<number>];
+    if (![...land].some((cell) => STEPS.some((step) => other.has(cell + step)))) apart.push(membersOf(branch));
+  };
+  for (const [group, branch] of Object.entries(relatives)) {
+    const position = positionOf.get(Number(group));
+    if (position !== undefined && rank[position]! >= RANKS.indexOf("class")) check(branch);
+  }
+  expect(apart).toEqual([]);
+});
+
 test("the sea separates continents, phyla and classes", () => {
   const top = (species: number) => lineage(country, species).filter((taxon) => rank[taxon]! <= RANKS.indexOf("class")).join();
   const touching = layout.cellOf.filter((cell, taxon) =>
@@ -50,14 +71,27 @@ test("the sea separates continents, phyla and classes", () => {
   expect(touching).toHaveLength(0);
 });
 
-test("a region is a branch of the focus, or of the first group around both", () => {
+test("a region is a branch of the focus, and everything else is outside", () => {
   const [animals, plants] = presentChildren(country, view, ROOT) as [number, number];
   const species = view.best[plants]!;
   const path = lineage(country, species);
   expect(regionsOf(country, ROOT)[species]).toBe(plants);
-  expect(regionsOf(country, animals)[species]).toBe(plants);
+  expect(regionsOf(country, animals)[species]).toBe(ROOT);
+  expect(regionsOf(country, animals)[animals]).toBe(ROOT);
   expect(regionsOf(country, path[2]!)[species]).toBe(path[3]);
   expect(regionsOf(country, path.at(-2)!)[species]).toBe(species);
+});
+
+test("only the branches of the focus react to the pointer, and the sea beside them", () => {
+  const [animals, plants] = presentChildren(country, view, ROOT) as [number, number];
+  const branch = new Int32Array(layout.speciesAt.length).fill(-1);
+  for (const child of presentChildren(country, view, animals)) for (const cell of cellsOf(child)) branch[cell] = child;
+  for (const child of presentChildren(country, view, animals)) expect(branchNear(layout, branch, cellsOf(child)[0]!, 3)).toBe(child);
+  expect(cellsOf(plants).every((cell) => branchNear(layout, branch, cell, 3) === null)).toBe(true);
+  const coast = (group: number) => cellsOf(group).flatMap((cell) => STEPS.map((step) => cell + step)).find((cell) => layout.speciesAt[cell]! < 0)!;
+  expect(branch[coast(animals)]).toBe(-1);
+  expect(lineage(country, branchNear(layout, branch, coast(animals), 1)!)[0]).toBe(animals);
+  expect(branchNear(layout, branch, coast(plants), 1)).toBeNull();
 });
 
 test("a find unlocks its own branch at every level, and nothing beside it", () => {
@@ -74,7 +108,46 @@ test("a find unlocks its own branch at every level, and nothing beside it", () =
       expect(isNamed(country, unlocked, region)).toBe(focus === ROOT || region === path[i]);
     }
     expect(glow[species]).toBe(FOUND);
+    const inside = new Set(speciesBelow(country, view, focus));
+    for (const one of speciesBelow(country, view, ROOT)) expect(glow[one] === OUTSIDE).toBe(!inside.has(one));
   });
+});
+
+test("the map is as fine as what is unlocked, at every level", () => {
+  const path = lineage(country, view.best[presentChildren(country, view, ROOT)[0]!]!);
+  const species = speciesBelow(country, view, ROOT);
+  const unlocked = new Set(path);
+  [ROOT, ...path.slice(0, -1)].forEach((focus) => {
+    const patches = patchesOf(country, regionsOf(country, focus), unlocked);
+    const inside = new Set(speciesBelow(country, view, focus));
+    for (const one of species) {
+      const own = lineage(country, one);
+      const firstLocked = own.slice(own.indexOf(focus) + 1).find((taxon) => !unlocked.has(taxon));
+      expect(patches[one]).toBe(inside.has(one) ? firstLocked ?? one : ROOT);
+    }
+  });
+  const groups = new Set(species.flatMap((one) => lineage(country, one).slice(0, -1)));
+  const all = patchesOf(country, regionsOf(country, ROOT), groups);
+  expect(species.every((one) => all[one] === one)).toBe(true);
+});
+
+test("the deeper a group is locked, the closer it is to its true colour", () => {
+  const path = lineage(country, view.best[presentChildren(country, view, ROOT)[0]!]!);
+  const dark = path.slice(1).map((group) => darknessOf(country, group));
+  expect(dark).toEqual([...dark].sort((a, b) => b - a));
+  expect(new Set(dark).size).toBe(dark.length);
+  expect(dark[0]).toBeLessThan(1);
+  expect(dark.at(-1)).toBe(0);
+});
+
+test("the colour of a group is the average of its species", () => {
+  const tints = tintsOf(country, view, layout);
+  const averages = averagesOf(country, layout, tints);
+  for (const group of presentChildren(country, view, ROOT)) {
+    const all = speciesBelow(country, view, group);
+    expect(averages.hue[group]).toBeCloseTo(all.reduce((sum, one) => sum + tints.hue[one]!, 0) / all.length, 2);
+    expect(averages.hue[all[0]!]).toBe(tints.hue[all[0]!]);
+  }
 });
 
 test("a zoom stops in front of a locked branch", () => {
@@ -131,6 +204,19 @@ test("neighbouring groups differ in colour, the more the higher their rank", () 
   expect(typical("order")).toBeGreaterThan(typical("family"));
   expect(typical("family")).toBeGreaterThan(typical("genus"));
   expect(typical("genus")).toBeGreaterThan(0.015);
+});
+
+test("locked land is darker than any unlocked land of its kingdom", () => {
+  const tints = tintsOf(country, view, layout);
+  const averages = averagesOf(country, layout, tints);
+  const brightness = (css: string) => labOf(css.match(/\d+/g)!.map(Number) as unknown as Rgb)[0];
+  for (const kingdom of presentChildren(country, view, ROOT)) {
+    const ground = groundOf(country.file.taxa.id[kingdom]!);
+    const species = speciesBelow(country, view, kingdom);
+    const groups = [...new Set(species.flatMap((one) => lineage(country, one)))];
+    const darkest = Math.min(...species.map((one) => brightness(shade(ground, OPEN, tints.hue[one]!, tints.light[one]! - 0.008))));
+    expect(Math.max(...groups.map((one) => brightness(shade(ground, LOCKED, averages.hue[one]!, averages.light[one]!))))).toBeLessThan(darkest);
+  }
 });
 
 test("pictures show only finds and never overlap, and up close every find has one", () => {

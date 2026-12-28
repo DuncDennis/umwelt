@@ -5,6 +5,7 @@ Date: 2026-12-27
 ## Decided
 
 - An artificial world replaces the circle. Animals, plants and fungi are one continent each.
+- Land is divided along the evolutionary tree (28 December 2026). Since then animals and fungi share a continent. Ranks and names stay those of iNaturalist.
 - Plants are green, animals orange-yellow and fungi brown.
 - Inside a continent are islands and countries, down to the single species.
 - Hovering over a region shows what it is.

@@ -61,7 +61,7 @@ export const en = {
     found: "found",
     notFound: "not found yet",
     more: (count: number) => `${number(count)} more`,
-    legend: "One hexagon is one species. A species you find unlocks every group it belongs to, and nothing else. The other regions stay dark and nameless.",
+    legend: "One hexagon is one species. A species you find unlocks every group it belongs to, and nothing else. The other regions stay striped and nameless.",
     locked: "locked",
     unlocked: "unlocked",
     lockedRegion: "Locked region",
@@ -75,6 +75,7 @@ export const en = {
 
   levelBar: {
     label: "Level in the tree of life",
+    path: "Path to this group",
     back: (rank: string, name: string) => `Back to ${rank}: ${name}`,
   },
 
@@ -204,7 +205,7 @@ export const en = {
   },
 
   group: {
-    allLife: "Animals, plants and fungi are the three kingdoms in the game. Each continent is one of them.",
+    allLife: "Animals, plants and fungi are the three kingdoms in the game. Each has its own colour on the map.",
     more: "More",
     adapted: "Shortened from",
     translated: "Translated and shortened from",

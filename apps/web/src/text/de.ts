@@ -58,7 +58,7 @@ export const de: Texts = {
     found: "gefunden",
     notFound: "noch nicht gefunden",
     more: (count) => `${number(count)} weitere`,
-    legend: "Ein Sechseck ist eine Art. Eine gefundene Art schaltet alle Gruppen frei, zu denen sie gehört, und sonst nichts. Die anderen Gebiete bleiben dunkel und namenlos.",
+    legend: "Ein Sechseck ist eine Art. Eine gefundene Art schaltet alle Gruppen frei, zu denen sie gehört, und sonst nichts. Die anderen Gebiete bleiben gestreift und namenlos.",
     locked: "gesperrt",
     unlocked: "freigeschaltet",
     lockedRegion: "Gesperrtes Gebiet",
@@ -72,6 +72,7 @@ export const de: Texts = {
 
   levelBar: {
     label: "Ebene im Baum des Lebens",
+    path: "Weg zu dieser Gruppe",
     back: (rank, name) => `Zurück zu ${rank}: ${name}`,
   },
 
@@ -198,7 +199,7 @@ export const de: Texts = {
   },
 
   group: {
-    allLife: "Tiere, Pflanzen und Pilze sind die drei Reiche im Spiel. Jeder Kontinent ist eines davon.",
+    allLife: "Tiere, Pflanzen und Pilze sind die drei Reiche im Spiel. Jedes hat auf der Karte seine eigene Farbe.",
     more: "Mehr",
     adapted: "Gekürzt aus",
     translated: "Übersetzt und gekürzt aus",

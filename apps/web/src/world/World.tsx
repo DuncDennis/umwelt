@@ -11,9 +11,9 @@ import { useAtlas } from "../ui/atlas";
 import { between, frame, middleOf, type Camera } from "./camera";
 import { INK, drawRegion, drawWorld } from "./draw";
 import { SHEET, STEPS, X, Y, cellAtGrid } from "./grid";
-import type { Layout } from "./layout";
+import { depthsAround, type Layout } from "./layout";
 import { outlineOf } from "./outline";
-import { FOUND, glowOf, groundOf, isNamed, regionsOf, tintsOf } from "./light";
+import { FOUND, averagesOf, darknessOf, glowOf, groundOf, isNamed, patchesOf, regionsOf, tintsOf } from "./light";
 
 interface Props {
   view: AreaView;
@@ -29,6 +29,8 @@ interface Props {
   onPoint: (taxon: number | null) => void;
   /** Opens a region: zooms in, or shows a card. */
   onOpen: (taxon: number) => void;
+  /** Zooms out one level, after a click outside the open group. */
+  onOut: () => void;
 }
 
 const ZOOM_MS = 700;
@@ -71,7 +73,7 @@ interface Label {
 }
 
 /** The tree of life as a world. Every hexagon of land is one species, and every group is one region. */
-export function World({ view, layout, focus, unlocked, found, pointed, onPoint, onOpen }: Props) {
+export function World({ view, layout, focus, unlocked, found, pointed, onPoint, onOpen, onOut }: Props) {
   const { country, photos, language, t } = useAtlas();
   const canvas = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
@@ -99,8 +101,10 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
   useLayoutEffect(placeSignpost);
 
   const tints = useMemo(() => tintsOf(country, view, layout), [country, view, layout]);
+  const averages = useMemo(() => averagesOf(country, layout, tints), [country, layout, tints]);
   const regions = useMemo(() => regionsOf(country, focus), [country, focus]);
   const glow = useMemo(() => glowOf(country, regions, unlocked), [country, regions, unlocked]);
+  const patches = useMemo(() => patchesOf(country, regions, unlocked), [country, regions, unlocked]);
   const grounds = useMemo(() => {
     const { id, parent } = country.file.taxa;
     const all: ReturnType<typeof groundOf>[] = [];
@@ -130,7 +134,8 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
       }
       return { taxon: child, cells };
     });
-    return { branch, twig, single: children.every((child) => isSpecies(country, child)), regions };
+    const depth = depthsAround(regions.flatMap(({ cells }) => cells));
+    return { branch, twig, depth, single: children.every((child) => isSpecies(country, child)), regions };
   }, [country, view, layout, focus]);
 
   const camera = useMemo(
@@ -214,7 +219,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
 
     const next: Shot = { canvas: document.createElement("canvas"), camera, glow };
     [next.canvas.width, next.canvas.height] = [wide, tall];
-    drawWorld(next.canvas.getContext("2d")!, density(), { layout, camera, grounds, glow, land: regions, tints, pictureSize, pictureOf, isFind: (species) => found.has(species), ...scene });
+    drawWorld(next.canvas.getContext("2d")!, density(), { layout, camera, grounds, glow, patches, tints, averages, darkness: (group) => darknessOf(country, group), pictureSize, pictureOf, isFind: (species) => found.has(species), ...scene });
     loadNext();
 
     const last = shown.current;
@@ -275,7 +280,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
     };
     running = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(running);
-  }, [country, photos, layout, scene, camera, regions, glow, found, tints, grounds, pictured, width, height, loaded]);
+  }, [country, photos, layout, scene, camera, glow, found, patches, tints, averages, grounds, pictured, width, height, loaded]);
 
   const outlines = useRef(new Map<number, Path2D>());
   useEffect(() => outlines.current.clear(), [country, view, layout]);
@@ -303,7 +308,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
     drawRegion(context, density(), camera, outline);
   }, [country, view, layout, camera, pointed, moving, width, height]);
 
-  /** The region under the pointer, or the one next to it when the pointer is at sea. */
+  /** The branch of the focus under the pointer, or the one next to it when the pointer is at sea. Land outside the focus does not react. */
   const regionAt = (event: { clientX: number; clientY: number }): number | null => {
     if (!camera) return null;
     const box = canvas.current!.getBoundingClientRect();
@@ -313,9 +318,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
     const { q, r } = gridAt(x, y);
     const start = cellAtGrid(q, r);
     if (start < 0) return null;
-    const cell = nearestLand(layout, start, Math.round((FINGER * scale) / 1.6));
-    if (cell === null) return null;
-    return regions[layout.speciesAt[cell]!]!;
+    return branchNear(layout, scene.branch, start, Math.round((FINGER * scale) / 1.6));
   };
 
   const point = (event: ReactPointerEvent) => {
@@ -327,13 +330,20 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
     onPoint(regionAt(event));
   };
 
-  /** A click opens a region. A finger cannot hover, so its first tap shows the name and the second one opens. */
+  /** A click opens a region, and one outside the open group zooms out. A finger cannot hover, so its first tap shows the name and the second one opens. */
   const press = (event: PointerEvent) => {
-    const region = regionAt(event);
+    // The second half of a double click would hit whatever the zoom brings.
     const touch = event.pointerType === "touch";
+    if (moving || (!touch && event.detail > 1)) return;
+    const region = regionAt(event);
     if (region !== null && (!touch || region === pointed)) {
       setBy(null);
       onOpen(region);
+      return;
+    }
+    if (region === null && focus !== ROOT) {
+      setBy(null);
+      onOut();
       return;
     }
     const box = canvas.current!.getBoundingClientRect();
@@ -346,7 +356,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
     <div className="world">
       <canvas
         ref={canvas}
-        className={pointed === null ? undefined : "pointing"}
+        className={pointed !== null ? "pointing" : focus !== ROOT ? "leaving" : undefined}
         onPointerMove={point}
         onPointerLeave={(event) => {
           if (event.pointerType === "touch") return;
@@ -419,12 +429,14 @@ export function pickPictures({ cellOf }: Layout, glow: Uint8Array, camera: Camer
   return picked;
 }
 
-function nearestLand({ speciesAt }: Layout, start: number, reach: number): number | null {
+/** The branch on a cell, or for a cell at sea the closest one within reach. `branch` holds the one of each cell, or -1. */
+export function branchNear({ speciesAt }: Layout, branch: Int32Array, start: number, reach: number): number | null {
+  if (speciesAt[start]! >= 0 && branch[start]! < 0) return null;
   const seen = new Set([start]);
   let edge = [start];
   for (let steps = 0; steps <= reach; steps++) {
-    const land = edge.find((cell) => speciesAt[cell]! >= 0);
-    if (land !== undefined) return land;
+    const near = edge.find((cell) => branch[cell]! >= 0);
+    if (near !== undefined) return branch[near]!;
     const next: number[] = [];
     for (const cell of edge) {
       for (const step of STEPS) {

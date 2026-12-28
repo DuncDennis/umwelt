@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ComponentProps } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ComponentProps } from "react";
 import { LEVELS, TITLES, levelShare, needed, type Goal, type Season } from "@umwelt/game-core";
 import { ROOT, commonName, isSpecies, lineage, settle, shortName, speciesTotal, type Language } from "../data/country";
 import { useCountry, type Loaded } from "../data/load";
@@ -9,7 +9,7 @@ import { cellAt, hexPath } from "../hex/grid";
 import { outside } from "../map/levels";
 import { TEXTS, levelText, useLanguage } from "../text";
 import { AtlasContext, useAtlas } from "../ui/atlas";
-import { LevelBar } from "../ui/LevelBar";
+import { LevelBar, Trail } from "../ui/LevelBar";
 import { Branches, Legend } from "../world/Branches";
 import { layoutOf } from "../world/layout";
 import { World } from "../world/World";
@@ -123,6 +123,7 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
               </button>
             )}
             <LevelBar taxon={focus} view={whole} onOpen={setFocus} />
+            <Trail taxon={focus} />
             <div className="here">
               {up !== undefined && (
                 <button type="button" aria-label={t.game.backOut} onClick={() => setFocus(up)}>
@@ -134,8 +135,8 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
                 {t.speciesOutOf(focus === ROOT ? journey.species.size : found.get(focus) ?? 0, speciesTotal(whole, focus))}
               </p>
             </div>
+            <Explorer view={whole} layout={layout} focus={focus} unlocked={seen} found={found} onOpen={open} onOut={() => up !== undefined && setFocus(up)} />
             <GroupTeaser taxon={focus} view={whole} onOpen={() => openGroup(focus)} />
-            <Explorer view={whole} layout={layout} focus={focus} unlocked={seen} found={found} onOpen={open} />
             <Legend focus={focus} />
             {level && (
               <div className="next">
@@ -200,6 +201,8 @@ function Explorer({ onOpen, ...props }: Omit<ComponentProps<typeof World>, "poin
     onOpen(taxon);
   }, [onOpen]);
   const { view, focus, unlocked, found } = props;
+  // The level bar changes the group too, and what was lit up is then no branch of it any more.
+  useLayoutEffect(() => setPointed(null), [focus]);
   return (
     <>
       <World {...props} pointed={pointed} onPoint={setPointed} onOpen={open} />
