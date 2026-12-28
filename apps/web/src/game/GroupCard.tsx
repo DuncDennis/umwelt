@@ -11,13 +11,12 @@ import type { Game } from "./useGame";
 export function GroupTeaser({ taxon, view, onOpen }: { taxon: number; view: AreaView; onOpen: () => void }) {
   const { country, language, t } = useApp();
   const texts = useGroupTexts(language);
-  if (taxon === ROOT) return <p className="teaser"><span>{t.group.allLife}</span></p>;
   const { id, rank } = country.file.taxa;
-  const own = texts && texts !== "failed" ? texts[id[taxon]!] : undefined;
+  const own = taxon !== ROOT && texts && texts !== "failed" ? texts[id[taxon]!] : undefined;
   return (
     <button type="button" className="teaser" onClick={onOpen}>
       <span>
-        {own ? own[0] : texts && `${t.ranks[rank[taxon]!]}: ${t.group.reported(speciesTotal(view, taxon), genusTotal(country, view, taxon))}`}
+        {taxon === ROOT ? t.group.allLife : own ? own[0] : texts && `${t.ranks[rank[taxon]!]}: ${t.group.reported(speciesTotal(view, taxon), genusTotal(country, view, taxon))}`}
       </span>
       <b>{t.group.more}</b>
     </button>
@@ -72,7 +71,7 @@ export function GroupCard({ taxon, game, onMap, onGroup, onClose }: {
 }
 
 /** The text with the credit that its licence asks for. */
-function Article({ text }: { text: GroupText }) {
+export function Article({ text }: { text: GroupText }) {
   const { language, t } = useApp();
   const [words, , from] = text;
   return (

@@ -217,6 +217,16 @@ export const de: Texts = {
       `${number(count)} ${count === 1 ? "Art daraus wurde" : "Arten daraus wurden"} ${place} schon gemeldet.`,
   },
 
+  life: {
+    kingdoms: "Die Reiche des Lebens",
+    sorted: "Alle Lebewesen sind miteinander verwandt. Die Biologie ordnet sie in große Gruppen, die Reiche.",
+    inPlay: "Drei Reiche sind im Spiel:",
+    others: "Die anderen Reiche",
+    notInPlay: "iNaturalist führt fünf weitere: Bakterien, Archaeen, Protozoen wie die Schleimpilze, Chromisten wie Braunalgen und Kieselalgen, und Viren. Die meisten davon lassen sich schwer fotografieren, deshalb sind sie nicht im Spiel.",
+    unsettled: "Wie viele Reiche es gibt, ist nicht abschließend geklärt. Schulbücher zählen je nach Land fünf oder sechs, und viele Fachleute zählen Viren nicht zu den Lebewesen.",
+    page: "Seite zu allem Leben auf iNaturalist",
+  },
+
   group: {
     allLife: "Tiere, Pflanzen und Pilze sind die drei Reiche im Spiel. Jedes hat auf der Karte seine eigene Farbe.",
     more: "Mehr",

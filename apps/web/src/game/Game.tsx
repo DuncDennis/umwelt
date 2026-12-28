@@ -19,6 +19,7 @@ import { GroupCard, GroupTeaser } from "./GroupCard";
 import { Info } from "./Info";
 import { InstallSheet } from "./InstallSheet";
 import { Legal } from "./Legal";
+import { LifeCard } from "./LifeCard";
 import { LockedCard } from "./LockedCard";
 import { Reveal } from "./Reveal";
 import { SpeciesCard } from "./SpeciesCard";
@@ -53,7 +54,7 @@ type Panel =
   | { kind: "legal" }
   | { kind: "species"; species: number }
   | { kind: "locked"; taxon: number }
-  /** The info text on an unlocked group. */
+  /** The info text on an unlocked group, or on all life. */
   | { kind: "group"; taxon: number }
   | { kind: "reveal"; news: NewFind[] };
 
@@ -218,6 +219,14 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
             // The new light spreads there.
             toWorld();
           }}
+        />
+      )}
+      {panel?.kind === "group" && panel.taxon === ROOT && (
+        <LifeCard
+          game={game}
+          onMap={showOnMap}
+          onKingdom={(taxon) => (unlocked.has(taxon) ? openGroup(taxon) : setPanel({ kind: "locked", taxon }))}
+          onClose={close}
         />
       )}
       {panel?.kind === "species" && <SpeciesCard key={panel.species} species={panel.species} game={game} onMap={showOnMap} onGroup={openGroup} onClose={close} />}

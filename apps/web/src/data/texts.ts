@@ -7,8 +7,15 @@ import { lineage, type Country, type Language } from "./country";
  */
 export type GroupText = [text: string, article: string, from?: "en"];
 
-/** The files written by pipeline/texts.py: texts by iNaturalist taxon id. Not every group has one. */
-export type TextFile = Record<number, GroupText>;
+/** All life on iNaturalist, the taxon above the kingdoms. Here it is the ROOT and has no position. */
+export const LIFE_ID = 48460;
+
+/** The files written by pipeline/texts.py: texts by iNaturalist taxon id, with one on all life. Not every group has one. */
+export interface TextFile {
+  [taxon: number]: GroupText;
+  /** What a kingdom is. */
+  kingdoms?: GroupText;
+}
 
 const files = new Map<Language, Promise<TextFile>>();
 

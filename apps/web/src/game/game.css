@@ -268,6 +268,10 @@ h1 .hex-text { height: 25px; }
 .group-card .group-icon { width: 72px; height: 72px; margin-bottom: 10px; color: var(--hot); }
 .group-card .rank { font-weight: 600; }
 .group-card .article { font-size: 17px; }
+.kingdoms li { border-top: 1px solid var(--faint); }
+.kingdoms button { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 52px; }
+.kingdoms .hex-icon { height: 32px; color: var(--hot); }
+.kingdoms b { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--faint); }
 .credit { margin-top: 6px !important; font-size: 14px; color: var(--soft); }
 
 .reveal { background: var(--night); color: #fff; }
@@ -339,7 +343,7 @@ form label { margin-top: 12px; }
 /* Touch: what is pressed gives way and springs back. Wide rows only fade, because their ends would move too far. */
 button, .game > nav a, .observations a { transition: scale 260ms cubic-bezier(0.3, 1.7, 0.5, 1), opacity 260ms; }
 :where(button, .game > nav a, .observations a):active { scale: 0.93; transition-duration: 70ms; }
-:is(.finds :is(h3, h4) button, .ranks button, .teaser, .account, .hits button, .branch button, .observations a):active { scale: none; opacity: 0.5; }
+:is(.finds :is(h3, h4) button, .ranks button, .teaser, .account, .hits button, .branch button, .kingdoms button, .observations a):active { scale: none; opacity: 0.5; }
 button:disabled { scale: none; }
 /* After a tap, an iPhone treats whatever is at that point as hovered. */
 @media (hover: none) { .observations a:hover b { text-decoration: none; } }
