@@ -126,6 +126,8 @@ h1 .hex-text { height: 25px; }
   clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 50%, calc(100% - 9px) 100%, 9px 100%, 0 50%);
 }
 .signpost.below { translate: -50% 22px; }
+/* Under a finger it would be out of sight. */
+.signpost.fixed { top: 8px; left: 50%; translate: -50% 0; max-width: calc(100% - 48px); }
 .signpost b { font-size: 15px; }
 .signpost span:first-of-type::first-letter { text-transform: capitalize; }
 .places b, .tiles button, .sheet h2, .here h2 { hyphens: auto; }

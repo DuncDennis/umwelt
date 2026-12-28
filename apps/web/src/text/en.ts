@@ -49,7 +49,7 @@ export const en = {
     lockedCount: (count: number) => `${number(count)} locked ${count === 1 ? "region" : "regions"}`,
     unknownCount: (count: number) => `${number(count)} unknown species`,
     oneSpeciesEach: "One species unlocks each",
-    tapAgain: "Tap again to open",
+    tapAgain: "tap again to open",
   },
 
   rankBar: {

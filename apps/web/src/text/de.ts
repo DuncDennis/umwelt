@@ -47,7 +47,7 @@ export const de: Texts = {
     lockedCount: (count) => `${number(count)} ${count === 1 ? "gesperrtes Gebiet" : "gesperrte Gebiete"}`,
     unknownCount: (count) => `${number(count)} unbekannte ${count === 1 ? "Art" : "Arten"}`,
     oneSpeciesEach: "Je eine Art genügt",
-    tapAgain: "Zum Öffnen nochmal tippen",
+    tapAgain: "zum Öffnen nochmal tippen",
   },
 
   rankBar: {
