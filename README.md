@@ -18,6 +18,12 @@ npm run dev      # start the web app
 npm run check    # type check, tests and build
 ```
 
+## Publish it
+
+The site is on GitHub Pages. The [Publish workflow](.github/workflows/publish.yml) puts the current `main` online. It only runs when someone starts it under Actions.
+
+The secret `OPERATOR` holds the name and address for the legal notice, one line each, as they should appear on the site. The workflow stops without it. It is a secret so that the address never enters the history of the repository, but the published site does show it.
+
 ## Layout
 
 | Folder | Contents |

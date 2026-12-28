@@ -129,6 +129,42 @@ export const en = {
     notAffiliated: "Umwelt is not affiliated with iNaturalist.",
   },
 
+  install: {
+    title: "Put Umwelt on your home screen",
+    why: "It then opens like an app, without the bars of the browser. There is nothing to download from a store.",
+    now: "Install",
+    /** The words in quotation marks are those on the phone. */
+    steps: {
+      safari27: ["Tap the button on the left of the address bar, then “Share”.", "Choose “Add to Home Screen”. If you don't see it, scroll down or show more actions.", "Leave “Open as Web App” on and tap “Add”."],
+      safari26: ["Tap the three dots beside the address bar, then “Share”. If you see the share symbol, a square with an arrow, tap that instead.", "Choose “Add to Home Screen”. If you don't see it, scroll down or show more actions.", "Leave “Open as Web App” on and tap “Add”."],
+      safari: ["Tap the share symbol, a square with an arrow.", "Choose “Add to Home Screen”. If you don't see it, scroll down.", "Tap “Add”."],
+      chromeIos: ["Tap the share symbol in the address bar, a square with an arrow.", "Choose “Add to Home Screen”. If you don't see it, scroll down or show more actions.", "Tap “Add”."],
+      otherIos: ["Open the menu of the browser and tap “Share”.", "Choose “Add to Home Screen”. If it is missing, open this page in Safari.", "Tap “Add”."],
+      insideIos: ["This page is open inside another app. Open its menu and choose to open the page in Safari.", "The steps for Safari then show up there."],
+      chrome: ["Tap the three dots at the top right.", "Choose “Add to Home screen” or “Install app”.", "Confirm with “Install”."],
+      samsung: ["Open the menu with the three lines.", "Choose “Add to” or “Add page to”, then “Home screen”.", "Confirm."],
+      otherAndroid: ["Open the menu of the browser.", "Choose “Add to Home screen” or “Install”.", "Confirm."],
+      insideAndroid: ["This page is open inside another app. Open its menu and choose to open the page in your browser.", "The steps for that browser then show up there."],
+    },
+    separate: "Add your iNaturalist username in the app then. It does not take over what you enter in the browser.",
+    later: "You find these steps again behind the info button at the top.",
+    browser: "Continue in the browser",
+  },
+
+  legal: {
+    title: "Legal notice and privacy",
+    operator: "Operator of this site",
+    noOperator: "Not filled in on this copy.",
+    privacy: [
+      { title: "In short", text: "Umwelt has no login, no cookies, no advertising and no statistics on visitors. The operator receives no data from your game." },
+      { title: "Opening the site", text: "The site is hosted by GitHub Pages, a service of GitHub, Inc. in the USA. GitHub logs the IP address of every visitor for security. The site cannot be delivered without it. The legal basis is the legitimate interest in running the site safely (Art. 6(1)(f) GDPR)." },
+      { title: "Finds and photos", text: "When you add a username, your browser asks iNaturalist in the USA for its public observations. Photos are loaded from iNaturalist and from its storage at Amazon Web Services, also for practice finds. They receive your IP address, and iNaturalist the username as well. This happens because you asked for these finds (Art. 6(1)(f) GDPR)." },
+      { title: "On your device", text: "Your browser stores the language, the usernames, a copy of their public observations, practice finds and whether you have seen the steps for installing. This is needed for the game and stays on your device. Removing an account deletes its copy, and deleting the site data in the browser deletes everything." },
+      { title: "Your rights", text: "You can ask the operator for access, correction, deletion, restriction and data portability, and object to the processing. You can also complain to a data protection authority." },
+    ],
+    policies: "Privacy policies of the services",
+  },
+
   reveal: {
     label: (name: string) => `New find: ${name}`,
     new: "new",

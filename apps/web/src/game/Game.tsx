@@ -16,11 +16,14 @@ import { Avatar } from "./Avatar";
 import { FindList } from "./FindList";
 import { GroupCard, GroupTeaser } from "./GroupCard";
 import { Info } from "./Info";
+import { InstallSheet } from "./InstallSheet";
+import { Legal } from "./Legal";
 import { LockedCard } from "./LockedCard";
 import { Reveal } from "./Reveal";
 import { SpeciesCard } from "./SpeciesCard";
 import { loadAccounts, sameLogin, type Account } from "./accounts";
 import type { NewFind } from "./finds";
+import { installBrowser, stepsSeen, wantsSteps } from "./install";
 import { useGame } from "./useGame";
 import "./game.css";
 
@@ -44,6 +47,9 @@ const isWide = () => matchMedia("(min-width: 900px)").matches;
 type Panel =
   | { kind: "accounts" }
   | { kind: "info" }
+  /** How to put the app on the home screen. */
+  | { kind: "install" }
+  | { kind: "legal" }
   | { kind: "species"; species: number }
   | { kind: "locked"; taxon: number }
   /** The info text on an unlocked group. */
@@ -68,7 +74,10 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
   const [wanted, setFocus] = useState(ROOT);
   // Another account or a deleted record can lock the group on the map again. Then the closest one above it shows.
   const focus = useMemo(() => lineage(country, wanted).findLast((taxon) => unlocked.has(taxon)) ?? ROOT, [country, wanted, unlocked]);
-  const [panel, setPanel] = useState<Panel | null>(() => (ONLINE && accounts.length === 0 && game.practice.length === 0 ? { kind: "accounts" } : null));
+  // Without any finds, the question for a username comes first.
+  const welcome = (): Panel | null => (ONLINE && accounts.length === 0 && game.practice.length === 0 ? { kind: "accounts" } : null);
+  // On a phone the steps for installing come before it, because on an iPhone the app does not see what the browser stored.
+  const [panel, setPanel] = useState<Panel | null>(() => (ONLINE && wantsSteps() ? { kind: "install" } : welcome()));
   // The world keeps the old light until the celebration is over, and then spreads the new one.
   const [seen, setSeen] = useState(unlocked);
   const revealing = panel?.kind === "reveal" || celebrations.length > 0;
@@ -171,7 +180,19 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
       </div>
 
       {panel?.kind === "accounts" && <AccountSheet game={game} onClose={close} />}
-      {panel?.kind === "info" && <Info whole={whole} onClose={close} />}
+      {panel?.kind === "info" && (
+        <Info whole={whole} onInstall={() => setPanel({ kind: "install" })} onLegal={() => setPanel({ kind: "legal" })} onClose={close} />
+      )}
+      {panel?.kind === "install" && (
+        <InstallSheet
+          browser={installBrowser() ?? "otherAndroid"}
+          onClose={() => {
+            stepsSeen();
+            setPanel(welcome());
+          }}
+        />
+      )}
+      {panel?.kind === "legal" && <Legal onClose={close} />}
       {panel?.kind === "reveal" && (
         <Reveal
           news={panel.news}

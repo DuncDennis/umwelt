@@ -184,7 +184,14 @@ h1 .hex-text { height: 25px; }
 }
 .sheet::backdrop { background: #190b26b3; }
 .sheet-body { position: relative; padding: 22px 20px calc(24px + env(safe-area-inset-bottom)); }
-.sheet-body > :is(p, h3, ul, .rarity, .branch, form, label) { margin-top: 12px; }
+.sheet-body > :is(p, h3, ul, ol, address, section, .rarity, .branch, form, label) { margin-top: 12px; }
+.close + h2 { padding-right: 40px; }
+.sheet address { font-style: normal; white-space: pre-line; }
+.install img { display: block; margin-bottom: 12px; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+.install .primary { margin-top: 16px; }
+.install ol { display: grid; gap: 10px; counter-reset: step; }
+.install ol li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; counter-increment: step; }
+.install ol li::before { content: counter(step); display: grid; place-items: center; height: 32px; margin-top: -4px; background: var(--ink); color: #fff; font-weight: 700; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
 .close { position: absolute; z-index: 1; top: 12px; right: 12px; display: grid; place-items: center; width: 44px; height: 44px; }
 .close svg { width: 22px; }
 .portrait { width: min(250px, 62vw); margin: 0 auto 14px; }
