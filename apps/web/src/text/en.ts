@@ -103,9 +103,8 @@ export const en = {
     hexagons: "One hexagon is one species. A species you find unlocks every group it belongs to, and nothing else. The other regions stay striped and nameless.",
     rarity: "Rarity",
     notNature: "Rarity here means how rarely people report a species on iNaturalist, not necessarily how rare it is in nature.",
-    whyNot: "Showy species near towns are reported often. Small, shy or hard-to-identify ones seem rarer than they are.",
     rule: (times: number) =>
-      `Each species is compared with its own kingdom: animals, plants or fungi. The fewer observations it has, the more surprising each one is. The yardstick is the average surprise of all observations in the kingdom. Species up to that are common. Each level after it is ${number(times)} times rarer than the one before.`,
+      `Each species is compared with its own kingdom: animals, plants or fungi. The fewer observations it has, the more surprising each one is. The yardstick is the average surprise of all observations in the kingdom. Species up to that are common. Each level after it is up to ${number(times)} times rarer than the one before.`,
     /** The odds of the average observation in each kingdom. */
     average: (animals: string, plants: string, fungi: string) =>
       `In Central Europe, the average is a species with 1 in ${animals} animal, 1 in ${plants} plant or 1 in ${fungi} fungus observations.`,

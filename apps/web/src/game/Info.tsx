@@ -17,7 +17,7 @@ export function Info({ whole, onClose }: { whole: AreaView; onClose: () => void 
       <h2>{t.info.title}</h2>
       <p>{t.info.hexagons}</p>
       <h3>{t.info.rarity}</h3>
-      <p><b>{t.info.notNature}</b> {t.info.whyNot}</p>
+      <p><b>{t.info.notNature}</b></p>
       <p>{t.info.rule(2 ** BITS_PER_TIER)} {t.info.average(animals!, plants!, fungi!)}</p>
       <ul className="tiers">
         {TIERS.map((tier, i) => (

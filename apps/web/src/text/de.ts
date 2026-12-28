@@ -98,9 +98,8 @@ export const de: Texts = {
     hexagons: "Ein Sechseck ist eine Art. Eine gefundene Art schaltet alle Gruppen frei, zu denen sie gehört, und sonst nichts. Die anderen Gebiete bleiben gestreift und namenlos.",
     rarity: "Seltenheit",
     notNature: "Seltenheit heißt hier, wie selten eine Art auf iNaturalist gemeldet wird, nicht unbedingt, wie selten sie in der Natur ist.",
-    whyNot: "Auffällige Arten in der Nähe von Städten werden oft gemeldet. Kleine, scheue oder schwer bestimmbare Arten wirken seltener, als sie sind.",
     rule: (times) =>
-      `Jede Art wird mit ihrem eigenen Reich verglichen: Tiere, Pflanzen oder Pilze. Je weniger Beobachtungen sie hat, desto überraschender ist jede einzelne. Maßstab ist die durchschnittliche Überraschung aller Beobachtungen im Reich. Arten bis zu diesem Wert sind häufig. Jede weitere Stufe ist ${number(times)}-mal so selten wie die vorige.`,
+      `Jede Art wird mit ihrem eigenen Reich verglichen: Tiere, Pflanzen oder Pilze. Je weniger Beobachtungen sie hat, desto überraschender ist jede einzelne. Maßstab ist die durchschnittliche Überraschung aller Beobachtungen im Reich. Arten bis zu diesem Wert sind häufig. Jede weitere Stufe ist bis zu ${number(times)}-mal so selten wie die vorige.`,
     average: (animals, plants, fungi) =>
       `In Mitteleuropa entspricht der Durchschnitt einer Art mit 1 von ${animals} Tier-, 1 von ${plants} Pflanzen- oder 1 von ${fungi} Pilzbeobachtungen.`,
     frames: { common: "Bronze", uncommon: "Silber", rare: "Gold", epic: "Diamant", legendary: "Kosmisch" },
