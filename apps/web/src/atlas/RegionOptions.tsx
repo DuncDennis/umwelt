@@ -1,10 +1,10 @@
 import { countryOf, isState, type Area } from "../data/country";
 import { areaName } from "../text";
-import { useAtlas } from "./atlas";
+import { useApp } from "../ui/app";
 
 /** All areas for a select field: each country as a group with its states, those without states alone. */
 export function RegionOptions() {
-  const { country, language } = useAtlas();
+  const { country, language } = useApp();
   const option = (area: Area) => <option key={area.id} value={area.id}>{areaName(area, language)}</option>;
   return country.countries.map((one) => {
     const states = country.regions.filter(({ id }) => isState(id) && countryOf(id) === one.id);

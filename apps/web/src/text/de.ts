@@ -62,7 +62,7 @@ export const de: Texts = {
     tapAgain: "Zum Öffnen nochmal tippen",
   },
 
-  levelBar: {
+  rankBar: {
     label: "Ebene im Baum des Lebens",
     path: "Weg zu dieser Gruppe",
     back: (rank, name) => `Zurück zu ${rank}: ${name}`,

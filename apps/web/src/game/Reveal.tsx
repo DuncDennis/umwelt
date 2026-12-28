@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { commonName, lineage, shortName } from "../data/country";
 import { FacetPhoto, SHARP } from "../hex/FacetPhoto";
-import { useAtlas } from "../ui/atlas";
+import { useApp } from "../ui/app";
 import type { SavedFind, ViewOf } from "./finds";
 import { Rarity } from "./Rarity";
 import { Sheet } from "./Sheet";
@@ -18,7 +18,7 @@ export function Reveal({ find, opened, viewOf, more, onClose }: {
   more: number;
   onClose: () => void;
 }) {
-  const { country, language, t } = useAtlas();
+  const { country, language, t } = useApp();
   const { taxa } = country.file;
   const taxon = country.positionOf.get(find.taxon)!;
   const path = lineage(country, taxon);

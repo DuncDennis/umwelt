@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { commonName } from "../data/country";
-import { useAtlas } from "../ui/atlas";
+import { useApp } from "../ui/app";
 import { Gallery } from "./Gallery";
 import { Lineage } from "./Lineage";
 import { ObservationList } from "./ObservationList";
@@ -15,7 +15,7 @@ export function SpeciesCard({ species, game, onGroup, onClose }: {
   onGroup: (taxon: number) => void;
   onClose: () => void;
 }) {
-  const { country, language, t } = useAtlas();
+  const { country, language, t } = useApp();
   const { taxa } = country.file;
   const name = commonName(country, species, language);
   // The local name helps an English speaker in Germany. Players in German see only German and scientific names.
@@ -48,6 +48,6 @@ export function SpeciesCard({ species, game, onGroup, onClose }: {
 
 /** The page of a species on iNaturalist. */
 export function SpeciesLink({ id }: { id: number }) {
-  const { t } = useAtlas();
+  const { t } = useApp();
   return <a href={`https://www.inaturalist.org/taxa/${id}`} target="_blank" rel="noreferrer">{t.card.speciesPage}</a>;
 }

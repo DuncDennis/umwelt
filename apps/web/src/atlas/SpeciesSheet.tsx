@@ -1,8 +1,7 @@
 import { useEffect, useRef } from "react";
 import { commonName, countryOf, groupOf, isState, lineage, tierOf, type Area, type AreaView } from "../data/country";
-import { areaName, inArea } from "../text";
-import { useAtlas } from "./atlas";
-import { formatOdds } from "./Lists";
+import { areaName, formatOdds, inArea } from "../text";
+import { useApp } from "../ui/app";
 import { Portrait } from "./Photo";
 import { TierIcon } from "./TierIcon";
 
@@ -24,7 +23,7 @@ const TILES: Record<string, [number, number]> = {
 };
 
 export function SpeciesSheet({ taxon, view, viewOf, onClose, onOpen, onArea }: Props) {
-  const { country, language, t } = useAtlas();
+  const { country, language, t } = useApp();
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (!dialog.current!.open) dialog.current!.showModal();

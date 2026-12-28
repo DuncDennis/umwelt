@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ROOT, indexCountry, viewArea, type CountryFile } from "../data/country";
-import { MOST, REST, circleTowards, circlesOf, depthOf, inside, outside, pageTowards } from "./levels";
+import { MOST, REST, circleTowards, circlesOf, depthOf, inside, outside, pageTowards } from "./circles";
 
 /** One kingdom with one class, which has 20 orders of 1 to 20 species each, and a second kingdom. */
 function manyOrders() {

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { commonName, isSpecies } from "../data/country";
 import { FacetPhoto } from "../hex/FacetPhoto";
 import { ONLINE } from "../host";
-import { useAtlas } from "../ui/atlas";
+import { useApp } from "../ui/app";
 import { hasSpecies } from "./finds";
 import { ObservationList } from "./ObservationList";
 import type { Game } from "./useGame";
@@ -11,7 +11,7 @@ const STEP = 60;
 
 /** Everything found so far, newest first. */
 export function FindList({ game, onSpecies }: { game: Game; onSpecies: (species: number) => void }) {
-  const { country, language, t } = useAtlas();
+  const { country, language, t } = useApp();
   const { finds, login, leave } = game;
   const [shown, setShown] = useState(STEP);
   const species = [...new Set(finds.map(({ taxon }) => country.positionOf.get(taxon)!).reverse())]

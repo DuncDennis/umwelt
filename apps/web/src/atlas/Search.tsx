@@ -1,7 +1,7 @@
 import { useDeferredValue, useMemo, useState } from "react";
 import { commonName, isSpecies, tierOf, type AreaView, type Country } from "../data/country";
-import { useAtlas } from "./atlas";
-import { GroupIcon } from "./GroupIcon";
+import { useApp } from "../ui/app";
+import { GroupIcon } from "../ui/GroupIcon";
 import { TierIcon } from "./TierIcon";
 
 const LIMIT = 12;
@@ -46,7 +46,7 @@ export function searchTaxa(country: Country, view: AreaView, query: string): Hit
 
 /** A button that opens the search. It suggests familiar groups until something is typed. */
 export function Search({ view, onOpen }: { view: AreaView; onOpen: (taxon: number) => void }) {
-  const { country, language, t } = useAtlas();
+  const { country, language, t } = useApp();
   const [opened, setOpened] = useState(false);
   const [query, setQuery] = useState("");
   const wanted = useDeferredValue(query);

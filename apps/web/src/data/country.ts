@@ -217,6 +217,12 @@ export function viewArea(country: Country, areaId: string): AreaView {
   return { id: areaId, records, species, tier, tierCounts, oneIn, best, totals };
 }
 
+/** Views of all areas, each worked out once when it is first asked for. */
+export function viewsOf(country: Country): (areaId: string) => AreaView {
+  const views = new Map<string, AreaView>();
+  return (areaId) => views.get(areaId) ?? views.set(areaId, viewArea(country, areaId)).get(areaId)!;
+}
+
 export function isSpecies(country: Country, taxon: number): boolean {
   return taxon >= country.firstSpecies;
 }
@@ -277,6 +283,12 @@ export function settle(country: Country, view: AreaView, taxon: number, enter: (
     if (children.length !== 1 || isSpecies(country, children[0]!) || !enter(children[0]!)) return current;
     current = children[0]!;
   }
+}
+
+/** The closest group above that offers a choice, or null above all life. */
+export function outOf(country: Country, view: AreaView, taxon: number): number | null {
+  if (taxon === ROOT) return null;
+  return lineage(country, taxon).slice(0, -1).findLast((step) => presentChildren(country, view, step).length > 1) ?? ROOT;
 }
 
 export function lineage(country: Country, taxon: number): number[] {

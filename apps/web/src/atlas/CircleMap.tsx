@@ -3,9 +3,9 @@ import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "
 import {
   ROOT, commonName, isSpecies, settle, shortName, tierOf, tierTotals, type AreaView, type Country,
 } from "../data/country";
-import { circleTowards, circlesOf, depthOf, inside, type Circle, type Focus } from "../map/levels";
-import { useAtlas } from "./atlas";
-import { GroupIcon, hasIcon } from "./GroupIcon";
+import { circleTowards, circlesOf, depthOf, inside, type Circle, type Focus } from "./circles";
+import { useApp } from "../ui/app";
+import { GroupIcon, hasIcon } from "../ui/GroupIcon";
 import { Photo } from "./Photo";
 import { TierIcon } from "./TierIcon";
 import { TIER_COLOR } from "./tiers";
@@ -46,7 +46,7 @@ interface Props {
 }
 
 export function CircleMap({ focus, view, highlight, up, onFocus, onSpecies }: Props) {
-  const { country } = useAtlas();
+  const { country } = useApp();
   const frame = useRef<HTMLDivElement>(null);
   const scene = useRef<HTMLDivElement>(null);
   const [side, setSide] = useState(0);
@@ -133,7 +133,7 @@ interface LevelProps extends Omit<Props, "up"> {
 }
 
 function Level({ focus, view, side, highlight, onFocus, onSpecies, role, opened }: LevelProps) {
-  const { country } = useAtlas();
+  const { country } = useApp();
   const { circles, depth, counts } = useMemo(
     () => ({
       circles: circlesOf(country, view, focus),
@@ -189,7 +189,7 @@ function Level({ focus, view, side, highlight, onFocus, onSpecies, role, opened 
 
 /** The circles one step further in, without names. They become the next level. */
 function Hint({ focus, view, color }: { focus: Focus; view: AreaView; color: string }) {
-  const { country } = useAtlas();
+  const { country } = useApp();
   const circles = useMemo(() => circlesOf(country, view, focus), [country, view, focus.taxon, focus.page]);
   return (
     <svg className="hint" viewBox="-1 -1 2 2" aria-hidden="true">
@@ -207,7 +207,7 @@ interface FaceProps {
 }
 
 function CircleFace({ circle, view, highlight, ghost }: FaceProps) {
-  const { country, language, t } = useAtlas();
+  const { country, language, t } = useApp();
   const { taxon } = circle;
   const className = ghost ? `face ghost ${ghost}` : "face";
   const name = taxon === null ? t.atlas.more(circle.count) : shortName(commonName(country, taxon, language), language);

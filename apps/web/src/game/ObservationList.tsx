@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { commonName, shortName } from "../data/country";
 import type { Texts } from "../text";
-import { useAtlas } from "../ui/atlas";
+import { useApp } from "../ui/app";
 import type { SavedFind } from "./finds";
 
 const FIRST = 12;
@@ -13,7 +13,7 @@ export function placeText(t: Texts, { place, rough }: SavedFind): string {
 
 /** Observations of the player. Each one links to its page on iNaturalist. `named` says what each one shows. */
 export function ObservationList({ own, title, named = false }: { own: readonly SavedFind[]; title: string; named?: boolean }) {
-  const { country, language, t } = useAtlas();
+  const { country, language, t } = useApp();
   const Day = named ? "small" : "b";
   const [all, setAll] = useState(false);
   return (

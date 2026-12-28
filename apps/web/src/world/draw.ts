@@ -6,6 +6,7 @@ import { STEPS, X, Y, cellsWithin } from "./grid";
 import { DEEP, type Layout } from "./layout";
 import { FOUND, LOCKED, OPEN, OUTSIDE, STRIPES, shade, type Ground, type Tints } from "./light";
 import { hills } from "./noise";
+import type { Scene } from "./scene";
 
 export const INK = "#190b26";
 const SEA = lch(0.27, 0.065, 282);
@@ -16,14 +17,13 @@ const SURF = lch(0.4, 0.075, 275);
 /** Land outside the open group is only a shadow on the sea. */
 const AWAY = lch(0.305, 0.045, 288);
 
-export interface Scene {
+/** Everything that the drawing depends on. */
+export interface Picture extends Omit<Scene, "regions"> {
   layout: Layout;
   camera: Camera;
   /** The ground of each species. */
   grounds: readonly Ground[];
   glow: Uint8Array;
-  /** Steps from each cell to the focus. The sea is shallow only around the focus. */
-  depth: Uint8Array;
   /** How finely each species may be drawn, see patchesOf. */
   patches: Int32Array;
   tints: Tints;
@@ -31,12 +31,6 @@ export interface Scene {
   averages: Tints;
   /** How dark a locked group inside an unlocked region is, see darknessOf. */
   darkness: (group: number) => number;
-  /** The branch of the focus that each cell belongs to, or -1 outside the focus. */
-  branch: Int32Array;
-  /** The next smaller group of each cell. */
-  twig: Int32Array;
-  /** Whether all branches are species. */
-  single: boolean;
   /** From the middle of a picture to a corner, with 1 for a hexagon of the map. */
   pictureSize: number;
   /** Null while the picture loads, and when finds are shown as white dots. */
@@ -44,7 +38,7 @@ export interface Scene {
 }
 
 /** Fits the context to a camera, so that drawing uses the units of the world. Returns the pixels per unit. */
-export function aim(context: CanvasRenderingContext2D, camera: Camera): number {
+function aim(context: CanvasRenderingContext2D, camera: Camera): number {
   const { width, height } = context.canvas;
   const scale = width / 2 / camera.reach;
   context.setTransform(scale, 0, 0, scale, width / 2 - camera.x * scale, height / 2 - camera.y * scale);
@@ -59,7 +53,7 @@ function visible({ x, y, reach }: Camera, { width, height }: HTMLCanvasElement):
 export function drawWorld(
   context: CanvasRenderingContext2D,
   density: number,
-  { layout: { speciesAt }, depth, camera, grounds, glow, patches, tints, averages, darkness, branch, twig, single, pictureSize, pictureOf }: Scene,
+  { layout: { speciesAt }, depth, camera, grounds, glow, patches, tints, averages, darkness, branch, twig, single, pictureSize, pictureOf }: Picture,
 ) {
   context.fillStyle = SEA;
   context.fillRect(0, 0, context.canvas.width, context.canvas.height);

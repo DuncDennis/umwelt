@@ -31,6 +31,14 @@ export function groundOf(kingdom: number): Ground {
   return GROUNDS[kingdom] ?? PLANTS;
 }
 
+/** The ground of each taxon, by position. */
+export function groundsOf(country: Country): Ground[] {
+  const { id, parent } = country.file.taxa;
+  const grounds: Ground[] = [];
+  id.forEach((own, taxon) => grounds.push(parent[taxon] === ROOT ? groundOf(own) : grounds[parent[taxon]!]!));
+  return grounds;
+}
+
 /** Diagonal stripes over locked regions, in pixels. Clear black darkens a colour without changing its hue. */
 export const STRIPES = { apart: 17, width: 7, ink: "#0000002e" } as const;
 

@@ -25,9 +25,20 @@ npm run check    # type check, tests and build
 | `apps/web` | The web app, which players can install on their phone |
 | `packages/game-core` | Game rules such as rarity, with tests and no user interface |
 | `pipeline` | Python jobs that turn public species data into the files the app loads |
-| `supabase` | Empty. The game needs no database for now, see `docs/decisions/0005-status-from-records.md` |
 | `art` | Sprites, style guide and image credits |
 | `docs` | Game design and decisions |
+
+Inside `apps/web/src`:
+
+| Folder | Contents |
+| --- | --- |
+| `game` | The game around the map: finds from iNaturalist, the cards, and practice mode |
+| `world` | The map: where each species lies, its colours and names, zooming and pointing |
+| `atlas` | The whole tree of life without locks, a separate page at `#CE-0` |
+| `data` | The species data, photos and info texts, and what is worked out from them |
+| `hex` | Hexagons: geometry, colours, icons, lettering and pictures |
+| `ui` | Parts that the game and the atlas share |
+| `text` | All texts in English and German |
 
 ## Take part
 

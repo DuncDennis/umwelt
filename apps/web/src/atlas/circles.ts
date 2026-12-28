@@ -1,6 +1,6 @@
 import { packEnclose, packSiblings } from "d3-hierarchy";
 import {
-  ROOT, isSpecies, lineage, presentChildren, settle, speciesBelow, speciesTotal, type AreaView, type Country,
+  ROOT, isSpecies, lineage, outOf, presentChildren, settle, speciesBelow, speciesTotal, type AreaView, type Country,
 } from "../data/country";
 
 /** What the map shows: the inside of one taxon. Large taxa are spread over several pages. */
@@ -108,10 +108,8 @@ export function circleTowards(country: Country, view: AreaView, outer: Focus, in
 /** One step out: the previous page, or the closest rank above that offers a choice. */
 export function outside(country: Country, view: AreaView, { taxon, page }: Focus): Focus | null {
   if (page > 0) return { taxon, page: page - 1 };
-  if (taxon === ROOT) return null;
-  const above = [ROOT, ...lineage(country, taxon).slice(0, -1)].reverse();
-  const next = above.find((step) => presentChildren(country, view, step).length > 1) ?? ROOT;
-  return { taxon: next, page: pageTowards(country, view, next, taxon) };
+  const next = outOf(country, view, taxon);
+  return next === null ? null : { taxon: next, page: pageTowards(country, view, next, taxon) };
 }
 
 /** How many steps in from all life. It sets the shade of a circle. */

@@ -3,9 +3,9 @@ import { useMemo, useState } from "react";
 import {
   commonName, groupOf, isSpecies, presentChildren, speciesBelow, tierOf, tierTotals, type AreaView,
 } from "../data/country";
-import type { Texts } from "../text";
-import { useAtlas } from "./atlas";
-import { GroupIcon, hasIcon } from "./GroupIcon";
+import { formatOdds } from "../text";
+import { useApp } from "../ui/app";
+import { GroupIcon, hasIcon } from "../ui/GroupIcon";
 import { Photo } from "./Photo";
 import { TierBar } from "./TierBar";
 import { TierIcon } from "./TierIcon";
@@ -19,13 +19,8 @@ interface Props {
 
 const PAGE = 40;
 
-export function formatOdds(oneIn: number, t: Texts): string {
-  const digits = Math.max(0, Math.floor(Math.log10(oneIn)) - 1);
-  return t.number(Math.round(oneIn / 10 ** digits) * 10 ** digits);
-}
-
 function Names({ taxon, note }: { taxon: number; note?: string }) {
-  const { country, language } = useAtlas();
+  const { country, language } = useApp();
   const scientific = country.file.taxa.name[taxon]!;
   const common = commonName(country, taxon, language);
   return (
@@ -40,7 +35,7 @@ function Names({ taxon, note }: { taxon: number; note?: string }) {
 }
 
 export function SpeciesRow({ taxon, view, onOpen }: { taxon: number; view: AreaView; onOpen: (taxon: number) => void }) {
-  const { country, t } = useAtlas();
+  const { country, t } = useApp();
   const tier = tierOf(view, taxon);
   return (
     <button type="button" className="row" onClick={() => onOpen(taxon)}>
@@ -55,7 +50,7 @@ export function SpeciesRow({ taxon, view, onOpen }: { taxon: number; view: AreaV
 }
 
 export function BranchList({ taxon, view, highlight, onOpen }: Props) {
-  const { country, t } = useAtlas();
+  const { country, t } = useApp();
   const children = presentChildren(country, view, taxon).filter(
     (child) => highlight === null || tierTotals(view, child)[highlight]! > 0,
   );
@@ -85,7 +80,7 @@ export function BranchList({ taxon, view, highlight, onOpen }: Props) {
 }
 
 export function SpeciesList({ taxon, view, highlight, onOpen }: Props) {
-  const { country, t } = useAtlas();
+  const { country, t } = useApp();
   const [rarestFirst, setRarestFirst] = useState(false);
   const [limit, setLimit] = useState(PAGE);
   const species = useMemo(() => {

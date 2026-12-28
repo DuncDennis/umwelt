@@ -3,7 +3,7 @@ import type { Country, PhotoFile } from "../data/country";
 import { defaultPhoto } from "../data/defaultPhoto";
 import { mayAdapt, photoUrl } from "../data/photos";
 import { loadPixels, type Pixels } from "../host";
-import { useAtlas } from "../ui/atlas";
+import { useApp } from "../ui/app";
 import { inkFor, type Rgb } from "./color";
 import { rings, traceHex, type Cell } from "./grid";
 
@@ -104,7 +104,7 @@ export async function tilesOf(country: Country, photos: PhotoFile, species: numb
 
 /** The photo of a species as a hexagon of hexagonal pixels. */
 export function FacetPhoto({ species, rings: count, label }: { species: number; rings: number; label?: string }) {
-  const { country, photos } = useAtlas();
+  const { country, photos } = useApp();
   const canvas = useRef<HTMLCanvasElement>(null);
   const [missing, setMissing] = useState(false);
   useEffect(() => {

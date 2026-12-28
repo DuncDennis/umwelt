@@ -1,23 +1,24 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  ROOT, commonName, isSpecies, settle, shortName, speciesTotal, tierTotals, viewArea,
-  type AreaView, type Country, type Language, type PhotoFile,
-} from "./data/country";
-import { useCountry } from "./data/load";
-import { formatPlace, parsePlace, type Place } from "./data/location";
-import { clampPage, outside, pageTowards, type Focus } from "./map/levels";
-import { TEXTS, areaName, inArea, useLanguage } from "./text";
-import { AtlasContext } from "./ui/atlas";
-import { CircleMap } from "./ui/CircleMap";
-import { LevelBar } from "./ui/LevelBar";
-import { RegionOptions } from "./ui/RegionOptions";
-import { BranchList, SpeciesList } from "./ui/Lists";
-import { Search } from "./ui/Search";
-import { SpeciesSheet } from "./ui/SpeciesSheet";
-import { TierLegend } from "./ui/TierLegend";
-import "./style.css";
+  ROOT, commonName, isSpecies, settle, shortName, speciesTotal, tierTotals, viewsOf,
+  type Country, type Language, type PhotoFile,
+} from "../data/country";
+import { useCountry } from "../data/load";
+import { formatPlace, parsePlace, type Place } from "./location";
+import { clampPage, outside, pageTowards, type Focus } from "./circles";
+import { TEXTS, areaName, inArea, useLanguage } from "../text";
+import { AppContext } from "../ui/app";
+import { CircleMap } from "./CircleMap";
+import { RankBar } from "../ui/RankBar";
+import { RegionOptions } from "./RegionOptions";
+import { BranchList, SpeciesList } from "./Lists";
+import { Search } from "./Search";
+import { SpeciesSheet } from "./SpeciesSheet";
+import { TierLegend } from "./TierLegend";
+import "./atlas.css";
 
-export function App() {
+/** The whole tree of life without locks. It has its own address, see location.ts. */
+export function Atlas() {
   const data = useCountry();
   const [language, toggleLanguage] = useLanguage();
   if (data === "failed") return <p className="notice">{TEXTS[language].failed}</p>;
@@ -68,13 +69,7 @@ function Explorer({ country, photos, language, onLanguage }: {
     history.replaceState(null, "", formatPlace(next));
   };
 
-  const viewOf = useMemo(() => {
-    const cache = new Map<string, AreaView>();
-    return (area: string) => {
-      if (!cache.has(area)) cache.set(area, viewArea(country, area));
-      return cache.get(area)!;
-    };
-  }, [country]);
+  const viewOf = useMemo(() => viewsOf(country), [country]);
 
   const { id: ids } = country.file.taxa;
   const view = viewOf(place.area);
@@ -82,7 +77,7 @@ function Explorer({ country, photos, language, onLanguage }: {
   const total = speciesTotal(view, taxon);
   const counts = tierTotals(view, taxon);
   const area = country.areas.find(({ id }) => id === place.area)!;
-  const atlas = useMemo(() => ({ country, photos, language, t }), [country, photos, language, t]);
+  const app = useMemo(() => ({ country, photos, language, t }), [country, photos, language, t]);
 
   const show = ({ taxon: to, page }: Focus) => go({ taxon: to === ROOT ? 0 : ids[to]!, page, species: null });
   const open = (target: number) => {
@@ -98,7 +93,7 @@ function Explorer({ country, photos, language, onLanguage }: {
   const up = outside(country, view, focus);
 
   return (
-    <AtlasContext value={atlas}>
+    <AppContext value={app}>
       <header className="top">
         <a className="brand" href="#world">Umwelt</a>
         <label className="area">
@@ -116,7 +111,7 @@ function Explorer({ country, photos, language, onLanguage }: {
 
       <main>
         <section className="scene-column">
-          <LevelBar taxon={taxon} view={view} onOpen={open} />
+          <RankBar taxon={taxon} view={view} onOpen={open} />
           <div className="heading">
             {up && (
               <button type="button" className="up" aria-label={up.taxon === taxon ? t.atlas.back : t.atlas.backTo(commonName(country, up.taxon, language))} onClick={() => show(up)}>
@@ -179,6 +174,6 @@ function Explorer({ country, photos, language, onLanguage }: {
           onArea={(id) => go({ area: id })}
         />
       )}
-    </AtlasContext>
+    </AppContext>
   );
 }

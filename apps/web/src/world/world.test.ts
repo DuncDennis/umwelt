@@ -13,7 +13,7 @@ import { FOUND, LOCKED, OPEN, OUTSIDE, averagesOf, darknessOf, glowOf, groundOf,
 import { outlineOf } from "./outline";
 import { planWorld, type Relatives, type Tree } from "./plan";
 import tree from "./tree.json?raw";
-import { branchNear, pickPictures } from "./World";
+import { branchNear, pickPictures } from "./pick";
 
 const country = indexCountry(JSON.parse(raw) as CountryFile, KINGDOMS);
 const view = viewArea(country, country.file.country.id);

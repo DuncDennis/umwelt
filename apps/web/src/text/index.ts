@@ -38,6 +38,12 @@ export function useLanguage(): readonly [Language, () => void] {
   return [language, toggle];
 }
 
+/** Rounds odds such as 1 in 12,345 to two digits. */
+export function formatOdds(oneIn: number, t: Texts): string {
+  const digits = Math.max(0, Math.floor(Math.log10(oneIn)) - 1);
+  return t.number(Math.round(oneIn / 10 ** digits) * 10 ** digits);
+}
+
 export function areaName({ name, local }: Area, language: Language): string {
   return language === "de" ? local : name;
 }

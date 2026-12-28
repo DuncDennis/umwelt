@@ -1,5 +1,5 @@
 import { TIERS } from "@umwelt/game-core";
-import { useAtlas } from "./atlas";
+import { useApp } from "../ui/app";
 import { TierIcon } from "./TierIcon";
 
 interface Props {
@@ -10,7 +10,7 @@ interface Props {
 
 /** Explains the leaves and doubles as a filter. */
 export function TierLegend({ counts, selected, onSelect }: Props) {
-  const { t } = useAtlas();
+  const { t } = useApp();
   return (
     <div className="legend" role="group" aria-label={t.atlas.oneRarity}>
       {TIERS.map((tier, i) => (

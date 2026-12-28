@@ -1,4 +1,4 @@
-import { useAtlas } from "./atlas";
+import { useApp } from "./app";
 import library from "./icons.json";
 
 const taxa: Record<string, string> = library.taxa;
@@ -14,7 +14,7 @@ export function shapeOf(scientificName: string): string | undefined {
 
 /** The icon of a kingdom, phylum, class or order. Built by icons/build.mjs from our own files. */
 export function GroupIcon({ taxon }: { taxon: number }) {
-  const { country } = useAtlas();
+  const { country } = useApp();
   const shape = shapeOf(country.file.taxa.name[taxon]!);
   if (!shape) return null;
   return (

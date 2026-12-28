@@ -1,17 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { unlock } from "@umwelt/game-core";
-import { KINGDOMS, indexCountry, viewArea, type AreaView } from "../data/country";
+import { KINGDOMS, indexCountry, viewsOf } from "../data/country";
 import { isTypicalIn, pathOf, placesOf, somewhere, walk, type SavedFind } from "./finds";
 import { UnknownPlayer, newlyConfirmed, readRecords, toSaved, type Observation } from "./inaturalist";
 import raw from "../../public/data/CE.json?raw";
 import PLACES from "../data/place-ids.json";
 
 const country = indexCountry(JSON.parse(raw), KINGDOMS);
-const views = new Map<string, AreaView>();
-const viewOf = (area: string) => {
-  if (!views.has(area)) views.set(area, viewArea(country, area));
-  return views.get(area)!;
-};
+const viewOf = viewsOf(country);
 const { taxa } = country.file;
 const named = (name: string) => taxa.name.indexOf(name);
 const saved = (name: string, more: Partial<SavedFind> = {}): SavedFind => ({

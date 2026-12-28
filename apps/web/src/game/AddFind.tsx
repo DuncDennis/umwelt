@@ -2,7 +2,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { commonName } from "../data/country";
 import { ONLINE } from "../host";
 import { inArea } from "../text";
-import { useAtlas } from "../ui/atlas";
+import { useApp } from "../ui/app";
 import { somewhere, walk } from "./finds";
 import { Sheet } from "./Sheet";
 import { today, type Game } from "./useGame";
@@ -15,7 +15,7 @@ const plain = (text: string) => text.toLowerCase().replace(/[^\p{L}]/gu, "");
 
 /** Finds come from the player's iNaturalist account. Without one there is a practice world. */
 export function AddFind({ game, onClose }: { game: Game; onClose: () => void }) {
-  const { t } = useAtlas();
+  const { t } = useApp();
   return (
     <Sheet label={t.game.addFind} onClose={onClose}>
       {game.login ? <Connected game={game} onClose={onClose} /> : <><Connect game={game} /><Practice game={game} /></>}
@@ -24,7 +24,7 @@ export function AddFind({ game, onClose }: { game: Game; onClose: () => void }) 
 }
 
 function Connect({ game }: { game: Game }) {
-  const { t } = useAtlas();
+  const { t } = useApp();
   const { sync, read } = game;
   const [name, setName] = useState("");
   const busy = sync.state === "reading";
@@ -55,7 +55,7 @@ function Connect({ game }: { game: Game }) {
 
 /** Progress or trouble of a visit to iNaturalist. */
 function SyncStatus({ game: { sync } }: { game: Game }) {
-  const { t } = useAtlas();
+  const { t } = useApp();
   if (sync.state === "idle") return null;
   return (
     <p role="status">
@@ -67,7 +67,7 @@ function SyncStatus({ game: { sync } }: { game: Game }) {
 }
 
 function Connected({ game, onClose }: { game: Game; onClose: () => void }) {
-  const { t } = useAtlas();
+  const { t } = useApp();
   const { login, finds, species, sync, read, leave } = game;
   const waiting = finds.filter(({ confirmed }) => !confirmed).length;
   return (
@@ -87,7 +87,7 @@ function Connected({ game, onClose }: { game: Game; onClose: () => void }) {
 }
 
 function Practice({ game }: { game: Game }) {
-  const { country, language, t } = useAtlas();
+  const { country, language, t } = useApp();
   const { viewOf } = game;
   const whole = viewOf(country.file.country.id);
   const [query, setQuery] = useState("");

@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ComponentProps } from "react";
-import { ROOT, commonName, isSpecies, lineage, settle, shortName, speciesTotal, type Country, type Language } from "../data/country";
+import { ROOT, commonName, isSpecies, lineage, outOf, settle, shortName, speciesTotal, type Country, type Language } from "../data/country";
 import { useCountry, type Loaded } from "../data/load";
 import { prepareDefaultPhotos } from "../data/defaultPhoto";
 import { ONLINE } from "../host";
 import { HexText } from "../hex/HexShape";
-import { outside } from "../map/levels";
 import { TEXTS, useLanguage } from "../text";
-import { AtlasContext } from "../ui/atlas";
-import { LevelBar, Trail } from "../ui/LevelBar";
+import { AppContext } from "../ui/app";
+import { RankBar, Trail } from "../ui/RankBar";
 import { Branches, Legend } from "../world/Branches";
 import { layoutOf } from "../world/layout";
 import { World } from "../world/World";
@@ -78,12 +77,12 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
   // The map shows the photos of all finds sooner or later.
   useEffect(() => prepareDefaultPhotos(species), [species]);
 
-  const atlas = useMemo(() => ({ country, photos, language, t }), [country, photos, language, t]);
+  const app = useMemo(() => ({ country, photos, language, t }), [country, photos, language, t]);
   const whole = viewOf(country.file.country.id);
   const openSpecies = useCallback((species: number) => setPanel({ kind: "species", species }), []);
   const openGroup = useCallback((taxon: number) => setPanel({ kind: "group", taxon }), []);
   const layout = useMemo(() => layoutOf(country, plan), [country, plan]);
-  const up = outside(country, whole, { taxon: focus, page: 0 })?.taxon;
+  const up = outOf(country, whole, focus);
   /** Zooms into an unlocked group. A species, or a group with a single one, opens a card instead. */
   const open = useCallback((branch: number) => {
     if (!unlocked.has(branch)) return setPanel({ kind: "locked", taxon: branch });
@@ -95,7 +94,7 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
   }, [country, whole, unlocked, openSpecies, openGroup]);
 
   return (
-    <AtlasContext value={atlas}>
+    <AppContext value={app}>
       <div className="game" data-tab={tab}>
         <header>
           <h1><HexText text="umwelt" rows={17} /></h1>
@@ -111,10 +110,10 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
                 {allOpen ? t.game.testOff : t.game.testOn}
               </button>
             )}
-            <LevelBar taxon={focus} view={whole} onOpen={setFocus} />
+            <RankBar taxon={focus} view={whole} onOpen={setFocus} />
             <Trail taxon={focus} />
             <div className="here">
-              {up !== undefined && (
+              {up !== null && (
                 <button type="button" aria-label={t.game.backOut} onClick={() => setFocus(up)}>
                   <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12.500 4-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2.800" /></svg>
                 </button>
@@ -124,7 +123,7 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
                 {t.speciesOutOf(focus === ROOT ? species.size : found.get(focus) ?? 0, speciesTotal(whole, focus))}
               </p>
             </div>
-            <Explorer view={whole} layout={layout} focus={focus} unlocked={seen} found={found} onOpen={open} onOut={() => up !== undefined && setFocus(up)} />
+            <Explorer view={whole} layout={layout} focus={focus} unlocked={seen} found={found} onOpen={open} onOut={() => up !== null && setFocus(up)} />
             <GroupTeaser taxon={focus} view={whole} onOpen={() => openGroup(focus)} />
             <Legend focus={focus} />
           </section>
@@ -161,7 +160,7 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
         <GroupCard key={panel.taxon} taxon={panel.taxon} game={game} onGroup={openGroup} onClose={() => setPanel(null)} />
       )}
       {panel?.kind === "locked" && <LockedCard taxon={panel.taxon} game={game} onClose={() => setPanel(null)} />}
-    </AtlasContext>
+    </AppContext>
   );
 }
 

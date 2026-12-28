@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { unlock } from "@umwelt/game-core";
-import { viewArea, type AreaView, type Country } from "../data/country";
+import { viewsOf, type Country } from "../data/country";
 import { turn } from "../data/pace";
 import { ONLINE } from "../host";
-import { pathOf, type SavedFind, type ViewOf } from "./finds";
+import { pathOf, type SavedFind } from "./finds";
 import { RECORDS_VERSION, UnknownPlayer, newlyConfirmed, readRecords, type Records } from "./inaturalist";
 
 /** What the player chose on this device. What is unlocked is not in here, because it follows from the finds. */
@@ -82,13 +82,7 @@ export function useGame(country: Country) {
   const latest = useRef(records);
   latest.current = records;
 
-  const viewOf: ViewOf = useMemo(() => {
-    const cache = new Map<string, AreaView>();
-    return (area) => {
-      if (!cache.has(area)) cache.set(area, viewArea(country, area));
-      return cache.get(area)!;
-    };
-  }, [country]);
+  const viewOf = useMemo(() => viewsOf(country), [country]);
 
   const pathsOf = useCallback(
     (finds: readonly SavedFind[]) => finds.map(({ taxon }) => pathOf(country, country.positionOf.get(taxon)!)),

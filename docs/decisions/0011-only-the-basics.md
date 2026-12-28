@@ -12,3 +12,4 @@ Date: 2026-12-28
 
 - Practice mode, the atlas and the test button stay.
 - New finds are still shown one by one, without points.
+- The empty `supabase` folder is gone, because decision 5 needs no database.

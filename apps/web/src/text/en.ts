@@ -63,7 +63,7 @@ export const en = {
     tapAgain: "Tap again to open",
   },
 
-  levelBar: {
+  rankBar: {
     label: "Level in the tree of life",
     path: "Path to this group",
     back: (rank: string, name: string) => `Back to ${rank}: ${name}`,

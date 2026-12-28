@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { tierOf, type AreaView } from "../data/country";
 import { creditText, photoCredit, photoUrl } from "../data/photos";
-import { useAtlas } from "./atlas";
+import { useApp } from "../ui/app";
 import { TierIcon } from "./TierIcon";
 
 /** A photo of a species, or of the best-recorded species on a branch. The default is a tiny square. */
 export function Photo({ taxon, view, large = false }: { taxon: number; view: AreaView; large?: boolean }) {
-  const { country, photos } = useAtlas();
+  const { country, photos } = useApp();
   const [failed, setFailed] = useState<string>();
   const species = view.best[taxon]!;
   const url = photoUrl(country, photos, species, large ? "medium" : "square");
@@ -22,7 +22,7 @@ export function Photo({ taxon, view, large = false }: { taxon: number; view: Are
 
 /** A large photo of one species with its credit. */
 export function Portrait({ taxon, name }: { taxon: number; name: string }) {
-  const { country, photos, t } = useAtlas();
+  const { country, photos, t } = useApp();
   const url = photoUrl(country, photos, taxon, "medium");
   const credit = photoCredit(country, photos, taxon);
   if (!url || !credit) return null;

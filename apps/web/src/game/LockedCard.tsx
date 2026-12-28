@@ -2,14 +2,14 @@ import { commonName, isSpecies, speciesTotal } from "../data/country";
 import { DarkHex } from "../hex/DarkHex";
 import { HexLock } from "../hex/HexShape";
 import { inArea } from "../text";
-import { useAtlas } from "../ui/atlas";
+import { useApp } from "../ui/app";
 import { isNamed } from "../world/light";
 import { Sheet } from "./Sheet";
 import type { Game } from "./useGame";
 
 /** What the player learns about a locked region: its rank and size, but not what it is. Only a kingdom has its name and icon. */
 export function LockedCard({ taxon, game, onClose }: { taxon: number; game: Game; onClose: () => void }) {
-  const { country, language, t } = useAtlas();
+  const { country, language, t } = useApp();
   const { country: whole } = country.file;
   const species = isSpecies(country, taxon);
   const named = isNamed(country, game.unlocked, taxon);

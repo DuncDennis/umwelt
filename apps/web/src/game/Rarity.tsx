@@ -1,9 +1,8 @@
 import { TIERS, affinity } from "@umwelt/game-core";
 import { groupOf, isState, tierOf } from "../data/country";
 import { hexPath, cellAt } from "../hex/grid";
-import { areaName, ofArea } from "../text";
-import { useAtlas } from "../ui/atlas";
-import { formatOdds } from "../ui/Lists";
+import { areaName, formatOdds, ofArea } from "../text";
+import { useApp } from "../ui/app";
 import { isTypicalIn, placesOf, type SavedFind, type ViewOf } from "./finds";
 
 const PIPS = TIERS.map((_, i) => hexPath([cellAt(i, 0)], 0.88));
@@ -18,7 +17,7 @@ function Pips({ filled }: { filled: number }) {
 
 /** Rarity in all of Central Europe, and in each country and state where the observations were made. */
 export function Rarity({ species, finds, viewOf }: { species: number; finds: readonly Pick<SavedFind, "area">[]; viewOf: ViewOf }) {
-  const { country, language, t } = useAtlas();
+  const { country, language, t } = useApp();
   const group = groupOf(country, species);
   const { country: whole } = country.file;
   const places = placesOf(country, finds);

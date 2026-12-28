@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useAtlas } from "../ui/atlas";
+import { useApp } from "../ui/app";
 import { shapeOf } from "../ui/GroupIcon";
 import { cellOf, cellAt, hexPath, type Cell } from "./grid";
 
@@ -101,7 +101,7 @@ export function HexLock() {
 
 /** The icon of a kingdom, phylum, class or order, made of hexagons. */
 export function HexIcon({ taxon, rows = 17 }: { taxon: number; rows?: number }) {
-  const { country } = useAtlas();
+  const { country } = useApp();
   const name = country.file.taxa.name[taxon]!;
   const source = shapeOf(name);
   const shape = useShape(source ? `icon ${rows} ${name}` : null, () => traceIcon(source!, rows));
