@@ -27,7 +27,7 @@ cd ..
 .venv/bin/python tree.py      # seconds
 ```
 
-`extract.py` and `texts.py` keep what they downloaded. Delete `data/region_*.parquet` before you run them on a new export, and `data/wikipedia_*.json` and `data/articles_de.json` for newer texts.
+`extract.py` and `texts.py` keep what they downloaded. Delete `data/region_*.parquet` before you run them on a new export, and `data/wikipedia_*.json` and `data/articles_*.json` for newer texts.
 
 ## What comes out
 
@@ -35,7 +35,7 @@ cd ..
 | --- | --- |
 | `CE.json` | Taxonomy, English and German names, and records per species and area |
 | `CE-photos.json` | One freely licensed photo per species, with its licence and credit |
-| `CE-texts-en.json`, `CE-texts-de.json` | A short text on all life and on each group from kingdom to genus, with the title of its Wikipedia article |
+| `CE-texts-en.json`, `CE-texts-de.json` | A short text on all life, on what a kingdom is, and on each group from kingdom to genus, with the title of its Wikipedia article |
 
 `tree.py` writes `apps/web/src/world/tree.json`: how the groups on the map are related, down to the families. Run `npm run world -w @umwelt/web` after it.
 
@@ -69,6 +69,6 @@ In `CE.json`, `taxa` is a table stored by column, with parents before children a
 
 - [iNaturalist open dataset](https://github.com/inaturalist/inaturalist-open-data), export of 27 November 2026
 - iNaturalist taxonomy archive, 1 December 2026
-- Introductions of [Wikipedia](https://www.wikipedia.org/) articles, through the iNaturalist API and from German Wikipedia in December 2026, under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The shortened and translated versions in `CE-texts-*.json` and `text_choices.json` are under the same licence, not under MIT
+- Introductions of [Wikipedia](https://www.wikipedia.org/) articles, through the iNaturalist API and from Wikipedia itself in December 2026, under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The shortened and translated versions in `CE-texts-*.json` and `text_choices.json` are under the same licence, not under MIT
 - [Open Tree of Life](https://tree.opentreeoflife.org/), synthetic tree 16.1 and taxonomy 3.7.3
 - [Natural Earth](https://www.naturalearthdata.com/) outlines of states and provinces, public domain

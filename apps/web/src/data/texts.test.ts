@@ -13,10 +13,10 @@ const BIRDS = 3;
 describe.each(["en", "de"] as const)("info texts in %s", (language) => {
   const texts = files[language];
 
-  it("belong to all life or to groups in play and name their article", () => {
+  it("belong to all life, its kingdoms or groups in play and name their article", () => {
     for (const [id, [text, article, from]] of Object.entries(texts)) {
       const taxon = country.positionOf.get(Number(id));
-      expect(Number(id) === LIFE_ID || (taxon !== undefined && !isSpecies(country, taxon)), id).toBe(true);
+      expect(id === "kingdoms" || Number(id) === LIFE_ID || (taxon !== undefined && !isSpecies(country, taxon)), id).toBe(true);
       expect(text.length, id).toBeGreaterThan(20);
       expect(text, id).not.toMatch(/<\/?\w+>|mw-parser|[{}]|\.\.\.$/);
       expect(article, id).toBeTruthy();
@@ -30,8 +30,9 @@ describe.each(["en", "de"] as const)("info texts in %s", (language) => {
     }
   });
 
-  it("cover all life", () => {
+  it("cover all life and what a kingdom is", () => {
     expect(texts[LIFE_ID]).toBeDefined();
+    expect(texts.kingdoms).toBeDefined();
   });
 
   it("cover all kingdoms, the birds and the insects themselves", () => {

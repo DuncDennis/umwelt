@@ -188,6 +188,7 @@ export const de: Texts = {
     previous: "Voriges Foto",
     next: "Nächstes Foto",
     defaultPhoto: "Artfoto auf iNaturalist",
+    toMap: "Zur Karte",
     speciesPage: "Seite der Art auf iNaturalist",
     observations: (count) => (count === 1 ? "Deine Beobachtung" : `Deine ${number(count)} Beobachtungen`),
     on: date,
@@ -217,10 +218,11 @@ export const de: Texts = {
 
   life: {
     kingdoms: "Die Reiche des Lebens",
-    inPlay: "Alle Lebewesen sind miteinander verwandt. Die Biologie ordnet sie in große Gruppen, die Reiche. Drei davon sind im Spiel:",
+    sorted: "Alle Lebewesen sind miteinander verwandt. Die Biologie ordnet sie in große Gruppen, die Reiche.",
+    inPlay: "Drei Reiche sind im Spiel:",
     others: "Die anderen Reiche",
     notInPlay: "iNaturalist führt fünf weitere: Bakterien, Archaeen, Protozoen wie die Schleimpilze, Chromisten wie Braunalgen und Kieselalgen, und Viren. Die meisten davon lassen sich schwer fotografieren, deshalb sind sie nicht im Spiel.",
-    unsettled: "Wie viele Reiche es gibt, ist nicht abschließend geklärt. Andere Systeme ziehen die Grenzen anders, und viele Fachleute zählen Viren nicht zu den Lebewesen.",
+    unsettled: "Wie viele Reiche es gibt, ist nicht abschließend geklärt. Schulbücher zählen je nach Land fünf oder sechs, und viele Fachleute zählen Viren nicht zu den Lebewesen.",
     page: "Seite zu allem Leben auf iNaturalist",
   },
 

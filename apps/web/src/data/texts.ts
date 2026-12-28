@@ -11,7 +11,11 @@ export type GroupText = [text: string, article: string, from?: "en"];
 export const LIFE_ID = 48460;
 
 /** The files written by pipeline/texts.py: texts by iNaturalist taxon id, with one on all life. Not every group has one. */
-export type TextFile = Record<number, GroupText>;
+export interface TextFile {
+  [taxon: number]: GroupText;
+  /** What a kingdom is. */
+  kingdoms?: GroupText;
+}
 
 const files = new Map<Language, Promise<TextFile>>();
 

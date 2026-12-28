@@ -3,11 +3,18 @@ import { LIFE_ID, useGroupTexts } from "../data/texts";
 import { HexIcon } from "../hex/HexShape";
 import { useApp } from "../ui/app";
 import { Article } from "./GroupCard";
+import { MapButton } from "./MapButton";
 import { Sheet } from "./Sheet";
 import type { Game } from "./useGame";
 
 /** What life is, and the kingdoms it is sorted into, in the game and beyond. */
-export function LifeCard({ game, onKingdom, onClose }: { game: Game; onKingdom: (taxon: number) => void; onClose: () => void }) {
+export function LifeCard({ game, onMap, onKingdom, onClose }: {
+  game: Game;
+  /** Leads to the place of a taxon on the map. */
+  onMap: (taxon: number) => void;
+  onKingdom: (taxon: number) => void;
+  onClose: () => void;
+}) {
   const { country, language, t } = useApp();
   const name = commonName(country, ROOT, language);
   const texts = useGroupTexts(language);
@@ -15,9 +22,12 @@ export function LifeCard({ game, onKingdom, onClose }: { game: Game; onKingdom: 
   return (
     <Sheet label={name} className="group-card" onClose={onClose}>
       <h2>{name}</h2>
+      <div className="ways"><MapButton onClick={() => onMap(ROOT)} /></div>
       {texts === "failed" && <p>{t.group.failed}</p>}
       {texts && texts !== "failed" && texts[LIFE_ID] && <Article text={texts[LIFE_ID]} />}
       <h3>{t.life.kingdoms}</h3>
+      <p>{t.life.sorted}</p>
+      {texts && texts !== "failed" && texts.kingdoms && <Article text={texts.kingdoms} />}
       <p>{t.life.inPlay}</p>
       <ul className="kingdoms">
         {presentChildren(country, whole, ROOT).map((taxon) => (

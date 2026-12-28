@@ -3,15 +3,18 @@ import { commonName } from "../data/country";
 import { useApp } from "../ui/app";
 import { Gallery } from "./Gallery";
 import { Lineage } from "./Lineage";
+import { MapButton } from "./MapButton";
 import { ObservationList } from "./ObservationList";
 import { Rarity } from "./Rarity";
 import { Sheet } from "./Sheet";
 import type { Game } from "./useGame";
 
 /** One species: photos, the player's observations, rarity on both levels and its lineage. */
-export function SpeciesCard({ species, game, onGroup, onClose }: {
+export function SpeciesCard({ species, game, onMap, onGroup, onClose }: {
   species: number;
   game: Game;
+  /** Shows where the species lies on the map. */
+  onMap: (species: number) => void;
   onGroup: (taxon: number) => void;
   onClose: () => void;
 }) {
@@ -35,7 +38,10 @@ export function SpeciesCard({ species, game, onGroup, onClose }: {
         {taxa.name[species] !== name && <i>{taxa.name[species]}</i>}
         {other && other !== name && <span>{other}</span>}
       </p>
-      <p><SpeciesLink id={id} /></p>
+      <div className="ways">
+        <MapButton onClick={() => onMap(species)} />
+        <SpeciesLink id={id} />
+      </div>
       {own.length === 0 && <p>{t.card.notYet}</p>}
       {own.length > 0 && !game.login && <p>{t.card.found(own.length, days[0] ?? null)} {t.card.practiceOnly}</p>}
       {game.login && own.length > 0 && <ObservationList own={own} title={t.card.observations(own.length)} />}

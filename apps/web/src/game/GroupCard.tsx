@@ -3,6 +3,7 @@ import { articleUrl, textFor, useGroupTexts, type GroupText } from "../data/text
 import { HexIcon } from "../hex/HexShape";
 import { useApp } from "../ui/app";
 import { Lineage } from "./Lineage";
+import { MapButton } from "./MapButton";
 import { Sheet } from "./Sheet";
 import type { Game } from "./useGame";
 
@@ -23,9 +24,11 @@ export function GroupTeaser({ taxon, view, onOpen }: { taxon: number; view: Area
 }
 
 /** What an unlocked group is, and what its rank means. Locked groups have no such card, because they stay a secret. */
-export function GroupCard({ taxon, game, onGroup, onClose }: {
+export function GroupCard({ taxon, game, onMap, onGroup, onClose }: {
   taxon: number;
   game: Game;
+  /** Shows the group on the map. */
+  onMap: (taxon: number) => void;
   onGroup: (taxon: number) => void;
   onClose: () => void;
 }) {
@@ -46,6 +49,7 @@ export function GroupCard({ taxon, game, onGroup, onClose }: {
         {taxa.name[taxon] !== name && <i>{taxa.name[taxon]}</i>}
         {local && local !== name && <span>{local}</span>}
       </p>
+      <div className="ways"><MapButton onClick={() => onMap(taxon)} /></div>
       {texts === "failed" && <p>{t.group.failed}</p>}
       {found && found.about !== taxon && (
         <p>{t.group.noText(rank)} {t.group.instead(taxa.rank[found.about]!, shortName(commonName(country, found.about, language), language))}</p>

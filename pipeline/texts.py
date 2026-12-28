@@ -27,13 +27,15 @@ FIELDS = "(id:!t,wikipedia_url:!t,wikipedia_summary:!t)"
 LANGUAGES = ("en", "de")
 # Animals, plants and fungi, as KINGDOMS in apps/web/src/data/country.ts.
 KINGDOMS = (1, 47126, 47170)
-# All life, the taxon of iNaturalist above the kingdoms. It has no row in CE.json. The German article that
-# iNaturalist names for it lists meanings of the English word.
-LIFE = 48460
-LIFE_DE = "Lebewesen"
+# The articles behind the card on all life. 48460 is the taxon of iNaturalist above the kingdoms, which has no
+# row in CE.json. What a kingdom is has no taxon.
+OVERVIEW = {
+    48460: {"en": "Life", "de": "Lebewesen"},
+    "kingdoms": {"en": "Kingdom (taxonomy)", "de": "Reich (Biologie)"},
+}
 BATCH = 30
 # iNaturalist knows only some of the German articles.
-WIKIPEDIA = "https://de.wikipedia.org/w/api.php"
+WIKIPEDIA = "https://{}.wikipedia.org/w/api.php"
 # The most titles and the most introductions in one answer of Wikipedia. Most titles have no article.
 TITLES = 50
 ARTICLES = 20
@@ -107,9 +109,9 @@ def fetch(address: str) -> dict:
     raise RuntimeError("Wikipedia does not answer. Run this step again later: it goes on where it stopped.")
 
 
-def look_up(data: Path, wanted: list[str]) -> dict[str, list | None]:
-    """The German article under each title: its real title, its introduction, and whether it only lists meanings."""
-    path = data / "articles_de.json"
+def look_up(data: Path, wanted: list[str], language: str = "de") -> dict[str, list | None]:
+    """The article under each title: its real title, its introduction, and whether it only lists meanings."""
+    path = data / f"articles_{language}.json"
     known = json.loads(path.read_text("utf-8")) if path.exists() else {}
     missing = [title for title in dict.fromkeys(wanted) if title not in known]
     for start in range(0, len(missing), TITLES):
@@ -121,7 +123,7 @@ def look_up(data: Path, wanted: list[str]) -> dict[str, list | None]:
         }
         moved, pages, more = {}, {}, {}
         while True:
-            answer = fetch(f"{WIKIPEDIA}?{urllib.parse.urlencode(query | more)}")
+            answer = fetch(f"{WIKIPEDIA.format(language)}?{urllib.parse.urlencode(query | more)}")
             for step in ("normalized", "redirects"):
                 # A redirect can lead to a section, which is not an article on the group.
                 moved |= {one["from"]: (one["to"], "tofragment" in one) for one in answer["query"].get(step, [])}
@@ -324,14 +326,11 @@ def from_wikipedia(data: Path, tree: Tree, groups: list[int]) -> dict[int, list[
     return texts
 
 
-def on_life(data: Path, language: str) -> list[str]:
-    """The text on all life. Its articles are fixed, so nothing has to be checked."""
-    if language == "de":
-        title, text, _ = look_up(data, [LIFE_DE])[LIFE_DE]
-    else:
-        address, text = ask(data, language, [LIFE])[str(LIFE)]
-        title = title_of(address)
-    return [shorten(plain(text)), title]
+def overview(data: Path, language: str) -> dict[int | str, list[str]]:
+    """The texts on all life and on kingdoms. Their articles are fixed, so nothing has to be checked."""
+    titles = {key: title[language] for key, title in OVERVIEW.items()}
+    articles = look_up(data, list(titles.values()), language)
+    return {key: [shorten(plain(articles[title][1])), articles[title][0]] for key, title in titles.items()}
 
 
 def choose(data: Path, out: Path) -> None:
@@ -359,9 +358,8 @@ def choose(data: Path, out: Path) -> None:
             for taxon, text in CHOICES["translated"].items():
                 texts.setdefault(int(taxon), [text, title_of(english[taxon][0]), "en"])
         (data / f"doubtful_{language}.json").write_text(json.dumps(doubtful, ensure_ascii=False, indent=0), "utf-8")
-        texts[LIFE] = on_life(data, language)
-        write(out / f"CE-texts-{language}.json", texts)
-        print(f"{language}: {len(texts) - 1:,} of {len(groups):,} groups have a text, {len(doubtful):,} were left out as doubtful")
+        write(out / f"CE-texts-{language}.json", texts | overview(data, language))
+        print(f"{language}: {len(texts):,} of {len(groups):,} groups have a text, {len(doubtful):,} were left out as doubtful")
 
 
 if __name__ == "__main__":

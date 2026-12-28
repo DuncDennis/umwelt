@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { ROOT, speciesBelow, type AreaView } from "../data/country";
+import { ROOT, lineage, speciesBelow, type AreaView } from "../data/country";
 import { cellOf as gridAt } from "../hex/grid";
 import { useApp } from "../ui/app";
 import { frame, type Camera } from "./camera";
 import { drawRegion, drawWorld } from "./draw";
-import { cellAtGrid } from "./grid";
+import { X, Y, cellAtGrid } from "./grid";
 import { labelsOf } from "./labels";
 import type { Layout } from "./layout";
 import { averagesOf, darknessOf, glowOf, groundsOf, patchesOf, regionsOf, tintsOf } from "./light";
@@ -28,11 +28,16 @@ interface Props {
   /** The region that is lit up. The buttons below the map can set it too. */
   pointed: number | null;
   onPoint: (taxon: number | null) => void;
+  /** A taxon to light up once, or the branch of the open group that it is in. */
+  sought: { taxon: number } | null;
   /** Opens a region: zooms in, or shows a card. */
   onOpen: (taxon: number) => void;
   /** Zooms out one level, after a click outside the open group. */
   onOut: () => void;
 }
+
+/** A card points at the species that it asked to show. For a finger that counts as its first tap. */
+type Pointing = "mouse" | "finger" | "card";
 
 /** Pictures have at least this many pixels from the middle to a corner. In large orders they cover some hexagons around theirs. */
 const PICTURE_FROM = 9;
@@ -40,13 +45,15 @@ const PICTURE_FROM = 9;
 const LEAST_RINGS = 4;
 const MOST_RINGS = 28;
 const RING = 2.6;
+/** A single hexagon smaller than this many pixels gets a ring when it is selected. Its white outline would hardly show around a white find. */
+const RING_BELOW = 14;
 /** Small islands can be hit from this many pixels away. */
 const FINGER = 14;
 
 const density = () => Math.min(3, devicePixelRatio || 1);
 
 /** The tree of life as a world. Every hexagon of land is one species, and every group is one region. */
-export function World({ view, layout, focus, unlocked, found, pointed, onPoint, onOpen, onOut }: Props) {
+export function World({ view, layout, focus, unlocked, found, pointed, onPoint, sought, onOpen, onOut }: Props) {
   const { country } = useApp();
   const canvas = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
@@ -55,10 +62,10 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
   const [moving, setMoving] = useState(false);
   const { pictureOf, loaded } = usePictures(moving);
   /** What points at the region on the map. Null when a button below the map lights it up. */
-  const [by, setBy] = useState<"mouse" | "finger" | null>(null);
+  const [by, setBy] = useState<Pointing | null>(null);
   /** The region that it pointed at last. */
   const [aim, setAim] = useState<number | null>(null);
-  const pointAt = (region: number | null, how: "mouse" | "finger" | null) => {
+  const pointAt = (region: number | null, how: Pointing | null) => {
     setBy(how);
     setAim(region);
     onPoint(region);
@@ -67,6 +74,14 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
   useLayoutEffect(() => {
     if (pointed !== aim) setBy(null);
   }, [pointed, aim]);
+  // This runs after a change of the open group has taken the old light away.
+  useEffect(() => {
+    if (!sought) return;
+    const path = lineage(country, sought.taxon);
+    const branch = path[path.indexOf(focus) + 1];
+    if (branch !== undefined) pointAt(branch, matchMedia("(hover: none)").matches ? "finger" : "card");
+    // Only a new wish counts. Moving on to another group does not bring the light back.
+  }, [sought]);
   /** What pressed last. The click itself does not say so in every browser. */
   const pressing = useRef("mouse");
   const signpost = useRef<HTMLDivElement>(null);
@@ -185,6 +200,15 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
     return branchNear(layout, scene.branch, start, Math.round((FINGER * scale) / 1.6));
   };
 
+  /** Where the ring goes, if the selected region needs one. */
+  const ringAt = () => {
+    if (pointed === null || !by || by === "mouse" || moving || !camera || view.species[pointed] !== 1) return null;
+    const pixels = width / 2 / camera.reach;
+    const cell = layout.cellOf[speciesBelow(country, view, pointed)[0]!]!;
+    return pixels < RING_BELOW ? { left: width / 2 + (X[cell]! - camera.x) * pixels, top: height / 2 + (Y[cell]! - camera.y) * pixels } : null;
+  };
+  const ring = ringAt();
+
   const point = (event: ReactPointerEvent) => {
     if (event.pointerType === "touch") return;
     const box = canvas.current!.getBoundingClientRect();
@@ -223,8 +247,13 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
       />
       <canvas ref={overlay} className="overlay" />
       <Names key={focus} labels={labels} focus={focus} unlocked={unlocked} />
+      {ring && (
+        <svg key={pointed} className="ring" style={ring} viewBox="-20 -20 40 40" aria-hidden="true">
+          <path d="M0-16 13.900-8V8L0 16-13.900 8V-8Z" /><path d="M0-16 13.900-8V8L0 16-13.900 8V-8Z" />
+        </svg>
+      )}
       {pointed !== null && by && !moving && (
-        <Signpost key={by} ref={by === "mouse" ? signpost : null} taxon={pointed} view={view} unlocked={unlocked} found={found} finger={by === "finger"} />
+        <Signpost key={by} ref={by === "mouse" ? signpost : null} taxon={pointed} view={view} unlocked={unlocked} found={found} fixed={by !== "mouse"} hint={by === "finger"} />
       )}
     </div>
   );
