@@ -3,6 +3,7 @@ import { KINGDOMS, speciesPerTier, typicalOneIn, type AreaView } from "../data/c
 import { Frame } from "../hex/FacetPhoto";
 import { formatOdds } from "../text";
 import { useApp } from "../ui/app";
+import { legalTitle } from "./Legal";
 import { Sheet } from "./Sheet";
 import { installBrowser } from "./install";
 
@@ -49,7 +50,7 @@ export function Info({ whole, onInstall, onLegal, onClose }: {
         {t.info.redrawn}
       </p>
       <p>{t.info.notAffiliated}</p>
-      <p><button type="button" className="quiet" onClick={onLegal}>{t.legal.title}</button></p>
+      <p><button type="button" className="quiet" onClick={onLegal}>{legalTitle(t)}</button></p>
     </Sheet>
   );
 }

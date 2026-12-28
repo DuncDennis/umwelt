@@ -22,7 +22,7 @@ npm run check    # type check, tests and build
 
 The site is on GitHub Pages. The [Publish workflow](.github/workflows/publish.yml) puts the current `main` online. It only runs when someone starts it under Actions.
 
-The secret `OPERATOR` holds the name and address for the legal notice, one line each, as they should appear on the site. The workflow stops without it. It is a secret so that the address never enters the history of the repository, but the published site does show it.
+The privacy notice is behind the info button. To show a legal notice above it, put its lines into the repository secret `OPERATOR` and publish again. The site then shows them, but they stay out of the history of the repository.
 
 ## Layout
 

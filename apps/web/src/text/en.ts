@@ -152,9 +152,10 @@ export const en = {
   },
 
   legal: {
-    title: "Legal notice and privacy",
+    title: "Privacy",
+    /** The title when the operator is filled in. */
+    withNotice: "Legal notice and privacy",
     operator: "Operator of this site",
-    noOperator: "Not filled in on this copy.",
     privacy: [
       { title: "In short", text: "Umwelt has no login, no cookies, no advertising and no statistics on visitors. The operator receives no data from your game." },
       { title: "Opening the site", text: "The site is hosted by GitHub Pages, a service of GitHub, Inc. in the USA. GitHub logs the IP address of every visitor for security. The site cannot be delivered without it. The legal basis is the legitimate interest in running the site safely (Art. 6(1)(f) GDPR)." },
@@ -162,6 +163,9 @@ export const en = {
       { title: "On your device", text: "Your browser stores the language, the usernames, a copy of their public observations, practice finds and whether you have seen the steps for installing. This is needed for the game and stays on your device. Removing an account deletes its copy, and deleting the site data in the browser deletes everything." },
       { title: "Your rights", text: "You can ask the operator for access, correction, deletion, restriction and data portability, and object to the processing. You can also complain to a data protection authority." },
     ],
+    contact: "Contact",
+    contactHow: "Questions and requests go to the project page on GitHub. Everything written there is public, so leave out private details.",
+    issues: "Open the issues of Umwelt",
     policies: "Privacy policies of the services",
   },
 
