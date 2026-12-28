@@ -35,6 +35,8 @@ export const de: Texts = {
     main: "Hauptmenü",
     tree: "Baum des Lebens",
     backOut: "Zurück nach außen",
+    testOn: "Test: alles freischalten",
+    testOff: "Test: zurück zu meiner Welt",
   },
 
   world: {

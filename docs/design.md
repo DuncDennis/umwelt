@@ -108,6 +108,10 @@ The result measures how rarely a species is reported, not how rare it is in natu
 - Never show locations of sensitive species, and never pay extra for threatened species or nests.
 - Point players to areas, not to exact spots.
 
+## Testing the map
+
+With `npm run dev` the world page has a button above the map that unlocks every region and every species, to look at the map, the info texts and the cards. White dots still mean real finds. The map loads pictures only for species in view, a few at a time, and takes them from `CE-photos.json` without asking the API of iNaturalist. The button changes no finds or saved data, ends with a second press or a reload, and is missing from the built app.
+
 ## Languages
 
 The whole app is in English and German. It starts in the language of the browser, and the button at the top right switches and remembers the choice.

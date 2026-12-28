@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { ROOT, speciesBelow, type AreaView } from "../data/country";
+import type { Tile } from "../hex/FacetPhoto";
 import { cellOf as gridAt } from "../hex/grid";
 import { useApp } from "../ui/app";
 import { frame, type Camera } from "./camera";
@@ -52,7 +53,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
   const [{ width, height }, setSize] = useState({ width: 0, height: 0 });
   const shown = useRef<Shot | null>(null);
   const [moving, setMoving] = useState(false);
-  const { pictureOf, loaded } = usePictures(moving);
+  const { pictureOf, forget, load, loaded } = usePictures(moving, found);
   /** What points at the map. Null when a button below the map lights up the region. */
   const [by, setBy] = useState<"mouse" | "finger" | null>(null);
   const signpost = useRef<HTMLDivElement>(null);
@@ -92,8 +93,8 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
   }, []);
 
   const labels = useMemo(
-    () => (camera ? labelsOf(scene, layout, focus, glow, camera, width, height) : []),
-    [scene, layout, focus, glow, camera, width, height],
+    () => (camera ? labelsOf(scene, layout, focus, found, camera, width, height) : []),
+    [scene, layout, focus, found, camera, width, height],
   );
 
   useEffect(() => {
@@ -106,16 +107,26 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
     const pictureSize = Math.max(1, PICTURE_FROM / pixels);
     const wanted = Math.max(LEAST_RINGS, Math.min(MOST_RINGS, Math.round((pictureSize * pixels) / RING)));
     const withPicture = pictured ? pickPictures(layout, glow, camera, height / width, pictureSize) : null;
+    // Whatever is no longer in view does not have to load.
+    forget();
+    // Each picture is asked for once, so that the surroundings of a zoom do not let it load again.
+    const tiles = new Map<number, Tile[] | null>();
+    const tilesFor = (species: number) => {
+      if (!withPicture?.has(species)) return null;
+      if (!tiles.has(species)) tiles.set(species, pictureOf(species, wanted));
+      return tiles.get(species)!;
+    };
     const drawn = (from: Camera, sharpness: number) => {
       const drawing = document.createElement("canvas");
       [drawing.width, drawing.height] = [Math.round(wide * sharpness), Math.round(tall * sharpness)];
       drawWorld(drawing.getContext("2d")!, density() * sharpness, from, {
         layout, camera, grounds, glow, patches, tints, averages, darkness: (group) => darknessOf(country, group), pictureSize,
-        pictureOf: (species) => (withPicture?.has(species) ? pictureOf(species, wanted) : null), ...scene,
+        pictureOf: tilesFor, isFind: (species) => found.has(species), ...scene,
       });
       return drawing;
     };
     const next: Shot = { canvas: drawn(camera, 1), camera, glow, around: (from) => drawn(from, 0.5) };
+    load();
 
     const draw = transition(target.getContext("2d")!, layout, shown.current, next);
     shown.current = next;
@@ -130,7 +141,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
     };
     running = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(running);
-  }, [country, layout, scene, camera, glow, patches, tints, averages, grounds, pictured, pictureOf, width, height, loaded]);
+  }, [country, layout, scene, camera, glow, found, patches, tints, averages, grounds, pictured, pictureOf, forget, load, width, height, loaded]);
 
   const outlines = useRef(new Map<number, Path2D>());
   useEffect(() => outlines.current.clear(), [country, view, layout]);

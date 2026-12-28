@@ -33,6 +33,9 @@ export const en = {
     main: "Main",
     tree: "Tree of life",
     backOut: "Back out",
+    /** Only shown during development. */
+    testOn: "Test: unlock everything",
+    testOff: "Test: back to my own world",
   },
 
   world: {

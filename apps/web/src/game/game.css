@@ -83,6 +83,9 @@ h1 .hex-text { height: 25px; }
 .trail li:not(:last-child)::after { content: "›"; margin: 0 6px; }
 @media (max-width: 899px) { .trail { align-content: start; min-height: 32px; font-size: 12px; line-height: 16px; } }
 
+.test-only { display: block; min-height: 44px; margin-bottom: 8px; padding: 4px 14px; border: 2px dashed var(--soft); font-size: 14px; font-weight: 600; }
+.test-only[aria-pressed="true"] { background: var(--ink); color: #fff; }
+
 .here { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .here button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-left: -12px; }
 .here button svg { width: 24px; }

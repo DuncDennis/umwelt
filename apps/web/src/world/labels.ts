@@ -3,7 +3,6 @@ import { cellOf as gridAt } from "../hex/grid";
 import { middleOf, type Camera } from "./camera";
 import { X, Y, cellAtGrid } from "./grid";
 import type { Layout } from "./layout";
-import { FOUND } from "./light";
 import type { Scene } from "./scene";
 
 /** Where a name stands on the map. */
@@ -29,7 +28,7 @@ export function labelsOf(
   { regions, single }: Scene,
   layout: Layout,
   focus: number,
-  glow: Uint8Array,
+  found: ReadonlyMap<number, number>,
   camera: Camera,
   width: number,
   height: number,
@@ -38,7 +37,7 @@ export function labelsOf(
   const all = regions.map(({ taxon, cells }): Label => {
     const size = Math.sqrt((cells.length * 2.6) / Math.PI) * scale;
     const middle = middleOf(cells);
-    const cell = size < LABEL_FROM || single ? middle : clearSpot(layout, cells, middle, glow, camera, height / width, scale, focus === ROOT ? TITLE : LABEL);
+    const cell = size < LABEL_FROM || single ? middle : clearSpot(layout, cells, middle, found, camera, height / width, scale, focus === ROOT ? TITLE : LABEL);
     return { taxon, x: width / 2 + (X[cell]! - camera.x) * scale, y: height / 2 + (Y[cell]! - camera.y) * scale, size };
   });
   // Species have equal hexagons with room for a name each. Groups differ in size, and the largest go first.
@@ -51,7 +50,7 @@ function clearSpot(
   { speciesAt }: Layout,
   region: readonly number[],
   middle: number,
-  glow: Uint8Array,
+  found: ReadonlyMap<number, number>,
   camera: Camera,
   aspect: number,
   scale: number,
@@ -59,7 +58,7 @@ function clearSpot(
 ): number {
   const [wide, high] = [halfWidth / scale, halfHeight / scale];
   const inside = new Set(region);
-  const finds = region.filter((cell) => glow[speciesAt[cell]!] === FOUND);
+  const finds = region.filter((cell) => found.has(speciesAt[cell]!));
   const cost = (cell: number) => {
     const [x, y] = [X[cell]!, Y[cell]!];
     let price = 20 * finds.filter((find) => Math.abs(X[find]! - x) < wide && Math.abs(Y[find]! - y) < high).length;
