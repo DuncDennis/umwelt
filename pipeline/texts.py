@@ -27,6 +27,10 @@ FIELDS = "(id:!t,wikipedia_url:!t,wikipedia_summary:!t)"
 LANGUAGES = ("en", "de")
 # Animals, plants and fungi, as KINGDOMS in apps/web/src/data/country.ts.
 KINGDOMS = (1, 47126, 47170)
+# All life, the taxon of iNaturalist above the kingdoms. It has no row in CE.json. The German article that
+# iNaturalist names for it lists meanings of the English word.
+LIFE = 48460
+LIFE_DE = "Lebewesen"
 BATCH = 30
 # iNaturalist knows only some of the German articles.
 WIKIPEDIA = "https://de.wikipedia.org/w/api.php"
@@ -320,6 +324,16 @@ def from_wikipedia(data: Path, tree: Tree, groups: list[int]) -> dict[int, list[
     return texts
 
 
+def on_life(data: Path, language: str) -> list[str]:
+    """The text on all life. Its articles are fixed, so nothing has to be checked."""
+    if language == "de":
+        title, text, _ = look_up(data, [LIFE_DE])[LIFE_DE]
+    else:
+        address, text = ask(data, language, [LIFE])[str(LIFE)]
+        title = title_of(address)
+    return [shorten(plain(text)), title]
+
+
 def choose(data: Path, out: Path) -> None:
     tree = Tree(json.loads((out / "CE.json").read_text("utf-8"))["taxa"])
     ids = tree.taxa["id"]
@@ -345,8 +359,9 @@ def choose(data: Path, out: Path) -> None:
             for taxon, text in CHOICES["translated"].items():
                 texts.setdefault(int(taxon), [text, title_of(english[taxon][0]), "en"])
         (data / f"doubtful_{language}.json").write_text(json.dumps(doubtful, ensure_ascii=False, indent=0), "utf-8")
+        texts[LIFE] = on_life(data, language)
         write(out / f"CE-texts-{language}.json", texts)
-        print(f"{language}: {len(texts):,} of {len(groups):,} groups have a text, {len(doubtful):,} were left out as doubtful")
+        print(f"{language}: {len(texts) - 1:,} of {len(groups):,} groups have a text, {len(doubtful):,} were left out as doubtful")
 
 
 if __name__ == "__main__":

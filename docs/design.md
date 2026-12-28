@@ -78,6 +78,7 @@ The pixels of the game are hexagons.
 - **The card of a species** shows ordinary photos: the default one of iNaturalist first, then those of the player's observations. Each one names its author and licence.
 - **Links to iNaturalist** are plain `https` links, so a phone opens its app where the app accepts the address. The iPhone app accepts only pages of observations ([its list](https://www.inaturalist.org/apple-app-site-association)). Pages of species, groups, photos and people open in the browser.
 - **The info text of a group** starts below the map, for the group that fills it, and opens a card. The card says what the group is, what its rank means, and how many of its species are found. The branch on every card leads to the cards of the groups above. A group without a text of its own shows the one of the closest group above it. Locked groups have no info text. See `apps/web/src/game/GroupCard.tsx`.
+- **The card on all life** opens the same way from the whole map. It explains the kingdoms, leads to the three in play and names those that are left out. See `apps/web/src/game/LifeCard.tsx`.
 - **Icons and lettering** on the map are made of hexagons too. Running text is not, so that it stays readable outdoors.
 
 ### The shape of the world

@@ -226,6 +226,16 @@ export const en = {
       `${number(count)} of its species ${count === 1 ? "has" : "have"} been recorded ${place}.`,
   },
 
+  /** The card on all life. */
+  life: {
+    kingdoms: "The kingdoms of life",
+    inPlay: "All living things are related. Biologists sort them into large groups, the kingdoms. Three of them are in the game:",
+    others: "The other kingdoms",
+    notInPlay: "iNaturalist lists five more: bacteria, archaea, protozoa such as slime moulds, chromists such as brown algae and diatoms, and viruses. Most of them are hard to photograph, so they are not in the game.",
+    unsettled: "How many kingdoms there are is not settled. Other systems draw the lines differently, and many biologists do not count viruses as living things.",
+    page: "Page of all life on iNaturalist",
+  },
+
   group: {
     allLife: "Animals, plants and fungi are the three kingdoms in the game. Each has its own colour on the map.",
     more: "More",

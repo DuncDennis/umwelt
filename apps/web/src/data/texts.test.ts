@@ -3,7 +3,7 @@ import raw from "../../public/data/CE.json?raw";
 import rawDe from "../../public/data/CE-texts-de.json?raw";
 import rawEn from "../../public/data/CE-texts-en.json?raw";
 import { KINGDOMS, genusTotal, indexCountry, isSpecies, speciesTotal, viewArea, type CountryFile } from "./country";
-import { articleUrl, textFor, type TextFile } from "./texts";
+import { LIFE_ID, articleUrl, textFor, type TextFile } from "./texts";
 
 const country = indexCountry(JSON.parse(raw) as CountryFile, KINGDOMS);
 const files = { en: JSON.parse(rawEn) as TextFile, de: JSON.parse(rawDe) as TextFile };
@@ -13,10 +13,10 @@ const BIRDS = 3;
 describe.each(["en", "de"] as const)("info texts in %s", (language) => {
   const texts = files[language];
 
-  it("belong to groups in play and name their article", () => {
+  it("belong to all life or to groups in play and name their article", () => {
     for (const [id, [text, article, from]] of Object.entries(texts)) {
       const taxon = country.positionOf.get(Number(id));
-      expect(taxon !== undefined && !isSpecies(country, taxon), id).toBe(true);
+      expect(Number(id) === LIFE_ID || (taxon !== undefined && !isSpecies(country, taxon)), id).toBe(true);
       expect(text.length, id).toBeGreaterThan(20);
       expect(text, id).not.toMatch(/<\/?\w+>|mw-parser|[{}]|\.\.\.$/);
       expect(article, id).toBeTruthy();
@@ -28,6 +28,10 @@ describe.each(["en", "de"] as const)("info texts in %s", (language) => {
     for (const taxon of country.positionOf.values()) {
       if (!isSpecies(country, taxon)) expect(textFor(country, texts, taxon)).not.toBeNull();
     }
+  });
+
+  it("cover all life", () => {
+    expect(texts[LIFE_ID]).toBeDefined();
   });
 
   it("cover all kingdoms, the birds and the insects themselves", () => {

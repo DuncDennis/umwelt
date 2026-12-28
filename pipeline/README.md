@@ -35,7 +35,7 @@ cd ..
 | --- | --- |
 | `CE.json` | Taxonomy, English and German names, and records per species and area |
 | `CE-photos.json` | One freely licensed photo per species, with its licence and credit |
-| `CE-texts-en.json`, `CE-texts-de.json` | A short text on each group from kingdom to genus, with the title of its Wikipedia article |
+| `CE-texts-en.json`, `CE-texts-de.json` | A short text on all life and on each group from kingdom to genus, with the title of its Wikipedia article |
 
 `tree.py` writes `apps/web/src/world/tree.json`: how the groups on the map are related, down to the families. Run `npm run world -w @umwelt/web` after it.
 
