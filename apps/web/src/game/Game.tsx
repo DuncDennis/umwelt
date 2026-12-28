@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ComponentProps } from "react";
+import { LEVELS, TITLES, levelShare, needed, type Goal, type Season } from "@umwelt/game-core";
 import { ROOT, commonName, isSpecies, lineage, outOf, settle, shortName, speciesTotal, type Country, type Language } from "../data/country";
 import { useCountry, type Loaded } from "../data/load";
 import { prepareDefaultPhotos } from "../data/defaultPhoto";
 import { ONLINE } from "../host";
 import { HexText } from "../hex/HexShape";
-import { TEXTS, useLanguage } from "../text";
-import { AppContext } from "../ui/app";
+import { cellAt, hexPath } from "../hex/grid";
+import { TEXTS, levelText, useLanguage } from "../text";
+import { AppContext, useApp } from "../ui/app";
 import { RankBar, Trail } from "../ui/RankBar";
 import { Branches, Legend } from "../world/Branches";
 import { layoutOf } from "../world/layout";
@@ -16,7 +18,9 @@ import { GroupCard, GroupTeaser } from "./GroupCard";
 import { LockedCard } from "./LockedCard";
 import { Reveal } from "./Reveal";
 import { SpeciesCard } from "./SpeciesCard";
-import { useGame, type Celebration } from "./useGame";
+import { SeasonCard, SeasonRow, Seasons } from "./Seasons";
+import { GoalCard, LevelGoals, Levels } from "./Levels";
+import { useGame, type Celebration, type Game as GameState } from "./useGame";
 import "./game.css";
 
 export function Game() {
@@ -27,12 +31,14 @@ export function Game() {
   return <Play {...data} language={language} onLanguage={toggleLanguage} />;
 }
 
-const TABS = ["world", "finds"] as const;
+const TABS = ["world", "levels", "finds"] as const;
 type Tab = (typeof TABS)[number];
 const tabNow = () => TABS.find((tab) => `#${tab}` === location.hash) ?? "world";
 
 type Panel =
   | { kind: "add" }
+  | { kind: "goal"; goal: Goal }
+  | { kind: "season"; season: Season }
   | { kind: "species"; species: number }
   | { kind: "locked"; taxon: number }
   /** The info text on an unlocked group. */
@@ -43,11 +49,11 @@ type Panel =
 function Play({ country, photos, plan, language, onLanguage }: Loaded & { language: Language; onLanguage: () => void }) {
   const t = TEXTS[language];
   const own = useGame(country);
-  // For testing during development. It lasts until the page reloads and touches no finds or saved data.
+  // For testing during development. It lasts until the page reloads and touches no finds, XP or saved data.
   const [allOpen, setAllOpen] = useState(false);
   const unlocked = useMemo(() => (allOpen ? withAllGroups(country, own.unlocked) : own.unlocked), [country, own.unlocked, allOpen]);
   const game = { ...own, unlocked };
-  const { viewOf, species, found, celebrations, celebrated } = game;
+  const { viewOf, journey, species, found, celebrations, celebrated } = game;
   const [tab, setTab] = useState<Tab>(tabNow);
   const [wanted, setFocus] = useState(ROOT);
   // Another username or a deleted record can lock the group on the map again. Then the closest one above it shows.
@@ -79,6 +85,9 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
 
   const app = useMemo(() => ({ country, photos, language, t }), [country, photos, language, t]);
   const whole = viewOf(country.file.country.id);
+  const level = LEVELS[journey.level];
+  const openGoal = (goal: Goal) => setPanel({ kind: "goal", goal });
+  const openSeason = (season: Season) => setPanel({ kind: "season", season });
   const openSpecies = useCallback((species: number) => setPanel({ kind: "species", species }), []);
   const openGroup = useCallback((taxon: number) => setPanel({ kind: "group", taxon }), []);
   const layout = useMemo(() => layoutOf(country, plan), [country, plan]);
@@ -103,6 +112,8 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
           </button>
         </header>
 
+        <Self game={game} />
+
         <main>
           <section className="view" aria-label={t.game.tree}>
             {import.meta.env.DEV && (
@@ -126,9 +137,24 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
             <Explorer view={whole} layout={layout} focus={focus} unlocked={seen} found={found} onOpen={open} onOut={() => up !== null && setFocus(up)} />
             <GroupTeaser taxon={focus} view={whole} onOpen={() => openGroup(focus)} />
             <Legend focus={focus} />
+            {level && (
+              <div className="next">
+                <p><a href="#levels">{t.game.next(journey.level + 1, levelText(t, level).title)}</a></p>
+                <LevelGoals level={level} game={game} onGoal={openGoal} />
+              </div>
+            )}
+            <div className="next">
+              <p><a href="#levels">{t.seasons.label}</a></p>
+              <ul><SeasonRow game={game} onOpen={openSeason} /></ul>
+            </div>
           </section>
           <div className="side">
-            <FindList game={game} onSpecies={openSpecies} />
+            {tab === "finds" ? <FindList game={game} onSpecies={openSpecies} /> : (
+              <>
+                <Seasons game={game} onSeason={openSeason} />
+                <Levels game={game} onGoal={openGoal} />
+              </>
+            )}
           </div>
         </main>
 
@@ -145,7 +171,7 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
         <Reveal
           key={panel.queue.length}
           find={panel.queue[0]!.find}
-          opened={panel.queue[0]!.opened}
+          outcome={panel.queue[0]!.outcome}
           viewOf={viewOf}
           more={panel.queue.length - 1}
           onClose={() => {
@@ -155,6 +181,8 @@ function Play({ country, photos, plan, language, onLanguage }: Loaded & { langua
           }}
         />
       )}
+      {panel?.kind === "season" && <SeasonCard season={panel.season} game={game} onSpecies={openSpecies} onClose={() => setPanel(null)} />}
+      {panel?.kind === "goal" && <GoalCard goal={panel.goal} game={own} onSpecies={openSpecies} onClose={() => setPanel(null)} />}
       {panel?.kind === "species" && <SpeciesCard key={panel.species} species={panel.species} game={game} onGroup={openGroup} onClose={() => setPanel(null)} />}
       {panel?.kind === "group" && unlocked.has(panel.taxon) && (
         <GroupCard key={panel.taxon} taxon={panel.taxon} game={game} onGroup={openGroup} onClose={() => setPanel(null)} />
@@ -186,5 +214,29 @@ function Explorer({ onOpen, ...props }: Omit<ComponentProps<typeof World>, "poin
       <World {...props} pointed={pointed} onPoint={setPointed} onOpen={open} />
       <Branches key={focus} view={view} focus={focus} unlocked={unlocked} found={found} onPoint={setPointed} onOpen={open} />
     </>
+  );
+}
+
+const CELLS = 18;
+
+/** The player: title and the way to the next level, as a row of facets. */
+function Self({ game: { journey: { level, xp, progress } } }: { game: GameState }) {
+  const { t } = useApp();
+  const title = TITLES[level]!;
+  const next = LEVELS[level];
+  const share = next ? levelShare(next, progress) : 1;
+  const done = next ? next.goals.filter(({ id, count }) => progress.get(id)! >= count).length : 0;
+  return (
+    <section className="self" aria-label={t.game.you}>
+      <HexText key={title} text={title} />
+      <p>{t.game.level(level)}</p>
+      <svg viewBox={`-1 -1.05 ${((CELLS + 0.5) * Math.sqrt(3) + 0.2).toFixed(2)} 3.6`} aria-hidden="true">
+        {[0, 1].map((row) =>
+          Array.from({ length: CELLS }, (_, i) => (
+            <path key={`${row}/${i}`} d={hexPath([cellAt(i, row)], 0.86)} className={i * 2 + row < Math.floor(share * CELLS * 2) ? "on" : undefined} />
+          )))}
+      </svg>
+      <p>{next ? t.game.goalsOf(done, needed(next)) : t.game.allLevels}<br /><small>{t.game.xp(xp)}</small></p>
+    </section>
   );
 }

@@ -1,5 +1,5 @@
-import { RANKS, isTypical, type Path } from "@umwelt/game-core";
-import { countryOf, isSpecies, isState, lineage, recordsByRegion, type Area, type AreaView, type Country } from "../data/country";
+import { RANKS, isTypical, type Find, type Path } from "@umwelt/game-core";
+import { ROOT, countryOf, isSpecies, isState, lineage, recordsByRegion, tierOf, type Area, type AreaView, type Country } from "../data/country";
 
 /** A photo of an observation. Its author is the player. */
 export interface OwnPhoto {
@@ -63,6 +63,31 @@ export type ViewOf = (area: string) => AreaView;
 export function isTypicalIn(country: Country, viewOf: ViewOf, species: number, area: string): boolean {
   const [whole, local] = [viewOf(country.file.country.id), viewOf(area)];
   return local.records[species]! > 0 && isTypical(whole.oneIn[species]!, local.oneIn[species]!, local.records[species]!);
+}
+
+/** How rare a species is in all of Central Europe and in one region of it, both within its own group. */
+export interface TwoTiers {
+  country: Find["tiers"]["country"];
+  state: Find["tiers"]["state"];
+  typical: boolean;
+}
+
+export function tiersOf(country: Country, viewOf: ViewOf, taxon: number, area: string | null): TwoTiers {
+  if (taxon === ROOT || !isSpecies(country, taxon)) return { country: null, state: null, typical: false };
+  const tier = (id: string) => (viewOf(id).records[taxon]! > 0 ? tierOf(viewOf(id), taxon) : null);
+  return {
+    country: tier(country.file.country.id),
+    state: area === null ? null : tier(area),
+    typical: area !== null && isTypicalIn(country, viewOf, taxon, area),
+  };
+}
+
+export function toFind(country: Country, viewOf: ViewOf, saved: SavedFind): Find {
+  const taxon = country.positionOf.get(saved.taxon)!;
+  // Where iNaturalist hides the state, only the country may be known. That is no region to compare with.
+  const region = country.regions.some(({ id }) => id === saved.area) ? saved.area : null;
+  const { typical, ...tiers } = tiersOf(country, viewOf, taxon, region);
+  return { path: pathOf(country, taxon), on: saved.on, counts: saved.confirmed, tiers, typical };
 }
 
 /** Draws species at random, each as likely as its share of all records in the area. */
