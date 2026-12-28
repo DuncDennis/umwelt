@@ -78,6 +78,8 @@ The pixels of the game are hexagons.
 - **The card of a species** shows ordinary photos: the default one of iNaturalist first, then those of the player's observations. Each one names its author and licence.
 - **Links to iNaturalist** are plain `https` links, so a phone opens its app where the app accepts the address. The iPhone app accepts only pages of observations ([its list](https://www.inaturalist.org/apple-app-site-association)). Pages of species, groups, photos and people open in the browser.
 - **The info text of a group** starts below the map, for the group that fills it, and opens a card. The card says what the group is, what its rank means, and how many of its species are found. The branch on every card leads to the cards of the groups above. A group without a text of its own shows the one of the closest group above it. Locked groups have no info text. See `apps/web/src/game/GroupCard.tsx`.
+- **It feels like an app, not like a page.** What is pressed gives way and springs back, in place of the grey rectangle that phones draw over a tapped link or button. Panels slide in and out, and the page behind them stays still. Effects of hovering are only for a mouse, and the frame around the focus only for the keyboard. See "Touch" in `apps/web/src/game/game.css`.
+- **The status bar of the iPhone** has the plain colour of the page. Without the strip in `apps/web/index.html`, iOS 26 and later blur the top of the page there.
 - **Icons and lettering** on the map are made of hexagons too. Running text is not, so that it stays readable outdoors.
 
 ### The shape of the world
