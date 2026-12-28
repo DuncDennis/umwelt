@@ -23,6 +23,7 @@ export const en = {
   odds: (oneIn: string, group: string) => `1 in ${oneIn} ${group} records`,
   outOf: (part: number, whole: number) => `${number(part)} of ${number(whole)}`,
   speciesOutOf: (part: number, whole: number) => `${number(part)} of ${number(whole)} species`,
+  noPhoto: "No photo",
   photoFree: "Photo: no rights reserved (CC0)",
   photoReserved: (author: string) => `Photo © ${author}, all rights reserved`,
   photoCredit: (author: string, licence: string) => `Photo © ${author}, some rights reserved (${licence})`,
@@ -30,7 +31,6 @@ export const en = {
   game: {
     tabs: { world: "World", finds: "Finds" },
     main: "Main",
-    addFind: "Add a find",
     tree: "Tree of life",
     backOut: "Back out",
   },
@@ -58,30 +58,47 @@ export const en = {
     back: (rank: string, name: string) => `Back to ${rank}: ${name}`,
   },
 
-  add: {
-    yourWorld: "Your world",
-    howTo: "Your world grows from your public observations on iNaturalist. All from Central Europe count, old ones too, if their species is on the map. Your username is enough, and this device remembers it.",
+  accounts: {
+    title: "Accounts",
+    button: (login: string) => (login ? `Accounts, ${login} is open` : "Accounts"),
+    howTo: "Your world grows from your public observations on iNaturalist. All from Central Europe count, old ones too, once the community has confirmed the species and if it is on the map. Your username is enough.",
     username: "Your iNaturalist username",
+    add: "Add an iNaturalist username",
     open: "Open",
-    reading: "Reading",
     asking: "Asking iNaturalist…",
-    progress: (done: number, all: number) => `Read ${number(done)} of ${number(all)} observations.`,
+    progress: (login: string, done: number, all: number) => `${login}: read ${number(done)} of ${number(all)} observations.`,
     offline: "This preview cannot reach iNaturalist. In the app, your username is enough to open your world.",
     failed: "iNaturalist did not answer. Check your connection and try again.",
     unknown: (login: string) => `iNaturalist knows nobody called ${login}. Check the spelling of the name.`,
-    worldOf: (login: string) => `The world of ${login}`,
-    none: "No identified wild observations in Central Europe yet.",
-    result: (records: number, species: number) =>
-      `${number(records)} ${records === 1 ? "observation" : "observations"} in Central Europe, ${number(species)} species on the map.`,
-    next: "Photograph something alive with the iNaturalist app. It shows up here once it is uploaded.",
+    notRead: "not read yet",
     look: "Look for new finds",
-    leave: "Use another username",
-    practice: "Practice",
+    removeOne: (login: string) => `Remove ${login}`,
+    reallyRemove: (login: string) => `Remove ${login} from this device? The finds stay on iNaturalist.`,
+    remove: "Remove",
+    keep: "Keep",
+    practice: "Practice world",
+    pretendFinds: "with pretend finds",
+  },
+
+  practice: {
+    title: "Practice",
     walkText: (count: number, place: string) =>
       `Try the game from your sofa. A walk draws ${count} species, each as likely as people report it ${place}.`,
     walk: "Take a practice walk",
+    startOver: "Remove practice finds",
     pretend: "Or pretend that you found",
-    pretendHint: "Name in English, German or Latin",
+    hint: "Name in English, German or Latin",
+  },
+
+  info: {
+    title: "About Umwelt",
+    placeholder: "This text is a placeholder. It will explain what Umwelt is and how to play.",
+    sources: "Sources",
+    data: "Records and photos come from the iNaturalist open dataset, November 2026. Rarity says how often people report a species there compared with its own group, not how many exist.",
+    /** Followed by links to game-icons.net and its licence. */
+    icons: "Most icons are based on",
+    redrawn: "redrawn as hexagons.",
+    notAffiliated: "Umwelt is not affiliated with iNaturalist.",
   },
 
   reveal: {
@@ -95,20 +112,9 @@ export const en = {
     label: "Finds",
     nothing: "Nothing found yet",
     count: (count: number) => `${number(count)} species found`,
-    empty: "Every living thing you identify shows up here.",
-    waiting: (count: number) => `${number(count)} ${count === 1 ? "record waits" : "records wait"} for confirmation on iNaturalist.`,
-    more: "Show more",
-    unlisted: (count: number) => `${number(count)} ${count === 1 ? "observation" : "observations"} of species that are not on the map`,
-    unlistedWhy: (species: number) => `The map holds the ${number(species)} species with at least 35 confirmed records in Central Europe. Others unlock nothing.`,
-    groupsOnly: (count: number) => `${number(count)} ${count === 1 ? "observation" : "observations"} without a species`,
-    groupsOnlyWhy: "On iNaturalist only the group is identified so far. Nothing is unlocked before a species is identified.",
-    onlyPractice: "These are practice finds. Enter your iNaturalist username to see your own world.",
-    startOver: "Remove practice finds",
-    about: "Rarity says how often people report a species on iNaturalist compared with its own group, not how many exist. Records and photos come from the iNaturalist open dataset, November 2026.",
-    /** Followed by links to game-icons.net and its licence. */
-    icons: "Most icons are based on",
-    redrawn: "redrawn as hexagons.",
-    notAffiliated: "Umwelt is not affiliated with iNaturalist.",
+    empty: "Every species you find shows up here, once iNaturalist has confirmed it. The account button at the top adds your username.",
+    more: (left: number) => `Show more (${number(left)} left)`,
+    onlyPractice: "These are practice finds. Add your iNaturalist username to see your own world.",
   },
 
   card: {
@@ -123,7 +129,6 @@ export const en = {
     noDate: "Date hidden",
     noPlace: "Place hidden",
     rough: (place: string) => `${place} (rough place)`,
-    unconfirmed: "not confirmed yet",
     showAll: (count: number) => `Show all ${number(count)}`,
     notYet: "You have not found it yet.",
     found: (count: number, first: string | null) => {

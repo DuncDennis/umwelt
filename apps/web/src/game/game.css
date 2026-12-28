@@ -24,7 +24,6 @@ a { color: inherit; }
 small { font-size: 14px; color: var(--soft); }
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .notice { padding: 40vh 20px 0; text-align: center; }
-.aside { margin-top: 20px; font-size: 14px; color: var(--soft); max-width: 65ch; }
 
 /* Six-sided buttons and fields: the short sides end in points. */
 .primary, .quiet {
@@ -36,6 +35,7 @@ small { font-size: 14px; color: var(--soft); }
 .primary:disabled { background: var(--faint); color: var(--soft); cursor: default; }
 .quiet { background: var(--ground); font-weight: 600; text-decoration: none; }
 .game .quiet { background: var(--paper); }
+.quiet:disabled { color: var(--soft); cursor: default; }
 /* A clipped shape would cut its outline off. */
 :is(.primary, .quiet):focus-visible { outline: none; box-shadow: inset 0 0 0 4px var(--ink); }
 
@@ -50,11 +50,22 @@ small { font-size: 14px; color: var(--soft); }
 .game > header { display: flex; align-items: center; gap: 4px; min-height: 56px; }
 h1 { margin-right: auto; }
 h1 .hex-text { height: 25px; }
-.game > header button { height: 44px; border: 0; background: none; font-weight: 600; text-align: right; }
-.game > header button { width: 40px; text-align: center; }
+.game > header button { display: grid; place-items: center; width: 44px; height: 44px; font-weight: 600; }
+.game > header button:last-child { margin-right: -8px; }
+.game > header button > svg { width: 30px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+
+/* A profile picture. It pulses while iNaturalist is asked. */
+.avatar {
+  display: grid; place-items: center; width: 34px; aspect-ratio: 13 / 15; overflow: hidden; background: var(--ink); color: #fff; font-weight: 700;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+.avatar img { grid-area: 1 / 1; width: 100%; height: 100%; object-fit: cover; background: var(--ink); }
+.avatar svg { width: 80%; align-self: end; fill: currentColor; }
+[aria-busy="true"] .avatar { animation: wait 900ms infinite alternate; }
+@keyframes wait { to { opacity: 0.35; } }
 
 /* Rank bar */
-.ranks { display: grid; grid-template-columns: repeat(7, 1fr); font-size: 12px; text-align: center; color: var(--soft); }
+.ranks { display: grid; grid-template-columns: repeat(7, 1fr); font-size: clamp(10px, 3.1vw, 12px); text-align: center; color: var(--soft); }
 .ranks li { position: relative; }
 .ranks li > * { display: block; width: 100%; padding: 18px 0 8px; text-align: center; text-transform: capitalize; }
 .ranks li:not(:first-child)::before { content: ""; position: absolute; top: 8px; right: 50%; width: 100%; height: 2px; background: var(--faint); }
@@ -136,7 +147,15 @@ h1 .hex-text { height: 25px; }
 .legend svg { display: block; height: 20px; margin: 0 auto 2px; }
 @keyframes appear { from { opacity: 0; } }
 
-.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 14px 10px; margin: 14px 0; }
+/* The headings of the finds follow the tree. Each one opens its group on the map. */
+.finds :is(h3, h4) button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; font-weight: 700; line-height: 1.2; hyphens: auto; }
+.finds :is(h3, h4) button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.finds :is(h3, h4) svg { flex: none; width: 18px; margin-left: auto; fill: none; stroke: currentColor; stroke-width: 2.4; }
+.finds h3 { margin-top: 18px; border-top: 2px solid var(--ink); font-size: 20px; }
+.finds h4 { font-size: 16px; }
+.finds small { font-weight: 400; }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 14px 10px; margin: 6px 0 16px; }
 .tiles button { display: grid; gap: 4px; width: 100%; font-size: 14px; line-height: 1.2; text-align: center; font-weight: 600; }
 /* The same outline as a photo made of facets */
 .dark-hex {
@@ -148,18 +167,14 @@ h1 .hex-text { height: 25px; }
 .facet-photo { position: relative; display: block; width: 100%; aspect-ratio: 1; }
 .facet-photo canvas { display: block; width: 100%; height: 100%; }
 .facet-photo small { position: absolute; inset: 0; display: grid; place-items: center; }
-.housekeeping { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
 
 nav {
   position: fixed; z-index: 3; inset: auto 0 0; display: flex; align-items: center; justify-content: center; gap: 4px;
   padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--ink); color: #fff;
 }
-nav a { display: grid; place-items: center; min-height: 48px; padding: 0 14px; font-weight: 600; text-decoration: none; color: #d8c9ef; }
+nav a { flex: 0 1 180px; display: grid; place-items: center; min-height: 48px; font-weight: 600; text-decoration: none; color: #d8c9ef; }
 nav [aria-current] { color: #fff; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 7px; }
-nav .primary { margin-left: 8px; }
-@media (max-width: 420px) { nav { gap: 0; padding-inline: 8px; } nav a { flex: none; padding: 0 11px; } nav .primary { margin-left: 4px; } }
 nav a:focus-visible { outline-color: #fff; }
-nav .primary:focus-visible { box-shadow: inset 0 0 0 4px #fff; }
 
 /* Panels */
 .sheet {
@@ -195,8 +210,6 @@ nav .primary:focus-visible { box-shadow: inset 0 0 0 4px #fff; }
 .observations a:hover b { text-decoration: underline; }
 .observations :is(img, i) { width: 48px; height: 48px; object-fit: cover; background: var(--faint); }
 .observations :is(b, small) { display: block; }
-.without-hexagon { margin: 28px 0; }
-.without-hexagon ul { margin-top: 8px; }
 .names { display: flex; flex-wrap: wrap; gap: 0 12px; color: var(--soft); margin-top: 4px !important; }
 
 .rarity { display: grid; gap: 4px; }
@@ -247,17 +260,33 @@ form label { margin-top: 12px; }
 .sheet h2:not(:first-of-type) { margin-top: 28px; }
 .sheet-body > .primary { margin-top: 12px; }
 .choices { display: grid; gap: 8px; margin-top: 20px; }
+.accounts > .sheet-body > ul { border-bottom: 1px solid var(--faint); }
+.accounts li:has(.account) { display: flex; align-items: center; border-top: 1px solid var(--faint); }
+.account { flex: 1; display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 6px 0; }
+.account span:last-child { flex: 1; overflow-wrap: anywhere; line-height: 1.25; }
+.account small { display: block; }
+.account .avatar { flex: none; width: 40px; }
+.account:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.account[aria-current]::after { content: ""; flex: none; width: 13px; height: 15px; margin-right: 6px; background: var(--hot); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+.remove { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-right: -10px; color: var(--soft); }
+.remove:hover { color: var(--hot); }
+.remove svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.removing { padding: 12px 0; border-top: 1px solid var(--faint); }
+.removing button { margin: 10px 8px 0 0; }
+.accounts [role="status"]:empty { display: none; }
+
 .hits button { width: 100%; min-height: 44px; border-bottom: 1px solid var(--faint); }
 .hits i { color: var(--soft); }
 
 @media (max-width: 899px) {
-  [data-tab="world"] .side, [data-tab="finds"] .view { display: none; }
+  [data-tab="world"] .side, [data-tab="finds"] .view, .finds > h2 { display: none; }
 }
 @media (min-width: 900px) {
-  main { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 48px; align-items: start; }
+  main { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 48px; align-items: start; }
+  main > .side { grid-area: 1 / 2 / 3 / 3; padding-top: 14px; }
   /* The finds are always beside the map, so there is nothing to switch. */
-  nav a { display: none; }
-  .side { padding-top: 14px; }
+  nav { display: none; }
+  .game { padding-bottom: 40px; }
   .sheet { margin: auto; }
 }
 @media (prefers-reduced-motion: reduce) {

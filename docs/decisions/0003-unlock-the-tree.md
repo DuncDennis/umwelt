@@ -16,4 +16,4 @@ Date: 2026-12-27
 - XP values, level thresholds and names, and the texts of the nine chapters.
 - Records from before the journey unlock the tree but give no XP. (Changed by decision 5.)
 - Progress is stored on the device. (Changed by decision 5.) The app reads public observations by username from `www.inaturalist.org`, up to the latest 1,000 per region, and needs no server.
-- The explorer from decision 2 remains as an atlas without locks.
+- The explorer from decision 2 remains as an atlas without locks. (Changed by decision 11: it is gone.)

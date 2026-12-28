@@ -1,5 +1,5 @@
 import { RANKS, isTypical, type Path } from "@umwelt/game-core";
-import { countryOf, isSpecies, isState, lineage, recordsByRegion, type Area, type AreaView, type Country } from "../data/country";
+import { countryOf, isSpecies, isState, lineage, presentChildren, recordsByRegion, settle, type Area, type AreaView, type Country } from "../data/country";
 
 /** A photo of an observation. Its author is the player. */
 export interface OwnPhoto {
@@ -9,20 +9,16 @@ export interface OwnPhoto {
   licence: string | null;
 }
 
-/** A find as it is kept on the device. Everything else about the game is worked out from these. */
+/** A find of a species on the map, as it is kept on the device. Everything else about the game is worked out from these. */
 export interface SavedFind {
-  /** iNaturalist taxon id. The closest group that we know if the species is not on the map. */
+  /** iNaturalist taxon id of the species. */
   taxon: number;
-  /** The scientific name of a species that is not on the map. Such a find changes nothing. */
-  unlisted?: string;
   /** Day of the observation, as in 2026-12-27. Null when iNaturalist hides it. */
   on: string | null;
   /** iNaturalist observation id. Practice finds have none. */
   observation?: number;
   /** The region it was found in, or null if that is not known. */
   area: string | null;
-  /** Whether the iNaturalist community agrees on what it is. */
-  confirmed: boolean;
   /** The place in the words of the public record. Missing when iNaturalist hides it. */
   place?: string;
   /** Set when iNaturalist gives only a rough place, to protect the species or the player. */
@@ -37,9 +33,23 @@ export function pathOf(country: Country, taxon: number): Path {
   return path;
 }
 
-/** Only finds of a species that is on the map unlock anything. */
-export function hasSpecies(country: Country, { taxon }: SavedFind): boolean {
-  return isSpecies(country, country.positionOf.get(taxon)!);
+/** A branch of a group with the species found in it. */
+export interface Branch {
+  taxon: number;
+  /** Relatives stand together, the larger groups first. */
+  species: number[];
+}
+
+/** The branches of a group in which something was found, each with its own branches. Those of genera are left out, because most would hold one species. */
+export function branchesOf(country: Country, view: AreaView, group: number, found: ReadonlyMap<number, number>): (Branch & { parts: Branch[] })[] {
+  const inside = (taxon: number) => presentChildren(country, view, taxon).filter((child) => found.has(child));
+  const speciesOf = (taxon: number): number[] => (isSpecies(country, taxon) ? [taxon] : inside(taxon).flatMap(speciesOf));
+  const branch = (taxon: number): Branch => ({ taxon, species: speciesOf(taxon) });
+  const genus = country.file.ranks.indexOf("genus");
+  return inside(group).map((taxon) => {
+    const parts = isSpecies(country, taxon) ? [] : inside(settle(country, view, taxon));
+    return { ...branch(taxon), parts: parts.some((part) => country.file.taxa.rank[part]! >= genus) ? [] : parts.map(branch) };
+  });
 }
 
 /**
