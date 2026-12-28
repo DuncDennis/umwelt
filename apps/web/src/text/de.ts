@@ -142,9 +142,9 @@ export const de: Texts = {
   },
 
   legal: {
-    title: "Impressum und Datenschutz",
+    title: "Datenschutz",
+    withNotice: "Impressum und Datenschutz",
     operator: "Betreiber dieser Seite",
-    noOperator: "In dieser Kopie nicht ausgefüllt.",
     privacy: [
       { title: "Kurz gesagt", text: "Umwelt hat keine Anmeldung, keine Cookies, keine Werbung und keine Besucherstatistik. Der Betreiber erhält keine Daten aus deinem Spiel." },
       { title: "Aufruf der Seite", text: "Die Seite liegt bei GitHub Pages, einem Dienst der GitHub, Inc. in den USA. GitHub protokolliert aus Sicherheitsgründen die IP-Adresse aller Besucher. Ohne sie kann die Seite nicht ausgeliefert werden. Rechtsgrundlage ist das berechtigte Interesse am sicheren Betrieb der Seite (Art. 6 Abs. 1 Buchst. f DSGVO)." },
@@ -152,6 +152,9 @@ export const de: Texts = {
       { title: "Auf deinem Gerät", text: "Dein Browser speichert die Sprache, die Benutzernamen, eine Kopie ihrer öffentlichen Beobachtungen, Übungsfunde und ob du die Schritte zum Installieren schon gesehen hast. Das ist für das Spiel nötig und bleibt auf deinem Gerät. Wenn du ein Konto entfernst, wird seine Kopie gelöscht. Wenn du die Websitedaten im Browser löschst, ist alles weg." },
       { title: "Deine Rechte", text: "Du kannst vom Betreiber Auskunft, Berichtigung, Löschung, Einschränkung und Datenübertragbarkeit verlangen und der Verarbeitung widersprechen. Du kannst dich auch bei einer Datenschutzbehörde beschweren." },
     ],
+    contact: "Kontakt",
+    contactHow: "Fragen und Anliegen gehören auf die Projektseite bei GitHub. Alles dort ist öffentlich, also lass private Angaben weg.",
+    issues: "Issues von Umwelt öffnen",
     policies: "Datenschutzerklärungen der Dienste",
   },
 
