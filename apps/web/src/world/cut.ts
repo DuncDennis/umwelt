@@ -4,6 +4,8 @@ import { SHEET, STEPS, X, Y } from "./grid";
 const BROKEN = 1e6;
 /** Directions to try for each cut. */
 const ANGLES = 24;
+/** A part below this share of the area may be cut off around a corner. */
+const CORNER = 0.35;
 
 /** The value that has `rank` smaller ones. Reorders the list. */
 function smallest(list: Float64Array, rank: number): number {
@@ -100,11 +102,19 @@ export function cutter(bend: (cell: number, size: number) => number) {
     let best: { score: number; first: Uint8Array } | null = null;
     /** Different cuts without loose cells, by their first part. Only small areas need more than the best one. */
     const others = new Map<string, { score: number; first: Uint8Array }>();
-    for (let i = 0; i < ANGLES; i++) {
+    /** A small part is cut off in a curve around a corner, because a straight line would leave a thin strip. */
+    const small = Math.min(size, area.length - size) < area.length * CORNER;
+    for (let i = 0; i < (small ? 2 : 1) * ANGLES; i++) {
       const angle = (2 * Math.PI * (i + 0.27)) / ANGLES;
       const [ax, ay] = [Math.cos(angle), Math.sin(angle)];
       // The tiny last term decides between cells on the same line.
-      for (let j = 0; j < area.length; j++) along[j] = X[area[j]!]! * ax + Y[area[j]!]! * ay + bends[j]! + area[j]! * 1e-9;
+      for (let j = 0; j < area.length; j++) along[j] = X[area[j]!]! * ax + Y[area[j]!]! * ay + area[j]! * 1e-9;
+      if (i >= ANGLES) {
+        const corner = area[along.indexOf(Math.min(...along))]!;
+        const side = size < area.length / 2 ? 1 : -1;
+        for (let j = 0; j < area.length; j++) along[j] = side * Math.hypot(X[area[j]!]! - X[corner]!, Y[area[j]!]! - Y[corner]!) + area[j]! * 1e-9;
+      }
+      for (let j = 0; j < area.length; j++) along[j]! += bends[j]!;
       const limit = smallest(along.slice(), size);
       for (let j = 0; j < area.length; j++) part[area[j]!] = along[j]! < limit ? 1 : 2;
       const length = border(area);

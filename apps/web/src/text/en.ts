@@ -205,7 +205,7 @@ export const en = {
   },
 
   group: {
-    allLife: "Animals, plants and fungi are the three kingdoms in the game. Each continent is one of them.",
+    allLife: "Animals, plants and fungi are the three kingdoms in the game. Each has its own colour on the map.",
     more: "More",
     adapted: "Shortened from",
     translated: "Translated and shortened from",

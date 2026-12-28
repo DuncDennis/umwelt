@@ -15,6 +15,8 @@ for table in taxa observers observations photos; do
   curl -O "https://inaturalist-open-data.s3.amazonaws.com/$table.csv.gz"
 done
 curl -O https://www.inaturalist.org/taxa/inaturalist-taxonomy.dwca.zip
+curl -O https://files.opentreeoflife.org/synthesis/opentree16.1/opentree16.1_tree.tgz
+curl -O https://files.opentreeoflife.org/ott/ott3.7.3/ott3.7.3.tgz
 curl -O https://naturalearth.s3.amazonaws.com/10m_cultural/ne_10m_admin_1_states_provinces.zip
 
 cd ..
@@ -22,6 +24,7 @@ cd ..
 .venv/bin/python build.py     # seconds
 .venv/bin/python photos.py    # about 6 minutes
 .venv/bin/python texts.py     # about two hours the first time, then seconds
+.venv/bin/python tree.py      # seconds
 ```
 
 `extract.py` and `texts.py` keep what they downloaded. Delete `data/region_*.parquet` before you run them on a new export, and `data/wikipedia_*.json` and `data/articles_de.json` for newer texts.
@@ -33,6 +36,8 @@ cd ..
 | `CE.json` | Taxonomy, English and German names, and records per species and area |
 | `CE-photos.json` | One freely licensed photo per species, with its licence and credit |
 | `CE-texts-en.json`, `CE-texts-de.json` | A short text on each group from kingdom to genus, with the title of its Wikipedia article |
+
+`tree.py` writes `apps/web/src/world/tree.json`: how the groups on the map are related, down to the families. Run `npm run world -w @umwelt/web` after it.
 
 Rarity is not stored. The app works it out from the record counts with `packages/game-core/src/rarity.ts`, so there is only one formula.
 
@@ -58,10 +63,12 @@ In `CE.json`, `taxa` is a table stored by column, with parents before children a
 - **Texts:** iNaturalist keeps the introduction of the Wikipedia article on each taxon. `texts.py` asks its API for them, at one request per second, and shortens them to a few sentences. Many scientific names also belong to a goddess, a town or a plant, so a text is only used when it names the group and a larger group around it, or its rank. The others are written to `data/doubtful_*.json`. Read them, and add a taxon id to `accept` in `text_choices.json` if a text is right, or to `leave_out` if a wrong or unclear one slipped through.
 - **German texts:** iNaturalist finds only some German articles. For the other groups `texts.py` asks German Wikipedia itself, first for the scientific name, then for the German one. If a name has several meanings, it follows the page that lists them. The same check decides whether a text is used. Wikipedia limits how often it can be asked. The step waits as long as it is told to, and can be stopped and started again.
 - **Translated texts:** For some groups that players meet often, German Wikipedia has no article of their own. `translated` in `text_choices.json` holds short German versions of the English article for these. Do not add facts that the article does not have.
+- **Relatives:** the tree is the synthetic tree of the Open Tree of Life, which joins about 2,000 published trees and fills gaps with taxonomy. Species are found by name, 9,886 of the 10,150. Ranks and names stay those of iNaturalist. A group that is not a single branch of the tree stands where most of its species are, so reptiles lie beside the birds although birds branch off within them. Below the families the map follows the taxonomy alone, because only a quarter of the animals and a sixth of the fungi are in a published tree themselves.
 
 ## Sources
 
 - [iNaturalist open dataset](https://github.com/inaturalist/inaturalist-open-data), export of 27 November 2026
 - iNaturalist taxonomy archive, 1 December 2026
 - Introductions of [Wikipedia](https://www.wikipedia.org/) articles, through the iNaturalist API and from German Wikipedia in December 2026, under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The shortened and translated versions in `CE-texts-*.json` and `text_choices.json` are under the same licence, not under MIT
+- [Open Tree of Life](https://tree.opentreeoflife.org/), synthetic tree 16.1 and taxonomy 3.7.3
 - [Natural Earth](https://www.naturalearthdata.com/) outlines of states and provinces, public domain

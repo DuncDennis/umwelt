@@ -10,17 +10,19 @@ import { STEPS, X, Y } from "./grid";
 import { layoutOf } from "./layout";
 import { FOUND, LOCKED, OPEN, glowOf, isNamed, regionsOf, tintsOf } from "./light";
 import { outlineOf } from "./outline";
-import { planWorld } from "./plan";
+import { planWorld, type Relatives, type Tree } from "./plan";
+import tree from "./tree.json?raw";
 import { branchNear, pickPictures } from "./World";
 
 const country = indexCountry(JSON.parse(raw) as CountryFile, KINGDOMS);
 const view = viewArea(country, country.file.country.id);
 const layout = layoutOf(country, JSON.parse(plan) as number[]);
+const relatives = JSON.parse(tree) as Relatives;
 const { rank } = country.file.taxa;
 const cellsOf = (group: number) => speciesBelow(country, view, group).map((species) => layout.cellOf[species]!);
 
 test("the saved plan is up to date (npm run world -w @umwelt/web)", () => {
-  expect(JSON.stringify(planWorld(country, view)) === plan).toBe(true);
+  expect(JSON.stringify(planWorld(country, view, relatives)) === plan).toBe(true);
 }, 20_000);
 
 test("every species has exactly one hexagon of land", () => {
@@ -41,6 +43,24 @@ test("every group from the classes down is one connected region", () => {
   };
   presentChildren(country, view, ROOT).forEach(check);
   expect(broken).toEqual([]);
+});
+
+test("groups in one class share a border with their closest relatives", () => {
+  const { positionOf } = country;
+  const membersOf = (branch: Tree): number[] => (typeof branch === "number" ? [positionOf.get(branch)!] : branch.flatMap(membersOf));
+  const apart: number[][] = [];
+  const check = (branch: Tree) => {
+    if (typeof branch === "number") return;
+    branch.forEach(check);
+    if (branch.length !== 2) return;
+    const [land, other] = branch.map((side) => new Set(membersOf(side).flatMap(cellsOf))) as [Set<number>, Set<number>];
+    if (![...land].some((cell) => STEPS.some((step) => other.has(cell + step)))) apart.push(membersOf(branch));
+  };
+  for (const [group, branch] of Object.entries(relatives)) {
+    const position = positionOf.get(Number(group));
+    if (position !== undefined && rank[position]! >= RANKS.indexOf("class")) check(branch);
+  }
+  expect(apart).toEqual([]);
 });
 
 test("the sea separates continents, phyla and classes", () => {
