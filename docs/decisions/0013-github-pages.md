@@ -6,6 +6,7 @@ Date: 2026-12-28
 
 - The first public version runs on GitHub Pages. This replaces Cloudflare from decision 1.
 - On the first visit on a phone, instructions show how to put the app on the home screen.
+- The first version is a beta, 0.1.0. The site says so beside its name and in the info window.
 
 ## Starting point, open to change
 

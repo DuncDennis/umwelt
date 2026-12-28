@@ -4,6 +4,7 @@ import { Frame } from "../hex/FacetPhoto";
 import { formatOdds } from "../text";
 import { useApp } from "../ui/app";
 import { legalTitle } from "./Legal";
+import { BETA, VERSION } from "../version";
 import { Sheet } from "./Sheet";
 import { installBrowser } from "./install";
 
@@ -50,6 +51,7 @@ export function Info({ whole, onInstall, onLegal, onClose }: {
         {t.info.redrawn}
       </p>
       <p>{t.info.notAffiliated}</p>
+      <p>{t.info.version(VERSION, BETA)}</p>
       <p><button type="button" className="quiet" onClick={onLegal}>{legalTitle(t)}</button></p>
     </Sheet>
   );
