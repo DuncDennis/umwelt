@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useState, type ComponentProps, type ReactNode } from "react";
+import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useState, type ComponentProps } from "react";
 import { ROOT, commonName, lineage, outOf, presentChildren, settle, shortName, speciesTotal, type Language } from "../data/country";
 import { useCountry, type Loaded } from "../data/load";
 import { prepareDefaultPhotos } from "../data/defaultPhoto";
@@ -28,9 +28,7 @@ import { loadAccounts, sameLogin, type Account } from "./accounts";
 import type { NewFind, Order } from "./finds";
 import { installBrowser, stepsSeen, wantsSteps } from "./install";
 import { useGame } from "./useGame";
-import { useLab, useSample, type Look } from "../lab/useLab";
 import "./game.css";
-import "../lab/lab.css";
 
 export function Game() {
   const data = useCountry();
@@ -39,13 +37,7 @@ export function Game() {
   const [language, toggleLanguage] = useLanguage();
   if (data === "failed") return <p className="notice">{TEXTS[language].failed}</p>;
   if (!data || !stored) return <p className="notice">{TEXTS[language].loading}</p>;
-  return <Trial {...data} stored={stored} language={language} onLanguage={toggleLanguage} />;
-}
-
-/** Lets the map be compared in different designs. */
-function Trial({ plan, ...props }: Omit<ComponentProps<typeof Play>, "look" | "chooser">) {
-  const { look, chosen, chooser } = useLab(plan);
-  return <Play {...props} plan={chosen} look={look} chooser={chooser} />;
+  return <Play {...data} stored={stored} language={language} onLanguage={toggleLanguage} />;
 }
 
 /** The last one is only for the practice world. */
@@ -75,16 +67,14 @@ interface RevealPanel {
 
 const fromOf = (panel: Panel | null) => (panel?.kind === "species" || panel?.kind === "group" ? panel.from : undefined);
 
-function Play({ country, photos, plan, stored, language, onLanguage, look, chooser }: Loaded & {
-  look: Look;
-  chooser: ReactNode;
+function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & {
   /** The accounts on the device. */
   stored: readonly Account[];
   language: Language;
   onLanguage: () => void;
 }) {
   const t = TEXTS[language];
-  const game = useSample(country, useGame(country, stored), look.finds);
+  const game = useGame(country, stored);
   const { viewOf, accounts, species, unlocked, found, celebrations, celebrated } = game;
   const [asked, setTab] = useState<Tab>(tabNow);
   const practising = !game.login;
@@ -223,8 +213,7 @@ function Play({ country, photos, plan, stored, language, onLanguage, look, choos
             </div>
           </div>
           <section className="view" aria-label={t.game.tree}>
-            {chooser}
-            <Explorer key={`${look.islands}/${look.seed}/${look.finds}`} view={whole} layout={layout} focus={focus} unlocked={seen} found={found} sought={sought} onOpen={open} onGo={setFocus} insideOf={insideOf} outsideOf={outsideOf} />
+            <Explorer view={whole} layout={layout} focus={focus} unlocked={seen} found={found} sought={sought} onOpen={open} onGo={setFocus} insideOf={insideOf} outsideOf={outsideOf} />
             <GroupTeaser taxon={focus} view={whole} onOpen={() => openGroup(focus)} />
             <Legend />
           </section>

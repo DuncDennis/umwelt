@@ -99,7 +99,7 @@ The pixels of the game are hexagons. Only the photos of species are smooth.
 
 ### The shape of the world
 
-`apps/web/src/world/plan.ts` grows the continents. It takes about a second, so the result is stored in `apps/web/public/data/CE-world.json`. `SIDE` in that file puts the plants on the left or on the right, and `OCEAN` is the width of the water between the kingdoms. Run this after a change to the species data or to the shape, or a test fails:
+`apps/web/src/world/plan.ts` grows the continents. It takes about a second, so the result is stored in `apps/web/public/data/CE-world.json`. `SEED` in that file gives another map by the same rules, `SIDE` puts the plants on the left or on the right, and `OCEAN` is the width of the water between the kingdoms. Run this after a change to the species data or to the shape, or a test fails:
 
 ```sh
 npm run world -w @umwelt/web
