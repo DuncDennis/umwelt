@@ -3,6 +3,7 @@
  * Run it after changing a drawing or woodcut.json:
  *   npm run woodcuts -w @umwelt/web
  * Names of groups after `--`, as in `-- Aves Mammalia`, print only those, which is quick while drawing.
+ * The name `logo` prints the logo and the app icons.
  * It writes the icons of the groups and the lock to src/hex/woodcuts, the app icons to public and the logo to art.
  *
  * A drawing is flat. Its colours only name the surfaces, see SURFACES.
@@ -236,7 +237,7 @@ for (const [group, { drawing, kingdom, ...options }] of Object.entries(groups)) 
   }
 }
 
-if (only.length > 0) process.exit();
+if (only.length > 0 && !only.includes("logo")) process.exit();
 
 /** The three kingdoms in three hexagons that touch: one above, two below. */
 function emblem(half, simple) {
@@ -249,7 +250,8 @@ function emblem(half, simple) {
   });
 }
 
-const NIGHT = "#190b26";
+/** The light background of the cards, --paper in game.css. */
+const LIGHT = "#eee6fa";
 const square = (cells, room, ground) => {
   const [xs, ys] = [cells.map(([q, r]) => W * (q + r / 2)), cells.map(([, r]) => 1.5 * r)];
   const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
@@ -259,9 +261,9 @@ const square = (cells, room, ground) => {
 const site = new URL("../public/", here);
 const [fine, plain] = [emblem(27, false), emblem(17, true)];
 save(new URL("../../../art/logo.png", here), square(fine, 1.02), 960);
-save(new URL("icon-512.png", site), square(fine, 1.16, NIGHT), 512);
-save(new URL("icon-192.png", site), square(plain, 1.14, NIGHT), 192);
-save(new URL("apple-touch-icon.png", site), square(plain, 1.16, NIGHT), 180);
-save(new URL("icon-maskable-512.png", site), square(fine, 1.5, NIGHT), 512);
+save(new URL("icon-512.png", site), square(fine, 1.16, LIGHT), 512);
+save(new URL("icon-192.png", site), square(plain, 1.14, LIGHT), 192);
+save(new URL("apple-touch-icon.png", site), square(plain, 1.16, LIGHT), 180);
+save(new URL("icon-maskable-512.png", site), square(fine, 1.5, LIGHT), 512);
 save(new URL("favicon.png", site), square(plain, 1), 128);
 console.log(`${Object.keys(groups).length} woodcuts and the logo`);
