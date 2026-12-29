@@ -180,7 +180,7 @@ export const en = {
     again: "You had found this species before.",
     observations: (count: number) => `${number(count)} new observations.`,
     next: "Next find",
-    toSpecies: "Go to species card",
+    toSpecies: "Go to card",
   },
 
   finds: {

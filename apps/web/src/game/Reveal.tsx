@@ -66,7 +66,7 @@ export function Reveal({ news, start, viewOf, onSpecies, onClose }: {
     </div>
   );
   const content = card
-    ? <Card key={open} find={card} known={seen.has(open)} viewOf={viewOf}>{actions}</Card>
+    ? <Card key={open} find={card} known={seen.has(open)} alone={tabs === 1} viewOf={viewOf}>{actions}</Card>
     : (
       <div className="result">
         <h2>{t.reveal.others(others.length)}</h2>
@@ -88,9 +88,10 @@ export function Reveal({ news, start, viewOf, onSpecies, onClose }: {
         <>
           <p className="count">{t.reveal.count(count)}</p>
           <div ref={strip} className="new-tabs" role="tablist" aria-label={t.reveal.count(count)} onKeyDown={onKeyDown}>
-            {cards.map(({ taxon }, tab) => (
-              <button key={taxon} {...tabProps(tab)} aria-label={nameOf(taxon)} title={nameOf(taxon)}>
+            {cards.map(({ taxon, finds }, tab) => (
+              <button key={taxon} {...tabProps(tab)} aria-label={finds.length > 1 ? `${nameOf(taxon)}, ${t.reveal.observations(finds.length)}` : nameOf(taxon)} title={nameOf(taxon)}>
                 <SpeciesIcon species={taxon} open={tab === open || seen.has(tab) ? 1 : 0} />
+                <Times count={finds.length} />
               </button>
             ))}
             {others.length > 0 && <button {...tabProps(cards.length)} aria-label={t.reveal.others(others.length)}>+{t.number(others.length)}</button>}
@@ -100,6 +101,12 @@ export function Reveal({ news, start, viewOf, onSpecies, onClose }: {
       )}
     </Sheet>
   );
+}
+
+/** The number of new observations of a species, on the corner of its hexagon. One is not worth a number. */
+function Times({ count }: { count: number }) {
+  const { t } = useApp();
+  return count > 1 && <span className="times" aria-hidden="true">{t.number(count)}</span>;
 }
 
 /** The groups that a new species unlocked, from the kingdom down, each with its icon. The small ones in a list are icons only. */
@@ -121,10 +128,12 @@ function Unlocked({ opened, small }: { opened: readonly number[]; small?: boolea
 }
 
 /** The moment of a find: the lineage lights up from kingdom to species while the picture opens. */
-function Card({ find: { taxon, finds, opened }, known, viewOf, children }: {
+function Card({ find: { taxon, finds, opened }, known, alone, viewOf, children }: {
   find: NewFind;
   /** Whether the player saw it a moment ago. */
   known: boolean;
+  /** Without tabs, the large picture has the number of observations. */
+  alone: boolean;
   viewOf: ViewOf;
   children: ReactNode;
 }) {
@@ -143,7 +152,7 @@ function Card({ find: { taxon, finds, opened }, known, viewOf, children }: {
 
   return (
     <>
-      <div className="portrait" onClick={() => setStep(path.length)}><SpeciesIcon species={taxon} frame={tierOf(viewOf(country.file.country.id), taxon)} open={share * share} /></div>
+      <div className="portrait" onClick={() => setStep(path.length)}><SpeciesIcon species={taxon} frame={tierOf(viewOf(country.file.country.id), taxon)} open={share * share} />{alone && <Times count={finds.length} />}</div>
       {!done && (
         <ol className="branch">
           {path.map((above, i) => (
