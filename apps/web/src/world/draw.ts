@@ -36,8 +36,6 @@ export interface Picture extends Omit<Scene, "regions"> {
   averages: Tints;
   /** How dark a locked group inside an unlocked region is, see darknessOf. */
   darkness: (group: number) => number;
-  /** From the middle of a picture to a corner, with 1 for a hexagon of the map. */
-  pictureSize: number;
   /** Null while the picture loads, and when finds are shown as white dots. */
   pictureOf: (species: number) => Tile[] | null;
   /** The frame for the rarity of a species, or null where none shows. */
@@ -68,7 +66,7 @@ export function drawWorld(
   context: CanvasRenderingContext2D,
   density: number,
   from: Camera,
-  { speciesAt, depth, camera, grounds, glow, patches, tints, averages, darkness, branch, twig, single, pictureSize, pictureOf, frameOf }: Picture,
+  { speciesAt, depth, camera, grounds, glow, patches, tints, averages, darkness, branch, twig, single, pictureOf, frameOf }: Picture,
 ) {
   context.fillStyle = SEA;
   context.fillRect(0, 0, context.canvas.width, context.canvas.height);
@@ -175,8 +173,8 @@ export function drawWorld(
   if (single) outline((cell) => Math.min(branch[cell]!, 0), INK, 0.36);
   outline(() => 0, INK, Math.max(1.1 / pixels, 0.2), true);
 
-  // Finds come last. From afar they are drawn larger, like the towns on a map, or they would be too small to see.
-  const dot = Math.max(0.8, 2.6 / pixels);
+  // Finds come last. None is larger than its hexagon. From afar it is white up to the edge, or it would be too small to see.
+  const dot = Math.max(0.8, Math.min(0.94, 2.6 / pixels));
   const pictures: [cell: number, tiles: Tile[]][] = [];
   for (const cell of land) {
     const species = speciesAt[cell]!;
@@ -186,12 +184,12 @@ export function drawWorld(
       pictures.push([cell, tiles]);
       continue;
     }
-    fill(INK, [cell], dot + 1.2 / pixels);
+    fill(INK, [cell], Math.min(1, dot + 1.2 / pixels));
     fill(shade(grounds[species]!, FOUND, 0), [cell], dot);
   }
   for (const [cell, tiles] of pictures) {
-    fill(INK, [cell], pictureSize * 0.97);
-    const size = frameOf(speciesAt[cell]!) ? FRAMED * INSIDE_FRAME * 0.97 : pictureSize * 0.9;
+    fill(INK, [cell], 0.97);
+    const size = frameOf(speciesAt[cell]!) ? FRAMED * INSIDE_FRAME * 0.97 : 0.9;
     drawPicture(context, tiles, X[cell]!, Y[cell]!, size, ringsIn(tiles.length));
   }
   for (const cell of land) {

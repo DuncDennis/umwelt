@@ -3,19 +3,12 @@ import { STEPS, X, Y } from "./grid";
 import type { Layout } from "./layout";
 import { FOUND } from "./light";
 
-/** The finds in view that show a picture. None covers another one, and those without room stay dots. */
-export function pickPictures({ cellOf }: Layout, glow: Uint8Array, camera: Camera, aspect: number, size: number): Set<number> {
+/** The finds in view, which show their picture. */
+export function pickPictures({ cellOf }: Layout, glow: Uint8Array, camera: Camera, aspect: number): Set<number> {
   const picked = new Set<number>();
-  // Hexagons with a point at the top touch at this distance, measured across the closest pair of sides.
-  const apart = Math.sqrt(3) * size * 0.99;
-  const gap = (dx: number, dy: number) => Math.max(Math.abs(dx), Math.abs(dx) / 2 + (Math.abs(dy) * Math.sqrt(3)) / 2);
-  const middles: [x: number, y: number][] = [];
   cellOf.forEach((cell, species) => {
     if (cell < 0 || glow[species] !== FOUND) return;
-    const [x, y] = [X[cell]!, Y[cell]!];
-    if (Math.abs(x - camera.x) > camera.reach + size || Math.abs(y - camera.y) > camera.reach * aspect + size) return;
-    if (size > 1 && middles.some(([mx, my]) => gap(mx - x, my - y) < apart)) return;
-    middles.push([x, y]);
+    if (Math.abs(X[cell]! - camera.x) > camera.reach + 1 || Math.abs(Y[cell]! - camera.y) > camera.reach * aspect + 1) return;
     picked.add(species);
   });
   return picked;

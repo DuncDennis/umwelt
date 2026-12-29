@@ -35,8 +35,8 @@ interface Props {
   stage: Stage;
 }
 
-/** Pictures have at least this many pixels from the middle to a corner. In large orders they cover some hexagons around theirs. */
-const PICTURE_FROM = 9;
+/** Finds show their picture where a hexagon has at least this many pixels from the middle to a corner. In smaller ones they are white. */
+const PICTURE_FROM = 5;
 /** Rings of facets in a picture, and pixels per ring. */
 const LEAST_RINGS = 4;
 const MOST_RINGS = 28;
@@ -83,14 +83,13 @@ export const Level = memo(function Level({ group, sight, view, layout, unlocked,
 
   const sketch = useMemo(() => {
     const pixels = width / 2 / camera.reach;
-    const pictureSize = Math.max(1, PICTURE_FROM / pixels);
-    const rings = Math.max(LEAST_RINGS, Math.min(MOST_RINGS, Math.round((pictureSize * pixels) / RING)));
+    const rings = Math.max(LEAST_RINGS, Math.min(MOST_RINGS, Math.round(pixels / RING)));
     const { regions: _, ...land } = scene;
     // Where every region is a species, the frames show how rare each one is.
     const framed = scene.single ? speciesBelow(country, view, group).filter((species) => glow[species] !== OUTSIDE && isNamed(country, unlocked, species)) : [];
     return {
-      ...land, camera, cover, glow, patches, pictureSize, rings,
-      picked: pictured ? pickPictures(layout, glow, camera, height / width, pictureSize) : new Set<number>(),
+      ...land, camera, cover, glow, patches, rings,
+      picked: pictured && pixels >= PICTURE_FROM ? pickPictures(layout, glow, camera, height / width) : new Set<number>(),
       frames: new Map(framed.map((species) => [species, tierOf(view, species)])),
       width: Math.round(width * density()), height: Math.round(height * density()), density: density(),
     };
