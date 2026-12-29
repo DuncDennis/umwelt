@@ -1,4 +1,4 @@
-# 15. Zooming snaps from level to level
+# 17. Zooming snaps from level to level
 
 Date: 2026-12-29
 
