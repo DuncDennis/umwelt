@@ -1,5 +1,5 @@
 import { RANKS, isTypical, unlock, type Path } from "@umwelt/game-core";
-import { countryOf, isSpecies, isState, lineage, oneIn, presentChildren, recordsByRegion, settle, type Area, type AreaView, type Country } from "../data/country";
+import { ROOT, countryOf, isSpecies, isState, lineage, oneIn, presentChildren, recordsByRegion, settle, type Area, type AreaView, type Country } from "../data/country";
 
 /** A photo of an observation. Its author is the player. */
 export interface OwnPhoto {
@@ -87,6 +87,77 @@ export function placesOf(country: Country, finds: readonly Pick<SavedFind, "area
   const visited = (areas: readonly Area[]) => areas.filter(({ id }) => counts.has(id)).sort((a, b) => counts.get(b.id)! - counts.get(a.id)!);
   const states = visited(country.regions.filter(({ id }) => isState(id)));
   return visited(country.countries).flatMap((place) => [place, ...states.filter(({ id }) => countryOf(id) === place.id)]);
+}
+
+/** What the list of finds follows: the levels of the tree of life, the dates or the places of the observations. */
+export const ORDERS = ["level", "time", "place"] as const;
+export type Order = (typeof ORDERS)[number];
+
+/** Species with a common heading in the list of finds. */
+export interface Section {
+  /** A year or month as in 2026 and 2026-12, or the id of a country or state. Null when iNaturalist hides it. */
+  key: string | null;
+  /** Position of each species, those observed last first. */
+  species: number[];
+}
+
+/** The observations of species in a group with the position of the species, the last ones first. Those without a date come at the end. */
+function lastFirst(country: Country, group: number, finds: readonly SavedFind[]): { species: number; find: SavedFind }[] {
+  return finds
+    .map((find) => ({ species: country.positionOf.get(find.taxon)!, find }))
+    .filter(({ species }) => group === ROOT || lineage(country, species).includes(group))
+    .sort((a, b) => (b.find.on ?? "").localeCompare(a.find.on ?? "") || (b.find.observation ?? 0) - (a.find.observation ?? 0));
+}
+
+const add = (sections: Map<string | null, Set<number>>, key: string | null, species: number) =>
+  sections.set(key, (sections.get(key) ?? new Set()).add(species));
+const listed = (sections: ReadonlyMap<string | null, ReadonlySet<number>>): Section[] =>
+  [...sections].map(([key, species]) => ({ key, species: [...species] }));
+
+/** The years with finds in a group, each with its months, the last ones first. A species stands once, at its last observation. */
+export function timesOf(country: Country, group: number, finds: readonly SavedFind[]): (Section & { parts: Section[] })[] {
+  const last = new Map<number, string | null>();
+  for (const { species, find } of lastFirst(country, group, finds)) if (!last.has(species)) last.set(species, find.on);
+  const [years, months] = [new Map<string | null, Set<number>>(), new Map<string | null, Set<number>>()];
+  for (const [species, on] of last) {
+    add(years, on && on.slice(0, 4), species);
+    if (on) add(months, on.slice(0, 7), species);
+  }
+  const parts = listed(months);
+  return listed(years).map((year) => ({ ...year, parts: year.key === null ? [] : parts.filter(({ key }) => key!.startsWith(year.key!)) }));
+}
+
+/**
+ * The countries with finds in a group, each with its states, those with the most observations first.
+ * A species stands in every place where it was observed. Hidden places come at the end.
+ */
+export function sitesOf(country: Country, group: number, finds: readonly SavedFind[]): (Section & { parts: Section[] })[] {
+  const inside = lastFirst(country, group, finds);
+  const sites = new Map<string | null, Set<number>>();
+  /** Species of which only the country is known. */
+  const vague = new Map<string | null, Set<number>>();
+  for (const { species, find: { area } } of inside) {
+    add(sites, area && countryOf(area), species);
+    if (area) add(isState(area) ? sites : vague, area, species);
+  }
+  const section = (key: string | null, from = sites): Section[] => (from.has(key) ? [{ key, species: [...from.get(key)!] }] : []);
+  const places = placesOf(country, inside.map(({ find }) => find)).map(({ id }) => id);
+  return [...places.filter((id) => !isState(id)), null].flatMap((id) => {
+    const states = places.filter((place) => isState(place) && countryOf(place) === id).flatMap((place) => section(place));
+    const rest = states.length > 0 ? section(id, vague).map(({ species }) => ({ key: null, species })) : [];
+    return section(id).map((site) => ({ ...site, parts: [...states, ...rest] }));
+  });
+}
+
+/**
+ * The group whose icon marks a species in the list while a group is open: the one it belongs to on the next level.
+ * All life and the levels above the class show the class. A genus has no level below it with an icon and shows itself.
+ */
+export function markOf(country: Country, group: number, species: number): number {
+  const { file: { ranks, taxa } } = country;
+  const level = Math.max(ranks.indexOf("class"), group === ROOT ? 0 : taxa.rank[group]! + 1);
+  const groups = lineage(country, species).slice(0, -1);
+  return groups.find((step) => taxa.rank[step]! >= level) ?? groups.at(-1)!;
 }
 
 export type ViewOf = (area: string) => AreaView;

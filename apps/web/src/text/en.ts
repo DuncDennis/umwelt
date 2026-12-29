@@ -186,6 +186,12 @@ export const en = {
     label: "Finds",
     nothing: "Nothing found yet",
     count: (count: number) => `${number(count)} species found`,
+    sortBy: "Sort by",
+    orders: { level: "Level", time: "Time", place: "Place" },
+    /** From 2026-12. */
+    month: (month: string) => new Date(`${month}-01T12:00`).toLocaleDateString("en-GB", { month: "long", year: "numeric" }),
+    /** Only the country of these finds is known. */
+    noRegion: "Region unknown",
     empty: "Every species you find shows up here, once iNaturalist has confirmed it. The account button at the top adds your username.",
     emptyPractice: "Every species you add shows up here.",
     toAdd: "Add practice finds",
