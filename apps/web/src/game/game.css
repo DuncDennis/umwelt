@@ -354,12 +354,22 @@ h1 .hex-text { height: 25px; }
 .new-tabs ~ div .portrait { width: min(220px, 52vw); }
 .new-tabs [aria-selected="true"] { border-color: #ff6a45; color: #fff; }
 .new-tabs button:focus-visible { outline-color: #fff; outline-offset: -2px; }
-.others li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid #45305f; }
+.others > li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid #45305f; }
 .others i { color: #b9a3d8; }
 .others b { color: #ff8d6f; }
+/* The groups that a find unlocked: three in a row, and centred if there are fewer. */
+.unlocked { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 8px; }
+.unlocked li { display: grid; justify-items: center; align-content: start; width: calc((100% - 16px) / 3); font-weight: 600; line-height: 1.2; text-align: center; hyphens: auto; overflow-wrap: anywhere; }
+.unlocked .emblem { width: 52px; margin-bottom: 4px; }
+.unlocked small { font-weight: 400; text-transform: capitalize; }
+.unlocked.small { flex-wrap: nowrap; gap: 2px; margin-left: auto; }
+.unlocked.small li { width: 30px; }
+.unlocked.small .emblem { width: 30px; margin: 0; }
 .result { display: grid; gap: 14px; animation: appear 300ms both; }
 /* It stays in sight when the page of a find is longer than the screen. */
-.result .primary { position: sticky; bottom: env(safe-area-inset-bottom); width: 100%; }
+.result .actions { position: sticky; bottom: env(safe-area-inset-bottom); display: flex; gap: 6px; background: var(--night); }
+.actions > * { flex: 1; padding: 6px 18px; line-height: 1.15; }
+.actions .quiet { color: var(--ink); }
 .reveal .typical { background: #45305f; }
 
 label { display: block; font-weight: 600; }

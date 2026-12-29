@@ -38,7 +38,7 @@ The state of a game is a function of the player's public iNaturalist records and
 
 Only a species that the community has confirmed counts. Everything else stays out of sight. New finds are celebrated when they appear.
 
-All new finds share one page, with a tab for each species. Those that unlock most come first, and species that were known before come last. After a long absence there can be hundreds: twelve get a tab of their own, and one more tab lists the others. The first visit to an account shows its world without this page. See `apps/web/src/game/Reveal.tsx`.
+All new finds share one page, with a tab for each species. Those that unlock most come first, and species that were known before come last. After a long absence there can be hundreds: twelve get a tab of their own, and one more tab lists the others. Every new species also shows the groups that it unlocked, each with its icon. A button leads to the card of the species, and closing that card leads back while there are other new finds. The first visit to an account shows its world without this page. See `apps/web/src/game/Reveal.tsx`.
 
 The Finds page shows the species found in the group that is open on the map, and follows the map from level to level. They stand in the order of the tree: relatives together, the larger groups first. The headings are the next one or two levels, and each opens its group. On a wide screen the finds are always beside the map.
 
