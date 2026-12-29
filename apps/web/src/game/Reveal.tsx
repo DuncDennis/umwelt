@@ -13,7 +13,11 @@ import { Rarity } from "./Rarity";
 import { Sheet } from "./Sheet";
 import { useDeck } from "./useDeck";
 
-const STEP_MS = 340;
+/** After the mist has begun to dissolve, the name follows. Then the levels come one after the other. */
+const MIST_MS = 950;
+const STEP_MS = 280;
+/** Without a connection the photo may never come, and the card goes on without it. */
+const WAIT_MS = 3000;
 /** So many species get a card of their own. A long absence can bring hundreds, and the last card lists the others. */
 const MOST_TABS = 12;
 
@@ -92,9 +96,9 @@ export function Reveal({ news, covered, viewOf, onSpecies, onClose }: {
         {cards.map((find, tab) => (
           <div key={find.taxon} className="find-card" data-top={tab === open || undefined} {...panelProps(tab)} style={looksOf(rarityOf(find.taxon), inkOf(find.taxon))}>
             <Card find={find} active={tab === open} known={seen.has(tab)} alone={tabs === 1} viewOf={viewOf} onPlayed={onPlayed} onSpecies={() => {
-                  onPlayed();
-                  onSpecies(find.taxon);
-                }} />
+              onPlayed();
+              onSpecies(find.taxon);
+            }} />
             <span className="shade" />
           </div>
         ))}
@@ -106,7 +110,7 @@ export function Reveal({ news, covered, viewOf, onSpecies, onClose }: {
                 {others.map(({ taxon, opened }) => (
                   <li key={taxon}>
                     <BothNames species={taxon} />
-                    <Unlocked opened={opened} small />
+                    <Unlocked opened={opened} />
                     {opened.length > 0 && <b>{t.reveal.new}</b>}
                   </li>
                 ))}
@@ -133,25 +137,22 @@ function Times({ count }: { count: number }) {
   return count > 1 && <span className="times" aria-hidden="true">{t.number(count)}</span>;
 }
 
-/** The groups that a new species unlocked, from the kingdom down, each with its icon. The small ones in a list are icons only. */
-function Unlocked({ opened, small }: { opened: readonly number[]; small?: boolean }) {
+/** The groups that a species in the list of the others unlocked, from the kingdom down. */
+function Unlocked({ opened }: { opened: readonly number[] }) {
   const { country, language, t } = useApp();
   const groups = opened.map((id) => country.positionOf.get(id)!).filter((taxon) => !isSpecies(country, taxon));
   if (groups.length === 0) return null;
   return (
-    <ul className={small ? "unlocked small" : "unlocked"} aria-label={t.reveal.groups}>
+    <ul className="unlocked" aria-label={t.reveal.groups}>
       {groups.map((taxon) => {
-        const rank = t.ranks[country.file.taxa.rank[taxon]!]!;
-        const name = shortName(commonName(country, taxon, language), language);
-        return small
-          ? <li key={taxon} role="img" aria-label={`${rank}: ${name}`} title={`${rank}: ${name}`}><Emblem taxon={taxon} /></li>
-          : <li key={taxon}><Emblem taxon={taxon} /><small>{rank}</small><span>{name}</span></li>;
+        const label = `${t.ranks[country.file.taxa.rank[taxon]!]}: ${shortName(commonName(country, taxon, language), language)}`;
+        return <li key={taxon} role="img" aria-label={label} title={label}><Emblem taxon={taxon} /></li>;
       })}
     </ul>
   );
 }
 
-/** The moment of a find: the lineage lights up from kingdom to species while the picture opens. It waits until its card is on top. */
+/** The moment of a find: the mist before the photo dissolves, and the levels of the species light up from the kingdom down. It waits until its card is on top. */
 function Card({ find: { taxon, finds, opened }, active, known, alone, viewOf, onPlayed, onSpecies }: {
   find: NewFind;
   active: boolean;
@@ -165,20 +166,28 @@ function Card({ find: { taxon, finds, opened }, active, known, alone, viewOf, on
 }) {
   const { country, language, t } = useApp();
   const { taxa } = country.file;
-  const path = lineage(country, taxon);
+  const levels = lineage(country, taxon).filter((step) => step !== taxon);
+  /** The mist, the name, each level, and the rarity. */
+  const steps = levels.length + 2;
   const [calm] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
   const [played, setStep] = useState(0);
-  const step = known || calm ? path.length : played;
-  const done = step >= path.length;
+  /** Whether the mist has begun to dissolve. It waits for the photo. */
+  const [lifting, setLifting] = useState(false);
+  // Also the card that is on top from the start begins behind the mist.
+  const [open, setOpen] = useState(known || calm);
+  useEffect(() => {
+    if (active) setOpen(true);
+  }, [active]);
+  const step = known || calm ? steps : played;
+  const done = step >= steps;
   useEffect(() => {
     if (done || !active) return;
-    const timer = setTimeout(() => setStep(step + 1), STEP_MS);
+    const timer = setTimeout(() => setStep(step + 1), step > 0 ? STEP_MS : lifting ? MIST_MS : WAIT_MS);
     return () => clearTimeout(timer);
-  }, [step, done, active]);
+  }, [step, done, active, lifting]);
   useEffect(() => {
     if (done && active && !known) onPlayed();
   }, [done, active, known, onPlayed]);
-  const share = Math.min(1, step / path.length);
   // The card of the species shows this photo at once, instead of a moment after it has opened.
   useEffect(() => {
     if (active) defaultPhoto(taxa.id[taxon]!).then((photo) => photo && (new Image().src = sizedUrl(photo.url, "medium")), () => {});
@@ -195,32 +204,29 @@ function Card({ find: { taxon, finds, opened }, active, known, alone, viewOf, on
     <div className="face">
       {/* What does not fit on the screen scrolls inside the card, and the button stays in sight. */}
       <div ref={story} className="story" tabIndex={-1}>
-        <div className="portrait" onClick={() => active && setStep(path.length)}>
-          <SpeciesIcon species={taxon} frame={tierOf(viewOf(country.file.country.id), taxon)} open={share * share} />
+        <div className="portrait" onClick={() => active && setStep(steps)}>
+          <SpeciesIcon species={taxon} frame={tierOf(viewOf(country.file.country.id), taxon)} open={open ? 1 : 0} onLift={() => setLifting(true)} />
           {alone && <Times count={finds.length} />}
         </div>
-        {!done && (
-          <ol className="branch">
-            {path.map((above, i) => (
-              <li key={above} className={i < step ? "lit" : undefined}>
-                <span className="sign">{i < step && <Emblem taxon={above} />}</span>
-                <small>{t.ranks[taxa.rank[above]!]}</small>
-                <span>{i < step ? shortName(commonName(country, above, language), language) : "…"}</span>
-                {i < step && opened.includes(taxa.id[above]!) && <b>{t.reveal.new}</b>}
-              </li>
-            ))}
-          </ol>
-        )}
-        {/* It takes its place from the start, so that the cards keep their height. */}
-        <div className={done ? "result" : "result waiting"}>
+        {/* Everything has its place from the start, and only becomes visible. So nothing moves, and the end is what stays. */}
+        <div className={step > 0 ? "shown" : undefined}>
           <h2>{commonName(country, taxon, language)}</h2>
           <p>
             {opened.length > 0 ? t.reveal.unlocked(opened.length - 1) : t.reveal.again}
             {finds.length > 1 && ` ${t.reveal.observations(finds.length)}`}
           </p>
-          <Unlocked opened={opened} />
-          <Rarity species={taxon} finds={finds} viewOf={viewOf} />
         </div>
+        <ol className="found-levels">
+          {levels.map((level, i) => (
+            <li key={level} className={step > i + 1 ? "shown" : undefined}>
+              <Emblem taxon={level} />
+              <small>{t.ranks[taxa.rank[level]!]}</small>
+              <span>{shortName(commonName(country, level, language), language)}</span>
+              {opened.includes(taxa.id[level]!) && <b>{t.reveal.new}</b>}
+            </li>
+          ))}
+        </ol>
+        <div className={done ? "shown" : undefined}><Rarity species={taxon} finds={finds} viewOf={viewOf} /></div>
       </div>
       {/* On a card below, a click brings the card up instead. */}
       <button type="button" className="primary" tabIndex={active ? 0 : -1} onClick={() => active && onSpecies()}>{t.reveal.toSpecies}</button>

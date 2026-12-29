@@ -3,6 +3,7 @@ import { ROOT, commonName, lineage, outOf, presentChildren, settle, shortName, s
 import { useCountry, type Loaded } from "../data/load";
 import { prepareDefaultPhotos } from "../data/defaultPhoto";
 import { ONLINE } from "../host";
+import { prepareMist } from "../hex/mist";
 import { HexText } from "../hex/HexShape";
 import { TEXTS, useLanguage } from "../text";
 import { AppContext, useApp } from "../ui/app";
@@ -104,6 +105,8 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
     setPanel({ kind: "reveal", news: celebrations });
     celebrated();
   }, [celebrations, panel, celebrated]);
+
+  useEffect(() => void prepareMist(), []);
 
   useEffect(() => {
     const follow = () => setTab(tabNow());
