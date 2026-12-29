@@ -42,7 +42,7 @@ All new finds share one page, with a tab for each species. Those that unlock mos
 
 The Finds page shows the species found in the group that is open on the map, and follows the map from level to level. They stand in the order of the tree: relatives together, the larger groups first. The headings are the next one or two levels, and each opens its group. On a wide screen the finds are always beside the map.
 
-Three buttons at the top choose the order: by level as described, by time or by place. By time, a species stands once, in the month of its last observation, the last ones first. By place, it stands in every country and state where it was observed, those with the most observations first. The headings then say nothing about the tree, so each picture has a small icon in its corner. It is that of the group on the next level below the open one: the order while a class is open, for example. For all life, a kingdom and a phylum it is the class. See `timesOf`, `sitesOf` and `markOf` in `apps/web/src/game/finds.ts`.
+Three buttons at the top choose the order: by level as described, by time or by place. By time, a species stands once, in the month of its last observation, the last ones first. By place, it stands in every country and state where it was observed, those with the most observations first. The headings then say nothing about the tree, so each picture has a small icon in its corner. It is that of the group on the next level below the open one: the kingdom for all life, the phylum while a kingdom is open, and so on. See `timesOf`, `sitesOf` and `markOf` in `apps/web/src/game/finds.ts`.
 
 ### Accounts
 

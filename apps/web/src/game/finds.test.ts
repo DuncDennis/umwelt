@@ -147,9 +147,9 @@ describe("the finds by time and place", () => {
     expect(timesOf(country, named("Fungi"), finds)).toEqual([]);
   });
 
-  it("have the icon of their class, or of the next level in a smaller group", () => {
+  it("have the icon of the next level below the open group", () => {
     const mark = (group: number) => taxa.name[markOf(country, group, named("Turdus merula"))];
     expect([ROOT, named("Animalia"), named("Chordata"), named("Aves"), named("Passeriformes"), named("Turdidae"), named("Turdus")].map(mark))
-      .toEqual(["Aves", "Aves", "Aves", "Passeriformes", "Turdidae", "Turdus", "Turdus"]);
+      .toEqual(["Animalia", "Chordata", "Aves", "Passeriformes", "Turdidae", "Turdus", "Turdus"]);
   });
 });
