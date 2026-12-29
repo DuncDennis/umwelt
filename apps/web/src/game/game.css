@@ -121,11 +121,18 @@ h1 .hex-text { height: 25px; }
 .world { position: relative; height: max(400px, 100svh - 279px); }
 @media (max-width: 899px) { .world { left: 50%; translate: -50%; width: min(100% + 32px, 62svh); height: auto; aspect-ratio: 5 / 6; } }
 .ground { position: absolute; inset: 0; overflow: hidden; isolation: isolate; background: oklch(0.27 0.065 282); touch-action: pan-y; }
-/* The cut corners lie on top. Cutting the moving layers themselves would cost time in every frame of a zoom. */
-.ground::after {
-  content: ""; position: absolute; inset: 0; background: var(--ground); pointer-events: none;
-  clip-path: polygon(0 0, 22px 0, 0 13px, 0 calc(100% - 13px), 22px 100%, calc(100% - 22px) 100%, 100% calc(100% - 13px), 100% 13px, calc(100% - 22px) 0, 100% 0, 100% 100%, 0 100%);
+/* The cut corners lie on top. Cutting the moving layers themselves would cost time in every frame of a zoom. They reach a
+   pixel beyond the map, because its edge can lie between two pixels and would show there as a thin line. On a phone the
+   sides are those of the screen, and a pixel more would make the page wider. */
+.world::after {
+  --side: 0px;
+  content: ""; position: absolute; inset: -1px calc(-1 * var(--side)); background: var(--ground); pointer-events: none;
+  clip-path: polygon(
+    0 0, calc(22px + var(--side)) 0, calc(22px + var(--side)) 1px, var(--side) 14px, var(--side) calc(100% - 14px), calc(22px + var(--side)) calc(100% - 1px), calc(22px + var(--side)) 100%,
+    calc(100% - 22px - var(--side)) 100%, calc(100% - 22px - var(--side)) calc(100% - 1px), calc(100% - var(--side)) calc(100% - 14px), calc(100% - var(--side)) 14px, calc(100% - 22px - var(--side)) 1px, calc(100% - 22px - var(--side)) 0, 100% 0, 100% 100%, 0 100%
+  );
 }
+@media (min-width: 900px) { .world::after { --side: 1px; } }
 .ground.pointing { cursor: pointer; }
 .ground.leaving { cursor: zoom-out; }
 /* One layer for each level of the map. They only move and fade, which a phone does without drawing anything again. */
