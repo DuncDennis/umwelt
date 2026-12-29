@@ -257,16 +257,16 @@ test("locked land is darker than any unlocked land of its kingdom", () => {
   }
 });
 
-test("pictures show only finds and never overlap, and up close every find has one", () => {
+test("every find in view has a picture, and nothing else has", () => {
   const beetles = speciesBelow(country, view, country.positionOf.get(47208)!);
   const camera = frame(beetles.map((species) => layout.cellOf[species]!), 1);
   const glow = glowOf(country, regionsOf(country, ROOT), new Set(beetles.filter((_, i) => i % 10 === 0)));
-  expect(pickPictures(layout, glow, camera, 1, 1).size).toBe(Math.ceil(beetles.length / 10));
-  const large = [...pickPictures(layout, glow, camera, 1, 3)];
-  expect(large.length).toBeGreaterThan(20);
-  expect(large.every((species) => glow[species] === FOUND)).toBe(true);
-  const middles = large.map((species) => layout.cellOf[species]!);
-  for (const a of middles) for (const b of middles) if (a !== b) expect(Math.hypot(X[a]! - X[b]!, Y[a]! - Y[b]!)).toBeGreaterThan(5.1);
+  const all = [...pickPictures(layout, glow, camera, 1)];
+  expect(all.length).toBe(Math.ceil(beetles.length / 10));
+  expect(all.every((species) => glow[species] === FOUND)).toBe(true);
+  const some = pickPictures(layout, glow, { ...camera, reach: camera.reach / 3 }, 1).size;
+  expect(some).toBeGreaterThan(0);
+  expect(some).toBeLessThan(all.length);
 });
 
 test("every region has a symbol that stays on its own land and lets it show", () => {
