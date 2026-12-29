@@ -125,7 +125,7 @@ export function drawWorld(
       // A locked group is one flat area, at any depth, so that the map is only as fine as what is unlocked.
       if (!flat.has(patch)) {
         const dark = glow[species] === LOCKED ? 1 : darkness(patch);
-        flat.set(patch, { style: shade(ground, LOCKED, averages.hue[patch]!, averages.light[patch]!, dark), cells: [] });
+        flat.set(patch, { style: shade(ground, LOCKED, averages.hue[patch]!, averages.light[patch]!, averages.chroma[patch]!, dark), cells: [] });
       }
       flat.get(patch)!.cells.push(cell);
       if (glow[species] === LOCKED) locked.push(cell);
@@ -137,10 +137,11 @@ export function drawWorld(
     const slope = hills(x / 13, y / 13, 81) - hills((x - 2) / 13, (y - 2) / 13, 81);
     const relief = Math.max(-1, Math.min(1, Math.round(slope * 6)));
     const lift = Math.round((tints.light[species]! + relief * 0.008) * 1000) / 1000;
-    const key = `${ground.hue}/${hue}/${lift}`;
+    const rich = tints.chroma[species]!;
+    const key = `${ground.hue}/${hue}/${lift}/${rich}`;
     let batch = batches.get(key);
     if (!batch) {
-      batch = { style: shade(ground, OPEN, hue, lift), shine: shade(ground, OPEN, hue, lift + 0.05), cells: [] };
+      batch = { style: shade(ground, OPEN, hue, lift, rich), shine: shade(ground, OPEN, hue, lift + 0.05, rich), cells: [] };
       batches.set(key, batch);
     }
     batch.cells.push(cell);

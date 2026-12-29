@@ -9,7 +9,7 @@ export const OPEN = 1;
 export const FOUND = 2;
 export const OUTSIDE = 3;
 
-/** The colour of a kingdom. */
+/** The usual colour of a kingdom. */
 export interface Ground {
   light: number;
   chroma: number;
@@ -19,12 +19,12 @@ export interface Ground {
   dusk: number;
 }
 
-const PLANTS: Ground = { light: 0.7, chroma: 0.16, hue: 145, dusk: 145 };
-/** By kingdom: animals are orange and yellow, plants green, fungi brown. */
+const PLANTS: Ground = { light: 0.66, chroma: 0.13, hue: 138, dusk: 138 };
+/** By kingdom: animals have the colours of fur, plants of leaves, and fungi of russulas and amethyst deceivers. */
 const GROUNDS: Record<number, Ground> = {
-  1: { light: 0.81, chroma: 0.16, hue: 80, dusk: 52 },
+  1: { light: 0.76, chroma: 0.13, hue: 62, dusk: 48 },
   47126: PLANTS,
-  47170: { light: 0.58, chroma: 0.09, hue: 70, dusk: 52 },
+  47170: { light: 0.64, chroma: 0.1, hue: 345, dusk: 345 },
 };
 
 export function groundOf(kingdom: number): Ground {
@@ -43,12 +43,12 @@ export function groundsOf(country: Country): Ground[] {
 export const STRIPES = { apart: 17, width: 7, ink: "#0000002e" } as const;
 
 /**
- * The colour of land in the open group. `dark` goes from 0 for the true colour to 1 for the locked regions of the
+ * The colour of land in the open group. `lift` and `rich` add lightness and chroma. `dark` goes from 0 for the true colour to 1 for the locked regions of the
  * current level, which are darker than any unlocked land of their kingdom.
  */
-export function shade({ light, chroma, dusk }: Ground, glow: number, hue: number, lift = 0, dark = glow === LOCKED ? 1 : 0): string {
+export function shade({ light, chroma, dusk }: Ground, glow: number, hue: number, lift = 0, rich = 0, dark = glow === LOCKED ? 1 : 0): string {
   if (glow === FOUND) return lch(0.97, 0.03, 95);
-  return lch(light * (1 - 0.38 * dark) + lift * (1 - 0.65 * dark), chroma * (1 - 0.42 * dark), hue + (dusk - hue) * 0.55 * dark);
+  return lch(light * (1 - 0.38 * dark) + lift * (1 - 0.9 * dark), (chroma + rich) * (1 - 0.42 * dark), hue + (dusk - hue) * 0.55 * dark);
 }
 
 /** The branch of the open group that each taxon belongs to, by position, or ROOT for the group itself and all outside it. */
@@ -105,22 +105,24 @@ export function isNamed(country: Country, unlocked: ReadonlySet<number>, taxon: 
 
 /** How the colour of each taxon differs from the usual one of its continent, by position. */
 export interface Tints {
-  /** Degrees on the colour circle. */
+  /** Degrees on the colour circle. Those of the fungi go on beyond 360, so that averages need no care. */
   hue: Float32Array;
   light: Float32Array;
+  chroma: Float32Array;
 }
 
-/**
- * What a group may add to the colour of the group above it, as degrees of hue and as lightness.
- * The steps get smaller from rank to rank, so a province always looks like a part of its country.
- */
-const STEPS_BY_RANK: Record<string, readonly (readonly [hue: number, light: number])[]> = {
-  phylum: [[0, 0], [-6, 0], [6, 0]],
-  class: [[0, 0], [-7, 0], [7, 0]],
-  order: [[-15, -0.035], [13, 0.03], [-2, 0.045], [5, -0.05], [-9, 0.012]],
-  family: [[-6, -0.034], [6, 0.034], [-5, 0.03], [6, -0.03], [0, 0]],
-  genus: [[-3, -0.02], [3, 0.02], [-3, 0.018], [3, -0.018], [0, 0]],
+type Colour = readonly [light: number, chroma: number, hue: number];
+const LEAVES: readonly Colour[] = [[0.67, 0.15, 139], [0.79, 0.15, 122], [0.56, 0.115, 148], [0.73, 0.1, 162], [0.64, 0.12, 126], [0.51, 0.085, 156]];
+/** The colours of the orders by kingdom, the ones for the largest orders first. Phyla and classes show no colour of their own. */
+const COUNTRIES: Record<number, readonly Colour[]> = {
+  // Fox, honey, squirrel, sand, wheat and bark
+  1: [[0.73, 0.145, 50], [0.83, 0.13, 82], [0.66, 0.135, 38], [0.87, 0.08, 84], [0.77, 0.14, 68], [0.62, 0.09, 52]],
+  47126: LEAVES,
+  47170: [[0.6, 0.125, 352], [0.74, 0.085, 368], [0.5, 0.095, 330], [0.67, 0.105, 312], [0.82, 0.05, 385], [0.57, 0.11, 374]],
 };
+/** What a family or a genus adds to the colour of the group above it. The steps are small, so a province always looks like a part of its country. */
+const FAMILY: readonly Colour[] = [[-0.022, 0, -2], [0.026, 0, 3], [0.004, 0, 0], [-0.04, 0, 0], [0.044, 0, 0]];
+const GENUS: readonly Colour[] = [[0, 0, 0], [0.018, 0, 2], [-0.018, 0, -2]];
 /** A degree of hue looks about as different as this much lightness. */
 const DEGREE = 0.0028;
 
@@ -129,6 +131,7 @@ export function tintsOf(country: Country, view: AreaView, { speciesAt, cellOf }:
   const { id, parent, rank } = country.file.taxa;
   const hue = new Float32Array(country.size);
   const light = new Float32Array(country.size);
+  const chroma = new Float32Array(country.size);
 
   /** For each pair of siblings, how many hexagons of them touch. */
   const borders = new Map<number, Map<number, number>>();
@@ -149,37 +152,45 @@ export function tintsOf(country: Country, view: AreaView, { speciesAt, cellOf }:
     }
   }
 
-  const spread = (taxon: number) => {
+  const ranks = country.file.ranks;
+  const [order, genus] = [ranks.indexOf("order"), ranks.indexOf("genus")];
+  const spread = (taxon: number, kingdom: number) => {
     if (isSpecies(country, taxon)) return;
-    const chosen = new Map<number, number>();
-    for (const child of presentChildren(country, view, taxon)) {
-      const steps = STEPS_BY_RANK[country.file.ranks[rank[child]!]!];
-      let best = 0;
-      if (steps) {
-        let least = Infinity;
-        steps.forEach(([h, l], i) => {
-          let price = 0;
-          for (const [beside, length] of borders.get(child) ?? []) {
-            const other = chosen.get(beside);
-            if (other !== undefined) price += length / (0.005 + Math.hypot((h - steps[other]![0]) * DEGREE, l - steps[other]![1]));
-          }
-          // Without a neighbour to differ from, all steps are used in turn.
-          price += ((i - chosen.size) % steps.length + steps.length) % steps.length;
-          if (price < least) [best, least] = [i, price];
-        });
-        chosen.set(child, best);
-      }
-      const [h, l] = steps?.[best] ?? [0, 0];
-      hue[child] = hue[taxon]! + h;
-      light[child] = light[taxon]! + l;
-      spread(child);
+    const children = presentChildren(country, view, taxon);
+    /** The place of each group among its siblings, from the largest one on. */
+    const place = new Map(children.map((child, i) => [child, i]));
+    const ground = groundOf(kingdom);
+    const chosen = new Map<number, Colour>();
+    for (const child of [...children].sort((a, b) => a - b)) {
+      const above: Colour = [light[taxon]!, chroma[taxon]!, hue[taxon]!];
+      const add = ([l, c, h]: Colour): Colour => [above[0] + l, above[1] + c, above[2] + h];
+      let own = above;
+      let choices: readonly Colour[] = [];
+      // A few families hang directly on a class. They are countries too.
+      if (rank[child]! >= order && rank[child]! <= genus && rank[taxon]! < order) {
+        choices = (COUNTRIES[kingdom] ?? LEAVES).map(([l, c, h]) => [l - ground.light, c - ground.chroma, h] as const);
+      } else if (rank[child] === genus) choices = GENUS.map(add);
+      else if (rank[child] === order + 1) choices = FAMILY.map(add);
+      let least = Infinity;
+      choices.forEach((choice, i) => {
+        // Without a neighbour to differ from, all colours are used in turn.
+        let price = (((i - place.get(child)!) % choices.length) + choices.length) % choices.length;
+        for (const [beside, length] of borders.get(child) ?? []) {
+          const other = chosen.get(beside);
+          if (other) price += length / (0.005 + Math.hypot((choice[2] - other[2]) * DEGREE, choice[0] - other[0], choice[1] - other[1]));
+        }
+        if (price < least) [own, least] = [choice, price];
+      });
+      if (choices.length > 0) chosen.set(child, own);
+      [light[child], chroma[child], hue[child]] = own;
+      spread(child, kingdom);
     }
   };
   for (const kingdom of presentChildren(country, view, ROOT)) {
     hue[kingdom] = groundOf(id[kingdom]!).hue;
-    spread(kingdom);
+    spread(kingdom, id[kingdom]!);
   }
-  return { hue, light };
+  return { hue, light, chroma };
 }
 
 /** The colours of all land. */
@@ -192,21 +203,20 @@ export interface Colours {
 export const coloursOf = (country: Country, view: AreaView, layout: Layout): Colours => ({ grounds: groundsOf(country), tints: tintsOf(country, view, layout) });
 
 /** The colour of a species where it is unlocked, without the relief of the land. */
-export const inkOf = ({ grounds, tints }: Colours, species: number): string => shade(grounds[species]!, OPEN, tints.hue[species]!, tints.light[species]!);
+export const inkOf = ({ grounds, tints }: Colours, species: number): string => shade(grounds[species]!, OPEN, tints.hue[species]!, tints.light[species]!, tints.chroma[species]!);
 
 /** The average colour of the species in each group. */
 export function averagesOf(country: Country, { cellOf }: Layout, tints: Tints): Tints {
   const { parent } = country.file.taxa;
   const count = new Float64Array(country.size);
-  const [hue, light] = [new Float64Array(country.size), new Float64Array(country.size)];
   for (let taxon = country.size - 1; taxon >= 0; taxon--) {
-    if (cellOf[taxon]! >= 0) [count[taxon], hue[taxon], light[taxon]] = [1, tints.hue[taxon]!, tints.light[taxon]!];
-    const above = parent[taxon]!;
-    if (above === ROOT) continue;
-    count[above]! += count[taxon]!;
-    hue[above]! += hue[taxon]!;
-    light[above]! += light[taxon]!;
+    if (cellOf[taxon]! >= 0) count[taxon] = 1;
+    if (parent[taxon] !== ROOT) count[parent[taxon]!]! += count[taxon]!;
   }
-  const mean = (sum: Float64Array) => Float32Array.from(sum, (value, taxon) => value / Math.max(1, count[taxon]!));
-  return { hue: mean(hue), light: mean(light) };
+  const mean = (values: Float32Array) => {
+    const sum = Float64Array.from(values, (value, taxon) => (cellOf[taxon]! >= 0 ? value : 0));
+    for (let taxon = country.size - 1; taxon >= 0; taxon--) if (parent[taxon] !== ROOT) sum[parent[taxon]!]! += sum[taxon]!;
+    return Float32Array.from(sum, (value, taxon) => value / Math.max(1, count[taxon]!));
+  };
+  return { hue: mean(tints.hue), light: mean(tints.light), chroma: mean(tints.chroma) };
 }
