@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useApp } from "../ui/app";
 import { shapeOf } from "./icons";
+import { woodcutOf } from "./woodcuts";
 import { cellOf, cellAt, hexPath, type Cell } from "./grid";
 
 interface Shape {
@@ -90,21 +91,19 @@ export function HexText({ text, rows = 19 }: { text: string; rows?: number }) {
   );
 }
 
-/** A padlock with a keyhole, as the horizontal positions of the hexagons in each row. */
-const LOCK = [[1.5, 2.5], [1, 3], [0.5, 3.5], [0, 1, 2, 3, 4], [0.5, 1.5, 2.5, 3.5], [0, 1, 3, 4], [0.5, 1.5, 2.5, 3.5], [0, 1, 2, 3, 4]];
-const LOCK_PATH = hexPath(LOCK.flatMap((row, i) => row.map((x) => cellAt(x - (i + 1) / 2, i + 1))), 0.98);
-
-/** Marks a region that is still locked. */
-export function HexLock() {
-  return <svg className="hex-lock" viewBox="-1.2 0.3 9.4 13" aria-hidden="true"><path d={LOCK_PATH} fill="currentColor" /></svg>;
+/** Marks a region that is still locked: a woodcut of a padlock. */
+export function HexLock({ fine }: { fine?: boolean }) {
+  return <img className="hex-lock" src={woodcutOf("locked", fine)} alt="" draggable={false} />;
 }
 
-/** The icon of a kingdom, phylum, class or order, made of hexagons. */
-export function HexIcon({ taxon, rows = 17 }: { taxon: number; rows?: number }) {
+/** The icon of a group: a woodcut for a kingdom or phylum, and a drawing in one colour for a class or order. `fine` is for sizes above 60 pixels. */
+export function HexIcon({ taxon, rows = 17, fine }: { taxon: number; rows?: number; fine?: boolean }) {
   const { country } = useApp();
   const name = country.file.taxa.name[taxon]!;
-  const source = shapeOf(name);
+  const woodcut = woodcutOf(name, fine);
+  const source = woodcut ? undefined : shapeOf(name);
   const shape = useShape(source ? `icon ${rows} ${name}` : null, () => traceIcon(source!, rows));
+  if (woodcut) return <img className="hex-icon woodcut" src={woodcut} alt="" draggable={false} />;
   if (!source) return null;
   return (
     <svg className="hex-icon" viewBox={shape?.box ?? "0 0 1 1"} aria-hidden="true">

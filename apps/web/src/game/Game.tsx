@@ -143,7 +143,7 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
     <AppContext value={app}>
       <div className="game" data-tab={tab}>
         <header>
-          <h1><HexText text="umwelt" rows={17} />{BETA && <span className="beta">Beta</span>}</h1>
+          <h1><img src={`${import.meta.env.BASE_URL}favicon.png`} alt="" width="42" height="42" /><HexText text="umwelt" rows={17} />{BETA && <span className="beta">Beta</span>}</h1>
           <button type="button" lang={language === "en" ? "de" : "en"} aria-label={t.switchLanguage} onClick={onLanguage}>
             {language.toUpperCase()}
           </button>

@@ -11,4 +11,6 @@ The app draws species from photos, as hexagons in 31 fixed inks (`apps/web/src/h
 
 ## Icons in the app
 
-The app shows icons, redrawn as hexagons in the game, from [game-icons.net](https://game-icons.net) by Lorc, Delapouite and contributors under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). `apps/web/icons/taxa.json` says which group has which icon. The icons in `apps/web/icons/own` are original and under CC BY 4.0.
+The kingdoms, the phyla, the lock and the logo are original woodcuts under CC BY 4.0. The drawings are in `apps/web/icons/woodcut`, and `npm run woodcuts -w @umwelt/web` prints them.
+
+For classes and orders the app shows icons, redrawn as hexagons in the game, from [game-icons.net](https://game-icons.net) by Lorc, Delapouite and contributors under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). `apps/web/icons/taxa.json` says which group has which icon. The icons in `apps/web/icons/own` are original and under CC BY 4.0.

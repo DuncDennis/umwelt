@@ -1,5 +1,7 @@
 # Umwelt
 
+<img src="art/logo.png" alt="The Umwelt logo: a stag, a tree and a fly agaric as woodcuts in three hexagons" width="240">
+
 Umwelt is a playful, educational game built around your iNaturalist account. Every species you observe unlocks its branch of the tree of life, drawn as a map of hexagons.
 
 An animal's *Umwelt* is the world as that animal perceives it, a term from the biologist Jakob von Uexküll.

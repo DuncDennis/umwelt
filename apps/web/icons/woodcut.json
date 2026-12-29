@@ -1,0 +1,28 @@
+{
+  "groups": {
+    "Animalia": { "drawing": "stag", "kingdom": "animals" },
+    "Arthropoda": { "drawing": "beetle", "kingdom": "animals" },
+    "Chordata": { "drawing": "owl", "kingdom": "animals" },
+    "Mollusca": { "drawing": "snail", "kingdom": "animals" },
+    "Annelida": { "drawing": "worm", "kingdom": "animals" },
+    "Cnidaria": { "drawing": "jellyfish", "kingdom": "animals" },
+    "Platyhelminthes": { "drawing": "flatworm", "kingdom": "animals" },
+    "Echinodermata": { "drawing": "starfish", "kingdom": "animals" },
+    "Bryozoa": { "drawing": "bryozoan", "kingdom": "animals" },
+    "Ctenophora": { "drawing": "combjelly", "kingdom": "animals" },
+    "Plantae": { "drawing": "tree", "kingdom": "plants" },
+    "Tracheophyta": { "drawing": "flower", "kingdom": "plants" },
+    "Bryophyta": { "drawing": "moss", "kingdom": "plants" },
+    "Marchantiophyta": { "drawing": "liverwort", "kingdom": "plants" },
+    "Anthocerotophyta": { "drawing": "hornwort", "kingdom": "plants" },
+    "Chlorophyta": { "drawing": "greenalga", "kingdom": "plants" },
+    "Charophyta": { "drawing": "stonewort", "kingdom": "plants" },
+    "Fungi": { "drawing": "agaric", "kingdom": "fungi" },
+    "Basidiomycota": { "drawing": "bolete", "kingdom": "fungi" },
+    "Ascomycota": { "drawing": "morel", "kingdom": "fungi" },
+    "Mucoromycota": { "drawing": "pinmould", "kingdom": "fungi" },
+    "Entomophthoromycota": { "drawing": "flyfungus", "kingdom": "fungi" },
+    "locked": { "drawing": "lock", "kingdom": "locked", "size": 0.62 }
+  },
+  "logo": ["Animalia", "Plantae", "Fungi"]
+}
