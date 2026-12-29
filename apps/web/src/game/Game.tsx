@@ -130,9 +130,9 @@ function Play({ country, photos, plan, stored, language, onLanguage, look, choos
   const whole = viewOf(country.file.country.id);
   const layout = useMemo(() => layoutOf(country, plan), [country, plan]);
   const land = useMemo(() => {
-    const colours = coloursOf(country, whole, layout, look.palette === "today" ? null : PALETTES[look.palette]);
-    return { colours, inkOf: (species: number) => inkOf(colours, species), backdrop: BACKDROPS[look.backdrop] };
-  }, [country, whole, layout, look.palette, look.backdrop]);
+    const colours = coloursOf(country, whole, layout, PALETTES.nature);
+    return { colours, inkOf: (species: number) => inkOf(colours, species), backdrop: BACKDROPS.water };
+  }, [country, whole, layout]);
   const app = useMemo(() => ({ country, photos, language, t, ...land }), [country, photos, language, t, land]);
   const openSpecies = useCallback((species: number) => setPanel({ kind: "species", species }), []);
   const openGroup = useCallback((taxon: number) => setPanel((panel) => ({ kind: "group", taxon, from: fromOf(panel) })), []);
@@ -225,7 +225,7 @@ function Play({ country, photos, plan, stored, language, onLanguage, look, choos
           </div>
           <section className="view" aria-label={t.game.tree}>
             {chooser}
-            <Explorer key={`${look.layout}/${look.palette}/${look.backdrop}/${look.finds}`} view={whole} layout={layout} focus={focus} unlocked={seen} found={found} sought={sought} onOpen={open} onGo={setFocus} insideOf={insideOf} outsideOf={outsideOf} />
+            <Explorer key={`${look.islands}/${look.spots}/${look.finds}`} view={whole} layout={layout} focus={focus} unlocked={seen} found={found} sought={sought} onOpen={open} onGo={setFocus} insideOf={insideOf} outsideOf={outsideOf} />
             <GroupTeaser taxon={focus} view={whole} onOpen={() => openGroup(focus)} />
             <Legend />
           </section>

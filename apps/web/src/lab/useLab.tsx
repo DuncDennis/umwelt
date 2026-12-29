@@ -7,17 +7,16 @@ import type { Game } from "../game/useGame";
 
 /** A trial of map designs. It is not part of the game. */
 const OPTIONS = {
-  layout: { blocks: "Hexagons", honeycomb: "Honeycomb", cells: "Cells", wheel: "Wheel", path: "Path", today: "Today" },
-  palette: { nature: "Nature", photos: "Photos", calm: "One hue", today: "Today" },
-  backdrop: { black: "Black", none: "None", water: "Water" },
+  islands: { round: "Round islands", orders: "Archipelago", whole: "Rivers", coast: "Today's coasts", today: "Today" },
+  spots: { logo: "Like the logo", mirror: "Logo mirrored" },
   finds: { some: "60 finds", many: "600 finds", all: "No fog", own: "My own" },
 } as const;
 export type Look = { [Part in keyof typeof OPTIONS]: keyof (typeof OPTIONS)[Part] };
-const LABELS = { layout: "Layout", palette: "Colours", backdrop: "Background", finds: "Finds" };
-export const START: Look = { layout: "honeycomb", palette: "nature", backdrop: "black", finds: "many" };
-const KEY = "umwelt.lab";
+const LABELS = { islands: "Islands", spots: "Kingdoms", finds: "Finds" };
+const START: Look = { islands: "round", spots: "logo", finds: "many" };
+const KEY = "umwelt.lab.islands";
 
-/** Part of the address like #world?layout=wheel would clash with the pages, so the choice lives on the device. */
+/** Part of the address like #world?islands=round would clash with the pages, so the choice lives on the device. */
 function saved(): Look {
   const look = { ...START };
   try {
@@ -32,7 +31,7 @@ function saved(): Look {
 export function useLab(plan: number[]) {
   const [look, setLook] = useState(saved);
   const [plans, setPlans] = useState<Record<string, number[]>>({ today: plan });
-  const { layout } = look;
+  const layout = look.islands === "today" ? "today" : `${look.islands}-${look.spots}`;
   useEffect(() => {
     try {
       localStorage.setItem(KEY, JSON.stringify(look));
@@ -45,24 +44,24 @@ export function useLab(plan: number[]) {
     void fetch(`${import.meta.env.BASE_URL}data/lab/${layout}.json`).then((response) => response.json() as Promise<number[]>)
       .then((loaded) => setPlans((plans) => ({ ...plans, [layout]: loaded })));
   }, [layout, plans]);
-  // The colours and the finds change along with the layout, once that is there.
-  const [shown, setShown] = useState(look);
+  // The finds change along with the layout, once that is there.
+  const [shown, setShown] = useState({ ...look, layout });
   useEffect(() => {
-    if (plans[layout]) setShown(look);
+    if (plans[layout]) setShown({ ...look, layout });
   }, [look, plans, layout]);
   const chooser = (
     <form className="lab" aria-label="Map design">
       {(Object.keys(OPTIONS) as (keyof Look)[]).map((part) => (
         <label key={part}>
           {LABELS[part]}
-          <select id={`lab-${part}`} value={look[part]} onChange={(event) => setLook({ ...look, [part]: event.target.value })}>
+          <select disabled={part === "spots" && look.islands === "today"} id={`lab-${part}`} value={look[part]} onChange={(event) => setLook({ ...look, [part]: event.target.value })}>
             {Object.entries(OPTIONS[part]).filter(([value]) => ONLINE || value !== "own").map(([value, name]) => <option key={value} value={value}>{name}</option>)}
           </select>
         </label>
       ))}
     </form>
   );
-  return { look: { ...shown, layout: plans[shown.layout] ? shown.layout : ("today" as const) }, chosen: plans[shown.layout] ?? plan, chooser };
+  return { look: shown, chosen: plans[shown.layout] ?? plan, chooser };
 }
 
 /** Pretend finds among the species that are reported most, the same ones each time. */

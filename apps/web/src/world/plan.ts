@@ -127,7 +127,7 @@ export function planWorld(country: Country, view: AreaView, relatives: Relatives
 }
 
 /** How far a border strays from a straight line. Large areas have wide bends with small ones on them. */
-function winding(cell: number, size: number): number {
+export function winding(cell: number, size: number): number {
   const [x, y] = [X[cell]!, Y[cell]!];
   if (size > 1500) return 30 * hills(x / 44, y / 44, 11) + 4 * hills(x / 11, y / 11, 12);
   if (size > 150) return 9 * hills(x / 15, y / 15, 13);
@@ -159,7 +159,7 @@ function continent(x: number, y: number, size: number, taken: Uint8Array, seed: 
 }
 
 /** The land of an island inside its area. The rest, mostly along the edge, stays under water. */
-function emerge(area: Int32Array, size: number): Int32Array {
+export function emerge(area: Int32Array, size: number): Int32Array {
   const inside = new Map<number, number>();
   for (const cell of area) inside.set(cell, 0);
   let edge = [...area].filter((cell) => STEPS.some((step) => !inside.has(cell + step)));

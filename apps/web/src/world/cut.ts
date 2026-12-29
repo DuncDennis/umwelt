@@ -29,14 +29,11 @@ function smallest(list: Float64Array, rank: number): number {
   return list[rank]!;
 }
 
-/** The lines that a cut may follow: each one gives every cell a height, and the lowest cells become the first part. */
-export type Ways = (area: Int32Array, size: number) => ((cell: number) => number)[];
-
 /**
  * Cuts an area into a part of the wanted size and the rest, both connected wherever that is possible.
  * `bend` pushes the line about, so that borders wind like those on a map.
  */
-export function cutter(bend: (cell: number, size: number) => number, ways?: Ways) {
+export function cutter(bend: (cell: number, size: number) => number) {
   /** Which part a cell belongs to during one cut: 1, 2, or 0 for outside. */
   const part = new Uint8Array(SHEET);
   const seen = new Uint32Array(SHEET);
@@ -107,15 +104,12 @@ export function cutter(bend: (cell: number, size: number) => number, ways?: Ways
     const others = new Map<string, { score: number; first: Uint8Array }>();
     /** A small part is cut off in a curve around a corner, because a straight line would leave a thin strip. */
     const small = Math.min(size, area.length - size) < area.length * CORNER;
-    const own = ways?.(area, size);
-    for (let i = 0; i < (own?.length ?? (small ? 2 : 1) * ANGLES); i++) {
+    for (let i = 0; i < (small ? 2 : 1) * ANGLES; i++) {
       const angle = (2 * Math.PI * (i + 0.27)) / ANGLES;
       const [ax, ay] = [Math.cos(angle), Math.sin(angle)];
       // The tiny last term decides between cells on the same line.
       for (let j = 0; j < area.length; j++) along[j] = X[area[j]!]! * ax + Y[area[j]!]! * ay + area[j]! * 1e-9;
-      if (own) {
-        for (let j = 0; j < area.length; j++) along[j] = own[i]!(area[j]!) + area[j]! * 1e-9;
-      } else if (i >= ANGLES) {
+      if (i >= ANGLES) {
         const corner = area[along.indexOf(Math.min(...along))]!;
         const side = size < area.length / 2 ? 1 : -1;
         for (let j = 0; j < area.length; j++) along[j] = side * Math.hypot(X[area[j]!]! - X[corner]!, Y[area[j]!]! - Y[corner]!) + area[j]! * 1e-9;
