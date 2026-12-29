@@ -1,34 +1,118 @@
 import type { Tier } from "@umwelt/game-core";
 import { lch } from "./color";
-import type { Cell } from "./grid";
-
-/** Rings of facets in the frame that shows how rare a species is. */
-export const FRAME = 3;
 
 /** The line on both sides of a frame. Without it, silver and diamond fade into the pale page. */
 export const FRAME_EDGE = "#24123a";
 
-/** Lightness, chroma and hue of each metal. The lightness rises from bronze to diamond, so that they differ without colour too. */
-const METALS = { common: [0.47, 0.1, 48], uncommon: [0.7, 0.012, 260], rare: [0.83, 0.17, 90] } as const;
+/** Lightness, chroma and hue of each metal, and how much its light side differs from the dark one. The lightness rises from bronze to diamond, so that they differ without colour too. */
+const METALS: Record<Tier, readonly [light: number, chroma: number, hue: number, relief: number]> = {
+  common: [0.5, 0.105, 50, 0.11],
+  uncommon: [0.76, 0.012, 260, 0.11],
+  rare: [0.83, 0.165, 88, 0.11],
+  epic: [0.88, 0.075, 210, 0.11],
+  legendary: [0.25, 0.1, 295, 0.06],
+};
 const STARS = ["#ffffff", "#ffd9f4", "#9fe8ff", "#ffe9a8"];
+/** The glints of cut stone on each side: where they start along it, how wide and how strong they are. */
+const GLINTS = [[0.18, 0.1, 0.95], [0.38, 0.05, 0.8], [0.62, 0.16, 0.55], [0.86, 0.06, 0.9]] as const;
 
-/** A fixed number from 0 to 1 for each cell, so that a frame looks the same every time. */
-function chance(q: number, r: number): number {
-  const value = Math.sin(q * 127.1 + r * 311.7) * 43758.5453;
+/** The colour of a surface of a metal. `lit` goes from -1 in the shade to 1 towards the light. */
+export function metalInk(tier: Tier, lit: number): string {
+  const [light, chroma, hue, relief] = METALS[tier];
+  return lch(light + relief * lit, chroma, hue);
+}
+
+/** How far a side of a hexagon faces the light, which comes from the upper left. `angle` is the direction of its middle. */
+export const litAt = (angle: number) => Math.cos(angle + (Math.PI * 2) / 3);
+
+/** The size of what a frame holds, with 1 for its outer corners. `radius` is that of the corners in CSS pixels. Small frames are thicker, or they would be too thin to tell apart. */
+export const insideFrame = (radius: number) => 1 - Math.max(0.115, Math.min(0.17, 5 / radius));
+
+type Context = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+type Point = readonly [x: number, y: number];
+
+/** The corner of a hexagon. A `flat` one has a side at the top, and any other one a corner. */
+export function cornerAt(radius: number, corner: number, flat: boolean): Point {
+  const angle = (Math.PI / 3) * corner + (flat ? 0 : Math.PI / 6);
+  return [radius * Math.cos(angle), radius * Math.sin(angle)];
+}
+
+/** Adds a hexagon to the path. */
+export function hexagon(context: Context, x: number, y: number, radius: number, flat: boolean) {
+  for (let corner = 0; corner < 6; corner++) {
+    const [dx, dy] = cornerAt(radius, corner, flat);
+    if (corner === 0) context.moveTo(x + dx, y + dy);
+    else context.lineTo(x + dx, y + dy);
+  }
+  context.closePath();
+}
+
+const between = ([ax, ay]: Point, [bx, by]: Point, share: number): Point => [ax + (bx - ax) * share, ay + (by - ay) * share];
+
+/** A fixed number from 0 to 1, so that the stars are the same every time. */
+function chance(...seeds: [number, number, number]): number {
+  const value = Math.sin(seeds[0] * 127.1 + seeds[1] * 311.7 + seeds[2] * 74.7) * 43758.5453;
   return value - Math.floor(value);
 }
 
-/** The colour of one facet: bronze, silver, gold, diamond, or a night sky with stars. The light comes from the upper left. */
-export function frameInk(tier: Tier, { q, r, x, y }: Cell): string {
-  const side = Math.floor(Math.atan2(y, x) / (Math.PI / 3));
-  const lit = Math.cos((side + 0.5) * (Math.PI / 3) + (Math.PI * 2) / 3);
-  const luck = chance(q, r);
-  if (tier === "legendary") {
-    if (luck > 0.83) return STARS[Math.floor(luck * 1000) % STARS.length]!;
-    return lch(0.17 + 0.16 * chance(r, q), 0.1, 285 + 45 * luck);
+/**
+ * Draws the frame for a rarity: a bar of bronze, silver, gold, diamond or night sky, with a ridge along its middle.
+ * `pixel` is the size of a CSS pixel. What the frame holds stays in sight.
+ */
+export function drawFrame(context: Context, tier: Tier, x: number, y: number, radius: number, flat: boolean, pixel: number) {
+  const inner = radius * insideFrame(radius / pixel);
+  const outer = radius - pixel / 2;
+  const width = outer - inner;
+  const ridge = inner + width / 2;
+  const area = (points: readonly Point[]) => {
+    context.beginPath();
+    points.forEach(([dx, dy], i) => (i === 0 ? context.moveTo(x + dx, y + dy) : context.lineTo(x + dx, y + dy)));
+    context.closePath();
+  };
+  context.lineJoin = "miter";
+  // The outer slope faces outwards, and the inner one the other way.
+  for (const [from, to, facing] of [[outer, ridge, 1], [ridge, inner, -1]] as const) {
+    for (let side = 0; side < 6; side++) {
+      area([cornerAt(from, side, flat), cornerAt(from, side + 1, flat), cornerAt(to, side + 1, flat), cornerAt(to, side, flat)]);
+      context.fillStyle = context.strokeStyle = metalInk(tier, facing * litAt((Math.PI / 3) * (side + 0.5) + (flat ? 0 : Math.PI / 6)));
+      context.fill();
+      // Closes the hairline between two surfaces.
+      context.lineWidth = pixel / 4;
+      context.stroke();
+    }
   }
-  // Cut stone: neighbouring facets catch the light differently.
-  if (tier === "epic") return luck > 0.6 ? "#ffffff" : lch(0.85 + 0.06 * lit - 0.12 * luck, 0.1, 210);
-  const [lightness, chroma, hue] = METALS[tier];
-  return lch(lightness + 0.1 * lit + 0.05 * (luck - 0.5), chroma, hue);
+  for (let side = 0; side < 6; side++) {
+    if (tier === "epic") {
+      const [out, into] = [outer, inner].map((at) => (share: number) => between(cornerAt(at, side, flat), cornerAt(at, side + 1, flat), share)) as [(share: number) => Point, (share: number) => Point];
+      for (const [start, wide, strength] of GLINTS) {
+        area([out(start), out(start + wide), into(start + wide - 0.09), into(start - 0.09)]);
+        context.fillStyle = `rgb(255 255 255 / ${strength})`;
+        context.fill();
+      }
+    }
+    if (tier === "legendary") {
+      for (let star = 0; star < 3; star++) {
+        const at = inner + width * (0.28 + 0.44 * chance(side, star, 2));
+        const [dx, dy] = between(cornerAt(at, side, flat), cornerAt(at, side + 1, flat), (star + 0.2 + 0.6 * chance(side, star, 1)) / 3);
+        drawStar(context, x + dx, y + dy, width * (0.32 + 0.3 * chance(side, star, 3)), Math.floor(chance(side, star, 4) * STARS.length));
+      }
+    }
+  }
+  context.beginPath();
+  hexagon(context, x, y, outer, flat);
+  hexagon(context, x, y, inner, flat);
+  context.strokeStyle = FRAME_EDGE;
+  context.lineWidth = pixel;
+  context.stroke();
+}
+
+function drawStar(context: Context, x: number, y: number, size: number, ink: number) {
+  context.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const reach = i % 2 === 0 ? size : size * 0.26;
+    context.lineTo(x + reach * Math.cos((Math.PI / 4) * i), y + reach * Math.sin((Math.PI / 4) * i));
+  }
+  context.closePath();
+  context.fillStyle = STARS[ink]!;
+  context.fill();
 }

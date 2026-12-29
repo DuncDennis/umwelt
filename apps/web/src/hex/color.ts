@@ -34,37 +34,3 @@ export function lch(lightness: number, chroma: number, hue: number): string {
   const angle = (hue * Math.PI) / 180;
   return `rgb(${rgbOf([lightness, chroma * Math.cos(angle), chroma * Math.sin(angle)]).join(" ")})`;
 }
-
-/** The inks for species portraits. Shadows are violet, never black. */
-const INKS = [
-  "1d1030", "2e1a47", "43315f", "5f5478", "8a80a0", "b5adc6", "d9d2e6", "f8f4fc",
-  "0f3a38", "14614c", "2f8f5b", "7fba4e", "c3dc6a",
-  "fbd63a", "f3a01f", "db641f", "9a3c1c", "571f22",
-  "cf2f3c", "ef5f7c", "f8abba",
-  "6b4636", "a07650", "d5b388",
-  "1f3f8f", "2f74d0", "6fb2ee", "c3e2f6", "1a8f96",
-  "6a35a8", "a66ad8",
-].map((hex) => {
-  const rgb = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)) as unknown as Rgb;
-  return { css: `#${hex}`, lab: labOf(rgb) };
-});
-
-const DITHER = 0.045;
-const VIVID = 1.25;
-
-/**
- * The closest ink for a colour. Cells of a hexagonal grid fall into three sets that
- * never touch themselves, so shades between two inks mix as a three-step dither.
- */
-export function inkFor(rgb: Rgb, q: number, r: number, dither: boolean): string {
-  const [L, a, b] = labOf(rgb);
-  const set = (((q - r) % 3) + 3) % 3;
-  const light = L + (dither ? (set - 1) * DITHER : 0);
-  let best = INKS[0]!;
-  let least = Infinity;
-  for (const ink of INKS) {
-    const off = (ink.lab[0] - light) ** 2 + (ink.lab[1] - a * VIVID) ** 2 * 2 + (ink.lab[2] - b * VIVID) ** 2 * 2;
-    if (off < least) [best, least] = [ink, off];
-  }
-  return best.css;
-}

@@ -1,15 +1,14 @@
-import type { Tile } from "../hex/tiles";
 import { paint, type Land, type Sketch } from "./paint";
 
-export type Order = { land: Land } | { picture: string; tiles: Tile[] } | { id: number; sketch: Sketch };
+export type Order = { land: Land } | { picture: string; drawing: ImageBitmap } | { id: number; sketch: Sketch };
 export type Delivery = { id: number; drawings: [level: ImageBitmap, around: ImageBitmap] };
 
 let land: Land;
-const pictures = new Map<string, Tile[]>();
+const pictures = new Map<string, ImageBitmap>();
 
 addEventListener("message", ({ data }: MessageEvent<Order>) => {
   if ("land" in data) land = data.land;
-  else if ("picture" in data) pictures.set(data.picture, data.tiles);
+  else if ("picture" in data) pictures.set(data.picture, data.drawing);
   else {
     const drawings = paint(land, (picture) => pictures.get(picture), data.sketch, (width, height) => new OffscreenCanvas(width, height));
     const [level, around] = drawings.map((canvas) => canvas.transferToImageBitmap()) as Delivery["drawings"];

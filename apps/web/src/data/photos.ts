@@ -20,21 +20,24 @@ export function licenceName(code: string | null): string | null {
   return code === null ? null : code.toUpperCase().replace("CC-", "CC ");
 }
 
-/** Pixel art made from a photo is an adaptation, which some licences do not allow. */
+/** A cut and recoloured photo is an adaptation, which some licences do not allow. */
 export function mayAdapt({ licence }: Credit): boolean {
   return licence !== null && !licence.includes("ND");
 }
 
-/** The address of the same photo with up to 500 pixels per side. */
-export function mediumUrl(square: string): string {
-  return square.replace(/\/square\./, "/medium.");
+/** A square with 75 pixels to each side, or the whole photo with up to 240 or 500. */
+export type PhotoSize = "square" | "small" | "medium";
+
+/** The address of the same photo in another size. */
+export function sizedUrl(square: string, size: PhotoSize): string {
+  return square.replace(/\/square\./, `/${size}.`);
 }
 
 export function photoUrl(
   country: Country,
   photos: PhotoFile,
   species: number,
-  size: "square" | "medium",
+  size: PhotoSize,
 ): string | undefined {
   const row = species - country.firstSpecies;
   const id = photos.id[row];

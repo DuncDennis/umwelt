@@ -1,7 +1,7 @@
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { ROOT, commonName, isSpecies, shortName, tierOf, type AreaView } from "../data/country";
 import { Emblem } from "../hex/Emblem";
-import { FacetPhoto } from "../hex/FacetPhoto";
+import { SpeciesIcon } from "../hex/SpeciesIcon";
 import { areaName } from "../text";
 import { useApp } from "../ui/app";
 import { ORDERS, branchesOf, markOf, sitesOf, timesOf, type Order } from "./finds";
@@ -138,7 +138,7 @@ function Tiles({ view, species, first, marksIn, onOpen }: {
             <li key={taxon}>
               <button type="button" title={about} onClick={() => onOpen(taxon)}>
                 <span className="picture">
-                  <FacetPhoto species={taxon} rings={17} frame={tier} />
+                  <SpeciesIcon species={taxon} frame={tier} />
                   {mark !== null && <Emblem taxon={mark} />}
                 </span>
                 {commonName(country, taxon, language)}

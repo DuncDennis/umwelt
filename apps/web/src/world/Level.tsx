@@ -2,6 +2,7 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { speciesBelow, tierOf, type AreaView } from "../data/country";
 import { useApp } from "../ui/app";
 import type { Camera } from "./camera";
+import { portraitSize } from "./draw";
 import { X, Y } from "./grid";
 import { labelsOf } from "./labels";
 import type { Layout } from "./layout";
@@ -37,10 +38,6 @@ interface Props {
 
 /** Pictures have at least this many pixels from the middle to a corner. In large orders they cover some hexagons around theirs. */
 const PICTURE_FROM = 9;
-/** Rings of facets in a picture, and pixels per ring. */
-const LEAST_RINGS = 4;
-const MOST_RINGS = 28;
-const RING = 2.6;
 /** The light of a new find takes this many milliseconds to spread. */
 const WAVE_MS = 1100;
 
@@ -84,12 +81,12 @@ export const Level = memo(function Level({ group, sight, view, layout, unlocked,
   const sketch = useMemo(() => {
     const pixels = width / 2 / camera.reach;
     const pictureSize = Math.max(1, PICTURE_FROM / pixels);
-    const rings = Math.max(LEAST_RINGS, Math.min(MOST_RINGS, Math.round((pictureSize * pixels) / RING)));
     const { regions: _, ...land } = scene;
     // Where every region is a species, the frames show how rare each one is.
     const framed = scene.single ? speciesBelow(country, view, group).filter((species) => glow[species] !== OUTSIDE && isNamed(country, unlocked, species)) : [];
     return {
-      ...land, camera, cover, glow, patches, pictureSize, rings,
+      ...land, camera, cover, glow, patches, pictureSize,
+      radius: Math.round(portraitSize(pictureSize, scene.single, pixels) * pixels * density()),
       picked: pictured ? pickPictures(layout, glow, camera, height / width, pictureSize) : new Set<number>(),
       frames: new Map(framed.map((species) => [species, tierOf(view, species)])),
       width: Math.round(width * density()), height: Math.round(height * density()), density: density(),
@@ -101,13 +98,13 @@ export const Level = memo(function Level({ group, sight, view, layout, unlocked,
   const cancel = useRef(() => {});
   useEffect(() => {
     if (!painter) return;
-    const { picked, rings, ...rest } = sketch;
+    const { picked, radius, ...rest } = sketch;
     const pictures = new Map<number, string>();
     for (const species of picked) {
-      const tiles = pictureOf(species, rings);
-      if (!tiles) continue;
-      const key = `${species}/${rings}`;
-      painter.learn(key, tiles);
+      const picture = pictureOf(species, radius);
+      if (!picture) continue;
+      const key = `${species}/${radius}`;
+      painter.learn(key, picture);
       pictures.set(species, key);
     }
     const before = asked.current;

@@ -223,16 +223,16 @@ h1 .hex-text { height: 25px; }
 .tiles .picture { position: relative; display: block; }
 /* Its middle is on the frame of the picture, near the corner at the upper right. */
 .tiles .emblem { position: absolute; top: -3%; right: 3%; width: 32%; filter: drop-shadow(0 0 1px var(--night)); }
-/* The same outline as a photo made of facets */
+/* The same outline as the icon of a species */
 .dark-hex {
   display: grid; place-items: center; width: 100%; aspect-ratio: 1; background: var(--night); color: #7d64a0;
   clip-path: polygon(25% 7%, 75% 7%, 100% 50%, 75% 93%, 25% 93%, 0 50%);
 }
 .dark-hex .hex-icon { width: 64%; height: 64%; opacity: 0.75; }
 .portrait .emblem { width: 78%; margin: auto; }
-.facet-photo { position: relative; display: block; width: 100%; aspect-ratio: 1; }
-.facet-photo canvas { display: block; width: 100%; height: 100%; }
-.facet-photo small { position: absolute; inset: 0; display: grid; place-items: center; }
+.species-icon { position: relative; display: block; width: 100%; aspect-ratio: 1; }
+.species-icon canvas { display: block; width: 100%; height: 100%; }
+.species-icon small { position: absolute; inset: 0; display: grid; place-items: center; }
 
 /* The labels may reach a little into the area that an iPhone keeps free. The line at its lower edge stays clear. */
 .game > nav {
@@ -267,7 +267,7 @@ h1 .hex-text { height: 25px; }
 .gallery li { flex: none; width: 100%; scroll-snap-align: start; scroll-snap-stop: always; }
 .gallery .stage { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; background: var(--night); }
 .gallery .stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-.gallery :is(.facet-photo, .dark-hex) { width: 75%; }
+.gallery :is(.species-icon, .dark-hex) { width: 75%; }
 .gallery p { display: grid; padding: 8px 140px 0 20px; font-size: 14px; line-height: 1.3; }
 .gallery p a { color: var(--soft); }
 .gallery ul:focus-visible { outline-offset: -3px; }
@@ -303,7 +303,7 @@ h1 .hex-text { height: 25px; }
 .rarity b::first-letter { text-transform: capitalize; }
 .tiers { display: grid; gap: 8px; }
 .tiers li { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; column-gap: 12px; align-items: baseline; }
-.tiers .facet-photo { grid-row: 1 / 3; align-self: center; }
+.tiers .species-icon { grid-row: 1 / 3; align-self: center; }
 .tiers li > :nth-child(odd):not(:first-child) { text-align: right; }
 .tiers b::first-letter { text-transform: capitalize; }
 .typical { padding: 8px 12px; background: var(--ink); color: #fff; font-size: 14px; }
@@ -312,8 +312,8 @@ h1 .hex-text { height: 25px; }
 .branch .lit { color: var(--ink); font-weight: 600; }
 .branch .sign { display: grid; place-items: center; }
 .branch .emblem { width: 36px; margin: auto; }
-.branch .facet-photo { width: 40px; }
-.branch .facet-photo small { display: none; }
+.branch .species-icon { width: 40px; }
+.branch .species-icon small { display: none; }
 .branch small { text-transform: capitalize; font-weight: 400; }
 
 .branch button { font-weight: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--faint); }
@@ -341,12 +341,14 @@ h1 .hex-text { height: 25px; }
 /* On the dark page, the night sky of the highest rarity needs a light line around it. */
 .reveal .dot .edge { fill: #b9a3d8; }
 .reveal .dot .none { fill: #45305f; }
-/* One tab per new species. Those not opened yet are only a few facets. */
+/* On the dark page, a frame of night sky needs a light line around it. */
+.reveal .portrait canvas { filter: drop-shadow(0 0 1px #b9a3d8); }
+/* One tab per new species. Those not opened yet only show the colour of their group. */
 .reveal .count { margin: 0 44px 0 0; min-height: 24px; font-weight: 600; }
 .new-tabs { display: flex; gap: 4px; margin: 10px -20px 16px; padding: 4px 20px 8px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: #7d64a0 transparent; }
 .new-tabs button { flex: none; display: grid; place-items: center; width: 56px; height: 62px; padding: 3px 3px 6px; border-bottom: 4px solid transparent; font-weight: 700; color: #b9a3d8; }
 /* Until the photo is there */
-.new-tabs .facet-photo { background: #45305f; clip-path: polygon(25% 7%, 75% 7%, 100% 50%, 75% 93%, 25% 93%, 0 50%); }
+.new-tabs .species-icon { background: #45305f; clip-path: polygon(25% 7%, 75% 7%, 100% 50%, 75% 93%, 25% 93%, 0 50%); }
 .new-tabs ~ div .portrait { width: min(220px, 52vw); }
 .new-tabs [aria-selected="true"] { border-color: #ff6a45; color: #fff; }
 .new-tabs button:focus-visible { outline-color: #fff; outline-offset: -2px; }

@@ -7,7 +7,7 @@ Original artwork in this folder is under [CC BY 4.0](https://creativecommons.org
 - Photos marked "no derivatives" or "all rights reserved" cannot be used as a base.
 - Do not copy the characters, sprites or logos of other games.
 
-The app draws species from photos, as hexagons in 31 fixed inks (`apps/web/src/hex`). Hand-drawn sprites and taxonomy frames are still to be decided. Agree on them before drawing in bulk.
+The app makes the icons of species from photos (`apps/web/src/hex/portrait.ts`). Hand-drawn sprites and taxonomy frames are still to be decided. Agree on them before drawing in bulk.
 
 ## Icons in the app
 
