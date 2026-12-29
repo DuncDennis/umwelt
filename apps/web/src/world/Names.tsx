@@ -15,13 +15,13 @@ export const Names = memo(function Names({ ref, labels, focus, unlocked }: {
   const { country, language } = useApp();
   return (
     <div ref={ref} className="places" aria-hidden="true">
-      {labels.map(({ taxon, x, y, size, symbol }) => {
+      {labels.map(({ taxon, x, y, size, symbol, named: withName, aside }) => {
         const species = isSpecies(country, taxon);
         const known = unlocked.has(taxon);
         const named = isNamed(country, unlocked, taxon);
         const sign = known ? <HexIcon taxon={taxon} /> : <HexLock />;
-        if (symbol !== undefined) return <div key={taxon} className="symbol" style={{ left: x, top: y, width: symbol }}>{sign}</div>;
-        const style = { left: x, top: y, "--size": `${size}px` } as CSSProperties;
+        if (!withName) return <div key={taxon} className="symbol" style={{ left: x, top: y, width: symbol }}>{sign}</div>;
+        const style = { left: x, top: y, "--size": `${size}px`, "--symbol": `${symbol}px`, "--aside": `${aside}px` } as CSSProperties;
         const name = shortName(commonName(country, taxon, language), language);
         let face: ReactNode;
         // A found species has its picture.

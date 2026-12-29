@@ -3,7 +3,7 @@ import { speciesBelow, tierOf, type AreaView } from "../data/country";
 import { useApp } from "../ui/app";
 import type { Camera } from "./camera";
 import { X, Y } from "./grid";
-import { labelsOf, spotsOf } from "./labels";
+import { labelsOf } from "./labels";
 import type { Layout } from "./layout";
 import { FOUND, OUTSIDE, isNamed } from "./light";
 import { Names } from "./Names";
@@ -142,8 +142,7 @@ export const Level = memo(function Level({ group, sight, view, layout, unlocked,
 export const Lettering = memo(function Lettering({ group, sight, layout, unlocked, width, height, stage }: Omit<Props, "view">) {
   const box = useRef<HTMLDivElement>(null);
   const { scene, camera, glow, pictured } = sight;
-  const spots = useMemo(() => spotsOf(scene, layout, glow, pictured), [scene, layout, glow, pictured]);
-  const labels = useMemo(() => labelsOf(scene, spots, layout, group, glow, camera, width, height), [scene, spots, layout, group, glow, camera, width, height]);
+  const labels = useMemo(() => labelsOf(scene, layout, group, glow, pictured, camera, width, height), [scene, layout, group, glow, pictured, camera, width, height]);
   useLayoutEffect(() => {
     const names = [...box.current!.children] as HTMLElement[];
     return stage.add({
