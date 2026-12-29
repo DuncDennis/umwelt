@@ -1,10 +1,14 @@
+import type { Tier } from "@umwelt/game-core";
 import { commonName, isSpecies, lineage, shortName } from "../data/country";
-import { HexIcon } from "../hex/HexShape";
+import { Emblem } from "../hex/Emblem";
+import { FacetPhoto } from "../hex/FacetPhoto";
 import { useApp } from "../ui/app";
 
 /** The groups that a taxon belongs to, from the kingdom down. An unlocked one opens its card. */
-export function Lineage({ taxon, unlocked, onGroup }: {
+export function Lineage({ taxon, tier, unlocked, onGroup }: {
   taxon: number;
+  /** The rarity of a species, for the frame of its picture. */
+  tier?: Tier;
   unlocked: ReadonlySet<number>;
   onGroup: (taxon: number) => void;
 }) {
@@ -16,7 +20,7 @@ export function Lineage({ taxon, unlocked, onGroup }: {
         const opens = step !== taxon && unlocked.has(step) && !isSpecies(country, step);
         return (
           <li key={step} className={unlocked.has(step) ? "lit" : undefined}>
-            <span className="sign"><HexIcon taxon={step} rows={15} /></span>
+            <span className="sign">{isSpecies(country, step) ? <FacetPhoto species={step} rings={8} frame={tier} /> : <Emblem taxon={step} />}</span>
             <small>{t.ranks[country.file.taxa.rank[step]!]}</small>
             {opens ? <button type="button" onClick={() => onGroup(step)}>{name}</button> : <span>{name}</span>}
           </li>

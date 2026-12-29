@@ -1,6 +1,6 @@
 import { ROOT, commonName, genusTotal, shortName, speciesTotal, type AreaView } from "../data/country";
 import { articleUrl, textFor, useGroupTexts, type GroupText } from "../data/texts";
-import { HexIcon } from "../hex/HexShape";
+import { Emblem } from "../hex/Emblem";
 import { useApp } from "../ui/app";
 import { Lineage } from "./Lineage";
 import { MapButton } from "./MapButton";
@@ -42,7 +42,7 @@ export function GroupCard({ taxon, game, onMap, onGroup, onClose }: {
   const whole = game.viewOf(country.file.country.id);
   return (
     <Sheet label={name} className="group-card" onClose={onClose}>
-      <div className="group-icon"><HexIcon taxon={taxon} rows={21} fine /></div>
+      <div className="group-icon"><Emblem taxon={taxon} fine /></div>
       <h2>{shortName(name, language)}</h2>
       <p className="names">
         <span className="rank">{t.ranks[rank]}</span>

@@ -1,5 +1,5 @@
 import { commonName, isSpecies, speciesTotal } from "../data/country";
-import { HexLock } from "../hex/HexShape";
+import { Emblem } from "../hex/Emblem";
 import { inArea } from "../text";
 import { useApp } from "../ui/app";
 import { isNamed } from "../world/light";
@@ -17,7 +17,7 @@ export function LockedCard({ taxon, game, onClose }: { taxon: number; game: Game
   const title = named ? commonName(country, taxon, language) : species ? t.world.unknownSpecies : t.world.lockedRegion;
   return (
     <Sheet label={title} onClose={onClose}>
-      <div className="portrait"><HexLock fine /></div>
+      <div className="portrait"><Emblem taxon={taxon} fine locked /></div>
       <h2>{title}</h2>
       {species && named && scientific !== title && <p className="names"><i>{scientific}</i></p>}
       <p>{species ? (named ? t.locked.namedSpecies : t.locked.species) : t.locked.group(country.file.taxa.rank[taxon]!)}</p>

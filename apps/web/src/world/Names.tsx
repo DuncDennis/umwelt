@@ -14,7 +14,7 @@ export const Names = memo(function Names({ labels, focus, unlocked }: { labels: 
         const species = isSpecies(country, taxon);
         const known = unlocked.has(taxon);
         const named = isNamed(country, unlocked, taxon);
-        const sign = known ? <HexIcon taxon={taxon} rows={15} closest /> : <HexLock />;
+        const sign = known ? <HexIcon taxon={taxon} /> : <HexLock />;
         if (symbol !== undefined) return <div key={taxon} className="symbol" style={{ left: x, top: y, width: symbol }}>{sign}</div>;
         const style = { left: x, top: y, "--size": `${size}px` } as CSSProperties;
         const name = shortName(commonName(country, taxon, language), language);
