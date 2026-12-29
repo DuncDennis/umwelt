@@ -1,5 +1,7 @@
+import type { Tier } from "@umwelt/game-core";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { useApp } from "../ui/app";
+import { CardFrame } from "./CardFrame";
 import { swipeDown } from "./swipeDown";
 
 /** Slides the panel around an element out of sight and then closes it. */
@@ -17,9 +19,11 @@ export async function closeSheet(inside: Element) {
 let replacing = false;
 
 /** A panel over the game. Escape, the close button and a tap outside close it, and so does pulling it down with a finger. */
-export function Sheet({ label, className = "", onClose, children }: {
+export function Sheet({ label, className = "", frame, onClose, children }: {
   label: string;
   className?: string;
+  /** A frame for the rarity of what the panel shows. */
+  frame?: Tier;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -43,7 +47,7 @@ export function Sheet({ label, className = "", onClose, children }: {
   return (
     <dialog
       ref={dialog}
-      className={`sheet ${className}`}
+      className={`sheet ${frame ? "framed" : ""} ${className}`}
       tabIndex={-1}
       aria-label={label}
       onCancel={(event) => {
@@ -59,6 +63,7 @@ export function Sheet({ label, className = "", onClose, children }: {
         </button>
         {children}
       </div>
+      {frame && <CardFrame tier={frame} />}
     </dialog>
   );
 }

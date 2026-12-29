@@ -255,6 +255,10 @@ h1 .hex-text { height: 25px; }
   clip-path: polygon(26px 0, calc(100% - 26px) 0, 100% 15px, 100% 100%, 0 100%, 0 15px);
 }
 .sheet::backdrop { background: #190b26b3; }
+/* The content scrolls inside the frame, which stands still. Its width is also in CardFrame.tsx. */
+.framed[open] { display: flex; overflow: hidden; }
+.framed > .sheet-body { flex: 1; min-width: 0; overflow: hidden auto; overscroll-behavior: contain; border: 8px solid transparent; border-bottom-width: 0; }
+.card-frame { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .sheet-body { position: relative; padding: 22px 20px calc(24px + env(safe-area-inset-bottom)); }
 /* A handle shows that a finger can pull the panel down. */
 @media (hover: none) {
@@ -263,6 +267,8 @@ h1 .hex-text { height: 25px; }
     clip-path: polygon(3px 0, calc(100% - 3px) 0, 100% 50%, calc(100% - 3px) 100%, 3px 100%, 0 50%);
   }
   .reveal > .sheet-body::before { background: #7d64a0; }
+  /* On a photo it is light with a dark rim. */
+  .framed > .sheet-body::before { top: 5px; width: 50px; height: 9px; background: linear-gradient(var(--paper), var(--paper)) center / calc(100% - 8px) 4px no-repeat var(--ink); }
 }
 .sheet-body > :is(p, h3, ul, ol, address, section, .rarity, .branch, form, label) { margin-top: 12px; }
 .close + h2 { padding-right: 40px; }
@@ -275,11 +281,17 @@ h1 .hex-text { height: 25px; }
 .close { position: absolute; z-index: 1; top: 12px; right: 12px; display: grid; place-items: center; width: 44px; height: 44px; }
 .close svg { width: 22px; }
 .portrait { width: min(250px, 62vw); margin: 0 auto 14px; }
-.gallery { position: relative; margin: -22px -20px 14px; }
+.sheet-body > .gallery { position: relative; margin: -22px -20px 14px; }
 .gallery ul { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; }
 .gallery li { flex: none; width: 100%; scroll-snap-align: start; scroll-snap-stop: always; }
-.gallery .stage { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; background: var(--night); }
-.gallery .stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.gallery .stage { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; background: var(--land); }
+.gallery .stage img { position: absolute; inset: 0; margin: auto; max-width: 100%; max-height: 100%; }
+/* The stops make the slope start and end smoothly. */
+.gallery .fading {
+  --slope: transparent, #0003 7px, #00000080 13px, #000c 19px, #000 26px, #000 calc(100% - 26px), #000c calc(100% - 19px), #00000080 calc(100% - 13px), #0003 calc(100% - 7px), transparent;
+  mask: linear-gradient(to right, var(--slope)) intersect, linear-gradient(var(--slope));
+}
+.gallery .stage .whole { max-width: calc(100% - 20px); max-height: calc(100% - 20px); outline: 1px solid var(--ink); }
 .gallery :is(.species-icon, .dark-hex) { width: 75%; }
 .gallery p { display: grid; padding: 8px 140px 0 20px; font-size: 14px; line-height: 1.3; }
 .gallery p a { color: var(--soft); }
@@ -512,6 +524,7 @@ button, .game > :is(header, nav), .ranks, .world, .legend { -webkit-user-select:
   .side > nav { display: flex; }
   .game { padding-bottom: 40px; }
   .sheet { margin: auto; }
+  .framed > .sheet-body { border-bottom-width: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after, ::backdrop { animation: none !important; transition: none !important; }

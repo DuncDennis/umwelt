@@ -9,7 +9,7 @@ import { Rarity } from "./Rarity";
 import { Sheet } from "./Sheet";
 import type { Game } from "./useGame";
 
-/** One species: photos, the player's observations, rarity on both levels and its lineage. */
+/** One species in the frame of its rarity in Central Europe: photos, the player's observations, rarity on both levels and its lineage. */
 export function SpeciesCard({ species, game, onMap, onGroup, onClose }: {
   species: number;
   game: Game;
@@ -29,9 +29,10 @@ export function SpeciesCard({ species, game, onMap, onGroup, onClose }: {
     () => game.finds.filter(({ taxon }) => taxon === id).sort((a, b) => (b.on ?? "").localeCompare(a.on ?? "") || (b.observation ?? 0) - (a.observation ?? 0)),
     [game.finds, id],
   );
+  const tier = tierOf(game.viewOf(country.file.country.id), species);
   const days = own.flatMap(({ on }) => on ?? []).sort();
   return (
-    <Sheet label={name} onClose={onClose}>
+    <Sheet label={name} frame={tier} onClose={onClose}>
       <Gallery species={species} own={own} game={game} />
       <h2>{name}</h2>
       <p className="names">
@@ -47,7 +48,7 @@ export function SpeciesCard({ species, game, onMap, onGroup, onClose }: {
       {game.login && own.length > 0 && <ObservationList own={own} title={t.card.observations(own.length)} />}
       <Rarity species={species} finds={own} viewOf={game.viewOf} />
       <h3>{t.card.branch}</h3>
-      <Lineage taxon={species} tier={tierOf(game.viewOf(country.file.country.id), species)} unlocked={game.unlocked} onGroup={onGroup} />
+      <Lineage taxon={species} tier={tier} unlocked={game.unlocked} onGroup={onGroup} />
     </Sheet>
   );
 }

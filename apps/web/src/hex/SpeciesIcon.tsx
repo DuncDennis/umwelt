@@ -6,7 +6,7 @@ import { drawFrame, insideFrame } from "./frame";
 import { drawPortrait, photoOf } from "./portrait";
 import { inTurn } from "./turns";
 
-const density = () => Math.min(3, devicePixelRatio || 1);
+export const density = () => Math.min(3, devicePixelRatio || 1);
 /** The mist takes this many milliseconds to dissolve at once. In small steps, each takes as long as one of the lineage on a new find. */
 const OPEN_MS = 1200;
 const STEP_MS = 340;
@@ -19,7 +19,7 @@ function fit(canvas: HTMLCanvasElement): number {
 }
 
 /** Paints now and whenever the canvas changes its size, until the returned function is called. */
-function keepPainted(canvas: HTMLCanvasElement, draw: () => void): () => void {
+export function keepPainted(canvas: HTMLCanvasElement, draw: () => void): () => void {
   const resized = new ResizeObserver(draw);
   resized.observe(canvas);
   return () => resized.disconnect();
