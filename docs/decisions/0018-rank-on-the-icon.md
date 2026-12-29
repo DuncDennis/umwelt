@@ -6,7 +6,7 @@ Date: 2026-12-29
 
 - On the cards the icon of a kingdom has a plain border. A phylum has a point on each corner, a class also a thin line between them, and an order two lines.
 - The marks sit inside the white rim of the woodcut. An icon has the same size for every rank.
-- A species needs no mark, because it shows its picture.
+- A species needs no mark, because it shows its picture in the frame of its rarity in Central Europe, as in the finds.
 
 ## Starting point, open to change
 

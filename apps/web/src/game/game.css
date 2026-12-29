@@ -272,7 +272,7 @@ h1 .hex-text { height: 25px; }
 .branch .lit { color: var(--ink); font-weight: 600; }
 .branch .sign { display: grid; place-items: center; }
 .branch .emblem { width: 36px; margin: auto; }
-.branch .facet-photo { width: 34px; }
+.branch .facet-photo { width: 40px; }
 .branch .facet-photo small { display: none; }
 .branch small { text-transform: capitalize; font-weight: 400; }
 
