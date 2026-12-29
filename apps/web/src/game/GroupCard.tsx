@@ -1,24 +1,21 @@
-import { ROOT, commonName, genusTotal, shortName, speciesTotal, type AreaView } from "../data/country";
+import { commonName, genusTotal, shortName, speciesTotal } from "../data/country";
 import { articleUrl, textFor, useGroupTexts, type GroupText } from "../data/texts";
 import { Emblem } from "../hex/Emblem";
 import { useApp } from "../ui/app";
+import { InfoIcon } from "../ui/InfoIcon";
 import { Lineage } from "./Lineage";
 import { MapButton } from "./MapButton";
 import { Sheet } from "./Sheet";
 import type { Game } from "./useGame";
 
-/** The first words on the group that fills the map. They open its card. */
-export function GroupTeaser({ taxon, view, onOpen }: { taxon: number; view: AreaView; onOpen: () => void }) {
+/** Stands beside the name of the group that fills the map, and opens its card. */
+export function GroupButton({ taxon, onOpen }: { taxon: number; onOpen: () => void }) {
   const { country, language, t } = useApp();
-  const texts = useGroupTexts(language);
-  const { id, rank } = country.file.taxa;
-  const own = taxon !== ROOT && texts && texts !== "failed" ? texts[id[taxon]!] : undefined;
+  // Loads the texts ahead, so that the card opens with its text.
+  useGroupTexts(language);
   return (
-    <button type="button" className="teaser" onClick={onOpen}>
-      <span>
-        {taxon === ROOT ? t.group.allLife : own ? own[0] : texts && `${t.ranks[rank[taxon]!]}: ${t.group.reported(speciesTotal(view, taxon), genusTotal(country, view, taxon))}`}
-      </span>
-      <b>{t.group.more}</b>
+    <button type="button" className="about" aria-label={t.group.about(shortName(commonName(country, taxon, language), language))} onClick={onOpen}>
+      <InfoIcon />
     </button>
   );
 }

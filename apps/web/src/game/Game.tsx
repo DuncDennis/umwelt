@@ -6,6 +6,7 @@ import { ONLINE } from "../host";
 import { HexText } from "../hex/HexShape";
 import { TEXTS, useLanguage } from "../text";
 import { AppContext, useApp } from "../ui/app";
+import { InfoIcon } from "../ui/InfoIcon";
 import { RankBar, Trail } from "../ui/RankBar";
 import { Branches, Legend } from "../world/Branches";
 import { layoutOf } from "../world/layout";
@@ -16,7 +17,7 @@ import { AccountSheet } from "./AccountSheet";
 import { AddFinds } from "./AddFinds";
 import { Avatar } from "./Avatar";
 import { FindList } from "./FindList";
-import { GroupCard, GroupTeaser } from "./GroupCard";
+import { GroupButton, GroupCard } from "./GroupCard";
 import { Info } from "./Info";
 import { InstallSheet } from "./InstallSheet";
 import { Legal } from "./Legal";
@@ -192,7 +193,7 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
             <Avatar account={game.account} />
           </button>
           <button type="button" aria-label={t.info.title} onClick={() => setPanel({ kind: "info" })}>
-            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.500 17.400 5.800v8.400L10 18.500l-7.400-4.300V5.800ZM10 9v5M10 5.500v1.800" /></svg>
+            <InfoIcon />
           </button>
         </header>
 
@@ -202,11 +203,12 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
             <Trail taxon={focus} />
             <div className="here">
               {up !== null && (
-                <button type="button" aria-label={t.game.backOut} onClick={() => setFocus(up)}>
+                <button type="button" className="back" aria-label={t.game.backOut} onClick={() => setFocus(up)}>
                   <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12.500 4-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2.800" /></svg>
                 </button>
               )}
               <h2>{shortName(commonName(country, focus, language), language)}</h2>
+              <GroupButton taxon={focus} onOpen={() => openGroup(focus)} />
               <p>
                 {t.speciesOutOf(focus === ROOT ? species.size : found.get(focus) ?? 0, speciesTotal(whole, focus))}
               </p>
@@ -214,7 +216,6 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
           </div>
           <section className="view" aria-label={t.game.tree}>
             <Explorer view={whole} layout={layout} focus={focus} unlocked={seen} found={found} sought={sought} onOpen={open} onGo={setFocus} insideOf={insideOf} outsideOf={outsideOf} />
-            <GroupTeaser taxon={focus} view={whole} onOpen={() => openGroup(focus)} />
             <Legend />
           </section>
           <div className="side">
