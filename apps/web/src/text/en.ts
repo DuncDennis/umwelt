@@ -172,14 +172,14 @@ export const en = {
   reveal: {
     label: (name: string) => `New find: ${name}`,
     new: "new",
-    count: (count: number) => `${number(count)} new finds`,
+    count: (count: number) => `${number(count)} new ${count === 1 ? "find" : "finds"}`,
     others: (count: number) => `${number(count)} more species`,
     unlocked: (groups: number) =>
       groups === 0 ? "A new species for you." : `A new species for you. It unlocks ${number(groups)} ${groups === 1 ? "group" : "groups"}.`,
+    groups: "Unlocked groups",
     again: "You had found this species before.",
     observations: (count: number) => `${number(count)} new observations.`,
-    next: "Next find",
-    back: "Back to the world",
+    toSpecies: "Go to card",
   },
 
   finds: {

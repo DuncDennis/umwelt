@@ -162,14 +162,14 @@ export const de: Texts = {
   reveal: {
     label: (name) => `Neuer Fund: ${name}`,
     new: "neu",
-    count: (count) => `${number(count)} neue Funde`,
+    count: (count) => `${number(count)} ${count === 1 ? "neuer Fund" : "neue Funde"}`,
     others: (count) => `${number(count)} weitere ${count === 1 ? "Art" : "Arten"}`,
     unlocked: (groups) =>
       groups === 0 ? "Eine neue Art für dich." : `Eine neue Art für dich. Sie schaltet ${number(groups)} ${groups === 1 ? "Gruppe" : "Gruppen"} frei.`,
+    groups: "Freigeschaltete Gruppen",
     again: "Diese Art hattest du schon gefunden.",
     observations: (count) => `${number(count)} neue Beobachtungen.`,
-    next: "Nächster Fund",
-    back: "Zurück zur Welt",
+    toSpecies: "Zum Steckbrief",
   },
 
   finds: {

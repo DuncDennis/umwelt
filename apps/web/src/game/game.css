@@ -332,7 +332,7 @@ h1 .hex-text { height: 25px; }
 
 .reveal { background: var(--night); color: #fff; }
 .reveal::backdrop { background: #190b26e6; }
-.reveal .portrait { width: min(290px, 72vw); }
+.reveal .portrait { width: min(210px, 50vw); }
 .reveal small { color: #b9a3d8; }
 .reveal .branch li { color: #7d64a0; }
 .reveal .branch .lit { color: #fff; }
@@ -345,21 +345,61 @@ h1 .hex-text { height: 25px; }
 .reveal .dot .none { fill: #45305f; }
 /* On a dark ground, a frame of night sky needs a light line around it. */
 :is(.reveal .portrait, .branches) canvas { filter: drop-shadow(0 0 1px #b9a3d8); }
-/* One tab per new species. Those not opened yet only show the colour of their group. */
+/* One hexagon per new species. Those not opened yet only show the colour of their group. */
 .reveal .count { margin: 0 44px 0 0; min-height: 24px; font-weight: 600; }
-.new-tabs { display: flex; gap: 4px; margin: 10px -20px 16px; padding: 4px 20px 8px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: #7d64a0 transparent; }
+.new-tabs { position: relative; display: flex; gap: 4px; margin: 10px -20px 8px; padding: 4px 20px 8px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: #7d64a0 transparent; }
 .new-tabs button { flex: none; display: grid; place-items: center; width: 56px; height: 62px; padding: 3px 3px 6px; border-bottom: 4px solid transparent; font-weight: 700; color: #b9a3d8; }
+.new-tabs button, .reveal .portrait { position: relative; }
+/* The number of observations sits on the upper right corner of a hexagon, a quarter of the way in. */
+.times {
+  position: absolute; top: 2px; right: 3px; display: grid; place-items: center; min-width: 24px; height: 20px; padding: 0 7px;
+  background: var(--hot); clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 50%, calc(100% - 6px) 100%, 6px 100%, 0 50%);
+  font-size: 13px; font-weight: 700; line-height: 1; color: #fff;
+}
+.portrait .times { top: 1%; right: 13%; min-width: 46px; height: 40px; clip-path: polygon(11px 0, calc(100% - 11px) 0, 100% 50%, calc(100% - 11px) 100%, 11px 100%, 0 50%); font-size: 22px; }
 /* Until the photo is there */
 .new-tabs .species-icon { background: #45305f; clip-path: polygon(25% 7%, 75% 7%, 100% 50%, 75% 93%, 25% 93%, 0 50%); }
-.new-tabs ~ div .portrait { width: min(220px, 52vw); }
 .new-tabs [aria-selected="true"] { border-color: #ff6a45; color: #fff; }
 .new-tabs button:focus-visible { outline-color: #fff; outline-offset: -2px; }
-.others li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid #45305f; }
+.others ul:not(.unlocked) > li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid #45305f; }
 .others i { color: #b9a3d8; }
 .others b { color: #ff8d6f; }
-.result { display: grid; gap: 14px; animation: appear 300ms both; }
-/* It stays in sight when the page of a find is longer than the screen. */
-.result .primary { position: sticky; bottom: env(safe-area-inset-bottom); width: 100%; }
+/* The groups that a find unlocked: three in a row, and centred if there are fewer. */
+.unlocked { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 8px; }
+.unlocked li { display: grid; justify-items: center; align-content: start; width: calc((100% - 16px) / 3); font-weight: 600; line-height: 1.2; text-align: center; hyphens: auto; overflow-wrap: anywhere; }
+.unlocked .emblem { width: 52px; margin-bottom: 4px; }
+.unlocked small { font-weight: 400; text-transform: capitalize; }
+.others :is(.unlocked, b) { flex: none; }
+.unlocked.small { flex-wrap: nowrap; gap: 2px; margin-left: auto; }
+.unlocked.small li { width: 30px; }
+.unlocked.small .emblem { width: 30px; margin: 0; }
+.result { display: grid; align-content: start; gap: 14px; animation: appear 300ms both; }
+.result.waiting { visibility: hidden; animation: none; }
+/* It stays in sight when a card is longer than the screen. */
+.actions { position: sticky; z-index: 1; bottom: env(safe-area-inset-bottom); margin: 0 -20px; padding: 0 20px; background: var(--night); }
+.actions[hidden] { display: block; visibility: hidden; }
+.actions .primary { width: 100%; }
+
+/* New finds are cards side by side. The next one looks out at the edge. */
+.deck { position: relative; display: flex; gap: 10px; margin: 0 -20px; padding: 6px 28px 14px; overflow: auto hidden; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-user-select: none; user-select: none; }
+.deck:focus-visible { outline: none; }
+.deck:not(:has(> :only-child)) { cursor: grab; }
+.deck:active { cursor: grabbing; }
+.find-card {
+  --light: #7d64a0; --shade: #45305f; --glow: #45305f; --cut: 14px; flex: none; display: grid; width: 100%; padding: 2px; scroll-snap-align: center; scroll-snap-stop: always;
+  background: linear-gradient(135deg, var(--light), var(--shade) 40%, var(--light) 60%, var(--shade));
+}
+.find-card, .face { clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut)); }
+/* The branch gives way to the result in the same place. */
+.face { display: grid; grid-template: auto 1fr / minmax(0, 1fr); padding: 18px 14px; background: linear-gradient(oklch(from var(--glow) 0.4 calc(c * 0.7) h), #2a1640 280px); }
+.face > :is(.branch, .result) { grid-area: 2 / 1; }
+/* A long list scrolls inside its card, so that it does not make the others longer. */
+.others ul:not(.unlocked) { contain: size; margin-top: 12px; overflow: hidden auto; }
+/* On its way, a card tilts a little, as in a hand. In the middle and at the edge it is upright. */
+@supports (animation-timeline: view()) {
+  .find-card { animation: swipe linear both; animation-timeline: view(inline); }
+}
+@keyframes swipe { 0%, 5% { rotate: 0deg; } 27% { rotate: 3deg; } 50% { rotate: 0deg; } 73% { rotate: -3deg; } 95%, 100% { rotate: 0deg; } }
 .reveal .typical { background: #45305f; }
 
 label { display: block; font-weight: 600; }
@@ -422,7 +462,7 @@ button, .game > :is(header, nav), .ranks, .world, .legend { -webkit-user-select:
 }
 /* The page behind a panel stays where it is. A computer would lose its scroll bar, and the page would jump. */
 @media (hover: none) { :root:has(dialog[open]) { overflow: hidden; } }
-.branches, .gallery ul, .new-tabs { overscroll-behavior-x: contain; }
+.branches, .gallery ul, .new-tabs, .deck { overscroll-behavior-x: contain; }
 
 /* Adding practice finds */
 .add-finds > :is(p, form) { margin-top: 8px; }

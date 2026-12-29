@@ -22,7 +22,7 @@ import { InstallSheet } from "./InstallSheet";
 import { Legal } from "./Legal";
 import { LifeCard } from "./LifeCard";
 import { LockedCard } from "./LockedCard";
-import { Reveal } from "./Reveal";
+import { Reveal, type RevealPlace } from "./Reveal";
 import { SpeciesCard } from "./SpeciesCard";
 import { loadAccounts, sameLogin, type Account } from "./accounts";
 import type { NewFind, Order } from "./finds";
@@ -53,11 +53,20 @@ type Panel =
   /** How to put the app on the home screen. */
   | { kind: "install" }
   | { kind: "legal" }
-  | { kind: "species"; species: number }
+  /** `from` is the page of new finds that led to the card. */
+  | { kind: "species"; species: number; from?: RevealPanel | undefined }
   | { kind: "locked"; taxon: number }
   /** The info text on an unlocked group, or on all life. */
-  | { kind: "group"; taxon: number }
-  | { kind: "reveal"; news: NewFind[] };
+  | { kind: "group"; taxon: number; from?: RevealPanel | undefined }
+  | RevealPanel;
+
+interface RevealPanel {
+  kind: "reveal";
+  news: NewFind[];
+  start?: RevealPlace | undefined;
+}
+
+const fromOf = (panel: Panel | null) => (panel?.kind === "species" || panel?.kind === "group" ? panel.from : undefined);
 
 function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & {
   /** The accounts on the device. */
@@ -83,7 +92,7 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
   const [panel, setPanel] = useState<Panel | null>(() => (ONLINE && wantsSteps() ? { kind: "install" } : welcome()));
   // The world keeps the old light until the celebration is over, and then spreads the new one.
   const [seen, setSeen] = useState(unlocked);
-  const revealing = panel?.kind === "reveal" || celebrations.length > 0;
+  const revealing = panel?.kind === "reveal" || fromOf(panel) !== undefined || celebrations.length > 0;
   useEffect(() => {
     if (!revealing) setSeen(unlocked);
   }, [revealing, unlocked]);
@@ -116,11 +125,23 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
   }, [country, whole, layout]);
   const app = useMemo(() => ({ country, photos, language, t, ...land }), [country, photos, language, t, land]);
   const openSpecies = useCallback((species: number) => setPanel({ kind: "species", species }), []);
-  const openGroup = useCallback((taxon: number) => setPanel({ kind: "group", taxon }), []);
+  const openGroup = useCallback((taxon: number) => setPanel((panel) => ({ kind: "group", taxon, from: fromOf(panel) })), []);
   const close = useCallback(() => setPanel(null), []);
   /** On a phone the map is a page of its own. */
   const toWorld = () => {
     if (tab !== "world" && !isWide()) location.hash = "#world";
+  };
+  /** The end of the celebration. The new light spreads on the map. */
+  const endReveal = () => {
+    setPanel(null);
+    toWorld();
+  };
+  /** Closes a card. With several new finds, one that was opened from there leads back to them. */
+  const leaveCard = () => {
+    const from = fromOf(panel);
+    if (!from) close();
+    else if (from.news.length > 1) setPanel(from);
+    else endReveal();
   };
   /** What a card asked to light up on the map. It is a new object each time, so that asking again lights it up again. */
   const [sought, setSought] = useState<{ taxon: number } | null>(null);
@@ -129,6 +150,8 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
     const alone = whole.species[taxon] === 1;
     setFocus(alone ? outOf(country, whole, taxon) ?? ROOT : settle(country, whole, taxon, (inner) => unlocked.has(inner)));
     setSought(alone ? { taxon } : null);
+    // The card closes to show the map, and not the new finds that led to it.
+    setPanel((panel) => (fromOf(panel) ? { ...panel!, from: undefined } as Panel : panel));
     toWorld();
     // The finds can be scrolled far down, and the map is at the top.
     scrollTo(0, 0);
@@ -229,12 +252,10 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
       {panel?.kind === "reveal" && (
         <Reveal
           news={panel.news}
+          start={panel.start}
           viewOf={viewOf}
-          onClose={() => {
-            setPanel(null);
-            // The new light spreads there.
-            toWorld();
-          }}
+          onSpecies={(species, start) => setPanel({ kind: "species", species, from: { ...panel, start } })}
+          onClose={endReveal}
         />
       )}
       {panel?.kind === "group" && panel.taxon === ROOT && (
@@ -245,9 +266,18 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
           onClose={close}
         />
       )}
-      {panel?.kind === "species" && <SpeciesCard key={panel.species} species={panel.species} game={game} onMap={showOnMap} onGroup={openGroup} onClose={close} />}
+      {panel?.kind === "species" && (
+        <SpeciesCard
+          key={panel.species}
+          species={panel.species}
+          game={game}
+          onMap={showOnMap}
+          onGroup={openGroup}
+          onClose={leaveCard}
+        />
+      )}
       {panel?.kind === "group" && unlocked.has(panel.taxon) && (
-        <GroupCard key={panel.taxon} taxon={panel.taxon} game={game} onMap={showOnMap} onGroup={openGroup} onClose={close} />
+        <GroupCard key={panel.taxon} taxon={panel.taxon} game={game} onMap={showOnMap} onGroup={openGroup} onClose={leaveCard} />
       )}
       {panel?.kind === "locked" && <LockedCard taxon={panel.taxon} game={game} onClose={close} />}
     </AppContext>

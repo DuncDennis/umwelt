@@ -38,7 +38,9 @@ The state of a game is a function of the player's public iNaturalist records and
 
 Only a species that the community has confirmed counts. Everything else stays out of sight. New finds are celebrated when they appear.
 
-All new finds share one page, with a tab for each species. Those that unlock most come first, and species that were known before come last. After a long absence there can be hundreds: twelve get a tab of their own, and one more tab lists the others. The first visit to an account shows its world without this page. See `apps/web/src/game/Reveal.tsx`.
+All new finds share one page. Each species is a card in a deck that is swiped left or right, and a row of hexagons above shows them all. A small number on a hexagon tells how many new observations the species has, if there are several. With a mouse, the cards can be dragged, or clicked where they look out at the edge, and the arrow keys turn them too. The edge of a card has the metal of the rarity, and its top the colour of the species on the map. A card plays when it comes to the middle, and then shows the groups that a new species unlocked, each with its icon.
+
+Those that unlock most come first, and species that were known before come last. After a long absence there can be hundreds: twelve get a card of their own, and one more card lists the others. A button leads to the page of the species, and closing that leads back while there are other new finds. The first visit to an account shows its world without this page. See `apps/web/src/game/Reveal.tsx` and `useDeck.ts`.
 
 The Finds page shows the species found in the group that is open on the map, and follows the map from level to level. They stand in the order of the tree: relatives together, the larger groups first. The headings are the next one or two levels, and each opens its group. On a wide screen the finds are always beside the map.
 
