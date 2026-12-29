@@ -12,6 +12,6 @@ Date: 2026-12-29
 ## Starting point, open to change
 
 - How far the colour reaches is `GLOW` in `apps/web/src/hex/portrait.ts`.
-- A new find starts as the colour alone, and the photo opens from the middle. Its frame shows from the start.
+- A new find starts under a mist in shades around the colour, which dissolves and leaves the photo. Its frame shows from the start.
 - An icon loads the smallest of three sizes of the photo that is sharp enough. In the list of finds that is about 40 KB for a photo instead of 9 KB.
 - Photos whose licence forbids changes are still not used for icons, because cutting and recolouring is a change.

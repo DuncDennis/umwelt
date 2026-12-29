@@ -260,6 +260,16 @@ h1 .hex-text { height: 25px; }
 .framed > .sheet-body { flex: 1; min-width: 0; overflow: hidden auto; overscroll-behavior: contain; border: 8px solid transparent; border-bottom-width: 0; }
 .card-frame { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .sheet-body { position: relative; padding: 22px 20px calc(24px + env(safe-area-inset-bottom)); }
+/* A handle shows that a finger can pull the panel down. */
+@media (hover: none) {
+  .sheet-body::before {
+    content: ""; position: absolute; z-index: 1; top: 8px; left: 50%; translate: -50%; width: 44px; height: 5px; background: var(--faint);
+    clip-path: polygon(3px 0, calc(100% - 3px) 0, 100% 50%, calc(100% - 3px) 100%, 3px 100%, 0 50%);
+  }
+  .reveal > .sheet-body::before { background: #7d64a0; }
+  /* On a photo it is light with a dark rim. */
+  .framed > .sheet-body::before { top: 5px; width: 50px; height: 9px; background: linear-gradient(var(--paper), var(--paper)) center / calc(100% - 8px) 4px no-repeat var(--ink); }
+}
 .sheet-body > :is(p, h3, ul, ol, address, section, .rarity, .branch, form, label) { margin-top: 12px; }
 .close + h2 { padding-right: 40px; }
 .sheet address { font-style: normal; white-space: pre-line; }
@@ -343,7 +353,17 @@ h1 .hex-text { height: 25px; }
 .kingdoms b { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--faint); }
 .credit { margin-top: 6px !important; font-size: 14px; color: var(--soft); }
 
-.reveal { background: var(--night); color: #fff; }
+/* It stands on the lower edge of every screen. Should an iPhone or iPad end the page a little above that edge, its colour goes on below. */
+.reveal { max-height: 92dvh; margin: auto auto 0 !important; background: none; color: #fff; overflow: visible; clip-path: none; }
+/* The ground is a box of its own, so that a card on its way around the stack can leave the panel without being cut off. */
+.reveal > .sheet-body::after {
+  content: ""; position: absolute; z-index: -1; inset: 0 0 -90px; background: var(--night);
+  clip-path: polygon(26px 0, calc(100% - 26px) 0, 100% 15px, 100% 100%, 0 100%, 0 15px);
+}
+/* The cards are as tall as the screen allows. Each of the boxes around them passes its height on. They reach a little into the area that an iPhone keeps free, like the bar with the pages. */
+.reveal[open] { display: flex; }
+.reveal > .sheet-body { isolation: isolate; flex: 1; min-width: 0; display: flex; flex-direction: column; padding-bottom: max(12px, env(safe-area-inset-bottom) - 12px); }
+.reveal > .sheet-body > :not(.deck) { flex: none; }
 .reveal::backdrop { background: #190b26e6; }
 .reveal .portrait { width: min(210px, 50vw); }
 .reveal small { color: #b9a3d8; }
@@ -387,29 +407,24 @@ h1 .hex-text { height: 25px; }
 .unlocked.small .emblem { width: 30px; margin: 0; }
 .result { display: grid; align-content: start; gap: 14px; animation: appear 300ms both; }
 .result.waiting { visibility: hidden; animation: none; }
-/* It stays in sight when a card is longer than the screen. */
-.actions { position: sticky; z-index: 1; bottom: env(safe-area-inset-bottom); margin: 0 -20px; padding: 0 20px; background: var(--night); }
-.actions[hidden] { display: block; visibility: hidden; }
-.actions .primary { width: 100%; }
 
-/* New finds are a stack of cards. What scrolls is an empty track below it, with a stop for each card. See useDeck.ts. */
-.deck { container-type: inline-size; margin: 0 -20px; padding: 6px 0 14px; overflow: auto hidden; scroll-snap-type: x mandatory; -webkit-user-select: none; user-select: none; }
-.deck:focus-visible { outline: none; }
-.deck:has(.find-card + .find-card) { cursor: grab; }
+/* New finds are a stack of cards, and the lower edges of those below look out. Where each of them lies is in useDeck.ts. */
+.deck { isolation: isolate; position: relative; z-index: 2; flex: 0 1 auto; min-height: 0; padding-top: 6px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.deck:has(.find-card + .find-card) { margin-bottom: 18px; cursor: grab; }
 .deck:active { cursor: grabbing; }
-/* A swipe over this share of the width is one card. */
-.track { width: calc(100cqw + (var(--cards) - 1) * 45cqw); }
-.stops { display: flex; }
-.stops span { flex: none; width: 45cqw; scroll-snap-align: start; scroll-snap-stop: always; }
-.stack { position: sticky; left: 0; display: grid; width: 100cqw; padding: 0 28px; }
+.deck, .find-card { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.story:focus-visible { outline: none; }
 .find-card {
-  --light: #7d64a0; --shade: #45305f; --glow: #45305f; --cut: 14px; grid-area: 1 / 1; position: relative; display: grid; padding: 2px; transform-origin: 50% 35%; will-change: transform;
+  --light: #7d64a0; --shade: #45305f; --glow: #45305f; --cut: 14px; grid-area: 1 / 1; position: relative; min-height: 0; padding: 2px; will-change: transform;
   background: linear-gradient(135deg, var(--light), var(--shade) 40%, var(--light) 60%, var(--shade));
 }
 .find-card, .face { clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut)); }
+.face { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-height: 0; padding: 0 14px 14px; background: linear-gradient(oklch(from var(--glow) 0.4 calc(c * 0.7) h), #2a1640 280px); }
+/* The text fades out above the button. */
+.story { display: grid; grid-template: auto 1fr / minmax(0, 1fr); min-height: 0; padding: 18px 0 22px; overflow: hidden auto; overscroll-behavior-y: contain; mask-image: linear-gradient(#000 calc(100% - 22px), transparent); }
 /* The branch gives way to the result in the same place. */
-.face { display: grid; grid-template: auto 1fr / minmax(0, 1fr); padding: 18px 14px; background: linear-gradient(oklch(from var(--glow) 0.4 calc(c * 0.7) h), #2a1640 280px); }
-.face > :is(.branch, .result) { grid-area: 2 / 1; }
+.story > :is(.branch, .result) { grid-area: 2 / 1; }
+.face.others { grid-template-rows: auto minmax(0, 1fr); padding-top: 18px; }
 /* A long list scrolls inside its card, so that it does not make the others longer. */
 .others ul:not(.unlocked) { contain: size; margin-top: 12px; overflow: hidden auto; }
 .shade { position: absolute; inset: 0; background: var(--night); opacity: 0; pointer-events: none; }
@@ -461,7 +476,8 @@ button, .game > :is(header, nav), .ranks, .world, .legend { -webkit-user-select:
 
 /* Panels slide in from the edge that they stand on, and out again. */
 .sheet { animation: rise 320ms cubic-bezier(0.2, 0.9, 0.3, 1); overscroll-behavior: contain; }
-.sheet::backdrop { animation: appear 320ms; }
+/* The page behind gets lighter while a finger pulls the panel down. */
+.sheet::backdrop { animation: appear 320ms; opacity: calc(1 - var(--pulled, 0)); transition: opacity 120ms; }
 .sheet:focus-visible { outline: none; }
 .sheet.still, .sheet.still::backdrop { animation: none; }
 .sheet.leaving { animation: sink 200ms ease-in forwards; pointer-events: none; }
@@ -469,13 +485,16 @@ button, .game > :is(header, nav), .ranks, .world, .legend { -webkit-user-select:
 @keyframes rise { from { translate: 0 100%; } }
 @keyframes sink { to { translate: 0 100%; } }
 @keyframes fade { to { opacity: 0; } }
+/* On a wide screen most panels are in the middle and only float in. New finds still come from the lower edge. */
 @media (min-width: 900px) {
-  @keyframes rise { from { translate: 0 24px; opacity: 0; } }
-  @keyframes sink { to { translate: 0 24px; opacity: 0; } }
+  .sheet:not(.reveal, .still) { animation-name: float; }
+  .sheet.leaving:not(.reveal) { animation-name: unfloat; }
 }
+@keyframes float { from { translate: 0 24px; opacity: 0; } }
+@keyframes unfloat { to { translate: 0 calc(var(--at, 0px) + 24px); opacity: 0; } }
 /* The page behind a panel stays where it is. */
 :root:has(dialog[open]) { overflow: hidden; }
-.branches, .gallery ul, .new-tabs, .deck { overscroll-behavior-x: contain; }
+.branches, .gallery ul, .new-tabs { overscroll-behavior-x: contain; }
 
 /* Adding practice finds */
 .add-finds > :is(p, form) { margin-top: 8px; }

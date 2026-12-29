@@ -7,8 +7,9 @@ import { drawPortrait, photoOf } from "./portrait";
 import { inTurn } from "./turns";
 
 export const density = () => Math.min(3, devicePixelRatio || 1);
-/** The clear part of a picture takes this many milliseconds to grow. */
-const OPEN_MS = 340;
+/** The mist takes this many milliseconds to dissolve at once. In small steps, each takes as long as one of the lineage on a new find. */
+const OPEN_MS = 1200;
+const STEP_MS = 340;
 
 /** Fits the canvas to its place on the page, which also empties it. Returns the pixels to each side, or 0 while it is hidden. */
 function fit(canvas: HTMLCanvasElement): number {
@@ -26,7 +27,7 @@ export function keepPainted(canvas: HTMLCanvasElement, draw: () => void): () => 
 
 /**
  * The icon of a species: its photo in a hexagon, with the colour that the species has on the map around it, and a frame
- * for its rarity if one is given. `open` is how much of the photo shows, from 0 for the colour alone to 1.
+ * for its rarity if one is given. `open` goes from 0 for a photo behind mist to 1 for a clear one.
  */
 export function SpeciesIcon({ species, label, frame, open = 1 }: { species: number; label?: string; frame?: Tier; open?: number }) {
   const { country, photos, inkOf, t } = useApp();
@@ -35,12 +36,17 @@ export function SpeciesIcon({ species, label, frame, open = 1 }: { species: numb
   const shown = useRef(open);
   const draw = useRef(() => {});
   const [missing, setMissing] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  /** Mist that hides the photo waits for it. Otherwise it would dissolve in front of nothing, and the photo would jump in. */
+  const [veiled] = useState(open < 1);
+  const goal = veiled && !loaded && !missing ? 0 : open;
 
   useEffect(() => {
     let current = true;
     let size = 0;
     photo.current = null;
     setMissing(false);
+    setLoaded(false);
     const load = () => {
       // The size can still change in the moment in which the icon leaves the page.
       const pixels = (canvas.current?.clientWidth ?? 0) * density();
@@ -50,6 +56,7 @@ export function SpeciesIcon({ species, label, frame, open = 1 }: { species: numb
         (ready) => inTurn(() => {
           if (!current || pixels < size) return;
           photo.current = ready;
+          setLoaded(true);
           draw.current();
         }),
         () => current && !photo.current && setMissing(true),
@@ -60,7 +67,7 @@ export function SpeciesIcon({ species, label, frame, open = 1 }: { species: numb
       const side = fit(canvas.current);
       if (side === 0) return;
       const radius = side / 2;
-      drawPortrait(canvas.current, photo.current, inkOf(species), frame ? radius * insideFrame(radius / density()) : radius, true, shown.current);
+      drawPortrait(canvas.current, photo.current, inkOf(species), frame ? radius * insideFrame(radius / density()) : radius, true, shown.current, species);
       if (frame) drawFrame(canvas.current.getContext("2d")!, frame, radius, radius, radius, true, density());
     };
     const stop = keepPainted(canvas.current!, () => {
@@ -75,16 +82,21 @@ export function SpeciesIcon({ species, label, frame, open = 1 }: { species: numb
 
   useEffect(() => {
     const from = shown.current;
-    if (from === open) return;
+    if (from === goal) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      shown.current = goal;
+      return draw.current();
+    }
     const start = performance.now();
+    const time = Math.abs(goal - from) > 0.3 ? OPEN_MS : STEP_MS;
     let next = requestAnimationFrame(function grow(now) {
-      const share = Math.min(1, Math.max(0, (now - start) / OPEN_MS));
-      shown.current = from + (open - from) * share;
+      const share = Math.min(1, Math.max(0, (now - start) / time));
+      shown.current = from + (goal - from) * share;
       draw.current();
       if (share < 1) next = requestAnimationFrame(grow);
     });
     return () => cancelAnimationFrame(next);
-  }, [open]);
+  }, [goal]);
 
   return (
     <span className="species-icon" role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true}>

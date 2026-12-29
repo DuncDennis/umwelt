@@ -3,6 +3,7 @@ import { defaultPhoto } from "../data/defaultPhoto";
 import { mayAdapt, photoUrl, sizedUrl, type PhotoSize } from "../data/photos";
 import { loadPixels, type Pixels } from "../host";
 import { hexagon } from "./frame";
+import { mistOf } from "./mist";
 
 /** The colour of the group reaches this far from the border towards the middle, with 1 for all the way. */
 const GLOW = 0.17;
@@ -88,17 +89,17 @@ function maskFor(flat: boolean): HTMLCanvasElement {
 
 /**
  * Draws the photo of a species into the middle of an empty canvas. Towards the border it goes over into the colour that
- * the species has on the map. `open` is how much of the photo shows, from 0 for the colour alone to 1.
+ * the species has on the map. Mist in similar colours lies in front of it until `open` is 1. `seed` makes it differ between species.
  */
-export function drawPortrait(canvas: HTMLCanvasElement, photo: Pixels | null, ink: string, radius: number, flat: boolean, open = 1) {
+export function drawPortrait(canvas: HTMLCanvasElement, photo: Pixels | null, ink: string, radius: number, flat: boolean, open = 1, seed = 0) {
   const context = canvas.getContext("2d")!;
   const [x, y] = [canvas.width / 2, canvas.height / 2];
-  if (photo && open > 0) {
+  if (photo) {
     context.imageSmoothingQuality = "high";
     context.drawImage(photo.image, photo.x, photo.y, photo.size, photo.size, x - radius, y - radius, 2 * radius, 2 * radius);
     // Only what the mask covers stays.
     context.globalCompositeOperation = "destination-in";
-    context.drawImage(maskFor(flat), x - radius * open, y - radius * open, 2 * radius * open, 2 * radius * open);
+    context.drawImage(maskFor(flat), x - radius, y - radius, 2 * radius, 2 * radius);
   }
   // The colour goes behind the photo.
   context.globalCompositeOperation = "destination-over";
@@ -106,6 +107,12 @@ export function drawPortrait(canvas: HTMLCanvasElement, photo: Pixels | null, in
   hexagon(context, x, y, radius, flat);
   context.fillStyle = ink;
   context.fill();
+  if (open < 1) {
+    // Only on the hexagon that is there by now.
+    context.globalCompositeOperation = "source-atop";
+    context.imageSmoothingQuality = "high";
+    context.drawImage(mistOf(ink, seed, open), x - radius, y - radius, 2 * radius, 2 * radius);
+  }
   context.globalCompositeOperation = "source-over";
 }
 

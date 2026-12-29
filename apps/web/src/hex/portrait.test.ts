@@ -1,6 +1,6 @@
 import { TIERS } from "@umwelt/game-core";
 import { expect, test } from "vitest";
-import { labOf, type Rgb } from "./color";
+import { labOf, lch, type Rgb } from "./color";
 import { cornerAt, insideFrame, metalInk } from "./frame";
 import { clearAt, photoSizeFor } from "./portrait";
 
@@ -32,4 +32,9 @@ test("the metals from bronze to diamond get lighter, and the night sky is darkes
   const light = TIERS.map((tier) => labOf(metalInk(tier, 0).match(/\d+/g)!.map(Number) as unknown as Rgb)[0]);
   expect(light.slice(0, 4)).toEqual([...light.slice(0, 4)].sort((a, b) => a - b));
   expect(light[4]).toBeLessThan(light[0]!);
+});
+
+test("a colour stays the same on its way through OKLab", () => {
+  const [light, a, b] = labOf([255, 197, 58]);
+  expect(lch(light, Math.hypot(a, b), (Math.atan2(b, a) * 180) / Math.PI)).toBe("rgb(255 197 58)");
 });
