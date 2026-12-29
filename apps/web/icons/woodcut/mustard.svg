@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -10 112 116">
+<g transform="rotate(45 50 50)">
+<path fill="#f3e2bd" d="M46 44L36 24Q26 2 50 -2Q74 2 64 24L54 44Z"/>
+<path fill="none" stroke="#1b1026" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M50 34V10M46 32L40 14M54 32L60 14"/></g>
+<g transform="rotate(135 50 50)">
+<path fill="#f3e2bd" d="M46 44L36 24Q26 2 50 -2Q74 2 64 24L54 44Z"/>
+<path fill="none" stroke="#1b1026" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M50 34V10M46 32L40 14M54 32L60 14"/></g>
+<g transform="rotate(225 50 50)">
+<path fill="#f3e2bd" d="M46 44L36 24Q26 2 50 -2Q74 2 64 24L54 44Z"/>
+<path fill="none" stroke="#1b1026" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M50 34V10M46 32L40 14M54 32L60 14"/></g>
+<g transform="rotate(315 50 50)">
+<path fill="#f3e2bd" d="M46 44L36 24Q26 2 50 -2Q74 2 64 24L54 44Z"/>
+<path fill="none" stroke="#1b1026" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M50 34V10M46 32L40 14M54 32L60 14"/></g>
+<g transform="rotate(0 50 50)">
+<path fill="#3f9a4c" d="M47 40L50 18L53 40Z"/></g>
+<g transform="rotate(90 50 50)">
+<path fill="#3f9a4c" d="M47 40L50 18L53 40Z"/></g>
+<g transform="rotate(180 50 50)">
+<path fill="#3f9a4c" d="M47 40L50 18L53 40Z"/></g>
+<g transform="rotate(270 50 50)">
+<path fill="#3f9a4c" d="M47 40L50 18L53 40Z"/></g>
+<path fill="#1b1026" d="M38 50a12 12 0 1 0 24 0a12 12 0 1 0 -24 0Z"/>
+<g transform="rotate(0 50 50)">
+<path fill="#f3e2bd" d="M46.6 42a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0Z"/></g>
+<g transform="rotate(60 50 50)">
+<path fill="#f3e2bd" d="M46.6 42a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0Z"/></g>
+<g transform="rotate(120 50 50)">
+<path fill="#f3e2bd" d="M46.6 42a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0Z"/></g>
+<g transform="rotate(180 50 50)">
+<path fill="#f3e2bd" d="M46.6 42a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0Z"/></g>
+<g transform="rotate(240 50 50)">
+<path fill="#f3e2bd" d="M46.6 42a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0Z"/></g>
+<g transform="rotate(300 50 50)">
+<path fill="#f3e2bd" d="M46.6 42a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0Z"/></g>
+<path fill="#d23a1c" d="M45 50a5 5 0 1 0 10 0a5 5 0 1 0 -10 0Z"/>
+</svg>

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { commonName } from "../data/country";
+import { commonName, tierOf } from "../data/country";
 import { useApp } from "../ui/app";
 import { Gallery } from "./Gallery";
 import { Lineage } from "./Lineage";
@@ -47,7 +47,7 @@ export function SpeciesCard({ species, game, onMap, onGroup, onClose }: {
       {game.login && own.length > 0 && <ObservationList own={own} title={t.card.observations(own.length)} />}
       <Rarity species={species} finds={own} viewOf={game.viewOf} />
       <h3>{t.card.branch}</h3>
-      <Lineage taxon={species} unlocked={game.unlocked} onGroup={onGroup} />
+      <Lineage taxon={species} tier={tierOf(game.viewOf(country.file.country.id), species)} unlocked={game.unlocked} onGroup={onGroup} />
     </Sheet>
   );
 }

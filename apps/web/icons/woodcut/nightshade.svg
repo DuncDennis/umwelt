@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -10 112 116">
+<g transform="rotate(0 50 50)">
+<path fill="#f3e2bd" d="M34 50Q42 24 50 -4Q58 24 66 50Z"/>
+<path fill="none" stroke="#1b1026" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M50 34V12"/></g>
+<g transform="rotate(72 50 50)">
+<path fill="#f3e2bd" d="M34 50Q42 24 50 -4Q58 24 66 50Z"/>
+<path fill="none" stroke="#1b1026" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M50 34V12"/></g>
+<g transform="rotate(144 50 50)">
+<path fill="#f3e2bd" d="M34 50Q42 24 50 -4Q58 24 66 50Z"/>
+<path fill="none" stroke="#1b1026" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M50 34V12"/></g>
+<g transform="rotate(216 50 50)">
+<path fill="#f3e2bd" d="M34 50Q42 24 50 -4Q58 24 66 50Z"/>
+<path fill="none" stroke="#1b1026" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M50 34V12"/></g>
+<g transform="rotate(288 50 50)">
+<path fill="#f3e2bd" d="M34 50Q42 24 50 -4Q58 24 66 50Z"/>
+<path fill="none" stroke="#1b1026" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M50 34V12"/></g>
+<path fill="#1b1026" d="M35 50a15 15 0 1 0 30 0a15 15 0 1 0 -30 0Z"/>
+<g transform="rotate(36 50 50)">
+<path fill="#d23a1c" d="M44 50L50 34L56 50Z"/></g>
+<g transform="rotate(108 50 50)">
+<path fill="#d23a1c" d="M44 50L50 34L56 50Z"/></g>
+<g transform="rotate(180 50 50)">
+<path fill="#d23a1c" d="M44 50L50 34L56 50Z"/></g>
+<g transform="rotate(252 50 50)">
+<path fill="#d23a1c" d="M44 50L50 34L56 50Z"/></g>
+<g transform="rotate(324 50 50)">
+<path fill="#d23a1c" d="M44 50L50 34L56 50Z"/></g>
+<path fill="#f3e2bd" d="M46.6 50a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0Z"/>
+<path fill="#1b1026" d="M13.9 86a0.1 0.1 0 1 0 0.2 0a0.1 0.1 0 1 0 -0.2 0Z"/>
+<g transform="matrix(-1 0 0 1 100 0)">
+<path fill="#1b1026" d="M13.9 86a0.1 0.1 0 1 0 0.2 0a0.1 0.1 0 1 0 -0.2 0Z"/></g>
+</svg>

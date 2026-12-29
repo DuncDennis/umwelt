@@ -43,7 +43,7 @@ export const Branches = memo(function Branches({ view, focus, unlocked, found, o
               onBlur={() => onPoint(null)}
               onClick={() => onOpen(taxon)}
             >
-              {known ? <HexIcon taxon={taxon} rows={15} closest /> : <HexLock />}
+              {known ? <HexIcon taxon={taxon} /> : <HexLock />}
               <span>
                 {shortName(commonName(country, taxon, language), language)}
                 <small>{species ? (known ? t.world.found : t.world.notFound) : t.outOf(found.get(taxon) ?? 0, view.species[taxon]!)}</small>
