@@ -78,17 +78,20 @@ h1 .hex-text { height: 25px; }
 
 /* Rank bar */
 .ranks { display: grid; grid-template-columns: repeat(7, 1fr); font-size: clamp(10px, 3.1vw, 12px); text-align: center; color: var(--soft); }
-.ranks li { position: relative; }
-.ranks li > * { display: block; width: 100%; padding: 18px 0 8px; text-align: center; text-transform: capitalize; }
-.ranks li:not(:first-child)::before { content: ""; position: absolute; top: 8px; right: 50%; width: 100%; height: 2px; background: var(--faint); }
-.ranks li > ::before {
-  content: ""; position: absolute; z-index: 1; top: 3px; left: calc(50% - 5.5px); width: 11px; height: 12px;
-  background: var(--faint); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-}
+.ranks li { --stop: min(40px, 9.6vw); position: relative; }
+.ranks li > * { display: block; width: 100%; padding: 0 0 4px; text-align: center; text-transform: capitalize; }
+.ranks .stop { position: relative; z-index: 1; display: block; width: var(--stop); aspect-ratio: 40 / 46; margin: 0 auto 5px; background: var(--faint); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+.ranks .stop > * { display: block; width: 100%; height: 100%; }
+/* The line to a stop starts in the middle of the one before it. */
+.ranks li:not(:first-child)::before { content: ""; position: absolute; top: calc(var(--stop) * 0.575 - 1px); right: 50%; width: 100%; height: 2px; background: var(--faint); }
 .ranks :is(.passed, .current) { color: var(--ink); }
-.ranks .passed > ::before, .ranks li:is(.passed, .current):not(:first-child)::before { background: var(--ink); }
+.ranks .passed .stop, .ranks li:is(.passed, .current):not(:first-child)::before { background: var(--ink); }
 .ranks .current { font-weight: 700; }
-.ranks .current > ::before { background: var(--hot); scale: 1.4; }
+.ranks .current .stop { background: none; clip-path: none; scale: 1.12; }
+/* The map cannot open a species, so the way there is dashed. */
+.ranks li:last-child .stop { background: none; clip-path: none; }
+.ranks li:last-child path { fill: none; stroke: var(--soft); stroke-width: 2; stroke-dasharray: 5 3.8; }
+.ranks li:last-child::before { right: calc(50% + var(--stop) / 2); width: calc(100% - var(--stop)); background: repeating-linear-gradient(90deg, var(--soft) 0 4px, transparent 4px 7px); }
 
 /* The way to the current group in small print. The line stays while it is empty, so that the map does not move. */
 .trail { display: flex; flex-wrap: wrap; min-height: 18px; font-size: 13px; line-height: 18px; color: var(--soft); }
@@ -107,7 +110,7 @@ h1 .hex-text { height: 25px; }
 .teaser b { flex: none; padding: 4px 0; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 
 /* The world */
-.world { position: relative; height: max(400px, 100svh - 250px); }
+.world { position: relative; height: max(400px, 100svh - 279px); }
 @media (max-width: 899px) { .world { left: 50%; translate: -50%; width: min(100% + 32px, 62svh); height: auto; aspect-ratio: 5 / 6; } }
 .world canvas { display: block; width: 100%; height: 100%; clip-path: polygon(22px 0, calc(100% - 22px) 0, 100% 13px, 100% calc(100% - 13px), calc(100% - 22px) 100%, 22px 100%, 0 calc(100% - 13px), 0 13px); touch-action: pan-y; }
 .world .pointing { cursor: pointer; }

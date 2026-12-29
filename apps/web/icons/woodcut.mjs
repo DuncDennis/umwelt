@@ -15,6 +15,8 @@ const { groups, logo } = JSON.parse(readFileSync(new URL("woodcut.json", here), 
 const INK = "#1b1420";
 const PAPER = "#f4e8cc";
 const COLOURS = { animals: "#e09a26", plants: "#4f8f45", fungi: "#c04a2c", locked: "#8d78ad" };
+/** In place of the colour in the dark prints: close to the ink, but the drawing stays readable. */
+const DARK = "#3a2e44";
 
 const SURFACES = {
   "#c98b3c": "body", "#7a4a24": "dark", "#f3e2bd": "light", "#ffd23a": "eye", "#1b1026": "black",
@@ -185,10 +187,13 @@ const folder = new URL("../src/hex/woodcuts/", here);
 rmSync(folder, { recursive: true, force: true });
 mkdirSync(folder, { recursive: true });
 for (const [group, { drawing, kingdom, ...options }] of Object.entries(groups)) {
-  for (const [suffix, half, simple, width] of [["", 27, false, 330], ["-small", 17, true, 144]]) {
+  const prints = [["", 27, false, 330, COLOURS[kingdom]], ["-small", 17, true, 144, COLOURS[kingdom]]];
+  // The level bar shows the groups that were passed in black.
+  if (kingdom !== "locked") prints.push(["-dark", 17, true, 144, DARK]);
+  for (const [suffix, half, simple, width, colour] of prints) {
     const reach = 1.5 * half + 2.2;
     const box = [-reach * 0.88, -reach, reach * 1.76, reach * 2];
-    save(new URL(`${group}${suffix}.png`, folder), draw(print(drawing, COLOURS[kingdom], half, { ...options, simple }), box), width);
+    save(new URL(`${group}${suffix}.png`, folder), draw(print(drawing, colour, half, { ...options, simple }), box), width);
   }
 }
 
