@@ -1,4 +1,5 @@
 import { labOf, lch, type Rgb } from "./color";
+import { inTurn } from "./turns";
 
 /** The mist is soft, so a small picture of it is enough. Its sides repeat, so that every species can have a different part. */
 const SIDE = 128;
@@ -45,24 +46,37 @@ interface Clouds {
   /** Which of the colours it has, from 0 to 1. */
   colour: Float32Array;
 }
-let clouds: Clouds | null = null;
+const clouds: Clouds = { order: new Float32Array(SIDE * SIDE), colour: new Float32Array(SIDE * SIDE) };
+/** So many rows of the clouds are there. */
+let rows = 0;
 
-/** Clouds with wisps. Bending the hills by other hills makes them look like smoke. */
-function cloudsOnce(): Clouds {
-  if (clouds) return clouds;
-  const [order, colour] = [new Float32Array(SIDE * SIDE), new Float32Array(SIDE * SIDE)];
-  for (let i = 0; i < SIDE * SIDE; i++) {
-    const [x, y] = [(i % SIDE) / SIDE, Math.floor(i / SIDE) / SIDE];
-    const [bendX, bendY] = [hills(x, y, 1) - 0.5, hills(x, y, 2) - 0.5];
-    order[i] = hills(x + bendX * 0.5, y + bendY * 0.5, 3);
-    colour[i] = hills(x + bendY * 0.6, y + bendX * 0.6, 4);
+/** Adds rows to the clouds. Bending the hills by other hills gives them wisps, as in smoke. */
+function addRows(more: number) {
+  const { order, colour } = clouds;
+  for (const end = Math.min(SIDE, rows + more); rows < end; rows++) {
+    for (let column = 0; column < SIDE; column++) {
+      const [i, x, y] = [rows * SIDE + column, column / SIDE, rows / SIDE];
+      const [bendX, bendY] = [hills(x, y, 1) - 0.5, hills(x, y, 2) - 0.5];
+      order[i] = hills(x + bendX * 0.5, y + bendY * 0.5, 3);
+      colour[i] = hills(x + bendY * 0.6, y + bendX * 0.6, 4);
+    }
   }
+  if (rows < SIDE) return;
   // By rank, so that the same amount clears at every moment, and every colour covers the same area.
   for (const field of [order, colour]) {
     const ranked = [...field.keys()].sort((a, b) => field[a]! - field[b]!);
     ranked.forEach((i, rank) => (field[i] = rank / (ranked.length - 1)));
   }
-  return (clouds = { order, colour });
+}
+
+function cloudsOnce(): Clouds {
+  if (rows < SIDE) addRows(SIDE);
+  return clouds;
+}
+
+/** Makes the clouds ahead of time in small pieces, so that the first new find does not have to wait for them. */
+export async function prepareMist() {
+  while (rows < SIDE) await inTurn(() => rows < SIDE && addRows(4));
 }
 
 /** How thick the mist is at a point that clears at `order`, from 1 to 0. `open` goes from 0 for all of the mist to 1 for none. */

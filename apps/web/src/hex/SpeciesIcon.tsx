@@ -7,14 +7,15 @@ import { drawPortrait, photoOf } from "./portrait";
 import { inTurn } from "./turns";
 
 export const density = () => Math.min(3, devicePixelRatio || 1);
-/** The mist takes this many milliseconds to dissolve at once. In small steps, each takes as long as one of the lineage on a new find. */
+/** The mist takes this many milliseconds to dissolve. */
 const OPEN_MS = 1200;
-const STEP_MS = 340;
 
-/** Fits the canvas to its place on the page, which also empties it. Returns the pixels to each side, or 0 while it is hidden. */
+/** Fits the canvas to its place on the page and empties it. Returns the pixels to each side, or 0 while it is hidden. */
 function fit(canvas: HTMLCanvasElement): number {
   const side = Math.round(canvas.clientWidth * density());
-  if (side > 0) canvas.width = canvas.height = side;
+  // New memory for every frame of the mist would be a lot of work for a phone.
+  if (side > 0 && canvas.width !== side) canvas.width = canvas.height = side;
+  else if (side > 0) canvas.getContext("2d")!.clearRect(0, 0, side, side);
   return side;
 }
 
@@ -29,10 +30,19 @@ export function keepPainted(canvas: HTMLCanvasElement, draw: () => void): () => 
  * The icon of a species: its photo in a hexagon, with the colour that the species has on the map around it, and a frame
  * for its rarity if one is given. `open` goes from 0 for a photo behind mist to 1 for a clear one.
  */
-export function SpeciesIcon({ species, label, frame, open = 1 }: { species: number; label?: string; frame?: Tier; open?: number }) {
+export function SpeciesIcon({ species, label, frame, open = 1, onLift }: {
+  species: number;
+  label?: string;
+  frame?: Tier;
+  open?: number;
+  /** The mist begins to dissolve. */
+  onLift?: () => void;
+}) {
   const { country, photos, inkOf, t } = useApp();
   const canvas = useRef<HTMLCanvasElement>(null);
   const photo = useRef<Pixels | null>(null);
+  /** The species of that photo. */
+  const pictured = useRef(species);
   const shown = useRef(open);
   const draw = useRef(() => {});
   const [missing, setMissing] = useState(false);
@@ -44,9 +54,13 @@ export function SpeciesIcon({ species, label, frame, open = 1 }: { species: numb
   useEffect(() => {
     let current = true;
     let size = 0;
-    photo.current = null;
-    setMissing(false);
-    setLoaded(false);
+    // A new colour or frame does not bring the mist back.
+    if (pictured.current !== species) {
+      pictured.current = species;
+      photo.current = null;
+      setMissing(false);
+      setLoaded(false);
+    }
     const load = () => {
       // The size can still change in the moment in which the icon leaves the page.
       const pixels = (canvas.current?.clientWidth ?? 0) * density();
@@ -57,6 +71,7 @@ export function SpeciesIcon({ species, label, frame, open = 1 }: { species: numb
           if (!current || pixels < size) return;
           photo.current = ready;
           setLoaded(true);
+          setMissing(false);
           draw.current();
         }),
         () => current && !photo.current && setMissing(true),
@@ -83,14 +98,14 @@ export function SpeciesIcon({ species, label, frame, open = 1 }: { species: numb
   useEffect(() => {
     const from = shown.current;
     if (from === goal) return;
+    onLift?.();
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
       shown.current = goal;
       return draw.current();
     }
     const start = performance.now();
-    const time = Math.abs(goal - from) > 0.3 ? OPEN_MS : STEP_MS;
     let next = requestAnimationFrame(function grow(now) {
-      const share = Math.min(1, Math.max(0, (now - start) / time));
+      const share = Math.min(1, Math.max(0, (now - start) / OPEN_MS));
       shown.current = from + (goal - from) * share;
       draw.current();
       if (share < 1) next = requestAnimationFrame(grow);

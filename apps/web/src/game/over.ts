@@ -46,7 +46,7 @@ export class Over {
   /** The words on the cards come and go while the panel hides them, so that no two texts lie on each other. The photo stays. */
   private readonly words: Animation[] = [];
   private fadeWords(steps: Keyframe[], duration: number) {
-    for (const words of this.stack.querySelectorAll(".result, .branch, .primary")) this.words.push(words.animate(steps, { duration, fill: "backwards" }));
+    for (const words of this.stack.querySelectorAll(".story > :not(.portrait), .primary")) this.words.push(words.animate(steps, { duration, fill: "backwards" }));
   }
 
   /** Starts anew from the plain layout, whatever was moving. */
