@@ -1,4 +1,4 @@
-/** What marks a rank on the border of an icon: points on the corners, more of them on the sides, and lines that join them. */
+/** What marks a rank in the rim of an icon: points on the corners, more of them on the sides, and lines that join them. */
 export interface RankFrame {
   /** Points for each side, with one of its corners. */
   points: number;

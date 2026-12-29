@@ -57,7 +57,7 @@ small { font-size: 14px; color: var(--soft); }
 .hex-text svg { display: block; height: 100%; max-width: 100%; }
 :is(.hex-icon, .hex-lock) { display: block; object-fit: contain; }
 .hex-icon { width: 100%; height: 100%; }
-.emblem { display: block; color: var(--ink); }
+.emblem { display: block; }
 
 .game { padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) calc(76px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); max-width: 1180px; margin: auto; }
 .game > header { display: flex; align-items: center; gap: 4px; min-height: 56px; }
@@ -189,7 +189,7 @@ h1 .hex-text { height: 25px; }
   clip-path: polygon(25% 7%, 75% 7%, 100% 50%, 75% 93%, 25% 93%, 0 50%);
 }
 .dark-hex .hex-icon { width: 64%; height: 64%; opacity: 0.75; }
-.portrait .emblem { width: 88%; margin: auto; }
+.portrait .emblem { width: 78%; margin: auto; }
 .facet-photo { position: relative; display: block; width: 100%; aspect-ratio: 1; }
 .facet-photo canvas { display: block; width: 100%; height: 100%; }
 .facet-photo small { position: absolute; inset: 0; display: grid; place-items: center; }
@@ -271,7 +271,7 @@ h1 .hex-text { height: 25px; }
 .branch li { display: grid; grid-template-columns: 40px 5rem minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 48px; color: var(--soft); }
 .branch .lit { color: var(--ink); font-weight: 600; }
 .branch .sign { display: grid; place-items: center; }
-.branch .emblem { width: 100%; }
+.branch .emblem { width: 36px; margin: auto; }
 .branch .facet-photo { width: 34px; }
 .branch .facet-photo small { display: none; }
 .branch small { text-transform: capitalize; font-weight: 400; }
@@ -279,7 +279,7 @@ h1 .hex-text { height: 25px; }
 .branch button { font-weight: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--faint); }
 @media (hover: hover) { .branch button:hover { text-decoration-color: currentColor; } }
 
-.group-card .group-icon { width: 156px; margin: 0 0 8px -8px; }
+.group-card .group-icon { width: 132px; margin: 0 0 8px; }
 .group-card .rank { font-weight: 600; }
 .group-card .article { font-size: 17px; }
 .kingdoms li { border-top: 1px solid var(--faint); }
@@ -295,7 +295,6 @@ h1 .hex-text { height: 25px; }
 .reveal .branch li { color: #7d64a0; }
 .reveal .branch .lit { color: #fff; }
 /* The branch lights up one step after the other. */
-.reveal .emblem { color: #fff; }
 .reveal .branch .sign:empty::before { content: ""; width: 12px; height: 14px; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: #45305f; }
 .reveal .branch .sign > * { animation: appear 250ms; }
 .reveal .branch b { color: #ff8d6f; }
