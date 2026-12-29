@@ -18,6 +18,9 @@
   touch-action: manipulation;
 }
 * { box-sizing: border-box; min-width: 0; }
+/* Everything scrolls without a bar, as in an app. The second rule is for Safari before 18.2. */
+* { scrollbar-width: none; }
+::-webkit-scrollbar { display: none; }
 body { margin: 0; font-size: 16px; line-height: 1.45; overflow-x: clip; }
 button, input, select { font: inherit; color: inherit; }
 button { border: 0; background: none; padding: 0; cursor: pointer; text-align: inherit; }
@@ -183,7 +186,7 @@ h1 .hex-text { height: 25px; }
 .signpost span:first-of-type::first-letter { text-transform: capitalize; }
 .places b, .tiles button, .sheet h2, .here h2 { hyphens: auto; }
 
-.branches { display: flex; gap: 6px; margin: 10px -16px 0; padding: 2px 16px 6px; overflow-x: auto; scrollbar-width: thin; }
+.branches { display: flex; gap: 6px; margin: 10px -16px 0; padding: 2px 16px 6px; overflow-x: auto; }
 .branches li { flex: none; }
 .branches button { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 4px 14px 4px 10px; background: var(--paper); font-weight: 600; line-height: 1.15; color: var(--soft); }
 .branches .known { background: var(--ink); color: #fff; }
@@ -265,7 +268,7 @@ h1 .hex-text { height: 25px; }
 .close svg { width: 22px; }
 .portrait { width: min(250px, 62vw); margin: 0 auto 14px; }
 .gallery { position: relative; margin: -22px -20px 14px; }
-.gallery ul { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.gallery ul { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; }
 .gallery li { flex: none; width: 100%; scroll-snap-align: start; scroll-snap-stop: always; }
 .gallery .stage { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; background: var(--night); }
 .gallery .stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
@@ -347,7 +350,7 @@ h1 .hex-text { height: 25px; }
 :is(.reveal .portrait, .new-tabs, .branches) canvas { filter: drop-shadow(0 0 1px #b9a3d8); }
 /* One hexagon per new species. Those not opened yet only show their colour and the frame for their rarity. */
 .reveal .count { margin: 0 44px 0 0; min-height: 24px; font-weight: 600; }
-.new-tabs { position: relative; display: flex; gap: 4px; margin: 10px -20px 8px; padding: 4px 20px 8px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: #7d64a0 transparent; }
+.new-tabs { position: relative; display: flex; gap: 4px; margin: 10px -20px 8px; padding: 4px 20px 8px; overflow-x: auto; }
 .new-tabs button { flex: none; display: grid; place-items: center; width: 56px; height: 62px; padding: 3px 3px 6px; border-bottom: 4px solid transparent; font-weight: 700; color: #b9a3d8; }
 .new-tabs button, .reveal .portrait { position: relative; }
 /* The number of observations sits on the upper right corner of a hexagon, a quarter of the way in. */
@@ -380,8 +383,7 @@ h1 .hex-text { height: 25px; }
 .actions .primary { width: 100%; }
 
 /* New finds are a stack of cards. What scrolls is an empty track below it, with a stop for each card. See useDeck.ts. */
-.deck { container-type: inline-size; margin: 0 -20px; padding: 6px 0 14px; overflow: auto hidden; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-user-select: none; user-select: none; }
-.deck::-webkit-scrollbar { display: none; }
+.deck { container-type: inline-size; margin: 0 -20px; padding: 6px 0 14px; overflow: auto hidden; scroll-snap-type: x mandatory; -webkit-user-select: none; user-select: none; }
 .deck:focus-visible { outline: none; }
 .deck:has(.find-card + .find-card) { cursor: grab; }
 .deck:active { cursor: grabbing; }
@@ -461,8 +463,8 @@ button, .game > :is(header, nav), .ranks, .world, .legend { -webkit-user-select:
   @keyframes rise { from { translate: 0 24px; opacity: 0; } }
   @keyframes sink { to { translate: 0 24px; opacity: 0; } }
 }
-/* The page behind a panel stays where it is. A computer would lose its scroll bar, and the page would jump. */
-@media (hover: none) { :root:has(dialog[open]) { overflow: hidden; } }
+/* The page behind a panel stays where it is. */
+:root:has(dialog[open]) { overflow: hidden; }
 .branches, .gallery ul, .new-tabs, .deck { overscroll-behavior-x: contain; }
 
 /* Adding practice finds */
