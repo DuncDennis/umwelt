@@ -71,6 +71,10 @@ function see({ image, x, y, size }: Pixels, cells: readonly Cell[], count: numbe
   });
 }
 
+/** The facets of the frame around a picture with this many rings. */
+const frameCells = (count: number) =>
+  rings(count + FRAME).filter(({ q, r }) => Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)) > count);
+
 /** Draws a picture with this many rings of facets, or nothing in its place while `colours` is null, and the frame around it. */
 function paint(canvas: HTMLCanvasElement, colours: readonly Rgb[] | null, count: number, frame?: Tier) {
   const context = canvas.getContext("2d")!;
@@ -87,7 +91,7 @@ function paint(canvas: HTMLCanvasElement, colours: readonly Rgb[] | null, count:
   };
   if (colours) rings(count).forEach((cell, i) => fill(cell, count > 14 ? 1.02 : 0.95, inkFor(colours[i]!, cell.q, cell.r, count >= DITHER_FROM)));
   if (!frame) return;
-  const around = rings(count + FRAME).filter(({ q, r }) => Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)) > count);
+  const around = frameCells(count);
   for (const cell of around) fill(cell, 1.5, FRAME_EDGE);
   for (const cell of around) fill(cell, 1.02, frameInk(frame, cell));
 }
@@ -116,6 +120,26 @@ export async function tilesOf(country: Country, photos: PhotoFile, species: numb
     const { x, y, q, r } = cells[i]!;
     return { x: x / reach, y: y / reach, ink: inkFor(colour, q, r, count >= DITHER_FROM) };
   });
+}
+
+/** Rings of facets inside a frame on the map, as many as in the list of finds. */
+const INSIDE = 17;
+export const FRAME_RINGS = INSIDE + FRAME;
+/** The size of what a frame on the map holds, with 1 for its outer edge. */
+export const INSIDE_FRAME = (INSIDE + 0.5) / (FRAME_RINGS + 0.5);
+const frames = new Map<Tier, Tile[]>();
+
+/** The frame of a tier, for drawing around a hexagon on the map. */
+export function frameTiles(tier: Tier): Tile[] {
+  if (!frames.has(tier)) {
+    const reach = Math.sqrt(3) * (FRAME_RINGS + 0.5);
+    // Turned by 30 degrees, because the hexagons of the map have a point at the top. The light still comes from the upper left.
+    const [cos, sin] = [Math.cos(Math.PI / 6), Math.sin(Math.PI / 6)];
+    frames.set(tier, frameCells(INSIDE).map((cell) => ({
+      x: (cell.x * cos + cell.y * sin) / reach, y: (cell.y * cos - cell.x * sin) / reach, ink: frameInk(tier, cell),
+    })));
+  }
+  return frames.get(tier)!;
 }
 
 /** The photo of a species as a hexagon of hexagonal pixels, with a frame for its rarity if one is given. */

@@ -8,7 +8,7 @@ import { STRIPES, isNamed } from "./light";
 
 const FIRST = 20;
 
-/** The unlocked branches of a group as buttons, so that small ones can be reached as easily as large ones. The locked ones are only counted. */
+/** The branches of a group that have a name, as buttons, so that small ones can be reached as easily as large ones. The others are only counted. */
 export const Branches = memo(function Branches({ view, focus, unlocked, found, onPoint, onOpen }: {
   view: AreaView;
   focus: number;
@@ -21,7 +21,10 @@ export const Branches = memo(function Branches({ view, focus, unlocked, found, o
   const { country, language, t } = useApp();
   const [all, setAll] = useState(false);
   const children = presentChildren(country, view, focus);
-  const named = children.filter((taxon) => isNamed(country, unlocked, taxon));
+  // The species that were found come first, before those of which only the name is known.
+  const named = children
+    .filter((taxon) => isNamed(country, unlocked, taxon))
+    .sort((a, b) => (isSpecies(country, a) ? Number(unlocked.has(b)) - Number(unlocked.has(a)) : 0));
   const shown = all ? named : named.slice(0, FIRST);
   const locked = children.length - named.length;
   return (

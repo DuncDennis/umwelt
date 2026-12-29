@@ -105,12 +105,23 @@ test("a find unlocks its own branch at every level, and nothing beside it", () =
       const states = new Set(speciesBelow(country, view, region).filter((one) => one !== species).map((one) => glow[one]!));
       if (region === path[i]) expect([...states].every((state) => state === OPEN)).toBe(true);
       else expect([...states]).toEqual([LOCKED]);
-      expect(isNamed(country, unlocked, region)).toBe(focus === ROOT || region === path[i]);
+      expect(isNamed(country, unlocked, region)).toBe(focus === ROOT || focus === path.at(-2) || region === path[i]);
     }
     expect(glow[species]).toBe(FOUND);
     const inside = new Set(speciesBelow(country, view, focus));
     for (const one of speciesBelow(country, view, ROOT)) expect(glow[one] === OUTSIDE).toBe(!inside.has(one));
   });
+});
+
+test("a find tells the names of all species in its genus, and of no others", () => {
+  const genus = speciesBelow(country, view, ROOT).map((one) => lineage(country, one).at(-2)!).find((one) => view.species[one]! > 5)!;
+  const [found, ...others] = speciesBelow(country, view, genus) as [number, ...number[]];
+  const unlocked = new Set(lineage(country, found));
+  const named = speciesBelow(country, view, ROOT).filter((one) => isNamed(country, unlocked, one));
+  expect(new Set(named)).toEqual(new Set([found, ...others]));
+  // They still count as not found.
+  const glow = glowOf(country, regionsOf(country, genus), unlocked);
+  expect(others.every((one) => glow[one] === LOCKED)).toBe(true);
 });
 
 test("the map is as fine as what is unlocked, at every level", () => {
