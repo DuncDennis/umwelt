@@ -100,22 +100,35 @@ export function HexLock({ fine }: { fine?: boolean }) {
 /** Whether a group has an icon of its own. */
 export const hasIcon = (scientificName: string) => Boolean(woodcutOf(scientificName) ?? shapeOf(scientificName));
 
-/**
- * The icon of a group: a woodcut for a kingdom, phylum or class, and a drawing in one colour for an order.
- * `fine` is for sizes above 60 pixels. With `closest`, a group without an icon shows the one of the closest group above it.
- */
-export function HexIcon({ taxon, rows = 17, fine, closest }: { taxon: number; rows?: number; fine?: boolean; closest?: boolean }) {
+interface Icon {
+  /** The address of a woodcut. */
+  woodcut?: string;
+  /** A drawing in one colour. Null while it is not ready, and for a group without any icon. */
+  shape: Shape | null;
+}
+
+/** The icon of a group. With `closest`, a group without one has that of the closest group above it. */
+export function useIcon(taxon: number, { rows, fine, closest }: { rows: number; fine?: boolean; closest?: boolean }): Icon {
   const { country } = useApp();
   const names = country.file.taxa.name;
   const name = names[(closest && lineage(country, taxon).findLast((group) => hasIcon(names[group]!))) || taxon]!;
   const woodcut = woodcutOf(name, fine);
   const source = woodcut ? undefined : shapeOf(name);
   const shape = useShape(source ? `icon ${rows} ${name}` : null, () => traceIcon(source!, rows));
+  return { woodcut, shape };
+}
+
+/**
+ * The icon of a group: a woodcut for a kingdom, phylum or class, and a drawing in one colour for an order.
+ * `fine` is for sizes above 60 pixels.
+ */
+export function HexIcon({ taxon, rows = 17, fine, closest }: { taxon: number; rows?: number; fine?: boolean; closest?: boolean }) {
+  const { woodcut, shape } = useIcon(taxon, { rows, fine, closest });
   if (woodcut) return <img className="hex-icon woodcut" src={woodcut} alt="" draggable={false} />;
-  if (!source) return null;
+  if (!shape) return null;
   return (
-    <svg className="hex-icon" viewBox={shape?.box ?? "0 0 1 1"} aria-hidden="true">
-      <path d={shape?.path} fill="currentColor" />
+    <svg className="hex-icon" viewBox={shape.box} aria-hidden="true">
+      <path d={shape.path} fill="currentColor" />
     </svg>
   );
 }

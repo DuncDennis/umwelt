@@ -57,6 +57,9 @@ small { font-size: 14px; color: var(--soft); }
 .hex-text svg { display: block; height: 100%; max-width: 100%; }
 .hex-icon { display: block; width: 100%; height: 100%; }
 img:is(.hex-icon, .hex-lock) { display: block; object-fit: contain; }
+.emblem { display: block; color: var(--ink); }
+/* Like the figures in the woodcuts */
+.emblem .figure { fill: #f4e8cc; stroke: #1b1420; stroke-width: 2.6; stroke-linejoin: round; paint-order: stroke; }
 
 .game { padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) calc(76px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); max-width: 1180px; margin: auto; }
 .game > header { display: flex; align-items: center; gap: 4px; min-height: 56px; }
@@ -192,7 +195,7 @@ h1 .hex-text { height: 25px; }
 }
 .dark-hex .hex-icon { width: 46%; height: 46%; }
 .dark-hex .woodcut { width: 64%; height: 64%; opacity: 0.75; }
-.portrait .hex-lock { width: 78%; margin: auto; }
+.portrait .emblem { width: 88%; margin: auto; }
 .facet-photo { position: relative; display: block; width: 100%; aspect-ratio: 1; }
 .facet-photo canvas { display: block; width: 100%; height: 100%; }
 .facet-photo small { position: absolute; inset: 0; display: grid; place-items: center; }
@@ -271,20 +274,18 @@ h1 .hex-text { height: 25px; }
 .tiers b::first-letter { text-transform: capitalize; }
 .typical { padding: 8px 12px; background: var(--ink); color: #fff; font-size: 14px; }
 
-.branch li { display: grid; grid-template-columns: 34px 5rem minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 32px; padding: 1px 0; color: var(--soft); }
+.branch li { display: grid; grid-template-columns: 40px 5rem minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 48px; color: var(--soft); }
 .branch .lit { color: var(--ink); font-weight: 600; }
 .branch .sign { display: grid; place-items: center; }
-/* The groups below the orders have no icon. */
-.branch .sign:empty::before { content: ""; width: 12px; height: 14px; background: var(--faint); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
-.branch .sign .hex-icon { width: 26px; height: 26px; }
-.branch .sign .woodcut { width: 34px; height: 38px; }
+.branch .emblem { width: 100%; }
+.branch .facet-photo { width: 34px; }
+.branch .facet-photo small { display: none; }
 .branch small { text-transform: capitalize; font-weight: 400; }
 
 .branch button { font-weight: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--faint); }
 @media (hover: hover) { .branch button:hover { text-decoration-color: currentColor; } }
 
-.group-card .group-icon { width: 72px; height: 72px; margin-bottom: 10px; color: var(--hot); }
-.group-card .group-icon:has(.woodcut) { width: 132px; height: 150px; }
+.group-card .group-icon { width: 156px; margin: 0 0 8px -8px; }
 .group-card .rank { font-weight: 600; }
 .group-card .article { font-size: 17px; }
 .kingdoms li { border-top: 1px solid var(--faint); }
@@ -300,8 +301,8 @@ h1 .hex-text { height: 25px; }
 .reveal .branch li { color: #7d64a0; }
 .reveal .branch .lit { color: #fff; }
 /* The branch lights up one step after the other. */
-.reveal .branch .sign::before { background: #45305f; transition: background 250ms, scale 250ms; }
-.reveal .branch .lit .sign::before { background: #ff6a45; scale: 1.2; }
+.reveal .emblem { color: #fff; }
+.reveal .branch .sign:empty::before { content: ""; width: 12px; height: 14px; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: #45305f; }
 .reveal .branch .sign > * { animation: appear 250ms; }
 .reveal .branch b { color: #ff8d6f; }
 /* On the dark page, the night sky of the highest rarity needs a light line around it. */

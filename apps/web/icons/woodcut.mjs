@@ -92,7 +92,7 @@ function distances(width, height, starts) {
 
 /**
  * One hexagon with a print, as cells [q, r, colour] around its middle. `half` is the number of rows above the middle.
- * A `simple` print has a plain ground and fewer lines, for icons of about 40 pixels.
+ * Without a drawing it is a tile. A `simple` print has a plain ground and fewer lines, for icons of about 40 pixels.
  */
 function print(name, colour, half, { simple = false, size = 0.76, lift = 0 } = {}) {
   const radius = 1.5 * half + 1.2;
@@ -117,7 +117,7 @@ function print(name, colour, half, { simple = false, size = 0.76, lift = 0 } = {
   const rim = simple ? [INK, PAPER, INK] : [INK, PAPER, PAPER, INK];
   // One unit of the drawing in cells.
   const unit = (radius * size) / 50;
-  const art = read(name, 6);
+  const art = name && read(name, 6);
   const at = (x, y) => {
     const [u, v] = [Math.round((x / unit + 50 + 6) * art.scale), Math.round((y / unit + 50 + 10 + lift) * art.scale)];
     return u < 0 || v < 0 || u >= art.width || v >= art.height ? -1 : v * art.width + u;
@@ -126,6 +126,7 @@ function print(name, colour, half, { simple = false, size = 0.76, lift = 0 } = {
   const paint = (q, r) => {
     const depth = ring.get(`${q},${r}`);
     if (depth < rim.length) return rim[depth];
+    if (!art) return colour;
     let x = W * (q + r / 2);
     const y = 1.5 * r;
     if (art.symmetrical) x = -Math.abs(x);
@@ -184,7 +185,9 @@ const save = (url, svg, width) => writeFileSync(url, new Resvg(svg, { fitTo: { m
 const folder = new URL("../src/hex/woodcuts/", here);
 rmSync(folder, { recursive: true, force: true });
 mkdirSync(folder, { recursive: true });
-for (const [group, { drawing, kingdom, ...options }] of Object.entries(groups)) {
+/** One tile per kingdom, for the icons in one colour. */
+const tiles = logo.map((group) => [`${group}-tile`, { kingdom: groups[group].kingdom }]);
+for (const [group, { drawing, kingdom, ...options }] of [...Object.entries(groups), ...tiles]) {
   for (const [suffix, half, simple, width] of [["", 27, false, 330], ["-small", 17, true, 144]]) {
     const reach = 1.5 * half + 2.2;
     const box = [-reach * 0.88, -reach, reach * 1.76, reach * 2];
