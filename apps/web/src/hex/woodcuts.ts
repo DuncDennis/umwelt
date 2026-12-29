@@ -8,3 +8,8 @@ const files = import.meta.glob<string>("./woodcuts/*.png", { eager: true, import
 export function woodcutOf(name: string, fine = false): string | undefined {
   return files[`./woodcuts/${name}${fine ? "" : "-small"}.png`];
 }
+
+/** The simpler woodcut of a group without the colour of its kingdom, almost black. The lock has none. */
+export function darkWoodcutOf(name: string): string | undefined {
+  return files[`./woodcuts/${name}-dark.png`];
+}

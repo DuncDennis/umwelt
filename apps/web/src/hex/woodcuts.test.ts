@@ -2,7 +2,7 @@ import { RANKS } from "@umwelt/game-core";
 import { expect, it } from "vitest";
 import raw from "../../public/data/CE.json?raw";
 import type { CountryFile } from "../data/country";
-import { woodcutOf } from "./woodcuts";
+import { darkWoodcutOf, woodcutOf } from "./woodcuts";
 
 const { taxa } = JSON.parse(raw) as CountryFile;
 const groups = taxa.name.filter((_, taxon) => ["kingdom", "phylum", "class"].includes(RANKS[taxa.rank[taxon]!]!));
@@ -24,4 +24,10 @@ it("has a woodcut of every order with at least 8 species", () => {
   const large = [...species].filter(([, count]) => count >= 8).map(([order]) => taxa.name[order]!);
   expect(large.length).toBeGreaterThan(90);
   expect(large.filter((name) => !woodcutOf(name) || !woodcutOf(name, true))).toEqual([]);
+});
+
+it("has a dark print of every woodcut but the lock", () => {
+  const drawn = taxa.name.filter((name) => woodcutOf(name));
+  expect(drawn.length).toBeGreaterThan(groups.length);
+  expect(drawn.filter((name) => !darkWoodcutOf(name))).toEqual([]);
 });

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { lineage } from "../data/country";
 import { useApp } from "../ui/app";
-import { woodcutOf } from "./woodcuts";
+import { darkWoodcutOf, woodcutOf } from "./woodcuts";
 import { cellOf, cellAt, hexPath, type Cell } from "./grid";
 
 interface Shape {
@@ -88,12 +88,13 @@ export function HexLock({ fine }: { fine?: boolean }) {
   return <img className="hex-lock" src={woodcutOf("locked", fine)} alt="" draggable={false} />;
 }
 
-/** The address of the icon of a group. A group without a woodcut has that of the closest group above it. */
-export function useIcon(taxon: number, fine?: boolean): string | undefined {
+/** The address of the icon of a group. A group without a woodcut has that of the closest group above it. A `dark` icon is small and almost black. */
+export function useIcon(taxon: number, fine?: boolean, dark?: boolean): string | undefined {
   const { country } = useApp();
   const names = country.file.taxa.name;
   const group = lineage(country, taxon).findLast((above) => woodcutOf(names[above]!));
-  return group === undefined ? undefined : woodcutOf(names[group]!, fine);
+  if (group === undefined) return undefined;
+  return dark ? darkWoodcutOf(names[group]!) : woodcutOf(names[group]!, fine);
 }
 
 /** The icon of a group. `fine` is for sizes above 60 pixels. */

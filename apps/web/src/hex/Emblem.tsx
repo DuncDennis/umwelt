@@ -12,11 +12,12 @@ const SMALL = { radius: 37.8, apart: 3.8, line: 0.85, point: 3.3, rim: 6 };
 const EDGE = 1.8;
 
 /**
- * The icon of a group for the cards. The marks in its rim tell the rank, see rankFrame.ts. A locked group has the lock.
+ * The icon of a group for the cards and the rank bar. The marks in its rim tell the rank, see rankFrame.ts. A locked group has the lock.
+ * `dark` is for the small one of a group that was passed in the rank bar.
  */
-export function Emblem({ taxon, fine, locked }: { taxon: number; fine?: boolean; locked?: boolean }) {
+export function Emblem({ taxon, fine, dark, locked }: { taxon: number; fine?: boolean; dark?: boolean; locked?: boolean }) {
   const { country } = useApp();
-  const icon = useIcon(taxon, fine);
+  const icon = useIcon(taxon, fine, dark);
   const { points, lines } = rankFrame(country.file.taxa.rank[taxon]!);
   const { radius, apart, line, point, rim } = fine ? LARGE : SMALL;
   const ring = (at: number, width: number, colour = INK) => (
