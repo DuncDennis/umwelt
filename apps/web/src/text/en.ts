@@ -124,7 +124,7 @@ export const en = {
     sources: "Sources",
     data: "Records and photos come from the iNaturalist open dataset, November 2026.",
     /** Followed by links to game-icons.net and its licence. */
-    icons: "Most icons are based on",
+    icons: "The icons of the orders are based on",
     redrawn: "redrawn as hexagons.",
     notAffiliated: "Umwelt is not affiliated with iNaturalist.",
     code: "Source code on GitHub",

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { lineage } from "../data/country";
 import { useApp } from "../ui/app";
 import { shapeOf } from "./icons";
 import { woodcutOf } from "./woodcuts";
@@ -96,10 +97,17 @@ export function HexLock({ fine }: { fine?: boolean }) {
   return <img className="hex-lock" src={woodcutOf("locked", fine)} alt="" draggable={false} />;
 }
 
-/** The icon of a group: a woodcut for a kingdom or phylum, and a drawing in one colour for a class or order. `fine` is for sizes above 60 pixels. */
-export function HexIcon({ taxon, rows = 17, fine }: { taxon: number; rows?: number; fine?: boolean }) {
+/** Whether a group has an icon of its own. */
+export const hasIcon = (scientificName: string) => Boolean(woodcutOf(scientificName) ?? shapeOf(scientificName));
+
+/**
+ * The icon of a group: a woodcut for a kingdom, phylum or class, and a drawing in one colour for an order.
+ * `fine` is for sizes above 60 pixels. With `closest`, a group without an icon shows the one of the closest group above it.
+ */
+export function HexIcon({ taxon, rows = 17, fine, closest }: { taxon: number; rows?: number; fine?: boolean; closest?: boolean }) {
   const { country } = useApp();
-  const name = country.file.taxa.name[taxon]!;
+  const names = country.file.taxa.name;
+  const name = names[(closest && lineage(country, taxon).findLast((group) => hasIcon(names[group]!))) || taxon]!;
   const woodcut = woodcutOf(name, fine);
   const source = woodcut ? undefined : shapeOf(name);
   const shape = useShape(source ? `icon ${rows} ${name}` : null, () => traceIcon(source!, rows));

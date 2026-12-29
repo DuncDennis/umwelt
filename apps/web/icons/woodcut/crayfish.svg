@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -10 112 116">
+<path fill="none" stroke="#f3e2bd" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" d="M40 46L22 44L14 56M40 52L22 56L16 68M42 58L28 66L22 78"/>
+<path fill="none" stroke="#f3e2bd" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round" d="M42 38Q26 36 22 24"/>
+<path fill="#c98b3c" d="M24 28Q8 24 8 6Q12 -8 24 -8Q20 0 24 8Q28 2 34 0Q38 18 24 28Z"/>
+<path fill="none" stroke="#f3e2bd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M47 22Q42 6 46 -8"/>
+<g transform="matrix(-1 0 0 1 100 0)">
+<path fill="none" stroke="#f3e2bd" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" d="M40 46L22 44L14 56M40 52L22 56L16 68M42 58L28 66L22 78"/>
+<path fill="none" stroke="#f3e2bd" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round" d="M42 38Q26 36 22 24"/>
+<path fill="#c98b3c" d="M24 28Q8 24 8 6Q12 -8 24 -8Q20 0 24 8Q28 2 34 0Q38 18 24 28Z"/>
+<path fill="none" stroke="#f3e2bd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M47 22Q42 6 46 -8"/></g>
+<path fill="#c98b3c" d="M50 16Q62 22 62 40Q62 54 58 60H42Q38 54 38 40Q38 22 50 16Z"/>
+<path fill="#c98b3c" d="M41 61H59L58 67H42Z"/>
+<path fill="none" stroke="#1b1026" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M40 67.6H60"/>
+<path fill="#c98b3c" d="M41.8 68H58.2L57.2 74H42.8Z"/>
+<path fill="none" stroke="#1b1026" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M40 74.6H60"/>
+<path fill="#c98b3c" d="M42.6 75H57.4L56.4 81H43.6Z"/>
+<path fill="none" stroke="#1b1026" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M40 81.6H60"/>
+<path fill="#c98b3c" d="M43.4 82H56.6L55.6 88H44.4Z"/>
+<path fill="none" stroke="#1b1026" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M40 88.6H60"/>
+<path fill="#f3e2bd" d="M47 90Q30 84 28 96Q38 104 48 98Z"/>
+<path fill="#1b1026" d="M41.4 28a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0Z"/>
+<g transform="matrix(-1 0 0 1 100 0)">
+<path fill="#f3e2bd" d="M47 90Q30 84 28 96Q38 104 48 98Z"/>
+<path fill="#1b1026" d="M41.4 28a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0Z"/></g>
+<path fill="#d23a1c" d="M46 90H54L56 104H44Z"/>
+</svg>

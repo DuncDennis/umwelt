@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { commonName, lineage, shortName } from "../data/country";
 import { FacetPhoto, SHARP } from "../hex/FacetPhoto";
+import { HexIcon } from "../hex/HexShape";
 import { useApp } from "../ui/app";
 import { BothNames } from "./BothNames";
 import type { NewFind, ViewOf } from "./finds";
@@ -107,6 +108,7 @@ function Card({ find: { taxon, finds, opened }, known, viewOf, children }: {
         <ol className="branch">
           {path.map((above, i) => (
             <li key={above} className={i < step ? "lit" : undefined}>
+              <span className="sign">{i < step && <HexIcon taxon={above} rows={15} />}</span>
               <small>{t.ranks[taxa.rank[above]!]}</small>
               <span>{i < step ? shortName(commonName(country, above, language), language) : "…"}</span>
               {i < step && opened.includes(taxa.id[above]!) && <b>{t.reveal.new}</b>}
