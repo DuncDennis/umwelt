@@ -4,8 +4,8 @@ import { spring, yielding } from "./spring";
 it("arrives after a small bounce", () => {
   const way = Array.from({ length: 120 }, (_, frame) => spring(1, 0, frame / 60)[0]);
   expect(way[0]).toBe(1);
-  expect(Math.min(...way)).toBeLessThan(-0.02);
-  expect(Math.min(...way)).toBeGreaterThan(-0.06);
+  expect(Math.min(...way)).toBeLessThan(-0.005);
+  expect(Math.min(...way)).toBeGreaterThan(-0.025);
   expect(Math.abs(way.at(-1)!)).toBeLessThan(0.001);
 });
 
