@@ -31,6 +31,22 @@ export function drawShot(context: CanvasRenderingContext2D, { canvas, camera }: 
   place(context, canvas, camera, camera);
 }
 
+/**
+ * What is on the screen in the middle of a zoom, as a drawing to go on from. `open` is the drawing of the group that is
+ * open by then. The land around the screen is taken from it.
+ */
+export function halfway(context: CanvasRenderingContext2D, camera: Camera, open: Shot): Shot {
+  const canvas = document.createElement("canvas");
+  [canvas.width, canvas.height] = [context.canvas.width, context.canvas.height];
+  canvas.getContext("2d")!.drawImage(context.canvas, 0, 0);
+  const around = (from: Camera) => {
+    const drawing = open.around(from);
+    place(drawing.getContext("2d")!, open.canvas, open.camera, from);
+    return drawing;
+  };
+  return { ...open, canvas, camera, around };
+}
+
 /** The way between two drawings, or around a single one. */
 export interface Passage {
   /** The camera has to stay inside this view. */

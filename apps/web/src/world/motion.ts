@@ -1,11 +1,11 @@
 import { between, distance, drifted, driftOf, keepInside, type Camera, type Drift } from "./camera";
 import type { Layout } from "./layout";
 import { spring, yielding } from "./spring";
-import { drawShot, drawWave, freshFind, passage, type Passage, type Shot } from "./transition";
+import { drawShot, drawWave, freshFind, halfway, passage, type Passage, type Shot } from "./transition";
 
 const WAVE_MS = 1100;
 /** So far may a zoom swing past its end, in zoom levels of a factor e. */
-const BOUNCE = 0.045;
+const BOUNCE = 0.02;
 /** So far does the map give way where no level follows. */
 const GIVE = 0.13;
 /** A pull over the whole way to the next level feels like a zoom by at least and at most this much. */
@@ -34,7 +34,7 @@ export interface Hold {
  * once they let go a spring takes it there or back. `onView` hears every new view, `onMoving` when the map starts and stops.
  */
 export function mover(context: CanvasRenderingContext2D, layout: Layout, onView: (camera: Camera) => void, onMoving: (moving: boolean) => void) {
-  /** Where the map rests, or last did. */
+  /** Where the map rests, or where the zoom began. */
   let rest: Shot | null = null;
   /** The way to another level. Without one the map only gives way. */
   let way: (Passage & { to: Shot | null }) | null = null;
@@ -46,6 +46,8 @@ export function mover(context: CanvasRenderingContext2D, layout: Layout, onView:
   /** What is left of a jump, for example when the fingers let go. It fades, so that nothing jumps on the screen. */
   let drift = STILL;
   let seen: Camera | null = null;
+  /** How fast the view grows, as a logarithm per second. */
+  let flow = 0;
   let wave: { last: Shot; cell: number; time: number } | null = null;
   let running = 0;
   let before = 0;
@@ -93,7 +95,7 @@ export function mover(context: CanvasRenderingContext2D, layout: Layout, onView:
   /** Rests on a drawing. */
   const settle = (shot: Shot) => {
     stop();
-    [rest, way, wave, hold, drift, at, speed] = [shot, null, null, null, STILL, 0, 0];
+    [rest, way, wave, hold, drift, at, speed, flow] = [shot, null, null, null, STILL, 0, 0, 0];
     seen = shot.camera;
     drawShot(context, shot);
     onView(seen);
@@ -116,7 +118,9 @@ export function mover(context: CanvasRenderingContext2D, layout: Layout, onView:
       const still = Math.abs(left) < 0.002 && Math.abs(speed) < 0.02 && Math.hypot(drift.x, drift.y, drift.zoom) < 0.002;
       if (still || calm()) return settle(goal === 1 ? way!.to! : rest!);
     }
+    const old = seen!.reach;
     draw();
+    flow = Math.log(seen!.reach / old) / seconds;
   };
   const run = () => {
     setMoving(true);
@@ -160,12 +164,13 @@ export function mover(context: CanvasRenderingContext2D, layout: Layout, onView:
         rest = next;
         return run();
       }
-      smoothly(() => {
-        if (goal === 1 && to) rest = to;
-        [wave, hold] = [null, null];
-        pass(next);
-        goal = 1;
-      });
+      // In the middle of a zoom the map turns from where it is, and keeps its speed if it goes on in the same direction.
+      if (way) rest = halfway(context, seen!, goal === 1 && to ? to : rest);
+      [wave, hold, drift] = [null, null, STILL];
+      const further = Math.log(next.camera.reach / rest.camera.reach);
+      const pace = Math.abs(further) > 0.1 ? Math.min(FASTEST, Math.max(0, flow / further)) : 0;
+      pass(next);
+      [speed, goal] = [pace, 1];
       run();
     },
 

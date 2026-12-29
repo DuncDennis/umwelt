@@ -114,7 +114,7 @@ h1 .hex-text { height: 25px; }
 .world .pointing { cursor: pointer; }
 .world .leaving { cursor: zoom-out; }
 .world .overlay { position: absolute; inset: 0; pointer-events: none; }
-/* The names move and fade with the map. The outer box cuts them off at its edge. */
+/* The names and the light on a region move and fade with the map. The outer box cuts them off at its edge. */
 .lettering, .lettering > div, .places { position: absolute; inset: 0; pointer-events: none; }
 .lettering { overflow: hidden; }
 .lettering > div { will-change: transform, opacity; }
