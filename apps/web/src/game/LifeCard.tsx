@@ -33,7 +33,7 @@ export function LifeCard({ game, onMap, onKingdom, onClose }: {
         {presentChildren(country, whole, ROOT).map((taxon) => (
           <li key={taxon}>
             <button type="button" onClick={() => onKingdom(taxon)}>
-              <HexIcon taxon={taxon} rows={15} />
+              <HexIcon taxon={taxon} />
               <b>{shortName(commonName(country, taxon, language), language)}</b>
               <small>{t.speciesOutOf(game.found.get(taxon) ?? 0, speciesTotal(whole, taxon))}</small>
             </button>

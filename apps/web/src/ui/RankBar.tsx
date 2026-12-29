@@ -1,12 +1,12 @@
 import { ROOT, commonName, lineage, presentChildren, shortName, type AreaView } from "../data/country";
-import { darkWoodcutOf, woodcutOf } from "../hex/woodcuts";
+import { Emblem } from "../hex/Emblem";
 import { useApp } from "./app";
 
 /** The outline of a hexagon that stands on a corner. */
 const HEXAGON = "M20 1.500 38.500 12.250v21.500L20 44.500 1.500 33.750v-21.500Z";
 
 /**
- * Seven stops from kingdom to species, each with the woodcut of its group or of the closest one above that has one.
+ * Seven stops from kingdom to species, each with the icon of its group in the border of its rank.
  * Passed stops lead back out. The species is only outlined, because it opens a card instead of filling the map.
  */
 export function RankBar({ taxon, view, onOpen }: { taxon: number; view: AreaView; onOpen: (taxon: number) => void }) {
@@ -22,12 +22,10 @@ export function RankBar({ taxon, view, onOpen }: { taxon: number; view: AreaView
         const opens = passed !== undefined && i < current && presentChildren(country, view, passed).length > 1;
         const name = passed === undefined ? "" : commonName(country, passed, language);
         const title = name ? `${rank}: ${name}` : rank;
-        const print = state === "current" ? woodcutOf : darkWoodcutOf;
-        const woodcut = path.filter((step) => taxa.rank[step]! <= i).map((step) => print(taxa.name[step]!)).findLast(Boolean);
         const stop = (
           <>
             <span className="stop">
-              {i <= current && woodcut && <img src={woodcut} alt="" draggable={false} />}
+              {passed !== undefined && <Emblem taxon={passed} dark={i < current} />}
               {i === t.ranks.length - 1 && <svg viewBox="0 0 40 46" aria-hidden="true"><path d={HEXAGON} /></svg>}
             </span>
             {rank}

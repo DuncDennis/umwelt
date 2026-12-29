@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -10 112 116">
+<path fill="none" stroke="#f3e2bd" stroke-width="7.4" stroke-linecap="round" stroke-linejoin="round" d="M50 24V108"/>
+<path fill="#1b1026" d="M50 -10Q66 -6 65 12Q64 26 50 28Q36 26 35 12Q34 -6 50 -10Z"/>
+<path fill="#f3e2bd" d="M50 -6Q61 -3 60 11Q59 21 50 23Q41 21 40 11Q39 -3 50 -6Z"/>
+<path fill="none" stroke="#1b1026" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M42 2H58"/>
+<path fill="none" stroke="#1b1026" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M42 9H58"/>
+<path fill="none" stroke="#1b1026" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M42 16H58"/>
+<path fill="none" stroke="#f3e2bd" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" d="M46 46Q29.2 44 24 34"/>
+<path fill="none" stroke="#f3e2bd" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" d="M46 46Q37.1 44 33.9 22"/>
+<g transform="matrix(-1 0 0 1 100 0)">
+<path fill="none" stroke="#f3e2bd" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" d="M46 46Q29.2 44 24 34"/>
+<path fill="none" stroke="#f3e2bd" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" d="M46 46Q37.1 44 33.9 22"/></g>
+<path fill="#1b1026" d="M43 45H57V49H43Z"/>
+<path fill="none" stroke="#f3e2bd" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" d="M46 63Q19.6 61 12 51"/>
+<path fill="none" stroke="#f3e2bd" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" d="M46 63Q31.2 61 26.4 39"/>
+<g transform="matrix(-1 0 0 1 100 0)">
+<path fill="none" stroke="#f3e2bd" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" d="M46 63Q19.6 61 12 51"/>
+<path fill="none" stroke="#f3e2bd" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" d="M46 63Q31.2 61 26.4 39"/></g>
+<path fill="#1b1026" d="M43 62H57V66H43Z"/>
+<path fill="none" stroke="#f3e2bd" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" d="M46 80Q18 78 10 68"/>
+<path fill="none" stroke="#f3e2bd" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" d="M46 80Q30.2 78 25.2 56"/>
+<g transform="matrix(-1 0 0 1 100 0)">
+<path fill="none" stroke="#f3e2bd" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" d="M46 80Q18 78 10 68"/>
+<path fill="none" stroke="#f3e2bd" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" d="M46 80Q30.2 78 25.2 56"/></g>
+<path fill="#1b1026" d="M43 79H57V83H43Z"/>
+<path fill="none" stroke="#f3e2bd" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" d="M46 97Q29.2 95 24 85"/>
+<path fill="none" stroke="#f3e2bd" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" d="M46 97Q37.1 95 33.9 73"/>
+<g transform="matrix(-1 0 0 1 100 0)">
+<path fill="none" stroke="#f3e2bd" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" d="M46 97Q29.2 95 24 85"/>
+<path fill="none" stroke="#f3e2bd" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" d="M46 97Q37.1 95 33.9 73"/></g>
+<path fill="#1b1026" d="M43 96H57V100H43Z"/>
+</svg>

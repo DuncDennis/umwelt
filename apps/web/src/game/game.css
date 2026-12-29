@@ -55,8 +55,9 @@ small { font-size: 14px; color: var(--soft); }
 
 .hex-text { display: block; }
 .hex-text svg { display: block; height: 100%; max-width: 100%; }
-.hex-icon { display: block; width: 100%; height: 100%; }
-img:is(.hex-icon, .hex-lock) { display: block; object-fit: contain; }
+:is(.hex-icon, .hex-lock) { display: block; object-fit: contain; }
+.hex-icon { width: 100%; height: 100%; }
+.emblem { display: block; }
 
 .game { padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) calc(76px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); max-width: 1180px; margin: auto; }
 .game > header { display: flex; align-items: center; gap: 4px; min-height: 56px; }
@@ -125,17 +126,15 @@ h1 .hex-text { height: 25px; }
   color: #fff; font-size: 13px; line-height: 1.1; text-align: center;
 }
 .places b { text-shadow: 0 0 3px #190b26, 0 0 3px #190b26, 0 0 5px #190b26, 0 0 8px #190b26; }
-.places :is(svg.hex-icon, .hex-text svg) { filter: drop-shadow(0 0 1px #190b26) drop-shadow(0 0 2px #190b26); }
-.places .hex-icon { width: clamp(18px, calc(var(--size) * 0.42), 40px); height: auto; }
+.places .hex-text svg { filter: drop-shadow(0 0 1px #190b26) drop-shadow(0 0 2px #190b26); }
 .places .continent { width: clamp(84px, calc(var(--size) * 1.35), 220px); }
 .places .continent .hex-text svg { width: 100%; height: auto; }
 .places .continent .hex-text { width: 100%; }
 .places .locked:not(.species) { opacity: 0.8; }
-.places :is(.woodcut, .hex-lock) { width: clamp(22px, calc(var(--size) * 0.5), 64px); }
+.places :is(.hex-icon, .hex-lock) { width: clamp(22px, calc(var(--size) * 0.5), 64px); height: auto; }
 /* A region without room for a name. Its symbol is as large as the land allows, in the shape of the woodcuts. */
 .places > .symbol { display: block; }
 .places .symbol :is(.hex-icon, .hex-lock) { width: 100%; height: auto; filter: none; }
-.places .symbol svg.hex-icon { aspect-ratio: 0.88; padding: 12%; background: #190b26; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
 .places .species { width: calc(var(--size) * 1.7); font-size: 12px; }
 /* As wide as the space inside the frame. */
 .places .species.named { width: calc(var(--size) * 1.38); }
@@ -168,8 +167,7 @@ h1 .hex-text { height: 25px; }
 .branches .known { background: var(--ink); color: #fff; }
 .branches small { display: block; font-weight: 400; }
 .branches .known small { color: #d8c9ef; }
-.branches .hex-icon { flex: none; width: 26px; height: 26px; }
-.branches .woodcut { width: 40px; height: 44px; margin: -2px 0 -2px -4px; }
+.branches .hex-icon { flex: none; width: 40px; height: 44px; margin: -2px 0 -2px -4px; }
 
 .branches .rest { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px 14px 4px 10px; font-weight: 600; line-height: 1.15; color: var(--soft); }
 .branches .hex-lock { flex: none; width: 40px; height: 44px; margin: -2px 0 -2px -4px; }
@@ -193,9 +191,8 @@ h1 .hex-text { height: 25px; }
   display: grid; place-items: center; width: 100%; aspect-ratio: 1; background: var(--night); color: #7d64a0;
   clip-path: polygon(25% 7%, 75% 7%, 100% 50%, 75% 93%, 25% 93%, 0 50%);
 }
-.dark-hex .hex-icon { width: 46%; height: 46%; }
-.dark-hex .woodcut { width: 64%; height: 64%; opacity: 0.75; }
-.portrait .hex-lock { width: 78%; margin: auto; }
+.dark-hex .hex-icon { width: 64%; height: 64%; opacity: 0.75; }
+.portrait .emblem { width: 78%; margin: auto; }
 .facet-photo { position: relative; display: block; width: 100%; aspect-ratio: 1; }
 .facet-photo canvas { display: block; width: 100%; height: 100%; }
 .facet-photo small { position: absolute; inset: 0; display: grid; place-items: center; }
@@ -274,20 +271,18 @@ h1 .hex-text { height: 25px; }
 .tiers b::first-letter { text-transform: capitalize; }
 .typical { padding: 8px 12px; background: var(--ink); color: #fff; font-size: 14px; }
 
-.branch li { display: grid; grid-template-columns: 34px 5rem minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 32px; padding: 1px 0; color: var(--soft); }
+.branch li { display: grid; grid-template-columns: 40px 5rem minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 48px; color: var(--soft); }
 .branch .lit { color: var(--ink); font-weight: 600; }
 .branch .sign { display: grid; place-items: center; }
-/* The groups below the orders have no icon. */
-.branch .sign:empty::before { content: ""; width: 12px; height: 14px; background: var(--faint); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
-.branch .sign .hex-icon { width: 26px; height: 26px; }
-.branch .sign .woodcut { width: 34px; height: 38px; }
+.branch .emblem { width: 36px; margin: auto; }
+.branch .facet-photo { width: 40px; }
+.branch .facet-photo small { display: none; }
 .branch small { text-transform: capitalize; font-weight: 400; }
 
 .branch button { font-weight: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--faint); }
 @media (hover: hover) { .branch button:hover { text-decoration-color: currentColor; } }
 
-.group-card .group-icon { width: 72px; height: 72px; margin-bottom: 10px; color: var(--hot); }
-.group-card .group-icon:has(.woodcut) { width: 132px; height: 150px; }
+.group-card .group-icon { width: 132px; margin: 0 0 8px; }
 .group-card .rank { font-weight: 600; }
 .group-card .article { font-size: 17px; }
 .kingdoms li { border-top: 1px solid var(--faint); }
@@ -303,8 +298,7 @@ h1 .hex-text { height: 25px; }
 .reveal .branch li { color: #7d64a0; }
 .reveal .branch .lit { color: #fff; }
 /* The branch lights up one step after the other. */
-.reveal .branch .sign::before { background: #45305f; transition: background 250ms, scale 250ms; }
-.reveal .branch .lit .sign::before { background: #ff6a45; scale: 1.2; }
+.reveal .branch .sign:empty::before { content: ""; width: 12px; height: 14px; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: #45305f; }
 .reveal .branch .sign > * { animation: appear 250ms; }
 .reveal .branch b { color: #ff8d6f; }
 /* On the dark page, the night sky of the highest rarity needs a light line around it. */

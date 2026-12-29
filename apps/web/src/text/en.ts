@@ -123,9 +123,7 @@ export const en = {
     rarityData: "The numbers come from the iNaturalist open dataset of 27 November 2026: observations with a freely licensed photo and a confirmed species. Species with fewer than 35 of these in Central Europe are left out. So is all life that is not an animal, plant or fungus, such as bacteria, slime moulds and brown algae.",
     sources: "Sources",
     data: "Records and photos come from the iNaturalist open dataset, November 2026.",
-    /** Followed by links to game-icons.net and its licence. */
-    icons: "The icons of the orders are based on",
-    redrawn: "redrawn as hexagons.",
+    icons: "The logo and the icons of the groups are original woodcuts under CC BY 4.0.",
     notAffiliated: "Umwelt is not affiliated with iNaturalist.",
     code: "Source code on GitHub",
     version: (version: string, beta: boolean) => `Version ${version}${beta ? ", a beta. Things may still change or go wrong." : "."}`,

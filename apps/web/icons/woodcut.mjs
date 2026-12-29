@@ -2,14 +2,18 @@
  * Prints the drawings in icons/woodcut as woodcuts made of hexagons: ink, paper and one colour per kingdom.
  * Run it after changing a drawing or woodcut.json:
  *   npm run woodcuts -w @umwelt/web
+ * Names of groups after `--`, as in `-- Aves Mammalia`, print only those, which is quick while drawing.
+ * The name `logo` prints the logo and the app icons.
  * It writes the icons of the groups and the lock to src/hex/woodcuts, the app icons to public and the logo to art.
  *
  * A drawing is flat. Its colours only name the surfaces, see SURFACES.
  */
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { crc32, deflateSync } from "node:zlib";
 import { Resvg } from "@resvg/resvg-js";
 
 const here = new URL(".", import.meta.url);
+const only = process.argv.slice(2);
 const { groups, logo } = JSON.parse(readFileSync(new URL("woodcut.json", here), "utf8"));
 
 const INK = "#1b1420";
@@ -181,12 +185,53 @@ function draw(cells, [left, top, width, height], ground) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${[left, top, width, height].join(" ")}">${back}${paths}</svg>`;
 }
 
-const save = (url, svg, width) => writeFileSync(url, new Resvg(svg, { fitTo: { mode: "width", value: width } }).render().asPng());
+/**
+ * A picture as a PNG with a table of its colours, which takes about a quarter of the space of a full one.
+ * A print has four colours, and mixtures of them along the edges. Mixtures that are alike become one.
+ */
+function png({ width, height, pixels }) {
+  const mixtures = new Map();
+  const places = Array.from({ length: width * height }, (_, i) => {
+    const [r, g, b, a] = pixels.subarray(i * 4, i * 4 + 4);
+    // Colours come multiplied by their alpha.
+    const colour = a === 0 ? [0, 0, 0, 0] : [...[r, g, b].map((v) => Math.min(255, Math.round((v * 255) / a))), a];
+    const key = colour.map((v) => Math.round(v / 17)).join();
+    const alike = mixtures.get(key) ?? mixtures.set(key, new Map()).get(key);
+    alike.set(colour.join(), (alike.get(colour.join()) ?? 0) + 1);
+    return key;
+  });
+  if (mixtures.size > 256) throw new Error(`${mixtures.size} colours are too many`);
+  // The most frequent of the colours that are alike, so that the four of the print stay exact
+  const colours = [...mixtures.values()].map((alike) => [...alike].sort((a, b) => b[1] - a[1])[0][0].split(",").map(Number));
+  const index = new Map([...mixtures.keys()].map((key, i) => [key, i]));
+  const rows = Buffer.alloc((width + 1) * height);
+  places.forEach((key, i) => (rows[Math.floor(i / width) * (width + 1) + 1 + (i % width)] = index.get(key)));
+  const chunk = (type, data) => {
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const [size, sum] = [Buffer.alloc(4), Buffer.alloc(4)];
+    size.writeUInt32BE(data.length);
+    sum.writeUInt32BE(crc32(body));
+    return Buffer.concat([size, body, sum]);
+  };
+  const head = Buffer.alloc(13);
+  head.writeUInt32BE(width, 0);
+  head.writeUInt32BE(height, 4);
+  head.set([8, 3, 0, 0, 0], 8);
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", head),
+    chunk("PLTE", Buffer.from(colours.flatMap((colour) => colour.slice(0, 3)))),
+    chunk("tRNS", Buffer.from(colours.map((colour) => colour[3]))),
+    chunk("IDAT", deflateSync(rows, { level: 9 })), chunk("IEND", Buffer.alloc(0)),
+  ]);
+}
+
+const save = (url, svg, width) => writeFileSync(url, png(new Resvg(svg, { fitTo: { mode: "width", value: width } }).render()));
 
 const folder = new URL("../src/hex/woodcuts/", here);
-rmSync(folder, { recursive: true, force: true });
+if (only.length === 0) rmSync(folder, { recursive: true, force: true });
 mkdirSync(folder, { recursive: true });
 for (const [group, { drawing, kingdom, ...options }] of Object.entries(groups)) {
+  if (only.length > 0 && !only.includes(group)) continue;
   const prints = [["", 27, false, 330, COLOURS[kingdom]], ["-small", 17, true, 144, COLOURS[kingdom]]];
   // The level bar shows the groups that were passed in black.
   if (kingdom !== "locked") prints.push(["-dark", 17, true, 144, DARK]);
@@ -196,6 +241,8 @@ for (const [group, { drawing, kingdom, ...options }] of Object.entries(groups)) 
     save(new URL(`${group}${suffix}.png`, folder), draw(print(drawing, colour, half, { ...options, simple }), box), width);
   }
 }
+
+if (only.length > 0 && !only.includes("logo")) process.exit();
 
 /** The three kingdoms in three hexagons that touch: one above, two below. */
 function emblem(half, simple) {
@@ -208,7 +255,8 @@ function emblem(half, simple) {
   });
 }
 
-const NIGHT = "#190b26";
+/** The light background of the cards, --paper in game.css. */
+const LIGHT = "#eee6fa";
 const square = (cells, room, ground) => {
   const [xs, ys] = [cells.map(([q, r]) => W * (q + r / 2)), cells.map(([, r]) => 1.5 * r)];
   const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
@@ -218,9 +266,9 @@ const square = (cells, room, ground) => {
 const site = new URL("../public/", here);
 const [fine, plain] = [emblem(27, false), emblem(17, true)];
 save(new URL("../../../art/logo.png", here), square(fine, 1.02), 960);
-save(new URL("icon-512.png", site), square(fine, 1.16, NIGHT), 512);
-save(new URL("icon-192.png", site), square(plain, 1.14, NIGHT), 192);
-save(new URL("apple-touch-icon.png", site), square(plain, 1.16, NIGHT), 180);
-save(new URL("icon-maskable-512.png", site), square(fine, 1.5, NIGHT), 512);
+save(new URL("icon-512.png", site), square(fine, 1.16, LIGHT), 512);
+save(new URL("icon-192.png", site), square(plain, 1.14, LIGHT), 192);
+save(new URL("apple-touch-icon.png", site), square(plain, 1.16, LIGHT), 180);
+save(new URL("icon-maskable-512.png", site), square(fine, 1.5, LIGHT), 512);
 save(new URL("favicon.png", site), square(plain, 1), 128);
 console.log(`${Object.keys(groups).length} woodcuts and the logo`);

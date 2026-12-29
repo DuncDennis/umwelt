@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -10 112 116">
+<path fill="none" stroke="#1b1026" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M30 104Q20 36 104 8Q40 50 44 106Z"/>
+<path fill="#f3e2bd" d="M30 104Q20 36 104 8Q40 50 44 106Z"/>
+<path fill="none" stroke="#1b1026" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M30 102Q27 30 94 -2Q48 44 46 106Z"/>
+<path fill="#3f9a4c" d="M30 102Q27 30 94 -2Q48 44 46 106Z"/>
+<path fill="none" stroke="#1b1026" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M30 100Q34 22 84 2Q56 36 48 106Z"/>
+<path fill="#f3e2bd" d="M30 100Q34 22 84 2Q56 36 48 106Z"/>
+<path fill="none" stroke="#1b1026" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M30 98Q41 44 108 26Q64 58 50 106Z"/>
+<path fill="#3f9a4c" d="M30 98Q41 44 108 26Q64 58 50 106Z"/>
+<path fill="none" stroke="#1b1026" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M30 96Q48 52 106 46Q72 66 52 106Z"/>
+<path fill="#f3e2bd" d="M30 96Q48 52 106 46Q72 66 52 106Z"/>
+<g transform="matrix(-1 0 0 1 100 0)"></g>
+<path fill="#f3e2bd" d="M26 100Q20 40 -2 34Q34 40 38 100Z"/>
+<path fill="#3f9a4c" d="M30 106Q50 84 60 106Z"/>
+</svg>
