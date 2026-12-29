@@ -1,209 +1,192 @@
-import { between, distance, drifted, driftOf, keepInside, type Camera, type Drift } from "./camera";
-import type { Layout } from "./layout";
-import { spring, yielding } from "./spring";
-import { drawShot, drawWave, freshFind, halfway, passage, type Passage, type Shot } from "./transition";
+import { driftOf, drifted, type Camera, type Drift } from "./camera";
+import { spring } from "./spring";
+import type { Moment } from "./stage";
+import { advance, heldAt, spanAt, stopAfter, viewAt, type Hold } from "./track";
 
-const WAVE_MS = 1100;
-/** So far may a zoom swing past its end, in zoom levels of a factor e. */
-const BOUNCE = 0.02;
-/** So far does the map give way where no level follows. */
-const GIVE = 0.13;
-/** A pull over the whole way to the next level feels like a zoom by at least and at most this much. */
-const SHORTEST = 0.4;
-const LONGEST = 1.6;
-/** What is left of a drift after a second. It is gone within a few frames. */
-const DRIFT_LEFT = 1e-6;
 /** A slow frame must not make the zoom jump. */
 const LONGEST_FRAME = 1 / 30;
+/** A flick crosses at most so many levels per second. */
 const FASTEST = 9;
+/** On the way to another branch, the map turns this close to the level that both have in common. */
+const TURN = 0.3;
+/** A wheel moves in steps. After this many seconds, a third of a step is left. */
+const STEP = 0.05;
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-const clamp = (value: number) => Math.min(1, Math.max(0, value));
 const STILL: Drift = { x: 0, y: 0, zoom: 0 };
 
-/** A point of the world that fingers hold, and where on the map they are, in halves of its width from the middle. */
-export interface Hold {
-  x: number;
-  y: number;
-  left: number;
-  top: number;
+/** What moves the map, see World.tsx. */
+export interface Ground {
+  /** The view of a group that fills the map. */
+  cameraOf: (group: number) => Camera;
+  /** The groups to zoom through from all life to this one, both included. */
+  pathTo: (group: number) => number[];
+  /** The group that a zoom at this point of the world leads to from another one, or null where none opens. */
+  inside: (group: number, x: number, y: number) => number | null;
+  /** The height of the map for a width of 1. */
+  height: () => number;
+  /**
+   * Shows the map for a new view. `path` holds the groups on the way, and `at` is the place on it. `seconds` have passed
+   * since the last one, or 0 once the map rests. Returns whether something still fades in, so that the map cannot rest yet.
+   */
+  show: (moment: Moment, seconds: number) => boolean;
 }
 
 /**
- * Moves the map between the levels. It rests only where a group fills it. Fingers pull it towards the next level, and
- * once they let go a spring takes it there or back. `onView` hears every new view, `onMoving` when the map starts and stops.
+ * Moves the map through the levels. Fingers take it through as many as they like, in one go. Once they let go, a spring
+ * takes it to the closest level. It can be caught or sent elsewhere at any time, and goes on from where it is.
  */
-export function mover(context: CanvasRenderingContext2D, layout: Layout, onView: (camera: Camera) => void, onMoving: (moving: boolean) => void) {
-  /** Where the map rests, or where the zoom began. */
-  let rest: Shot | null = null;
-  /** The way to another level. Without one the map only gives way. */
-  let way: (Passage & { to: Shot | null }) | null = null;
-  /** The share of the way that is done, or without another level how far the map gave way. */
-  let at = 0;
+export function mover(first: number, { cameraOf, pathTo, inside, height, show }: Ground) {
+  let path: number[] = pathTo(first);
+  let track = path.map(cameraOf);
+  /** The place on the way. */
+  let at = path.length - 1;
   let speed = 0;
-  let goal = 0;
-  let hold: Hold | null = null;
-  /** What is left of a jump, for example when the fingers let go. It fades, so that nothing jumps on the screen. */
+  let goal = at;
+  /** Where the way goes on, if it first has to go back to a level that both have in common. */
+  let then: number[] | null = null;
+  /** `from` is the place where the fingers took the map, `zoom` what they did since, and `to` the place that they want. */
+  let hold: (Hold & { from: number; start: number; zoom: number; to: number; most: number }) | null = null;
+  /** How far the view is from the usual one for this place, and how fast that changes. It fades once nothing holds the map. */
   let drift = STILL;
-  let seen: Camera | null = null;
-  /** How fast the view grows, as a logarithm per second. */
-  let flow = 0;
-  let wave: { last: Shot; cell: number; time: number } | null = null;
+  let drifting = STILL;
+  let seen = track[at]!;
   let running = 0;
   let before = 0;
-  let moving = false;
 
-  const setMoving = (now: boolean) => {
-    if (now !== moving) onMoving((moving = now));
-  };
-  const height = () => context.canvas.height / context.canvas.width;
-
-  /** The view for the current state, before any drift. */
-  const planned = (): Camera => {
-    const { camera } = rest!;
-    const to = way?.to?.camera;
-    let rail: Camera;
-    if (to) {
-      const far = Math.max(distance(camera, to), 1e-3);
-      const over = at < 0 ? at : Math.max(0, at - 1);
-      rail = between(camera, to, clamp(at) + yielding(over * far, BOUNCE) / far);
-    } else rail = { ...camera, reach: camera.reach * Math.exp(-at) };
-    if (!hold) return rail;
-    // At first the held point stays under the fingers. Closer to the next level, the group moves to the middle.
-    const share = to ? clamp(at) : 0;
-    const [x, y] = [hold.x - hold.left * rail.reach, hold.y - hold.top * rail.reach];
-    return { x: x + (rail.x - x) * share, y: y + (rail.y - y) * share, reach: rail.reach };
-  };
-
-  const draw = () => {
-    if (!way) return;
-    seen = keepInside(drifted(planned(), drift), way.all, height());
-    way.draw(seen, way.to ? at : 0);
-    onView(seen);
+  const planned = () => (hold ? heldAt(track, at, hold, height()) : viewAt(track, at));
+  const setPath = (next: number[]) => {
+    path = next;
+    track = next.map(cameraOf);
   };
   /** Changes the state without a jump on the screen. */
   const smoothly = (change: () => void) => {
-    const old = seen;
     change();
-    drift = old && !calm() ? driftOf(old, planned()) : STILL;
+    [drift, drifting] = [driftOf(seen, planned()), STILL];
   };
-
   const stop = () => {
     cancelAnimationFrame(running);
     running = 0;
   };
-  /** Rests on a drawing. */
-  const settle = (shot: Shot) => {
+  const settle = () => {
     stop();
-    [rest, way, wave, hold, drift, at, speed, flow] = [shot, null, null, null, STILL, 0, 0, 0];
-    seen = shot.camera;
-    drawShot(context, shot);
-    onView(seen);
-    setMoving(false);
+    if (then) setPath(then);
+    if (then) goal = path.length - 1;
+    [at, speed, then, drift, drifting] = [goal, 0, null, STILL, STILL];
+    seen = track[at]!;
+    show({ seen, path, at }, 0);
   };
 
   const step = (now: number) => {
     const seconds = Math.min(LONGEST_FRAME, before ? (now - before) / 1000 : 1 / 60);
     before = now;
     running = requestAnimationFrame(step);
-    if (wave) {
-      wave.time += seconds * 1000;
-      if (wave.time >= WAVE_MS) return settle(rest!);
-      return drawWave(context, wave.cell, wave.last, rest!, wave.time / WAVE_MS);
+    if (hold) at = hold.to + (at - hold.to) * Math.exp(-seconds / STEP);
+    else {
+      const [left, pace] = spring(at - goal, speed, seconds);
+      [at, speed] = [goal + left, pace];
+      if (then && at < goal + TURN) {
+        const next = then;
+        then = null;
+        // The speed stays, so the map swings around the common level.
+        smoothly(() => setPath(next));
+        goal = next.length - 1;
+      }
     }
-    drift = { x: drift.x * DRIFT_LEFT ** seconds, y: drift.y * DRIFT_LEFT ** seconds, zoom: drift.zoom * DRIFT_LEFT ** seconds };
-    if (!hold) {
-      const [left, now] = spring(at - goal, speed, seconds);
-      [at, speed] = [goal + left, now];
-      const still = Math.abs(left) < 0.002 && Math.abs(speed) < 0.02 && Math.hypot(drift.x, drift.y, drift.zoom) < 0.002;
-      if (still || calm()) return settle(goal === 1 ? way!.to! : rest!);
+    for (const part of ["x", "y", "zoom"] as const) {
+      const [left, pace] = spring(drift[part], drifting[part], seconds);
+      drift = { ...drift, [part]: left };
+      drifting = { ...drifting, [part]: pace };
     }
-    const old = seen!.reach;
-    draw();
-    flow = Math.log(seen!.reach / old) / seconds;
+    const still = !hold && !then && Math.abs(at - goal) < 0.001 && Math.abs(speed) < 0.02 && Math.hypot(drift.x, drift.y, drift.zoom) < 0.001;
+    if (calm() && !hold) return settle();
+    seen = drifted(planned(), drift);
+    const fading = show({ seen, path, at }, seconds);
+    if (still && !fading) settle();
   };
   const run = () => {
-    setMoving(true);
     if (running) return;
     before = 0;
     running = requestAnimationFrame(step);
   };
-  const pass = (to: Shot | null) => {
-    // The map can give way in both directions, and on the way back a spring goes a little too far.
-    way = { ...passage(context, rest!, to, Math.exp(to ? BOUNCE : GIVE) + 0.01), to };
-    [at, speed, goal] = [0, 0, 0];
-  };
 
   return {
-    /** Leads to the drawing of the open group: by a zoom if another group was open, and by a wave of light if there is a new find. */
-    show(next: Shot) {
-      if (!rest || calm()) return settle(next);
-      const { to = null } = way ?? {};
-      if (to === next) {
-        // The fingers led here already.
-        if (hold) smoothly(() => (hold = null));
-        goal = 1;
-        return run();
-      }
-      if (way && next === rest && to) {
-        // Back before the zoom was over.
-        const from = rest;
-        smoothly(() => {
-          rest = to;
-          const [done, pace] = [at, speed];
-          pass(from);
-          [at, speed, goal, hold] = [1 - done, -pace, 1, null];
-        });
-        return run();
-      }
-      if (next.focus === (goal === 1 && to ? to : rest).focus) {
-        const same = next.camera.x === rest.camera.x && next.camera.y === rest.camera.y && next.camera.reach === rest.camera.reach;
-        const fresh = way || wave || !same ? -1 : freshFind(layout, rest, next);
-        if (fresh < 0) return settle(next);
-        wave = { last: rest, cell: layout.cellOf[fresh]!, time: 0 };
-        rest = next;
-        return run();
-      }
-      // In the middle of a zoom the map turns from where it is, and keeps its speed if it goes on in the same direction.
-      if (way) rest = halfway(context, seen!, goal === 1 && to ? to : rest);
-      [wave, hold, drift] = [null, null, STILL];
-      const further = Math.log(next.camera.reach / rest.camera.reach);
-      const pace = Math.abs(further) > 0.1 ? Math.min(FASTEST, Math.max(0, flow / further)) : 0;
-      pass(next);
-      [speed, goal] = [pace, 1];
-      run();
-    },
-
-    /** Whether fingers may take the map. At the end of a zoom they can, while it still swings. */
-    ready: () => rest !== null && !wave && (!way || goal === 0 || at > 0.9),
-
-    /** The fingers move the map towards a drawing, or towards none. `zoom` is the logarithm of their zoom. */
-    pull(to: Shot | null, zoom: number, held: Hold, soft: boolean) {
-      if (!rest || wave) return;
-      const change = () => {
-        if (goal === 1 && way?.to) [rest, way] = [way.to, null];
-        if (!way || way.to !== to) pass(to);
-        hold = held;
-        const span = to ? Math.min(LONGEST, Math.max(SHORTEST, distance(rest!.camera, to.camera))) : 1;
-        at = to ? Math.min(1.3, Math.abs(zoom) / span) : yielding(zoom / 2, GIVE);
-      };
-      if (soft || !hold) smoothly(change);
-      else change();
-      run();
-    },
-
-    /** The fingers let go. A spring goes on to the drawing they led to, or back. `pace` is their speed, as zoom per second. */
-    release(on: boolean, pace: number) {
-      if (!way || !hold) return;
-      const { to } = way;
-      smoothly(() => (hold = null));
-      goal = on && to ? 1 : 0;
-      const span = to ? Math.max(SHORTEST, distance(rest!.camera, to.camera)) : 1;
-      speed = to ? Math.max(-FASTEST, Math.min(FASTEST, pace / span)) : 0;
-      run();
-    },
-
+    /** The group that the map shows or goes to. */
+    group: () => (then ? then.at(-1)! : path[goal]!),
     view: () => seen,
+    moving: () => running !== 0,
+
+    /** Goes to a group, over the level that it has in common with the place on the map. */
+    go(group: number) {
+      const next = pathTo(group);
+      let common = 0;
+      while (common + 1 < Math.min(next.length, path.length) && next[common + 1] === path[common + 1]) common++;
+      if (hold) smoothly(() => (hold = null));
+      then = null;
+      if (common === next.length - 1) goal = common;
+      else if (at > common + TURN && common < path.length - 1) [goal, then] = [common, next];
+      else {
+        smoothly(() => setPath(next));
+        goal = next.length - 1;
+      }
+      if (calm()) return settle();
+      run();
+    },
+
+    /** Fingers take the map at a point, wherever it is. They can go up to `most` levels away. */
+    take(left: number, top: number, most: number) {
+      const point = { x: seen.x + left * seen.reach, y: seen.y + top * seen.reach };
+      const start = then ? Math.round(at) : goal;
+      then = null;
+      smoothly(() => {
+        // What lies further inside depends on where the fingers are.
+        setPath(path.slice(0, Math.max(start, Math.ceil(at)) + 1));
+        hold = { ...point, left, top, from: at, start: Math.min(start, path.length - 1), zoom: 0, to: at, most };
+      });
+      speed = 0;
+      run();
+    },
+
+    /** The fingers are there now, and have zoomed this much since they took the map. `stepped` movements get smoothed. */
+    pull(zoom: number, left: number, top: number, stepped: boolean) {
+      if (!hold) return;
+      let to = advance(track, hold.from, zoom);
+      // The next level is known a little ahead, so that its drawing can be ready.
+      while (to > path.length - 1.6 && zoom > 0) {
+        const next = inside(path.at(-1)!, hold.x, hold.y);
+        if (next === null) break;
+        setPath([...path, next]);
+        to = advance(track, hold.from, zoom);
+      }
+      hold = { ...hold, left, top, zoom, to: Math.max(hold.start - hold.most, to) };
+      if (!stepped) at = hold.to;
+      run();
+    },
+
+    /** The fingers let go. `pace` is their zoom per second. Returns the group that the map goes to, and whether the fingers met an end. */
+    release(pace: number): { group: number; blocked: boolean } {
+      if (!hold) return { group: path[goal]!, blocked: false };
+      const { to, start, zoom, most } = hold;
+      const last = path.length - 1;
+      speed = Math.max(-FASTEST, Math.min(FASTEST, pace / spanAt(track, to)));
+      goal = Math.max(start - most, stopAfter({ at: to, pace: speed, start, zoom, last }));
+      const blocked = goal === start && to > last;
+      smoothly(() => (hold = null));
+      if (calm()) settle();
+      else run();
+      return { group: path[goal]!, blocked };
+    },
+
+    /** Shows the map again after its views have changed, for example with its size. */
+    refresh() {
+      if (then) setPath(then);
+      if (then) goal = path.length - 1;
+      setPath([...path]);
+      hold = null;
+      settle();
+    },
+    /** Goes on for as long as something fades in, such as a drawing that just arrived. */
+    wake: run,
     stop,
   };
 }

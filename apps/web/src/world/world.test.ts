@@ -6,10 +6,10 @@ import {
   KINGDOMS, ROOT, indexCountry, isSpecies, lineage, presentChildren, settle, speciesBelow, viewArea, type CountryFile,
 } from "../data/country";
 import { labOf, type Rgb } from "../hex/color";
-import { around, between, covers, distance, drifted, driftOf, frame, keepInside } from "./camera";
+import { between, covers, drifted, driftOf, frame, keepInside } from "./camera";
 import { STEPS, X, Y } from "./grid";
 import { labelsOf, spotsOf } from "./labels";
-import { around as nearby, layoutOf } from "./layout";
+import { around, layoutOf } from "./layout";
 import { FOUND, LOCKED, OPEN, OUTSIDE, averagesOf, darknessOf, glowOf, groundOf, isNamed, patchesOf, regionsOf, shade, tintsOf } from "./light";
 import { outlineOf } from "./outline";
 import { planWorld, type Relatives, type Tree } from "./plan";
@@ -186,17 +186,6 @@ test("the camera holds a whole group and moves without a jump", () => {
   expect(between(far, near, 1).reach).toBeCloseTo(near.reach);
 });
 
-test("the view around a zoom shows every step of it", () => {
-  const height = 1.2;
-  const [birds, beetles] = [{ x: -20, y: 14, reach: 9 }, { x: 31, y: -8, reach: 22 }];
-  const all = around(birds, beetles, height);
-  for (const step of [0, 0.2, 0.5, 0.8, 1]) expect(covers(all, between(birds, beetles, step), height)).toBe(true);
-  expect(covers(birds, all, height)).toBe(false);
-  expect(covers(beetles, all, height)).toBe(false);
-  const inner = { x: 32, y: -7, reach: 5 };
-  expect(around(beetles, inner, height)).toEqual(beetles);
-});
-
 test("a zoom under the fingers stays on the map and can fade a jump", () => {
   const height = 1.2;
   const [outer, camera] = [{ x: 3, y: -5, reach: 40 }, { x: 60, y: -5, reach: 12 }];
@@ -208,7 +197,6 @@ test("a zoom under the fingers stays on the map and can fade a jump", () => {
   expect(back.x).toBeCloseTo(camera.x);
   expect(back.y).toBeCloseTo(camera.y);
   expect(back.reach).toBeCloseTo(camera.reach);
-  expect(distance(camera, camera)).toBe(0);
 });
 
 test("fingers zoom into the branch below them, and rather into one that opens", () => {
@@ -292,7 +280,7 @@ test("every region has a symbol that stays on its own land", () => {
     const spots = spotsOf(scene, layout, glow, false);
     scene.regions.forEach(({ taxon, cells }, i) => {
       const { cell, room } = spots[i]!.middle;
-      if (![cell, ...nearby([cell], room).map(([one]) => one)].every((one) => cells.includes(one))) wrong.push(taxon);
+      if (![cell, ...around([cell], room).map(([one]) => one)].every((one) => cells.includes(one))) wrong.push(taxon);
     });
     const camera = frame(scene.regions.flatMap(({ cells }) => cells), height / width);
     if (labelsOf(scene, spots, layout, group, glow, camera, width, height).length !== scene.regions.length) wrong.push(group);

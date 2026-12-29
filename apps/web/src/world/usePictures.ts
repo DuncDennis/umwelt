@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { tilesOf, type Tile } from "../hex/FacetPhoto";
+import { tilesOf } from "../hex/FacetPhoto";
+import type { Tile } from "../hex/tiles";
 import { useApp } from "../ui/app";
 
 /** Pictures that arrive within this time are drawn together. */
@@ -7,17 +8,13 @@ const GATHER_MS = 150;
 
 /**
  * The pictures of species, loaded when they are first asked for and null until then. `loaded` changes when more have
- * arrived. A new drawing would cut a zoom short, so pictures that arrive while the map moves wait for its end.
+ * arrived.
  */
-export function usePictures(moving: boolean) {
+export function usePictures() {
   const { country, photos } = useApp();
   const pictures = useRef(new Map<string, Tile[] | null>());
   const gathering = useRef(0);
-  const [arrived, setArrived] = useState(0);
   const [loaded, setLoaded] = useState(0);
-  useEffect(() => {
-    if (!moving) setLoaded(arrived);
-  }, [moving, arrived]);
   useEffect(() => () => clearTimeout(gathering.current), []);
 
   const pictureOf = useCallback((species: number, rings: number): Tile[] | null => {
@@ -29,7 +26,7 @@ export function usePictures(moving: boolean) {
           pictures.current.set(key, tiles);
           gathering.current ||= window.setTimeout(() => {
             gathering.current = 0;
-            setArrived((count) => count + 1);
+            setLoaded((count) => count + 1);
           }, GATHER_MS);
         },
         () => {},

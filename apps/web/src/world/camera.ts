@@ -35,17 +35,6 @@ export function covers(outer: Camera, inner: Camera, height: number): boolean {
   return Math.abs(outer.x - inner.x) <= spare && Math.abs(outer.y - inner.y) <= spare * height;
 }
 
-/** The closest view that shows all that both of these do. */
-export function around(a: Camera, b: Camera, height: number): Camera {
-  const side = (axis: "x" | "y", size: number) => {
-    const low = Math.min(a[axis] - a.reach * size, b[axis] - b.reach * size);
-    const high = Math.max(a[axis] + a.reach * size, b[axis] + b.reach * size);
-    return { middle: (low + high) / 2, half: (high - low) / 2 };
-  };
-  const [x, y] = [side("x", 1), side("y", height)];
-  return { x: x.middle, y: y.middle, reach: Math.max(x.half, y.half / height) };
-}
-
 /** The cell closest to the middle of an area. That is the area itself, or one around it. */
 export function middleOf(members: readonly number[], area = members): number {
   let [x, y] = [0, 0];
@@ -83,10 +72,4 @@ export function driftOf(seen: Camera, from: Camera): Drift {
 
 export function drifted(from: Camera, { x, y, zoom }: Drift): Camera {
   return { x: from.x + x * from.reach, y: from.y + y * from.reach, reach: from.reach * Math.exp(zoom) };
-}
-
-/** How long the way between two views is, in zoom levels of a factor e. A way to the side counts by how many views it crosses. */
-export function distance(a: Camera, b: Camera): number {
-  const reach = Math.max(a.reach, b.reach);
-  return Math.max(Math.abs(Math.log(a.reach / b.reach)), Math.hypot(a.x - b.x, a.y - b.y) / reach);
 }
