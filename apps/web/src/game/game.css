@@ -189,7 +189,9 @@ h1 .hex-text { height: 25px; }
 .branches .known { background: var(--ink); color: #fff; }
 .branches small { display: block; font-weight: 400; }
 .branches .known small { color: #d8c9ef; }
-.branches :is(.emblem, .hex-icon) { flex: none; width: 40px; height: 44px; margin: -2px 0 -2px -4px; }
+.branches .emblem { flex: none; width: 40px; height: 44px; margin: -2px 0 -2px -4px; }
+.branches .species-icon { flex: none; width: 48px; margin: -4px 0 -4px -4px; }
+.branches .species-icon small { display: none; }
 
 .branches .rest { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px 14px 4px 10px; font-weight: 600; line-height: 1.15; color: var(--soft); }
 .branches .hex-lock { flex: none; width: 40px; height: 44px; margin: -2px 0 -2px -4px; }
@@ -341,8 +343,8 @@ h1 .hex-text { height: 25px; }
 /* On the dark page, the night sky of the highest rarity needs a light line around it. */
 .reveal .dot .edge { fill: #b9a3d8; }
 .reveal .dot .none { fill: #45305f; }
-/* On the dark page, a frame of night sky needs a light line around it. */
-.reveal .portrait canvas { filter: drop-shadow(0 0 1px #b9a3d8); }
+/* On a dark ground, a frame of night sky needs a light line around it. */
+:is(.reveal .portrait, .branches) canvas { filter: drop-shadow(0 0 1px #b9a3d8); }
 /* One tab per new species. Those not opened yet only show the colour of their group. */
 .reveal .count { margin: 0 44px 0 0; min-height: 24px; font-weight: 600; }
 .new-tabs { display: flex; gap: 4px; margin: 10px -20px 16px; padding: 4px 20px 8px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: #7d64a0 transparent; }

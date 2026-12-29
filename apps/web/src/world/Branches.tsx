@@ -1,9 +1,10 @@
 import { memo, useState } from "react";
-import { commonName, isSpecies, presentChildren, shortName, type AreaView } from "../data/country";
+import { commonName, isSpecies, presentChildren, shortName, tierOf, type AreaView } from "../data/country";
 import { lch } from "../hex/color";
 import { Emblem } from "../hex/Emblem";
-import { HexIcon, HexLock } from "../hex/HexShape";
+import { HexLock } from "../hex/HexShape";
 import { cellAt, hexPath } from "../hex/grid";
+import { SpeciesIcon } from "../hex/SpeciesIcon";
 import { useApp } from "../ui/app";
 import { STRIPES, isNamed } from "./light";
 
@@ -44,7 +45,7 @@ export const Branches = memo(function Branches({ view, focus, unlocked, found, o
               onBlur={() => onPoint(null)}
               onClick={() => onOpen(taxon)}
             >
-              {!known ? <HexLock /> : species ? <HexIcon taxon={taxon} /> : <Emblem taxon={taxon} />}
+              {!known ? <HexLock /> : species ? <SpeciesIcon species={taxon} frame={tierOf(view, taxon)} /> : <Emblem taxon={taxon} />}
               <span>
                 {shortName(commonName(country, taxon, language), language)}
                 <small>{species ? (known ? t.world.found : t.world.notFound) : t.outOf(found.get(taxon) ?? 0, view.species[taxon]!)}</small>

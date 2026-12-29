@@ -42,7 +42,8 @@ export function SpeciesIcon({ species, label, frame, open = 1 }: { species: numb
     photo.current = null;
     setMissing(false);
     const load = () => {
-      const pixels = canvas.current!.clientWidth * density();
+      // The size can still change in the moment in which the icon leaves the page.
+      const pixels = (canvas.current?.clientWidth ?? 0) * density();
       if (pixels <= size) return;
       size = pixels;
       photoOf(country, photos, species, pixels).then(

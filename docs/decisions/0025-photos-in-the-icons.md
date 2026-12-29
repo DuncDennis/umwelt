@@ -7,7 +7,7 @@ Date: 2026-12-29
 - The icon of a species shows its real photo. This replaces the photo made of hexagonal pixels from decision 6.
 - The frame for the rarity is on the outside. Inside it, the colour that the species has on the map goes over smoothly into the photo. It reaches in only a little.
 - The frames are smooth metal instead of small hexagons: bronze, silver, gold, diamond and a night sky with stars, as in decision 12.
-- Both hold for the finds, the cards, new finds and the map.
+- Both hold for the finds, the cards, new finds, the map, and the buttons of found species below the map.
 
 ## Starting point, open to change
 
