@@ -22,7 +22,7 @@ export interface RevealPlace {
   seen: ReadonlySet<number>;
 }
 
-/** The page of new finds, whether they come from iNaturalist or from practice. Each species is a card in a deck, and a row of hexagons shows them all. */
+/** The page of new finds, whether they come from iNaturalist or from practice. Each species is a card in a stack, and a row of hexagons shows them all. */
 export function Reveal({ news, start, viewOf, onSpecies, onClose }: {
   news: readonly NewFind[];
   /** Where to go on after a look at the card of a species. */
@@ -39,6 +39,7 @@ export function Reveal({ news, start, viewOf, onSpecies, onClose }: {
   const others = news.slice(MOST_TABS);
   const tabs = cards.length + (others.length > 0 ? 1 : 0);
   const nameOf = (taxon: number) => commonName(country, taxon, language);
+  const rarityOf = (taxon: number) => tierOf(viewOf(country.file.country.id), taxon);
   const count = news.reduce((sum, { finds }) => sum + finds.length, 0);
   const deck = useDeck(open, useCallback((card) => setPlace((now) => (now.open === card ? now : { open: card, seen: new Set([...now.seen, now.open]) })), []));
 
@@ -77,35 +78,42 @@ export function Reveal({ news, start, viewOf, onSpecies, onClose }: {
         <div ref={strip} className="new-tabs" role="tablist" aria-label={t.reveal.count(count)}>
           {cards.map(({ taxon, finds }, tab) => (
             <button key={taxon} {...tabProps(tab)} aria-label={finds.length > 1 ? `${nameOf(taxon)}, ${t.reveal.observations(finds.length)}` : nameOf(taxon)} title={nameOf(taxon)}>
-              <SpeciesIcon species={taxon} open={tab === open || seen.has(tab) ? 1 : 0} />
+              <SpeciesIcon species={taxon} frame={rarityOf(taxon)} open={tab === open || seen.has(tab) ? 1 : 0} />
               <Times count={finds.length} />
             </button>
           ))}
           {others.length > 0 && <button {...tabProps(cards.length)} aria-label={t.reveal.others(others.length)}>+{t.number(others.length)}</button>}
         </div>
       )}
-      <div className="deck" tabIndex={-1} {...deck.props}>
-        {cards.map((find, tab) => (
-          <div key={find.taxon} className="find-card" {...panelProps(tab)} style={looksOf(tierOf(viewOf(country.file.country.id), find.taxon), inkOf(find.taxon))}>
-            <Card find={find} active={tab === open} known={seen.has(tab)} alone={tabs === 1} viewOf={viewOf} />
+      <div className="deck" tabIndex={-1} style={{ "--cards": tabs } as CSSProperties} {...deck.props}>
+        <div className="track">
+          <div className="stops">{Array.from({ length: tabs }, (_, tab) => <span key={tab} />)}</div>
+          <div ref={deck.stack} className="stack">
+            {cards.map((find, tab) => (
+              <div key={find.taxon} className="find-card" {...panelProps(tab)} style={looksOf(rarityOf(find.taxon), inkOf(find.taxon))}>
+                <Card find={find} active={tab === open} known={seen.has(tab)} alone={tabs === 1} viewOf={viewOf} />
+                <span className="shade" />
+              </div>
+            ))}
+            {others.length > 0 && (
+              <div className="find-card" {...panelProps(cards.length)}>
+                <div className="face others">
+                  <h2>{t.reveal.others(others.length)}</h2>
+                  <ul>
+                    {others.map(({ taxon, opened }) => (
+                      <li key={taxon}>
+                        <BothNames species={taxon} />
+                        <Unlocked opened={opened} small />
+                        {opened.length > 0 && <b>{t.reveal.new}</b>}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <span className="shade" />
+              </div>
+            )}
           </div>
-        ))}
-        {others.length > 0 && (
-          <div className="find-card" {...panelProps(cards.length)}>
-            <div className="face others">
-              <h2>{t.reveal.others(others.length)}</h2>
-              <ul>
-                {others.map(({ taxon, opened }) => (
-                  <li key={taxon}>
-                    <BothNames species={taxon} />
-                    <Unlocked opened={opened} small />
-                    {opened.length > 0 && <b>{t.reveal.new}</b>}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        )}
+        </div>
       </div>
       <div className="actions" hidden={!shown}>
         <button type="button" className="primary" onClick={() => shown && onSpecies(shown.taxon, { open, seen: new Set([...seen, open]) })}>{t.reveal.toSpecies}</button>
