@@ -22,6 +22,7 @@ const view = viewArea(country, country.file.country.id);
 const layout = layoutOf(country, JSON.parse(plan) as number[]);
 const relatives = JSON.parse(tree) as Relatives;
 const { rank } = country.file.taxa;
+interface Place { x: number; y: number; cells: number[] }
 const cellsOf = (group: number) => speciesBelow(country, view, group).map((species) => layout.cellOf[species]!);
 
 test("the saved plan is up to date (npm run world -w @umwelt/web)", () => {
@@ -71,6 +72,20 @@ test("the sea separates continents, phyla and classes", () => {
   const touching = layout.cellOf.filter((cell, taxon) =>
     cell >= 0 && STEPS.some((step) => layout.speciesAt[cell + step]! >= 0 && top(layout.speciesAt[cell + step]!) !== top(taxon)));
   expect(touching).toHaveLength(0);
+});
+
+test("the kingdoms lie as in the logo: animals above, plants on the left, fungi on the right", () => {
+  const [animals, plants, fungi] = presentChildren(country, view, ROOT).map((kingdom) => {
+    const cells = cellsOf(kingdom);
+    const mean = (along: Float32Array) => cells.reduce((sum, cell) => sum + along[cell]!, 0) / cells.length;
+    return { x: mean(X), y: mean(Y), cells };
+  }) as [Place, Place, Place];
+  expect(Math.min(plants.y, fungi.y)).toBeGreaterThan(animals.y);
+  expect(plants.x).toBeLessThan(animals.x);
+  expect(fungi.x).toBeGreaterThan(plants.x);
+  // Wide water lies between them.
+  const kingdomAt = (cell: number) => (layout.speciesAt[cell]! < 0 ? ROOT : lineage(country, layout.speciesAt[cell]!)[0]!);
+  for (const { cells } of [animals, plants]) expect(around(cells, 12).every(([cell]) => kingdomAt(cell) === ROOT || kingdomAt(cell) === kingdomAt(cells[0]!))).toBe(true);
 });
 
 test("a region is a branch of the focus, and everything else is outside", () => {
@@ -252,8 +267,8 @@ test("locked land is darker than any unlocked land of its kingdom", () => {
     const ground = groundOf(country.file.taxa.id[kingdom]!);
     const species = speciesBelow(country, view, kingdom);
     const groups = [...new Set(species.flatMap((one) => lineage(country, one)))];
-    const darkest = Math.min(...species.map((one) => brightness(shade(ground, OPEN, tints.hue[one]!, tints.light[one]! - 0.008))));
-    expect(Math.max(...groups.map((one) => brightness(shade(ground, LOCKED, averages.hue[one]!, averages.light[one]!))))).toBeLessThan(darkest);
+    const darkest = Math.min(...species.map((one) => brightness(shade(ground, OPEN, tints.hue[one]!, tints.light[one]! - 0.008, tints.chroma[one]!))));
+    expect(Math.max(...groups.map((one) => brightness(shade(ground, LOCKED, averages.hue[one]!, averages.light[one]!, averages.chroma[one]!))))).toBeLessThan(darkest);
   }
 });
 

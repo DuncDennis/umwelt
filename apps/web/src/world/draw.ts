@@ -2,7 +2,6 @@ import type { Tier } from "@umwelt/game-core";
 import { lch } from "../hex/color";
 import { drawFrame, insideFrame } from "../hex/frame";
 import { CORNERS, traceHex } from "../hex/grid";
-import type { Backdrop } from "../lab/looks";
 import type { Camera } from "./camera";
 import { STEPS, X, Y, cellsWithin } from "./grid";
 import { DEEP } from "./layout";
@@ -11,6 +10,7 @@ import { hills } from "./noise";
 import type { Scene } from "./scene";
 
 const INK = "#190b26";
+const SEA = lch(0.27, 0.065, 282);
 /** The sea gets lighter in steps towards the coast, like the depth lines of a chart. */
 const SHALLOWS = [0, 0.56, 0.47, 0.47, 0.4, 0.4, 0.4, 0.345, 0.345, 0.345, 0.345, 0.305, 0.305].map((light) =>
   lch(light, 0.06 + light * 0.05, 262 + (0.56 - light) * 60));
@@ -23,6 +23,9 @@ const FRAMED = 0.93;
  * `pixels` is that of CSS pixels per unit.
  */
 export const portraitSize = (framed: boolean, pixels: number) => (framed ? FRAMED * insideFrame(FRAMED * pixels) : 0.94);
+
+/** Land outside the open group is only a shadow on the sea. */
+const AWAY = lch(0.305, 0.045, 288);
 
 /** Everything that the drawing depends on. */
 export interface Picture extends Omit<Scene, "regions"> {
@@ -40,7 +43,6 @@ export interface Picture extends Omit<Scene, "regions"> {
   averages: Tints;
   /** How dark a locked group inside an unlocked region is, see darknessOf. */
   darkness: (group: number) => number;
-  backdrop: Backdrop;
   /** Null while the picture loads, and when finds are shown as white dots. */
   pictureOf: (species: number) => ImageBitmap | null;
   /** The frame for the rarity of a species, or null where none shows. */
@@ -71,9 +73,9 @@ export function drawWorld(
   context: CanvasRenderingContext2D,
   density: number,
   from: Camera,
-  { speciesAt, depth, camera, grounds, glow, patches, tints, averages, darkness, backdrop, branch, twig, single, pictureOf, frameOf }: Picture,
+  { speciesAt, depth, camera, grounds, glow, patches, tints, averages, darkness, branch, twig, single, pictureOf, frameOf }: Picture,
 ) {
-  context.fillStyle = backdrop.sea;
+  context.fillStyle = SEA;
   context.fillRect(0, 0, context.canvas.width, context.canvas.height);
   aim(context, from);
   /** CSS pixels per unit in the intended view. */
@@ -99,7 +101,7 @@ export function drawWorld(
     const species = speciesAt[cell]!;
     if (species >= 0 && glow[species] === OUTSIDE) outside.push(cell);
     else if (species >= 0) land.push(cell);
-    else if (backdrop.shallows) {
+    else {
       const [x, y] = [X[cell]!, Y[cell]!];
       const near = depth[cell]! + Math.round(1.2 * hills(x / 7, y / 7, 71));
       if (depth[cell]! < DEEP && near < DEEP) waters[Math.max(1, near)]!.push(cell);
@@ -109,7 +111,7 @@ export function drawWorld(
   const tile = pixels < 5 ? 1.02 : 0.95;
   waters.forEach((batch, near) => fill(SHALLOWS[near]!, batch, tile));
   fill(SURF, surf, 0.8);
-  fill(backdrop.away, outside, tile);
+  fill(AWAY, outside, tile);
 
   /** Areas of one flat colour, by their group. */
   const flat = new Map<number, { style: string; cells: number[] }>();
@@ -123,7 +125,7 @@ export function drawWorld(
       // A locked group is one flat area, at any depth, so that the map is only as fine as what is unlocked.
       if (!flat.has(patch)) {
         const dark = glow[species] === LOCKED ? 1 : darkness(patch);
-        flat.set(patch, { style: shade(ground, LOCKED, averages.hue[patch]!, averages.light[patch]!, dark, averages.chroma?.[patch]), cells: [] });
+        flat.set(patch, { style: shade(ground, LOCKED, averages.hue[patch]!, averages.light[patch]!, averages.chroma[patch]!, dark), cells: [] });
       }
       flat.get(patch)!.cells.push(cell);
       if (glow[species] === LOCKED) locked.push(cell);
@@ -135,11 +137,11 @@ export function drawWorld(
     const slope = hills(x / 13, y / 13, 81) - hills((x - 2) / 13, (y - 2) / 13, 81);
     const relief = Math.max(-1, Math.min(1, Math.round(slope * 6)));
     const lift = Math.round((tints.light[species]! + relief * 0.008) * 1000) / 1000;
-    const rich = Math.round((tints.chroma?.[species] ?? 0) * 200) / 200;
+    const rich = tints.chroma[species]!;
     const key = `${ground.hue}/${hue}/${lift}/${rich}`;
     let batch = batches.get(key);
     if (!batch) {
-      batch = { style: shade(ground, OPEN, hue, lift, 0, rich), shine: shade(ground, OPEN, hue, lift + 0.05, 0, rich), cells: [] };
+      batch = { style: shade(ground, OPEN, hue, lift, rich), shine: shade(ground, OPEN, hue, lift + 0.05, rich), cells: [] };
       batches.set(key, batch);
     }
     batch.cells.push(cell);
