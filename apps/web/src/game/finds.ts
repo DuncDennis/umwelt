@@ -151,11 +151,11 @@ export function sitesOf(country: Country, group: number, finds: readonly SavedFi
 
 /**
  * The group whose icon marks a species in the list while a group is open: the one it belongs to on the next level.
- * All life and the levels above the class show the class. A genus has no level below it with an icon and shows itself.
+ * For all life that is the kingdom. A genus has no level below it with an icon and shows itself.
  */
 export function markOf(country: Country, group: number, species: number): number {
-  const { file: { ranks, taxa } } = country;
-  const level = Math.max(ranks.indexOf("class"), group === ROOT ? 0 : taxa.rank[group]! + 1);
+  const { taxa } = country.file;
+  const level = group === ROOT ? 0 : taxa.rank[group]! + 1;
   const groups = lineage(country, species).slice(0, -1);
   return groups.find((step) => taxa.rank[step]! >= level) ?? groups.at(-1)!;
 }
