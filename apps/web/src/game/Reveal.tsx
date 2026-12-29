@@ -39,6 +39,7 @@ export function Reveal({ news, start, viewOf, onSpecies, onClose }: {
   const others = news.slice(MOST_TABS);
   const tabs = cards.length + (others.length > 0 ? 1 : 0);
   const nameOf = (taxon: number) => commonName(country, taxon, language);
+  const rarityOf = (taxon: number) => tierOf(viewOf(country.file.country.id), taxon);
   const count = news.reduce((sum, { finds }) => sum + finds.length, 0);
   const deck = useDeck(open, useCallback((card) => setPlace((now) => (now.open === card ? now : { open: card, seen: new Set([...now.seen, now.open]) })), []));
 
@@ -77,7 +78,7 @@ export function Reveal({ news, start, viewOf, onSpecies, onClose }: {
         <div ref={strip} className="new-tabs" role="tablist" aria-label={t.reveal.count(count)}>
           {cards.map(({ taxon, finds }, tab) => (
             <button key={taxon} {...tabProps(tab)} aria-label={finds.length > 1 ? `${nameOf(taxon)}, ${t.reveal.observations(finds.length)}` : nameOf(taxon)} title={nameOf(taxon)}>
-              <SpeciesIcon species={taxon} open={tab === open || seen.has(tab) ? 1 : 0} />
+              <SpeciesIcon species={taxon} frame={rarityOf(taxon)} open={tab === open || seen.has(tab) ? 1 : 0} />
               <Times count={finds.length} />
             </button>
           ))}
@@ -86,7 +87,7 @@ export function Reveal({ news, start, viewOf, onSpecies, onClose }: {
       )}
       <div className="deck" tabIndex={-1} {...deck.props}>
         {cards.map((find, tab) => (
-          <div key={find.taxon} className="find-card" {...panelProps(tab)} style={looksOf(tierOf(viewOf(country.file.country.id), find.taxon), inkOf(find.taxon))}>
+          <div key={find.taxon} className="find-card" {...panelProps(tab)} style={looksOf(rarityOf(find.taxon), inkOf(find.taxon))}>
             <Card find={find} active={tab === open} known={seen.has(tab)} alone={tabs === 1} viewOf={viewOf} />
           </div>
         ))}
