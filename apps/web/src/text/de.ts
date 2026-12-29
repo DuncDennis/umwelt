@@ -115,7 +115,7 @@ export const de: Texts = {
     rarityData: "Die Zahlen stammen aus dem offenen Datensatz von iNaturalist vom 27. November 2026: Beobachtungen mit frei lizenziertem Foto und bestätigter Art. Arten mit weniger als 35 davon in Mitteleuropa fehlen. Es fehlt auch alles Leben, das nicht zu den Tieren, Pflanzen oder Pilzen gehört, etwa Bakterien, Schleimpilze und Braunalgen.",
     sources: "Quellen",
     data: "Beobachtungen und Fotos stammen aus dem offenen Datensatz von iNaturalist, Stand November 2026.",
-    icons: "Die meisten Symbole beruhen auf",
+    icons: "Die Symbole der Ordnungen beruhen auf",
     redrawn: "neu gezeichnet aus Sechsecken.",
     notAffiliated: "Umwelt gehört nicht zu iNaturalist.",
     code: "Quellcode auf GitHub",

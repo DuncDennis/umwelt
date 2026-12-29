@@ -120,12 +120,16 @@ h1 .hex-text { height: 25px; }
 }
 .places b { text-shadow: 0 0 3px #190b26, 0 0 3px #190b26, 0 0 5px #190b26, 0 0 8px #190b26; }
 .places :is(svg.hex-icon, .hex-text svg) { filter: drop-shadow(0 0 1px #190b26) drop-shadow(0 0 2px #190b26); }
-.places .hex-icon { width: clamp(20px, calc(var(--size) * 0.42), 40px); height: auto; }
+.places .hex-icon { width: clamp(18px, calc(var(--size) * 0.42), 40px); height: auto; }
 .places .continent { width: clamp(84px, calc(var(--size) * 1.35), 220px); }
-.places .continent svg { width: 100%; height: auto; }
+.places .continent .hex-text svg { width: 100%; height: auto; }
+.places .continent .hex-text { width: 100%; }
 .places .locked:not(.species) { opacity: 0.8; }
-.places .woodcut { width: clamp(30px, calc(var(--size) * 0.5), 64px); }
-.places .hex-lock { width: clamp(18px, calc(var(--size) * 0.4), 44px); }
+.places :is(.woodcut, .hex-lock) { width: clamp(22px, calc(var(--size) * 0.5), 64px); }
+/* A region without room for a name. Its symbol is as large as the land allows, in the shape of the woodcuts. */
+.places > .symbol { display: block; }
+.places .symbol :is(.hex-icon, .hex-lock) { width: 100%; height: auto; filter: none; }
+.places .symbol svg.hex-icon { aspect-ratio: 0.88; padding: 12%; background: #190b26; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
 .places .species { width: calc(var(--size) * 1.7); font-size: 12px; }
 /* As wide as the space inside the frame. */
 .places .species.named { width: calc(var(--size) * 1.38); }
@@ -134,9 +138,8 @@ h1 .hex-text { height: 25px; }
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
   max-width: 100%; padding: 0 2px; background: #190b26d9; font-size: 11px;
 }
-.places .species.locked { font-size: 16px; text-shadow: 0 0 4px #190b26; }
+.places .species .hex-lock { width: clamp(14px, calc(var(--size) * 0.4), 30px); }
 .places .species.locked b { -webkit-line-clamp: 3; padding: 0; background: none; font-weight: 600; }
-.places i { font-style: normal; font-weight: 700; }
 .ring { position: absolute; width: 40px; height: 40px; translate: -50% -50%; pointer-events: none; animation: close-in 500ms cubic-bezier(0.2, 0.9, 0.3, 1); }
 .ring path { fill: none; stroke: var(--night); stroke-width: 7; stroke-linejoin: round; }
 .ring path + path { stroke: #fff8e6; stroke-width: 3; }
@@ -265,8 +268,13 @@ h1 .hex-text { height: 25px; }
 .tiers b::first-letter { text-transform: capitalize; }
 .typical { padding: 8px 12px; background: var(--ink); color: #fff; font-size: 14px; }
 
-.branch li { display: grid; grid-template-columns: 5rem minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 3px 0; color: var(--soft); }
+.branch li { display: grid; grid-template-columns: 34px 5rem minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 32px; padding: 1px 0; color: var(--soft); }
 .branch .lit { color: var(--ink); font-weight: 600; }
+.branch .sign { display: grid; place-items: center; }
+/* The groups below the orders have no icon. */
+.branch .sign:empty::before { content: ""; width: 12px; height: 14px; background: var(--faint); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+.branch .sign .hex-icon { width: 26px; height: 26px; }
+.branch .sign .woodcut { width: 34px; height: 38px; }
 .branch small { text-transform: capitalize; font-weight: 400; }
 
 .branch button { font-weight: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--faint); }
@@ -286,14 +294,12 @@ h1 .hex-text { height: 25px; }
 .reveal::backdrop { background: #190b26e6; }
 .reveal .portrait { width: min(290px, 72vw); }
 .reveal small { color: #b9a3d8; }
-.reveal .branch li { position: relative; padding-left: 22px; color: #7d64a0; }
-/* The hexagons light up one after the other. */
-.reveal .branch li::before {
-  content: ""; position: absolute; left: 0; top: 9px; width: 12px; height: 14px; background: #45305f;
-  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); transition: background 250ms, scale 250ms;
-}
+.reveal .branch li { color: #7d64a0; }
 .reveal .branch .lit { color: #fff; }
-.reveal .branch .lit::before { background: #ff6a45; scale: 1.2; }
+/* The branch lights up one step after the other. */
+.reveal .branch .sign::before { background: #45305f; transition: background 250ms, scale 250ms; }
+.reveal .branch .lit .sign::before { background: #ff6a45; scale: 1.2; }
+.reveal .branch .sign > * { animation: appear 250ms; }
 .reveal .branch b { color: #ff8d6f; }
 /* On the dark page, the night sky of the highest rarity needs a light line around it. */
 .reveal .dot .edge { fill: #b9a3d8; }

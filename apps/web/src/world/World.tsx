@@ -6,7 +6,7 @@ import { useApp } from "../ui/app";
 import { frame, type Camera } from "./camera";
 import { drawRegion, drawWorld } from "./draw";
 import { X, Y, cellAtGrid } from "./grid";
-import { labelsOf } from "./labels";
+import { labelsOf, spotsOf } from "./labels";
 import type { Layout } from "./layout";
 import { OUTSIDE, averagesOf, darknessOf, glowOf, groundsOf, isNamed, patchesOf, regionsOf, tintsOf } from "./light";
 import { Names, Signpost } from "./Names";
@@ -121,9 +121,10 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
     return () => resized.disconnect();
   }, []);
 
+  const spots = useMemo(() => spotsOf(scene, layout, glow, pictured), [scene, layout, glow, pictured]);
   const labels = useMemo(
-    () => (camera ? labelsOf(scene, layout, focus, glow, camera, width, height) : []),
-    [scene, layout, focus, glow, camera, width, height],
+    () => (camera ? labelsOf(scene, spots, layout, focus, glow, camera, width, height) : []),
+    [scene, spots, layout, focus, glow, camera, width, height],
   );
 
   useEffect(() => {

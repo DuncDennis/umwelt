@@ -5,22 +5,24 @@ import { useApp } from "../ui/app";
 import type { Label } from "./labels";
 import { isNamed } from "./light";
 
-/** The names on the map. A locked region has a lock instead. They stay as they are while the pointer moves. */
+/** The symbols and names on the map: a lock for a locked region, and for others the icon of their group. They stay as they are while the pointer moves. */
 export const Names = memo(function Names({ labels, focus, unlocked }: { labels: Label[]; focus: number; unlocked: ReadonlySet<number> }) {
   const { country, language } = useApp();
   return (
     <div className="places" aria-hidden="true">
-      {labels.map(({ taxon, x, y, size }) => {
+      {labels.map(({ taxon, x, y, size, symbol }) => {
         const species = isSpecies(country, taxon);
         const known = unlocked.has(taxon);
         const named = isNamed(country, unlocked, taxon);
+        const sign = known ? <HexIcon taxon={taxon} rows={15} closest /> : <HexLock />;
+        if (symbol !== undefined) return <div key={taxon} className="symbol" style={{ left: x, top: y, width: symbol }}>{sign}</div>;
         const style = { left: x, top: y, "--size": `${size}px` } as CSSProperties;
         const name = shortName(commonName(country, taxon, language), language);
         let face: ReactNode;
-        if (!named) face = species ? <i>?</i> : <HexLock />;
-        else if (species) face = <b>{name}</b>;
-        else if (focus === ROOT) face = <HexText text={name.split(" & ")[0]!} rows={15} />;
-        else face = <>{size > 34 && <HexIcon taxon={taxon} rows={15} />}<b>{name}</b></>;
+        // A found species has its picture.
+        if (species) face = <>{!known && sign}<b>{name}</b></>;
+        else if (focus === ROOT) face = <>{sign}<HexText text={name.split(" & ")[0]!} rows={15} /></>;
+        else face = <>{sign}<b>{name}</b></>;
         return (
           <div key={taxon} className={`${known ? "known" : "locked"} ${species ? "species" : focus === ROOT ? "continent" : ""} ${named ? "named" : ""}`} style={style}>
             {face}

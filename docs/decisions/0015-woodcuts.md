@@ -1,4 +1,4 @@
-# 14. Woodcuts for kingdoms, phyla and the logo
+# 15. Woodcuts for kingdoms, phyla and the logo
 
 Date: 2026-12-29
 
