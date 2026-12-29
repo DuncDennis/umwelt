@@ -181,7 +181,7 @@ function emerge(area: Int32Array, size: number): Int32Array {
 }
 
 /** Grows a connected area from one cell, always taking the best cell at its edge. */
-function grow(start: number, size: number, score: (cell: number) => number, open: (cell: number) => boolean): Int32Array {
+export function grow(start: number, size: number, score: (cell: number) => number, open: (cell: number) => boolean): Int32Array {
   const cells: number[] = [];
   const seen = new Set([start]);
   // A heap with the best cell on top.

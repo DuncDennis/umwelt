@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useState, type ComponentProps } from "react";
+import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useState, type ComponentProps, type ReactNode } from "react";
 import { ROOT, commonName, lineage, outOf, presentChildren, settle, shortName, speciesTotal, type Language } from "../data/country";
 import { useCountry, type Loaded } from "../data/load";
 import { prepareDefaultPhotos } from "../data/defaultPhoto";
@@ -28,7 +28,10 @@ import { loadAccounts, sameLogin, type Account } from "./accounts";
 import type { NewFind, Order } from "./finds";
 import { installBrowser, stepsSeen, wantsSteps } from "./install";
 import { useGame } from "./useGame";
+import { useLab, useSample, type Look } from "../lab/useLab";
+import { BACKDROPS, PALETTES } from "../lab/looks";
 import "./game.css";
+import "../lab/lab.css";
 
 export function Game() {
   const data = useCountry();
@@ -37,7 +40,13 @@ export function Game() {
   const [language, toggleLanguage] = useLanguage();
   if (data === "failed") return <p className="notice">{TEXTS[language].failed}</p>;
   if (!data || !stored) return <p className="notice">{TEXTS[language].loading}</p>;
-  return <Play {...data} stored={stored} language={language} onLanguage={toggleLanguage} />;
+  return <Trial {...data} stored={stored} language={language} onLanguage={toggleLanguage} />;
+}
+
+/** Lets the map be compared in different designs. */
+function Trial({ plan, ...props }: Omit<ComponentProps<typeof Play>, "look" | "chooser">) {
+  const { look, chosen, chooser } = useLab(plan);
+  return <Play {...props} plan={chosen} look={look} chooser={chooser} />;
 }
 
 /** The last one is only for the practice world. */
@@ -67,14 +76,16 @@ interface RevealPanel {
 
 const fromOf = (panel: Panel | null) => (panel?.kind === "species" || panel?.kind === "group" ? panel.from : undefined);
 
-function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & {
+function Play({ country, photos, plan, stored, language, onLanguage, look, chooser }: Loaded & {
+  look: Look;
+  chooser: ReactNode;
   /** The accounts on the device. */
   stored: readonly Account[];
   language: Language;
   onLanguage: () => void;
 }) {
   const t = TEXTS[language];
-  const game = useGame(country, stored);
+  const game = useSample(country, useGame(country, stored), look.finds);
   const { viewOf, accounts, species, unlocked, found, celebrations, celebrated } = game;
   const [asked, setTab] = useState<Tab>(tabNow);
   const practising = !game.login;
@@ -86,7 +97,7 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
   // Another account or a deleted record can lock the group on the map again. Then the closest one above it shows.
   const focus = useMemo(() => lineage(country, wanted).findLast((taxon) => unlocked.has(taxon)) ?? ROOT, [country, wanted, unlocked]);
   // Without any finds, the question for a username comes first.
-  const welcome = (): Panel | null => (ONLINE && accounts.length === 0 && game.practice.length === 0 ? { kind: "accounts" } : null);
+  const welcome = (): Panel | null => (ONLINE && look.finds === "own" && accounts.length === 0 && game.practice.length === 0 ? { kind: "accounts" } : null);
   // On a phone the steps for installing come before it, because on an iPhone the app does not see what the browser stored.
   const [panel, setPanel] = useState<Panel | null>(() => (ONLINE && wantsSteps() ? { kind: "install" } : welcome()));
   // The world keeps the old light until the celebration is over, and then spreads the new one.
@@ -119,9 +130,9 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
   const whole = viewOf(country.file.country.id);
   const layout = useMemo(() => layoutOf(country, plan), [country, plan]);
   const land = useMemo(() => {
-    const colours = coloursOf(country, whole, layout);
-    return { colours, inkOf: (species: number) => inkOf(colours, species) };
-  }, [country, whole, layout]);
+    const colours = coloursOf(country, whole, layout, look.palette === "today" ? null : PALETTES[look.palette]);
+    return { colours, inkOf: (species: number) => inkOf(colours, species), backdrop: BACKDROPS[look.backdrop] };
+  }, [country, whole, layout, look.palette, look.backdrop]);
   const app = useMemo(() => ({ country, photos, language, t, ...land }), [country, photos, language, t, land]);
   const openSpecies = useCallback((species: number) => setPanel({ kind: "species", species }), []);
   const openGroup = useCallback((taxon: number) => setPanel((panel) => ({ kind: "group", taxon, from: fromOf(panel) })), []);
@@ -213,7 +224,8 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
             </div>
           </div>
           <section className="view" aria-label={t.game.tree}>
-            <Explorer view={whole} layout={layout} focus={focus} unlocked={seen} found={found} sought={sought} onOpen={open} onGo={setFocus} insideOf={insideOf} outsideOf={outsideOf} />
+            {chooser}
+            <Explorer key={`${look.layout}/${look.palette}/${look.backdrop}/${look.finds}`} view={whole} layout={layout} focus={focus} unlocked={seen} found={found} sought={sought} onOpen={open} onGo={setFocus} insideOf={insideOf} outsideOf={outsideOf} />
             <GroupTeaser taxon={focus} view={whole} onOpen={() => openGroup(focus)} />
             <Legend />
           </section>

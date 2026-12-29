@@ -61,7 +61,7 @@ const AHEAD = { finger: 30, mouse: 120 };
 
 /** The tree of life as a world. Every hexagon of land is one species, and every group is one region. */
 export function World({ view, layout, focus, unlocked, found, pointed, onPoint, sought, onOpen, onGo, insideOf, outsideOf }: Props) {
-  const { country, colours: { grounds, tints } } = useApp();
+  const { country, colours: { grounds, tints }, backdrop } = useApp();
   const ground = useRef<HTMLDivElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
   const [{ width, height }, setSize] = useState({ width: 0, height: 0 });
@@ -102,7 +102,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
   };
   useLayoutEffect(placeSignpost);
 
-  const averages = useMemo(() => averagesOf(country, layout, tints), [country, layout, tints]);
+  const averages = useMemo(() => averagesOf(country, layout, tints, grounds), [country, layout, tints, grounds]);
 
   /** Where the map is while a group is open. */
   const placeOf = useMemo(() => remember((group: number) => {
@@ -141,10 +141,10 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
   useEffect(() => {
     const { firstSpecies } = country;
     const darkness = Array.from({ length: country.size }, (_, group) => (group < firstSpecies ? darknessOf(country, group) : 0));
-    const own = painter({ speciesAt: layout.speciesAt, grounds, tints, averages, darkness });
+    const own = painter({ speciesAt: layout.speciesAt, grounds, tints, averages, darkness, backdrop });
     setDrawer(own);
     return () => own.stop();
-  }, [country, layout, grounds, tints, averages]);
+  }, [country, layout, grounds, tints, averages, backdrop]);
 
   /** Groups beside those on the way to the open one that have to be there as well, because the map passes them or may soon do. */
   const [extra, setExtra] = useState<readonly number[]>([]);
@@ -366,6 +366,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
       <div
         ref={ground}
         className={`ground ${pointed !== null ? "pointing" : focus !== ROOT ? "leaving" : ""}`}
+        style={{ background: backdrop.sea }}
         onPointerMove={point}
         onPointerLeave={(event) => {
           if (event.pointerType === "touch") return;

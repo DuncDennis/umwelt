@@ -1,4 +1,5 @@
 import type { Tier } from "@umwelt/game-core";
+import type { Backdrop } from "../lab/looks";
 import type { Camera } from "./camera";
 import { drawWorld } from "./draw";
 import type { Ground, Tints } from "./light";
@@ -12,6 +13,7 @@ export interface Land {
   averages: Tints;
   /** How dark a locked group inside an unlocked region is, by position, see darknessOf. */
   darkness: readonly number[];
+  backdrop: Backdrop;
 }
 
 /** One level of the map, to be drawn. */
@@ -35,7 +37,7 @@ const COARSE = 0.5;
 
 /** Draws a level and the land around it. */
 export function paint<Canvas extends HTMLCanvasElement | OffscreenCanvas>(
-  { speciesAt, grounds, tints, averages, darkness }: Land,
+  { speciesAt, grounds, tints, averages, darkness, backdrop }: Land,
   drawingOf: (picture: string) => ImageBitmap | undefined,
   { camera, cover, width, height, density, pictures, frames, ...sketch }: Sketch,
   canvasOf: (width: number, height: number) => Canvas,
@@ -44,7 +46,7 @@ export function paint<Canvas extends HTMLCanvasElement | OffscreenCanvas>(
     const canvas = canvasOf(Math.round(width * sharpness), Math.round(height * sharpness));
     // Both kinds of canvas draw alike, but their types do not say so.
     drawWorld(canvas.getContext("2d") as CanvasRenderingContext2D, density * sharpness, from, {
-      ...sketch, speciesAt, grounds, tints, averages, camera,
+      ...sketch, speciesAt, grounds, tints, averages, backdrop, camera,
       darkness: (group) => darkness[group]!,
       pictureOf: (species) => drawingOf(pictures.get(species) ?? "") ?? null,
       frameOf: (species) => frames.get(species) ?? null,
