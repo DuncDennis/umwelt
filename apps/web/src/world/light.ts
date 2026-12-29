@@ -182,6 +182,18 @@ export function tintsOf(country: Country, view: AreaView, { speciesAt, cellOf }:
   return { hue, light };
 }
 
+/** The colours of all land. */
+export interface Colours {
+  /** The ground of each taxon, by position. */
+  grounds: readonly Ground[];
+  tints: Tints;
+}
+
+export const coloursOf = (country: Country, view: AreaView, layout: Layout): Colours => ({ grounds: groundsOf(country), tints: tintsOf(country, view, layout) });
+
+/** The colour of a species where it is unlocked, without the relief of the land. */
+export const inkOf = ({ grounds, tints }: Colours, species: number): string => shade(grounds[species]!, OPEN, tints.hue[species]!, tints.light[species]!);
+
 /** The average colour of the species in each group. */
 export function averagesOf(country: Country, { cellOf }: Layout, tints: Tints): Tints {
   const { parent } = country.file.taxa;

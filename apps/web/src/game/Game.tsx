@@ -9,6 +9,7 @@ import { AppContext, useApp } from "../ui/app";
 import { RankBar, Trail } from "../ui/RankBar";
 import { Branches, Legend } from "../world/Branches";
 import { layoutOf } from "../world/layout";
+import { coloursOf, inkOf } from "../world/light";
 import { World } from "../world/World";
 import { BETA } from "../version";
 import { AccountSheet } from "./AccountSheet";
@@ -107,8 +108,13 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
     prepareDefaultPhotos(species);
   }, [accounts, species]);
 
-  const app = useMemo(() => ({ country, photos, language, t }), [country, photos, language, t]);
   const whole = viewOf(country.file.country.id);
+  const layout = useMemo(() => layoutOf(country, plan), [country, plan]);
+  const land = useMemo(() => {
+    const colours = coloursOf(country, whole, layout);
+    return { colours, inkOf: (species: number) => inkOf(colours, species) };
+  }, [country, whole, layout]);
+  const app = useMemo(() => ({ country, photos, language, t, ...land }), [country, photos, language, t, land]);
   const openSpecies = useCallback((species: number) => setPanel({ kind: "species", species }), []);
   const openGroup = useCallback((taxon: number) => setPanel({ kind: "group", taxon }), []);
   const close = useCallback(() => setPanel(null), []);
@@ -129,7 +135,6 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
   };
   /** The list of finds starts anew in every group, but keeps its order. */
   const [order, setOrder] = useState<Order>("level");
-  const layout = useMemo(() => layoutOf(country, plan), [country, plan]);
   /** The list of finds can be long. It follows a moment later, so that it does not hold up the start of a zoom. */
   const listed = useDeferredValue(focus);
   /** The group that fills the map after a branch was opened, or null for a branch that shows a card instead. */

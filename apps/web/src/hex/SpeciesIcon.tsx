@@ -1,0 +1,105 @@
+import type { Tier } from "@umwelt/game-core";
+import { useEffect, useRef, useState } from "react";
+import type { Pixels } from "../host";
+import { useApp } from "../ui/app";
+import { drawFrame, insideFrame } from "./frame";
+import { drawPortrait, photoOf } from "./portrait";
+import { inTurn } from "./turns";
+
+const density = () => Math.min(3, devicePixelRatio || 1);
+/** The clear part of a picture takes this many milliseconds to grow. */
+const OPEN_MS = 340;
+
+/** Fits the canvas to its place on the page, which also empties it. Returns the pixels to each side, or 0 while it is hidden. */
+function fit(canvas: HTMLCanvasElement): number {
+  const side = Math.round(canvas.clientWidth * density());
+  if (side > 0) canvas.width = canvas.height = side;
+  return side;
+}
+
+/** Paints now and whenever the canvas changes its size, until the returned function is called. */
+function keepPainted(canvas: HTMLCanvasElement, draw: () => void): () => void {
+  const resized = new ResizeObserver(draw);
+  resized.observe(canvas);
+  return () => resized.disconnect();
+}
+
+/**
+ * The icon of a species: its photo in a hexagon, with the colour that the species has on the map around it, and a frame
+ * for its rarity if one is given. `open` is how much of the photo shows, from 0 for the colour alone to 1.
+ */
+export function SpeciesIcon({ species, label, frame, open = 1 }: { species: number; label?: string; frame?: Tier; open?: number }) {
+  const { country, photos, inkOf, t } = useApp();
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const photo = useRef<Pixels | null>(null);
+  const shown = useRef(open);
+  const draw = useRef(() => {});
+  const [missing, setMissing] = useState(false);
+
+  useEffect(() => {
+    let current = true;
+    let size = 0;
+    photo.current = null;
+    setMissing(false);
+    const load = () => {
+      // The size can still change in the moment in which the icon leaves the page.
+      const pixels = (canvas.current?.clientWidth ?? 0) * density();
+      if (pixels <= size) return;
+      size = pixels;
+      photoOf(country, photos, species, pixels).then(
+        (ready) => inTurn(() => {
+          if (!current || pixels < size) return;
+          photo.current = ready;
+          draw.current();
+        }),
+        () => current && !photo.current && setMissing(true),
+      );
+    };
+    draw.current = () => {
+      if (!canvas.current) return;
+      const side = fit(canvas.current);
+      if (side === 0) return;
+      const radius = side / 2;
+      drawPortrait(canvas.current, photo.current, inkOf(species), frame ? radius * insideFrame(radius / density()) : radius, true, shown.current);
+      if (frame) drawFrame(canvas.current.getContext("2d")!, frame, radius, radius, radius, true, density());
+    };
+    const stop = keepPainted(canvas.current!, () => {
+      load();
+      draw.current();
+    });
+    return () => {
+      current = false;
+      stop();
+    };
+  }, [country, photos, species, frame, inkOf]);
+
+  useEffect(() => {
+    const from = shown.current;
+    if (from === open) return;
+    const start = performance.now();
+    let next = requestAnimationFrame(function grow(now) {
+      const share = Math.min(1, Math.max(0, (now - start) / OPEN_MS));
+      shown.current = from + (open - from) * share;
+      draw.current();
+      if (share < 1) next = requestAnimationFrame(grow);
+    });
+    return () => cancelAnimationFrame(next);
+  }, [open]);
+
+  return (
+    <span className="species-icon" role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
+      <canvas ref={canvas} />
+      {missing && <small>{t.noPhoto}</small>}
+    </span>
+  );
+}
+
+/** The frame of a tier without a picture, for explaining it. */
+export function Frame({ tier }: { tier: Tier }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => keepPainted(canvas.current!, () => {
+    const radius = canvas.current ? fit(canvas.current) / 2 : 0;
+    if (radius > 0) drawFrame(canvas.current!.getContext("2d")!, tier, radius, radius, radius, true, density());
+  }), [tier]);
+  return <span className="species-icon" aria-hidden="true"><canvas ref={canvas} /></span>;
+}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { commonName, lineage, shortName } from "../data/country";
-import { FacetPhoto, SHARP } from "../hex/FacetPhoto";
+import { commonName, lineage, shortName, tierOf } from "../data/country";
+import { SpeciesIcon } from "../hex/SpeciesIcon";
 import { Emblem } from "../hex/Emblem";
 import { useApp } from "../ui/app";
 import { BothNames } from "./BothNames";
@@ -16,7 +16,7 @@ const MOST_TABS = 12;
 export function Reveal({ news, viewOf, onClose }: { news: readonly NewFind[]; viewOf: ViewOf; onClose: () => void }) {
   const { country, language, t } = useApp();
   const [open, setOpen] = useState(0);
-  /** Tabs that were open before. Their picture is sharp, and they do not play again. */
+  /** Tabs that were open before. Their picture shows, and they do not play again. */
   const [seen, setSeen] = useState<ReadonlySet<number>>(new Set());
   const strip = useRef<HTMLDivElement>(null);
   const cards = news.slice(0, MOST_TABS);
@@ -68,7 +68,7 @@ export function Reveal({ news, viewOf, onClose }: { news: readonly NewFind[]; vi
           <div ref={strip} className="new-tabs" role="tablist" aria-label={t.reveal.count(count)} onKeyDown={onKeyDown}>
             {cards.map(({ taxon }, tab) => (
               <button key={taxon} {...tabProps(tab)} aria-label={nameOf(taxon)} title={nameOf(taxon)}>
-                <FacetPhoto species={taxon} rings={tab === open || seen.has(tab) ? 10 : 2} />
+                <SpeciesIcon species={taxon} open={tab === open || seen.has(tab) ? 1 : 0} />
               </button>
             ))}
             {others.length > 0 && <button {...tabProps(cards.length)} aria-label={t.reveal.others(others.length)}>+{t.number(others.length)}</button>}
@@ -80,7 +80,7 @@ export function Reveal({ news, viewOf, onClose }: { news: readonly NewFind[]; vi
   );
 }
 
-/** The moment of a find: the lineage lights up from kingdom to species while the picture sharpens. */
+/** The moment of a find: the lineage lights up from kingdom to species while the picture opens. */
 function Card({ find: { taxon, finds, opened }, known, viewOf, children }: {
   find: NewFind;
   /** Whether the player saw it a moment ago. */
@@ -99,11 +99,11 @@ function Card({ find: { taxon, finds, opened }, known, viewOf, children }: {
     const timer = setTimeout(() => setStep(step + 1), STEP_MS);
     return () => clearTimeout(timer);
   }, [step, done]);
-  const sharpness = done ? SHARP : 1 + Math.floor(((SHARP - 1) * step * step) / (path.length * path.length));
+  const share = Math.min(1, step / path.length);
 
   return (
     <>
-      <div className="portrait" onClick={() => setStep(path.length)}><FacetPhoto species={taxon} rings={sharpness} /></div>
+      <div className="portrait" onClick={() => setStep(path.length)}><SpeciesIcon species={taxon} frame={tierOf(viewOf(country.file.country.id), taxon)} open={share * share} /></div>
       {!done && (
         <ol className="branch">
           {path.map((above, i) => (

@@ -1,7 +1,7 @@
+import type { Tier } from "@umwelt/game-core";
 import { lch } from "../hex/color";
-import { FRAME_EDGE } from "../hex/frame";
+import { drawFrame, insideFrame } from "../hex/frame";
 import { CORNERS, traceHex } from "../hex/grid";
-import { FRAME_RINGS, INSIDE_FRAME, type Tile } from "../hex/tiles";
 import type { Camera } from "./camera";
 import { STEPS, X, Y, cellsWithin } from "./grid";
 import { DEEP } from "./layout";
@@ -17,6 +17,13 @@ const SHALLOWS = [0, 0.56, 0.47, 0.47, 0.4, 0.4, 0.4, 0.345, 0.345, 0.345, 0.345
 const SURF = lch(0.4, 0.075, 275);
 /** From the middle of a hexagon to the corner of its frame. The rest is the dark line around it. */
 const FRAMED = 0.93;
+
+/**
+ * From the middle of the picture of a find to a corner, with 1 for a hexagon of the map. In a frame it fills that.
+ * `pixels` is that of CSS pixels per unit.
+ */
+export const portraitSize = (framed: boolean, pixels: number) => (framed ? FRAMED * insideFrame(FRAMED * pixels) : 0.94);
+
 /** Land outside the open group is only a shadow on the sea. */
 const AWAY = lch(0.305, 0.045, 288);
 
@@ -37,9 +44,9 @@ export interface Picture extends Omit<Scene, "regions"> {
   /** How dark a locked group inside an unlocked region is, see darknessOf. */
   darkness: (group: number) => number;
   /** Null while the picture loads, and when finds are shown as white dots. */
-  pictureOf: (species: number) => Tile[] | null;
+  pictureOf: (species: number) => ImageBitmap | null;
   /** The frame for the rarity of a species, or null where none shows. */
-  frameOf: (species: number) => Tile[] | null;
+  frameOf: (species: number) => Tier | null;
 }
 
 /** Fits the context to a camera, so that drawing uses the units of the world. Returns the pixels per unit. */
@@ -175,33 +182,27 @@ export function drawWorld(
 
   // Finds come last. None is larger than its hexagon. From afar it is white up to the edge, or it would be too small to see.
   const dot = Math.max(0.8, Math.min(0.94, 2.6 / pixels));
-  const pictures: [cell: number, tiles: Tile[]][] = [];
+  const pictures: [cell: number, picture: ImageBitmap][] = [];
   for (const cell of land) {
     const species = speciesAt[cell]!;
     if (glow[species] !== FOUND) continue;
-    const tiles = pictureOf(species);
-    if (tiles) {
-      pictures.push([cell, tiles]);
+    const picture = pictureOf(species);
+    if (picture) {
+      pictures.push([cell, picture]);
       continue;
     }
     fill(INK, [cell], Math.min(1, dot + 1.2 / pixels));
     fill(shade(grounds[species]!, FOUND, 0), [cell], dot);
   }
-  for (const [cell, tiles] of pictures) {
+  context.imageSmoothingQuality = "high";
+  for (const [cell, picture] of pictures) {
     fill(INK, [cell], 0.97);
-    const size = frameOf(speciesAt[cell]!) ? FRAMED * INSIDE_FRAME * 0.97 : 0.9;
-    drawPicture(context, tiles, X[cell]!, Y[cell]!, size, ringsIn(tiles.length));
+    const size = portraitSize(frameOf(speciesAt[cell]!) !== null, pixels);
+    context.drawImage(picture, X[cell]! - size, Y[cell]! - size, 2 * size, 2 * size);
   }
   for (const cell of land) {
-    const tiles = frameOf(speciesAt[cell]!);
-    if (!tiles) continue;
-    // A dark line on both sides sets the frame off, as in the list of finds. What it holds stays in sight.
-    context.beginPath();
-    traceHex(context, X[cell]!, Y[cell]!, FRAMED + 0.04);
-    traceHex(context, X[cell]!, Y[cell]!, FRAMED * INSIDE_FRAME - 0.03);
-    context.fillStyle = FRAME_EDGE;
-    context.fill("evenodd");
-    drawPicture(context, tiles, X[cell]!, Y[cell]!, FRAMED, FRAME_RINGS);
+    const tier = frameOf(speciesAt[cell]!);
+    if (tier) drawFrame(context, tier, X[cell]!, Y[cell]!, FRAMED, false, 1 / pixels);
   }
 }
 
@@ -223,24 +224,6 @@ function drawStripes(context: CanvasRenderingContext2D, unit: number, trace: () 
   context.lineWidth = STRIPES.width * unit;
   context.stroke();
   context.restore();
-}
-
-/** The rings in a full hexagon of this many facets. */
-const ringsIn = (facets: number) => (Math.sqrt(12 * facets - 3) - 3) / 6;
-
-/** Draws facets that belong to a hexagon with this many rings. A frame has only the outer ones. */
-function drawPicture(context: CanvasRenderingContext2D, tiles: readonly Tile[], x: number, y: number, size: number, rings: number) {
-  const reach = (size / (Math.sqrt(3) * (rings + 0.5))) * 1.02;
-  for (const tile of tiles) {
-    context.beginPath();
-    CORNERS.forEach(([dx, dy], i) => {
-      const [px, py] = [x + tile.x * size - dy * reach, y + tile.y * size + dx * reach];
-      if (i === 0) context.moveTo(px, py);
-      else context.lineTo(px, py);
-    });
-    context.fillStyle = tile.ink;
-    context.fill();
-  }
 }
 
 /** Lights up a region while the pointer is on it. */

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { tilesOf } from "../hex/FacetPhoto";
-import type { Tile } from "../hex/tiles";
+import { photoOf, portraitOf } from "../hex/portrait";
+import { inTurn } from "../hex/turns";
 import { useApp } from "../ui/app";
 
 /** Pictures that arrive within this time are drawn together. */
@@ -11,19 +11,20 @@ const GATHER_MS = 150;
  * arrived.
  */
 export function usePictures() {
-  const { country, photos } = useApp();
-  const pictures = useRef(new Map<string, Tile[] | null>());
+  const { country, photos, inkOf } = useApp();
+  const pictures = useRef(new Map<string, ImageBitmap | null>());
   const gathering = useRef(0);
   const [loaded, setLoaded] = useState(0);
   useEffect(() => () => clearTimeout(gathering.current), []);
 
-  const pictureOf = useCallback((species: number, rings: number): Tile[] | null => {
-    const key = `${species}/${rings}`;
+  /** `radius` is from the middle to a corner, in pixels of the drawing. */
+  const pictureOf = useCallback((species: number, radius: number): ImageBitmap | null => {
+    const key = `${species}/${radius}`;
     if (!pictures.current.has(key)) {
       pictures.current.set(key, null);
-      tilesOf(country, photos, species, rings).then(
-        (tiles) => {
-          pictures.current.set(key, tiles);
+      photoOf(country, photos, species, 2 * radius).then((photo) => inTurn(() => portraitOf(photo, inkOf(species), radius))).then(
+        async (drawing) => {
+          pictures.current.set(key, await drawing);
           gathering.current ||= window.setTimeout(() => {
             gathering.current = 0;
             setLoaded((count) => count + 1);
@@ -33,6 +34,6 @@ export function usePictures() {
       );
     }
     return pictures.current.get(key) ?? null;
-  }, [country, photos]);
+  }, [country, photos, inkOf]);
   return { pictureOf, loaded };
 }

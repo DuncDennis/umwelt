@@ -11,7 +11,7 @@ import { X, Y, cellAtGrid } from "./grid";
 import { watchHands, type Grasp } from "./hands";
 import type { Layout } from "./layout";
 import { Lettering, Level, density, type Sight } from "./Level";
-import { averagesOf, darknessOf, glowOf, groundsOf, patchesOf, regionsOf, tintsOf } from "./light";
+import { averagesOf, darknessOf, glowOf, patchesOf, regionsOf } from "./light";
 import { mover, type Ground } from "./motion";
 import { Signpost } from "./Names";
 import { outlineOf } from "./outline";
@@ -61,7 +61,7 @@ const AHEAD = { finger: 30, mouse: 120 };
 
 /** The tree of life as a world. Every hexagon of land is one species, and every group is one region. */
 export function World({ view, layout, focus, unlocked, found, pointed, onPoint, sought, onOpen, onGo, insideOf, outsideOf }: Props) {
-  const { country } = useApp();
+  const { country, colours: { grounds, tints } } = useApp();
   const ground = useRef<HTMLDivElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
   const [{ width, height }, setSize] = useState({ width: 0, height: 0 });
@@ -102,9 +102,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
   };
   useLayoutEffect(placeSignpost);
 
-  const tints = useMemo(() => tintsOf(country, view, layout), [country, view, layout]);
   const averages = useMemo(() => averagesOf(country, layout, tints), [country, layout, tints]);
-  const grounds = useMemo(() => groundsOf(country), [country]);
 
   /** Where the map is while a group is open. */
   const placeOf = useMemo(() => remember((group: number) => {

@@ -1,6 +1,6 @@
 import { BITS_PER_TIER, TIERS } from "@umwelt/game-core";
 import { KINGDOMS, speciesPerTier, typicalOneIn, type AreaView } from "../data/country";
-import { Frame } from "../hex/FacetPhoto";
+import { Frame } from "../hex/SpeciesIcon";
 import { formatOdds } from "../text";
 import { useApp } from "../ui/app";
 import { legalTitle } from "./Legal";

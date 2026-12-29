@@ -1,4 +1,3 @@
-import type { Tile } from "../hex/tiles";
 import { paint, type Land, type Sketch } from "./paint";
 import type { Delivery, Order } from "./paint.worker";
 
@@ -15,7 +14,7 @@ interface Job {
  * fingers. One level is drawn at a time, and what was asked for last goes first. Old browsers draw on the page itself.
  */
 export function painter(land: Land) {
-  const pictures = new Map<string, Tile[]>();
+  const pictures = new Map<string, ImageBitmap>();
   const waiting: Job[] = [];
   let busy: Job | null = null;
   let worker: Worker | null = null;
@@ -53,11 +52,11 @@ export function painter(land: Land) {
   }
 
   return {
-    /** Hands over the facets of a picture. Sketches then only name it. */
-    learn(picture: string, tiles: Tile[]) {
+    /** Hands over a picture. Sketches then only name it. */
+    learn(picture: string, drawing: ImageBitmap) {
       if (pictures.has(picture)) return;
-      pictures.set(picture, tiles);
-      worker?.postMessage({ picture, tiles } satisfies Order);
+      pictures.set(picture, drawing);
+      worker?.postMessage({ picture, drawing } satisfies Order);
     },
     /** Asks for the drawings of a level. The result takes the wish back. */
     ask(sketch: Sketch, onDone: Job["onDone"]): () => void {

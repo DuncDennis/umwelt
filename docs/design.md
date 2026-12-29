@@ -58,7 +58,7 @@ An account is kept in IndexedDB, because several thousand finds each are too muc
 
 ## Look
 
-The pixels of the game are hexagons.
+The pixels of the game are hexagons. Only the photos of species are smooth.
 
 - **The world map** is the tree of life. Plants are one continent, animals and fungi share another. Each is made of a main land and islands. Every phylum and every class is land of its own with sea around it. The orders, families and genera are the countries, provinces and districts on it.
 - **Every hexagon is exactly one species**, at every zoom level. Every group from class to genus is one connected area, so its size is its number of species. A test checks both rules.
@@ -82,7 +82,7 @@ The pixels of the game are hexagons.
 - **The path** from the kingdom to the current group stands in small grey print below the rank bar.
 - **The rank bar** shows the icons of the groups on that path, with the border of their rank as on the cards. The current one has the colour of its kingdom, and those before it are almost black. The ranks ahead are empty hexagons. The species and the line to it are dashed, because the map never opens a species: it has a card. See `apps/web/src/ui/RankBar.tsx`.
 - **Hovering** must stay cheap. The lit region is one outline (`outline.ts`) instead of thousands of hexagons, and moving the pointer renders only the signpost.
-- **Species pictures** are the default photos of iNaturalist, redrawn as hexagons in 31 fixed inks. This gives every species pixel art without drawing 10,000 pictures. Where the licence of the default photo forbids changes, the picture comes from the freely licensed photo in `CE-photos.json`.
+- **Species pictures** are the default photos of iNaturalist, cut to a hexagon. Towards the border they go over into the colour that the species has on the map, and a smooth metal frame around that shows the rarity. See `apps/web/src/hex/portrait.ts` and `frame.ts`. Where the licence of the default photo forbids changes, the picture comes from the freely licensed photo in `CE-photos.json`.
 - **Only found species have a picture.** On the map all others are striped hexagons, with their name if their genus is unlocked.
 - **The card of a species** shows ordinary photos: the default one of iNaturalist first, then those of the player's observations. Each one names its author and licence.
 - **Links to iNaturalist** are plain `https` links, so a phone opens its app where the app accepts the address. The iPhone app accepts only pages of observations ([its list](https://www.inaturalist.org/apple-app-site-association)). Pages of species, groups, photos and people open in the browser.

@@ -12,15 +12,6 @@ export function cellAt(q: number, r: number): Cell {
   return { q, r, x: WIDTH * (q + r / 2), y: 1.5 * r };
 }
 
-/** The middle cell and this many rings around it. */
-export function rings(count: number): Cell[] {
-  const cells: Cell[] = [];
-  for (let r = -count; r <= count; r++) {
-    for (let q = -count; q <= count; q++) if (Math.abs(q + r) <= count) cells.push(cellAt(q, r));
-  }
-  return cells;
-}
-
 export const NEIGHBOURS = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]] as const;
 
 /** The cell that contains a point. */

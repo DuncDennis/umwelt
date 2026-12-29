@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { TEXTS } from "../text";
 import { toDefaultPhoto } from "./defaultPhoto";
-import { creditText, licenceName, mayAdapt, mediumUrl } from "./photos";
+import { creditText, licenceName, mayAdapt, sizedUrl } from "./photos";
 
 const answer = (license_code: string | null) => toDefaultPhoto({
   id: 1,
@@ -25,5 +25,5 @@ test("only photos that may be changed become pixel art", () => {
 
 test("a taxon may have no photo", () => {
   expect(toDefaultPhoto({ id: 1, default_photo: null })).toBeNull();
-  expect(mediumUrl(answer("cc0").url)).toBe("https://inaturalist-open-data.s3.amazonaws.com/photos/7/medium.jpg");
+  expect(sizedUrl(answer("cc0").url, "medium")).toBe("https://inaturalist-open-data.s3.amazonaws.com/photos/7/medium.jpg");
 });

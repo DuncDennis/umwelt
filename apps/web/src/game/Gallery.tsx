@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { commonName } from "../data/country";
 import { defaultPhoto } from "../data/defaultPhoto";
-import { creditText, mediumUrl, photoCredit, photoUrl, type OnlinePhoto } from "../data/photos";
+import { creditText, photoCredit, photoUrl, sizedUrl, type OnlinePhoto } from "../data/photos";
 import { DarkHex } from "../hex/DarkHex";
-import { FacetPhoto } from "../hex/FacetPhoto";
+import { SpeciesIcon } from "../hex/SpeciesIcon";
 import { ONLINE } from "../host";
 import { useApp } from "../ui/app";
 import { placeText } from "./ObservationList";
@@ -57,14 +57,14 @@ export function Gallery({ species, own, game }: { species: number; own: readonly
       >
         <li>
           <div className="stage">
-            {!ONLINE && (own.length > 0 ? <FacetPhoto species={species} rings={40} label={name} /> : <DarkHex taxon={species} />)}
-            {ONLINE && main && <img src={mediumUrl(main.url)} alt={name} />}
+            {!ONLINE && (own.length > 0 ? <SpeciesIcon species={species} label={name} /> : <DarkHex taxon={species} />)}
+            {ONLINE && main && <img src={sizedUrl(main.url, "medium")} alt={name} />}
           </div>
           <p><b>{t.card.defaultPhoto}</b>{main && <PhotoCredit photo={main} />}</p>
         </li>
         {slides.map(({ title, photo }) => (
           <li key={photo.url}>
-            <div className="stage"><img src={mediumUrl(photo.url)} alt={`${name}, ${title}`} loading="lazy" decoding="async" /></div>
+            <div className="stage"><img src={sizedUrl(photo.url, "medium")} alt={`${name}, ${title}`} loading="lazy" decoding="async" /></div>
             <p><b>{title}</b><PhotoCredit photo={photo} /></p>
           </li>
         ))}

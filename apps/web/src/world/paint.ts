@@ -1,5 +1,4 @@
 import type { Tier } from "@umwelt/game-core";
-import { frameTiles, type Tile } from "../hex/tiles";
 import type { Camera } from "./camera";
 import { drawWorld } from "./draw";
 import type { Ground, Tints } from "./light";
@@ -37,7 +36,7 @@ const COARSE = 0.5;
 /** Draws a level and the land around it. */
 export function paint<Canvas extends HTMLCanvasElement | OffscreenCanvas>(
   { speciesAt, grounds, tints, averages, darkness }: Land,
-  tilesOf: (picture: string) => Tile[] | undefined,
+  drawingOf: (picture: string) => ImageBitmap | undefined,
   { camera, cover, width, height, density, pictures, frames, ...sketch }: Sketch,
   canvasOf: (width: number, height: number) => Canvas,
 ): [level: Canvas, around: Canvas] {
@@ -47,8 +46,8 @@ export function paint<Canvas extends HTMLCanvasElement | OffscreenCanvas>(
     drawWorld(canvas.getContext("2d") as CanvasRenderingContext2D, density * sharpness, from, {
       ...sketch, speciesAt, grounds, tints, averages, camera,
       darkness: (group) => darkness[group]!,
-      pictureOf: (species) => tilesOf(pictures.get(species) ?? "") ?? null,
-      frameOf: (species) => (frames.has(species) ? frameTiles(frames.get(species)!) : null),
+      pictureOf: (species) => drawingOf(pictures.get(species) ?? "") ?? null,
+      frameOf: (species) => frames.get(species) ?? null,
     });
     return canvas;
   };
