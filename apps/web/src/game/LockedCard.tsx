@@ -18,7 +18,7 @@ export function LockedCard({ taxon, game, onClose }: { taxon: number; game: Game
   const title = named ? commonName(country, taxon, language) : species ? t.world.unknownSpecies : t.world.lockedRegion;
   return (
     <Sheet label={title} onClose={onClose}>
-      <div className="portrait">{named ? <DarkHex taxon={taxon} /> : <span className="dark-hex"><HexLock /></span>}</div>
+      <div className="portrait">{named ? <DarkHex taxon={taxon} /> : <HexLock fine />}</div>
       <h2>{title}</h2>
       {species && named && scientific !== title && <p className="names"><i>{scientific}</i></p>}
       <p>{species ? (named ? t.locked.namedSpecies : t.locked.species) : t.locked.group(country.file.taxa.rank[taxon]!)}</p>

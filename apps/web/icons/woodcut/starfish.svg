@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -10 112 116">
+<g transform="rotate(0 50 52)">
+<path fill="#c98b3c" d="M50 54L36 40Q42 14 50 -3Q58 14 64 40Z"/></g>
+<g transform="rotate(72 50 52)">
+<path fill="#c98b3c" d="M50 54L36 40Q42 14 50 -3Q58 14 64 40Z"/></g>
+<g transform="rotate(144 50 52)">
+<path fill="#c98b3c" d="M50 54L36 40Q42 14 50 -3Q58 14 64 40Z"/></g>
+<g transform="rotate(216 50 52)">
+<path fill="#c98b3c" d="M50 54L36 40Q42 14 50 -3Q58 14 64 40Z"/></g>
+<g transform="rotate(288 50 52)">
+<path fill="#c98b3c" d="M50 54L36 40Q42 14 50 -3Q58 14 64 40Z"/></g>
+<g transform="rotate(0 50 52)">
+<path fill="none" stroke="#d23a1c" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" d="M50 44V12"/>
+<path fill="#1b1026" d="M42.1 30a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0Z"/>
+<path fill="#1b1026" d="M40.5 40a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0Z"/>
+<path fill="#1b1026" d="M44.2 20a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0Z"/>
+<g transform="matrix(-1 0 0 1 100 0)">
+<path fill="#1b1026" d="M42.1 30a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0Z"/>
+<path fill="#1b1026" d="M40.5 40a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0Z"/>
+<path fill="#1b1026" d="M44.2 20a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0Z"/></g></g>
+<g transform="rotate(72 50 52)">
+<path fill="none" stroke="#d23a1c" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" d="M50 44V12"/>
+<path fill="#1b1026" d="M42.1 30a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0Z"/>
+<path fill="#1b1026" d="M40.5 40a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0Z"/>
+<path fill="#1b1026" d="M44.2 20a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0Z"/>
+<g transform="matrix(-1 0 0 1 100 0)">
+<path fill="#1b1026" d="M42.1 30a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0Z"/>
+<path fill="#1b1026" d="M40.5 40a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0Z"/>
+<path fill="#1b1026" d="M44.2 20a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0Z"/></g></g>
+<g transform="rotate(144 50 52)">
+<path fill="none" stroke="#d23a1c" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" d="M50 44V12"/>
+<path fill="#1b1026" d="M42.1 30a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0Z"/>
+<path fill="#1b1026" d="M40.5 40a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0Z"/>
+<path fill="#1b1026" d="M44.2 20a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0Z"/>
+<g transform="matrix(-1 0 0 1 100 0)">
+<path fill="#1b1026" d="M42.1 30a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0Z"/>
+<path fill="#1b1026" d="M40.5 40a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0Z"/>
+<path fill="#1b1026" d="M44.2 20a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0Z"/></g></g>
+<g transform="rotate(216 50 52)">
+<path fill="none" stroke="#d23a1c" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" d="M50 44V12"/>
+<path fill="#1b1026" d="M42.1 30a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0Z"/>
+<path fill="#1b1026" d="M40.5 40a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0Z"/>
+<path fill="#1b1026" d="M44.2 20a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0Z"/>
+<g transform="matrix(-1 0 0 1 100 0)">
+<path fill="#1b1026" d="M42.1 30a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0Z"/>
+<path fill="#1b1026" d="M40.5 40a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0Z"/>
+<path fill="#1b1026" d="M44.2 20a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0Z"/></g></g>
+<g transform="rotate(288 50 52)">
+<path fill="none" stroke="#d23a1c" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" d="M50 44V12"/>
+<path fill="#1b1026" d="M42.1 30a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0Z"/>
+<path fill="#1b1026" d="M40.5 40a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0Z"/>
+<path fill="#1b1026" d="M44.2 20a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0Z"/>
+<g transform="matrix(-1 0 0 1 100 0)">
+<path fill="#1b1026" d="M42.1 30a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0Z"/>
+<path fill="#1b1026" d="M40.5 40a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0Z"/>
+<path fill="#1b1026" d="M44.2 20a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0Z"/></g></g>
+<path fill="#d23a1c" d="M42.5 52a7.5 7.5 0 1 0 15 0a7.5 7.5 0 1 0 -15 0Z"/>
+<path fill="#f3e2bd" d="M46.4 52a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0 -7.2 0Z"/>
+</svg>

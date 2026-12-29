@@ -9,6 +9,7 @@
     "build": "vite build",
     "typecheck": "tsc -p .",
     "icons": "node icons/build.mjs",
+    "woodcuts": "node icons/woodcut.mjs",
     "world": "node scripts/world.mjs"
   },
   "dependencies": {
@@ -19,6 +20,7 @@
   },
   "devDependencies": {
     "@iconify-json/game-icons": "^1.2.4",
+    "@resvg/resvg-js": "^2.6.2",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",

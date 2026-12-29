@@ -1,0 +1,214 @@
+/**
+ * Prints the drawings in icons/woodcut as woodcuts made of hexagons: ink, paper and one colour per kingdom.
+ * Run it after changing a drawing or woodcut.json:
+ *   npm run woodcuts -w @umwelt/web
+ * It writes the icons of the groups and the lock to src/hex/woodcuts, the app icons to public and the logo to art.
+ *
+ * A drawing is flat. Its colours only name the surfaces, see SURFACES.
+ */
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { Resvg } from "@resvg/resvg-js";
+
+const here = new URL(".", import.meta.url);
+const { groups, logo } = JSON.parse(readFileSync(new URL("woodcut.json", here), "utf8"));
+
+const INK = "#1b1420";
+const PAPER = "#f4e8cc";
+const COLOURS = { animals: "#e09a26", plants: "#4f8f45", fungi: "#c04a2c", locked: "#8d78ad" };
+
+const SURFACES = {
+  "#c98b3c": "body", "#7a4a24": "dark", "#f3e2bd": "light", "#ffd23a": "eye", "#1b1026": "black",
+  "#d23a1c": "coloured", "#8a5a35": "light", "#ffffff": "light", "#3f9a4c": "leaf", "#9a6fae": "feather",
+};
+/** How much of a surface is cut into lines, from 0 for plain paper to 1 for ink. */
+const LINES = { body: 0.3, feather: 0.36, coloured: 0.2, leaf: 0.26 };
+
+const W = Math.sqrt(3);
+const NEIGHBOURS = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]];
+
+const hash = (a, b, c) => {
+  let n = Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(c, 1274126177);
+  n = Math.imul(n ^ (n >>> 13), 1274126177);
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+};
+/** Smooth noise from 0 to 1, so that the lines waver as if cut by hand. */
+const noise = (x, y, seed) => {
+  const [i, j] = [Math.floor(x), Math.floor(y)];
+  const [u, v] = [x - i, y - j].map((t) => t * t * (3 - 2 * t));
+  const mix = (a, b, t) => a * (1 - t) + b * t;
+  return mix(mix(hash(i, j, seed), hash(i + 1, j, seed), u), mix(hash(i, j + 1, seed), hash(i + 1, j + 1, seed), u), v);
+};
+const fraction = (value) => value - Math.floor(value);
+
+/** Pixels of a drawing by surface, with the distance to the edge of the surface and to the drawing. */
+function read(name, scale) {
+  const svg = readFileSync(new URL(`woodcut/${name}.svg`, here), "utf8").replace("<svg ", '<svg shape-rendering="crispEdges" ');
+  const image = new Resvg(svg, { fitTo: { mode: "zoom", value: scale } }).render();
+  const { width, height, pixels } = image;
+  const surface = new Array(width * height).fill("");
+  for (let i = 0; i < surface.length; i++) {
+    if (pixels[i * 4 + 3] < 128) continue;
+    const colour = `#${[0, 1, 2].map((k) => pixels[i * 4 + k].toString(16).padStart(2, "0")).join("")}`;
+    surface[i] = SURFACES[colour] ?? surface[i - 1] ?? "";
+  }
+  const edge = distances(width, height, (i, x, y) =>
+    (x > 0 && surface[i - 1] !== surface[i]) || (y > 0 && surface[i - width] !== surface[i]) ||
+    (x < width - 1 && surface[i + 1] !== surface[i]) || (y < height - 1 && surface[i + width] !== surface[i]));
+  const away = distances(width, height, (i) => surface[i] !== "");
+  let same = 0;
+  for (let i = 0; i < surface.length; i++) {
+    const x = i % width;
+    // The drawing has its middle at 50 in a box that starts at -6 and is 112 wide.
+    if (surface[i] === surface[i - x + (width - 1 - x)]) same += 1;
+  }
+  return { width, height, scale, surface, edge, away, symmetrical: same > surface.length * 0.97 };
+}
+
+function distances(width, height, starts) {
+  const far = new Float32Array(width * height).fill(1e6);
+  for (let i = 0; i < far.length; i++) if (starts(i, i % width, Math.floor(i / width))) far[i] = 0;
+  const pull = (i, x, y, dx, dy, step) => {
+    if (x + dx < 0 || x + dx >= width || y + dy < 0 || y + dy >= height) return;
+    const next = far[i + dy * width + dx] + step;
+    if (next < far[i]) far[i] = next;
+  };
+  for (let i = 0; i < far.length; i++) {
+    const [x, y] = [i % width, Math.floor(i / width)];
+    pull(i, x, y, -1, 0, 1); pull(i, x, y, 0, -1, 1); pull(i, x, y, -1, -1, Math.SQRT2); pull(i, x, y, 1, -1, Math.SQRT2);
+  }
+  for (let i = far.length - 1; i >= 0; i--) {
+    const [x, y] = [i % width, Math.floor(i / width)];
+    pull(i, x, y, 1, 0, 1); pull(i, x, y, 0, 1, 1); pull(i, x, y, 1, 1, Math.SQRT2); pull(i, x, y, -1, 1, Math.SQRT2);
+  }
+  return far;
+}
+
+/**
+ * One hexagon with a print, as cells [q, r, colour] around its middle. `half` is the number of rows above the middle.
+ * A `simple` print has a plain ground and fewer lines, for icons of about 40 pixels.
+ */
+function print(name, colour, half, { simple = false, size = 0.76, lift = 0 } = {}) {
+  const radius = 1.5 * half + 1.2;
+  const inside = (q, r) => {
+    const [x, y] = [Math.abs(W * (q + r / 2)), Math.abs(1.5 * r)];
+    return x <= (radius * W) / 2 && y <= radius - x / W;
+  };
+  const cells = [];
+  for (let r = -half; r <= half; r++) for (let q = -2 * half; q <= 2 * half; q++) if (inside(q, r)) cells.push([q, r]);
+  // The rim: rings of cells from the outside in.
+  const ring = new Map();
+  let front = cells.filter(([q, r]) => NEIGHBOURS.some(([a, b]) => !inside(q + a, r + b)));
+  for (let depth = 0; front.length > 0; depth++) {
+    for (const [q, r] of front) ring.set(`${q},${r}`, depth);
+    const next = new Map();
+    for (const [q, r] of front) for (const [a, b] of NEIGHBOURS) {
+      const key = `${q + a},${r + b}`;
+      if (inside(q + a, r + b) && !ring.has(key)) next.set(key, [q + a, r + b]);
+    }
+    front = [...next.values()];
+  }
+  const rim = simple ? [INK, PAPER, INK] : [INK, PAPER, PAPER, INK];
+  // One unit of the drawing in cells.
+  const unit = (radius * size) / 50;
+  const art = read(name, 6);
+  const at = (x, y) => {
+    const [u, v] = [Math.round((x / unit + 50 + 6) * art.scale), Math.round((y / unit + 50 + 10 + lift) * art.scale)];
+    return u < 0 || v < 0 || u >= art.width || v >= art.height ? -1 : v * art.width + u;
+  };
+  const dot = 1 / unit;
+  const paint = (q, r) => {
+    const depth = ring.get(`${q},${r}`);
+    if (depth < rim.length) return rim[depth];
+    let x = W * (q + r / 2);
+    const y = 1.5 * r;
+    if (art.symmetrical) x = -Math.abs(x);
+    // The surface that covers most of the cell
+    const votes = new Map();
+    for (let k = 0; k < 19; k++) {
+      const [turn, reach] = [k * 2.4, 0.85 * Math.sqrt(k / 19)];
+      const i = at(x + reach * Math.cos(turn), y + reach * Math.sin(turn));
+      const kind = i < 0 ? "" : art.surface[i];
+      const vote = votes.get(kind) ?? { count: 0, i };
+      vote.count += 1;
+      votes.set(kind, vote);
+    }
+    const [kind, { i }] = [...votes].sort((a, b) => b[1].count - a[1].count)[0];
+    const [X, Y] = [x / unit, y / unit];
+    if (kind === "") {
+      // A dark seam around the figure, and rays behind it
+      const away = i < 0 ? 99 : art.away[i] / art.scale;
+      if (away < 1.35 * dot) return INK;
+      if (simple) return colour;
+      const turn = (Math.atan2(Y + 4, -Math.abs(X)) * 19.5) / Math.PI + noise(X / 9 + 50, Y / 9 + 50, 2) * 0.7;
+      return fraction(turn) < 0.3 + Math.max(0, Math.hypot(X, Y + 4) - 14) / 130 ? INK : colour;
+    }
+    const inner = art.edge[i] / art.scale;
+    if (kind === "black") return INK;
+    if (kind === "dark") return inner > dot && fraction((X + 2 * Y + 200) / 5) < 0.32 ? PAPER : INK;
+    if (kind === "eye") return PAPER;
+    if (kind === "light") return PAPER;
+    const fill = kind === "coloured" || kind === "leaf" ? colour : PAPER;
+    if (simple) return fill;
+    const light = (-X * 0.55 - Y * 0.8) / 60;
+    const line = fraction((inner + noise(X / 12 + 50, Y / 12 + 50, 7) * 2) / 4.2);
+    return inner > 1.6 * dot && line < LINES[kind] - light * 0.28 ? INK : fill;
+  };
+  return cells.map(([q, r]) => [q, r, paint(q, r)]);
+}
+
+/** Cells as an SVG. The box is in units of a cell, with 0, 0 in the middle. */
+function draw(cells, [left, top, width, height], ground) {
+  const byColour = new Map();
+  for (const [q, r, colour] of cells) {
+    const [x, y] = [W * (q + r / 2), 1.5 * r];
+    const corners = [0, 1, 2, 3, 4, 5].map((i) => {
+      const angle = (Math.PI / 3) * i - Math.PI / 6;
+      return `${(x + 1.03 * Math.cos(angle)).toFixed(2)} ${(y + 1.03 * Math.sin(angle)).toFixed(2)}`;
+    });
+    byColour.set(colour, `${byColour.get(colour) ?? ""}M${corners.join("L")}Z`);
+  }
+  const paths = [...byColour].map(([colour, d]) => `<path fill="${colour}" d="${d}"/>`).join("");
+  const back = ground ? `<path fill="${ground}" d="M${left} ${top}h${width}v${height}h${-width}Z"/>` : "";
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${[left, top, width, height].join(" ")}">${back}${paths}</svg>`;
+}
+
+const save = (url, svg, width) => writeFileSync(url, new Resvg(svg, { fitTo: { mode: "width", value: width } }).render().asPng());
+
+const folder = new URL("../src/hex/woodcuts/", here);
+rmSync(folder, { recursive: true, force: true });
+mkdirSync(folder, { recursive: true });
+for (const [group, { drawing, kingdom, ...options }] of Object.entries(groups)) {
+  for (const [suffix, half, simple, width] of [["", 27, false, 330], ["-small", 17, true, 144]]) {
+    const reach = 1.5 * half + 2.2;
+    const box = [-reach * 0.88, -reach, reach * 1.76, reach * 2];
+    save(new URL(`${group}${suffix}.png`, folder), draw(print(drawing, COLOURS[kingdom], half, { ...options, simple }), box), width);
+  }
+}
+
+/** The three kingdoms in three hexagons that touch: one above, two below. */
+function emblem(half, simple) {
+  const apart = Math.ceil(1.5 * half + 1.2);
+  const places = [[0, 0], [-apart, apart], [0, apart]];
+  return logo.flatMap((group, i) => {
+    const { drawing, kingdom, ...options } = groups[group];
+    const [right, down] = places[i];
+    return print(drawing, COLOURS[kingdom], half, { ...options, simple }).map(([q, r, colour]) => [q + right, r + down, colour]);
+  });
+}
+
+const NIGHT = "#190b26";
+const square = (cells, room, ground) => {
+  const [xs, ys] = [cells.map(([q, r]) => W * (q + r / 2)), cells.map(([, r]) => 1.5 * r)];
+  const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const side = (Math.max(right - left, bottom - top) + 2) * room;
+  return draw(cells, [(left + right - side) / 2, (top + bottom - side) / 2, side, side], ground);
+};
+const site = new URL("../public/", here);
+const [fine, plain] = [emblem(27, false), emblem(17, true)];
+save(new URL("../../../art/logo.png", here), square(fine, 1.02), 960);
+save(new URL("icon-512.png", site), square(fine, 1.16, NIGHT), 512);
+save(new URL("icon-192.png", site), square(plain, 1.14, NIGHT), 192);
+save(new URL("apple-touch-icon.png", site), square(plain, 1.16, NIGHT), 180);
+save(new URL("icon-maskable-512.png", site), square(fine, 1.5, NIGHT), 512);
+save(new URL("favicon.png", site), square(plain, 1), 128);
+console.log(`${Object.keys(groups).length} woodcuts and the logo`);
