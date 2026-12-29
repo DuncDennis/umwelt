@@ -18,7 +18,7 @@ const MOST_TABS = 12;
 /** Where the player is in the deck. */
 export interface RevealPlace {
   open: number;
-  /** Cards that were open before. Their picture shows, and they do not play again. */
+  /** Cards that have played or were left before. Their picture shows, and they do not play again. */
   seen: ReadonlySet<number>;
 }
 
@@ -43,33 +43,34 @@ export function Reveal({ news, start, viewOf, onSpecies, onClose }: {
   const count = news.reduce((sum, { finds }) => sum + finds.length, 0);
   const deck = useDeck(open, useCallback((card) => setPlace((now) => (now.open === card ? now : { open: card, seen: new Set([...now.seen, now.open]) })), []));
 
-  // The deck starts at its first card again after a look at the page of a species.
-  useLayoutEffect(() => deck.go(open, "instant"), []);
+  /** The hexagon of a card clears once the card has shown its photo. */
+  const onPlayed = useCallback(() => setPlace((now) => (now.seen.has(now.open) ? now : { ...now, seen: new Set([...now.seen, now.open]) })), []);
+
   // Only the row itself scrolls, and not the page.
   useLayoutEffect(() => {
     const tab = strip.current?.children[open] as HTMLElement | undefined;
     if (tab) strip.current!.scrollLeft = tab.offsetLeft - (strip.current!.clientWidth - tab.offsetWidth) / 2;
   }, [open]);
-  // The arrow keys turn the cards wherever the focus is. In the row of hexagons it follows.
+  // The arrow keys turn the cards wherever the focus is. In the row of hexagons it follows. After the last card comes the first.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      const card = { ArrowRight: open + 1, ArrowLeft: open - 1 }[event.key];
-      if (card === undefined || event.altKey || event.ctrlKey || event.metaKey) return;
+      if ((event.key !== "ArrowRight" && event.key !== "ArrowLeft") || event.altKey || event.ctrlKey || event.metaKey || tabs === 1) return;
       event.preventDefault();
-      if (card < 0 || card >= tabs) return;
-      deck.go(card);
+      const next = event.key === "ArrowRight";
+      if (next) deck.send({ x: -1, y: 0 }, 1.6);
+      else deck.go((open + tabs - 1) % tabs);
+      const card = (open + (next ? 1 : tabs - 1)) % tabs;
       if (strip.current?.contains(document.activeElement)) (strip.current.children[card] as HTMLElement).focus({ preventScroll: true });
     };
     addEventListener("keydown", onKeyDown);
     return () => removeEventListener("keydown", onKeyDown);
-  }, [open, tabs, deck.go]);
+  }, [open, tabs, deck.go, deck.send]);
 
   const tabProps = (tab: number) => ({
     type: "button" as const, role: "tab", id: `new-${tab}`, "aria-selected": tab === open, "aria-controls": `find-${tab}`, tabIndex: tab === open ? 0 : -1,
     onClick: () => deck.go(tab),
   });
   const panelProps = (tab: number) => (tabs === 1 ? {} : { role: "tabpanel", id: `find-${tab}`, "aria-labelledby": `new-${tab}`, "aria-hidden": tab !== open });
-  const shown = cards[open];
 
   return (
     <Sheet label={tabs === 1 ? t.reveal.label(nameOf(news[0]!.taxon)) : t.reveal.count(count)} className="reveal" onClose={onClose}>
@@ -78,45 +79,37 @@ export function Reveal({ news, start, viewOf, onSpecies, onClose }: {
         <div ref={strip} className="new-tabs" role="tablist" aria-label={t.reveal.count(count)}>
           {cards.map(({ taxon, finds }, tab) => (
             <button key={taxon} {...tabProps(tab)} aria-label={finds.length > 1 ? `${nameOf(taxon)}, ${t.reveal.observations(finds.length)}` : nameOf(taxon)} title={nameOf(taxon)}>
-              <SpeciesIcon species={taxon} frame={rarityOf(taxon)} open={tab === open || seen.has(tab) ? 1 : 0} />
+              <SpeciesIcon species={taxon} frame={rarityOf(taxon)} open={seen.has(tab) ? 1 : 0} />
               <Times count={finds.length} />
             </button>
           ))}
           {others.length > 0 && <button {...tabProps(cards.length)} aria-label={t.reveal.others(others.length)}>+{t.number(others.length)}</button>}
         </div>
       )}
-      <div className="deck" tabIndex={-1} style={{ "--cards": tabs } as CSSProperties} {...deck.props}>
-        <div className="track">
-          <div className="stops">{Array.from({ length: tabs }, (_, tab) => <span key={tab} />)}</div>
-          <div ref={deck.stack} className="stack">
-            {cards.map((find, tab) => (
-              <div key={find.taxon} className="find-card" {...panelProps(tab)} style={looksOf(rarityOf(find.taxon), inkOf(find.taxon))}>
-                <Card find={find} active={tab === open} known={seen.has(tab)} alone={tabs === 1} viewOf={viewOf} />
-                <span className="shade" />
-              </div>
-            ))}
-            {others.length > 0 && (
-              <div className="find-card" {...panelProps(cards.length)}>
-                <div className="face others">
-                  <h2>{t.reveal.others(others.length)}</h2>
-                  <ul>
-                    {others.map(({ taxon, opened }) => (
-                      <li key={taxon}>
-                        <BothNames species={taxon} />
-                        <Unlocked opened={opened} small />
-                        {opened.length > 0 && <b>{t.reveal.new}</b>}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <span className="shade" />
-              </div>
-            )}
+      <div ref={deck.stack} className="deck">
+        {cards.map((find, tab) => (
+          <div key={find.taxon} className="find-card" {...panelProps(tab)} style={looksOf(rarityOf(find.taxon), inkOf(find.taxon))}>
+            <Card find={find} active={tab === open} known={seen.has(tab)} alone={tabs === 1} viewOf={viewOf} onPlayed={onPlayed} onSpecies={() => onSpecies(find.taxon, { open, seen: new Set([...seen, open]) })} />
+            <span className="shade" />
           </div>
-        </div>
-      </div>
-      <div className="actions" hidden={!shown}>
-        <button type="button" className="primary" onClick={() => shown && onSpecies(shown.taxon, { open, seen: new Set([...seen, open]) })}>{t.reveal.toSpecies}</button>
+        ))}
+        {others.length > 0 && (
+          <div className="find-card" {...panelProps(cards.length)}>
+            <div className="face others">
+              <h2>{t.reveal.others(others.length)}</h2>
+              <ul>
+                {others.map(({ taxon, opened }) => (
+                  <li key={taxon}>
+                    <BothNames species={taxon} />
+                    <Unlocked opened={opened} small />
+                    {opened.length > 0 && <b>{t.reveal.new}</b>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <span className="shade" />
+          </div>
+        )}
       </div>
     </Sheet>
   );
@@ -153,8 +146,8 @@ function Unlocked({ opened, small }: { opened: readonly number[]; small?: boolea
   );
 }
 
-/** The moment of a find: the lineage lights up from kingdom to species while the picture opens. It waits until its card is in the middle. */
-function Card({ find: { taxon, finds, opened }, active, known, alone, viewOf }: {
+/** The moment of a find: the lineage lights up from kingdom to species while the picture opens. It waits until its card is on top. */
+function Card({ find: { taxon, finds, opened }, active, known, alone, viewOf, onPlayed, onSpecies }: {
   find: NewFind;
   active: boolean;
   /** Whether the player saw it a moment ago. */
@@ -162,6 +155,8 @@ function Card({ find: { taxon, finds, opened }, active, known, alone, viewOf }: 
   /** Without a row of hexagons, the large picture has the number of observations. */
   alone: boolean;
   viewOf: ViewOf;
+  onPlayed: () => void;
+  onSpecies: () => void;
 }) {
   const { country, language, t } = useApp();
   const { taxa } = country.file;
@@ -175,36 +170,51 @@ function Card({ find: { taxon, finds, opened }, active, known, alone, viewOf }: 
     const timer = setTimeout(() => setStep(step + 1), STEP_MS);
     return () => clearTimeout(timer);
   }, [step, done, active]);
+  useEffect(() => {
+    if (done && active && !known) onPlayed();
+  }, [done, active, known, onPlayed]);
   const share = Math.min(1, step / path.length);
+  // A card comes round again with its picture in sight. It scrolls back while it is on its way to the bottom.
+  const story = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (active) return;
+    const timer = setTimeout(() => story.current!.scrollTo({ top: 0, behavior: "instant" }), 300);
+    return () => clearTimeout(timer);
+  }, [active]);
 
   return (
     <div className="face">
-      <div className="portrait" onClick={() => active && setStep(path.length)}>
-        <SpeciesIcon species={taxon} frame={tierOf(viewOf(country.file.country.id), taxon)} open={share * share} />
-        {alone && <Times count={finds.length} />}
+      {/* What does not fit on the screen scrolls inside the card, and the button stays in sight. */}
+      <div ref={story} className="story" tabIndex={-1}>
+        <div className="portrait" onClick={() => active && setStep(path.length)}>
+          <SpeciesIcon species={taxon} frame={tierOf(viewOf(country.file.country.id), taxon)} open={share * share} />
+          {alone && <Times count={finds.length} />}
+        </div>
+        {!done && (
+          <ol className="branch">
+            {path.map((above, i) => (
+              <li key={above} className={i < step ? "lit" : undefined}>
+                <span className="sign">{i < step && <Emblem taxon={above} />}</span>
+                <small>{t.ranks[taxa.rank[above]!]}</small>
+                <span>{i < step ? shortName(commonName(country, above, language), language) : "…"}</span>
+                {i < step && opened.includes(taxa.id[above]!) && <b>{t.reveal.new}</b>}
+              </li>
+            ))}
+          </ol>
+        )}
+        {/* It takes its place from the start, so that the cards keep their height. */}
+        <div className={done ? "result" : "result waiting"}>
+          <h2>{commonName(country, taxon, language)}</h2>
+          <p>
+            {opened.length > 0 ? t.reveal.unlocked(opened.length - 1) : t.reveal.again}
+            {finds.length > 1 && ` ${t.reveal.observations(finds.length)}`}
+          </p>
+          <Unlocked opened={opened} />
+          <Rarity species={taxon} finds={finds} viewOf={viewOf} />
+        </div>
       </div>
-      {!done && (
-        <ol className="branch">
-          {path.map((above, i) => (
-            <li key={above} className={i < step ? "lit" : undefined}>
-              <span className="sign">{i < step && <Emblem taxon={above} />}</span>
-              <small>{t.ranks[taxa.rank[above]!]}</small>
-              <span>{i < step ? shortName(commonName(country, above, language), language) : "…"}</span>
-              {i < step && opened.includes(taxa.id[above]!) && <b>{t.reveal.new}</b>}
-            </li>
-          ))}
-        </ol>
-      )}
-      {/* It takes its place from the start, so that the cards keep their height. */}
-      <div className={done ? "result" : "result waiting"}>
-        <h2>{commonName(country, taxon, language)}</h2>
-        <p>
-          {opened.length > 0 ? t.reveal.unlocked(opened.length - 1) : t.reveal.again}
-          {finds.length > 1 && ` ${t.reveal.observations(finds.length)}`}
-        </p>
-        <Unlocked opened={opened} />
-        <Rarity species={taxon} finds={finds} viewOf={viewOf} />
-      </div>
+      {/* On a card below, a click brings the card up instead. */}
+      <button type="button" className="primary" tabIndex={active ? 0 : -1} onClick={() => active && onSpecies()}>{t.reveal.toSpecies}</button>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { useApp } from "../ui/app";
+import { swipeDown } from "./swipeDown";
 
 /** Slides the panel around an element out of sight and then closes it. */
 export async function closeSheet(inside: Element) {
@@ -15,7 +16,7 @@ export async function closeSheet(inside: Element) {
 /** Whether a panel has just made room for another one. That one then stands still, as if only its content changed. */
 let replacing = false;
 
-/** A panel over the game. Escape, the close button and a tap outside close it. */
+/** A panel over the game. Escape, the close button and a tap outside close it, and so does pulling it down with a finger. */
 export function Sheet({ label, className = "", onClose, children }: {
   label: string;
   className?: string;
@@ -32,7 +33,9 @@ export function Sheet({ label, className = "", onClose, children }: {
       // The focus would otherwise go to the close button and mark it.
       panel.focus({ preventScroll: true });
     }
+    const stop = swipeDown(panel, () => void closeSheet(panel));
     return () => {
+      stop();
       replacing = true;
       queueMicrotask(() => (replacing = false));
     };
