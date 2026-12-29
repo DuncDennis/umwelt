@@ -265,7 +265,7 @@ test("every region has a symbol that stays on its own land", () => {
     const glow = glowOf(country, regionsOf(country, group), new Set());
     const spots = spotsOf(scene, layout, glow, false);
     scene.regions.forEach(({ taxon, cells }, i) => {
-      const { cell, room } = spots[i]!;
+      const { cell, room } = spots[i]!.middle;
       if (![cell, ...nearby([cell], room).map(([one]) => one)].every((one) => cells.includes(one))) wrong.push(taxon);
     });
     const camera = frame(scene.regions.flatMap(({ cells }) => cells), height / width);

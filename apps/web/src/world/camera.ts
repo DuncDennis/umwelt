@@ -46,12 +46,12 @@ export function around(a: Camera, b: Camera, height: number): Camera {
   return { x: x.middle, y: y.middle, reach: Math.max(x.half, y.half / height) };
 }
 
-/** The cell closest to the middle of an area. */
-export function middleOf(members: readonly number[]): number {
+/** The cell closest to the middle of an area. That is the area itself, or one around it. */
+export function middleOf(members: readonly number[], area = members): number {
   let [x, y] = [0, 0];
-  for (const cell of members) {
-    x += X[cell]! / members.length;
-    y += Y[cell]! / members.length;
+  for (const cell of area) {
+    x += X[cell]! / area.length;
+    y += Y[cell]! / area.length;
   }
   const off = (cell: number) => (X[cell]! - x) ** 2 + (Y[cell]! - y) ** 2;
   return members.reduce((best, cell) => (off(cell) < off(best) ? cell : best), members[0]!);
