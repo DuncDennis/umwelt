@@ -42,3 +42,21 @@ export function branchNear({ speciesAt }: Layout, branch: Int32Array, start: num
   }
   return null;
 }
+
+/**
+ * The branch that fingers around a point zoom into. One that can be entered goes first when it is within reach, because
+ * fingers cover small ones. Otherwise it is the branch under them, and beside all branches the closest one to enter.
+ */
+export function branchToward(
+  regions: readonly { taxon: number; cells: readonly number[] }[], x: number, y: number, reach: number, enters: (branch: number) => boolean,
+): number | null {
+  const gaps = regions.map(({ taxon, cells }) => {
+    let gap = Infinity;
+    for (const cell of cells) gap = Math.min(gap, (X[cell]! - x) ** 2 + (Y[cell]! - y) ** 2);
+    return { taxon, gap: Math.sqrt(gap), enters: enters(taxon) };
+  }).sort((a, b) => a.gap - b.gap);
+  const [closest, open] = [gaps[0], gaps.find(({ enters }) => enters)];
+  // The middle of a hexagon is at most 1 away from any point on it.
+  if (open && (open.gap <= reach || !closest || closest.gap > 1)) return open.taxon;
+  return closest && closest.gap <= Math.max(1, reach) ? closest.taxon : null;
+}

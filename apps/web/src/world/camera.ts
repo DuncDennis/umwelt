@@ -56,3 +56,37 @@ export function middleOf(members: readonly number[]): number {
   const off = (cell: number) => (X[cell]! - x) ** 2 + (Y[cell]! - y) ** 2;
   return members.reduce((best, cell) => (off(cell) < off(best) ? cell : best), members[0]!);
 }
+
+/** The same middle with this many times the reach. */
+export function widen({ x, y, reach }: Camera, factor: number): Camera {
+  return { x, y, reach: reach * factor };
+}
+
+/** The view closest to `camera` that lies inside `outer`, on a map with this height for a width of 1. */
+export function keepInside(camera: Camera, outer: Camera, height: number): Camera {
+  const reach = Math.min(camera.reach, outer.reach);
+  const spare = outer.reach - reach;
+  const hold = (at: number, middle: number, most: number) => Math.min(middle + most, Math.max(middle - most, at));
+  return { x: hold(camera.x, outer.x, spare), y: hold(camera.y, outer.y, spare * height), reach };
+}
+
+/** How far a view is from another one: sideways in reaches of that one, and the logarithm of how much more it shows. */
+export interface Drift {
+  x: number;
+  y: number;
+  zoom: number;
+}
+
+export function driftOf(seen: Camera, from: Camera): Drift {
+  return { x: (seen.x - from.x) / from.reach, y: (seen.y - from.y) / from.reach, zoom: Math.log(seen.reach / from.reach) };
+}
+
+export function drifted(from: Camera, { x, y, zoom }: Drift): Camera {
+  return { x: from.x + x * from.reach, y: from.y + y * from.reach, reach: from.reach * Math.exp(zoom) };
+}
+
+/** How long the way between two views is, in zoom levels of a factor e. A way to the side counts by how many views it crosses. */
+export function distance(a: Camera, b: Camera): number {
+  const reach = Math.max(a.reach, b.reach);
+  return Math.max(Math.abs(Math.log(a.reach / b.reach)), Math.hypot(a.x - b.x, a.y - b.y) / reach);
+}
