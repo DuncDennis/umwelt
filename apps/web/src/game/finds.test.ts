@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { KINGDOMS, ROOT, indexCountry, speciesPerTier, tierOf, typicalOneIn, viewsOf } from "../data/country";
-import { branchesOf, isTypicalIn, newsOf, pathOf, placesOf, somewhere } from "./finds";
+import { branchesOf, isTypicalIn, markOf, newsOf, pathOf, placesOf, sitesOf, somewhere, timesOf } from "./finds";
 import raw from "../../public/data/CE.json?raw";
 
 const country = indexCountry(JSON.parse(raw), KINGDOMS);
@@ -104,5 +104,52 @@ describe("the places of a species", () => {
   it("are drawn for pretend finds from where the species is reported", () => {
     const species = named("Haliaeetus albicilla");
     for (const share of [0, 0.3, 0.6, 0.999999]) expect(viewOf(somewhere(country, species, () => share)).records[species]).toBeGreaterThan(0);
+  });
+});
+
+describe("the finds by time and place", () => {
+  const find = (name: string, on: string | null, area: string | null, observation: number) => ({ taxon: taxa.id[named(name)]!, on, area, observation });
+  const finds = [
+    find("Turdus merula", "2024-05-01", "DE-BY", 1),
+    find("Quercus robur", "2026-03-02", "AT-7", 2),
+    find("Turdus merula", "2026-03-09", "DE-BE", 3),
+    find("Parus major", "2026-01-05", "DE-BY", 4),
+    find("Vulpes vulpes", null, null, 5),
+    find("Cyanistes caeruleus", "2025-07-01", "DE", 6),
+  ];
+  type Listed = { key: string | null; species: number[] };
+  const plain = (sections: (Listed & { parts: Listed[] })[]) => {
+    const one = ({ key, species }: Listed) => [key, species.map((taxon) => taxa.name[taxon])];
+    return sections.map((section) => [...one(section), section.parts.map(one)]);
+  };
+
+  it("stand in the month of their last observation, the last ones first", () => {
+    expect(plain(timesOf(country, ROOT, finds))).toEqual([
+      ["2026", ["Turdus merula", "Quercus robur", "Parus major"], [["2026-03", ["Turdus merula", "Quercus robur"]], ["2026-01", ["Parus major"]]]],
+      ["2025", ["Cyanistes caeruleus"], [["2025-07", ["Cyanistes caeruleus"]]]],
+      [null, ["Vulpes vulpes"], []],
+    ]);
+  });
+
+  it("stand in every place where they were observed", () => {
+    expect(plain(sitesOf(country, ROOT, finds))).toEqual([
+      ["DE", ["Turdus merula", "Parus major", "Cyanistes caeruleus"], [
+        ["DE-BY", ["Parus major", "Turdus merula"]], ["DE-BE", ["Turdus merula"]], [null, ["Cyanistes caeruleus"]],
+      ]],
+      ["AT", ["Quercus robur"], [["AT-7", ["Quercus robur"]]]],
+      [null, ["Vulpes vulpes"], []],
+    ]);
+  });
+
+  it("are only those of the open group", () => {
+    expect(plain(timesOf(country, named("Turdus"), finds)).map(([key]) => key)).toEqual(["2026"]);
+    expect(plain(sitesOf(country, named("Plantae"), finds)).map(([key]) => key)).toEqual(["AT"]);
+    expect(timesOf(country, named("Fungi"), finds)).toEqual([]);
+  });
+
+  it("have the icon of their class, or of the next level in a smaller group", () => {
+    const mark = (group: number) => taxa.name[markOf(country, group, named("Turdus merula"))];
+    expect([ROOT, named("Animalia"), named("Chordata"), named("Aves"), named("Passeriformes"), named("Turdidae"), named("Turdus")].map(mark))
+      .toEqual(["Aves", "Aves", "Aves", "Passeriformes", "Turdidae", "Turdus", "Turdus"]);
   });
 });

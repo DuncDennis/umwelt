@@ -183,7 +183,19 @@ h1 .hex-text { height: 25px; }
 .legend svg { display: block; height: 20px; margin: 0 auto 2px; }
 @keyframes appear { from { opacity: 0; } }
 
-/* The headings of the finds follow the tree. Each one opens its group on the map. */
+.finds .top + p { margin-top: 8px; }
+.finds .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
+/* One of these is always chosen. */
+.orders { display: flex; gap: 2px; }
+.orders button {
+  min-width: 84px; min-height: 44px; padding: 0 18px; background: var(--paper); font-size: 15px; font-weight: 600; text-align: center;
+  clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%);
+}
+.orders [aria-pressed="true"] { background: var(--ink); color: #fff; }
+.orders button:focus-visible { outline: none; box-shadow: inset 0 0 0 4px var(--hot); }
+@media (hover: hover) { .orders [aria-pressed="false"]:hover { background: var(--faint); } }
+/* Headings by level open their group on the map. Those by time and place only name it. */
+.finds :is(h3, h4) > span { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .finds :is(h3, h4) button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; font-weight: 700; line-height: 1.2; hyphens: auto; }
 @media (hover: hover) { .finds :is(h3, h4) button:hover { text-decoration: underline; text-underline-offset: 3px; } }
 .finds :is(h3, h4) svg { flex: none; width: 18px; margin-left: auto; fill: none; stroke: currentColor; stroke-width: 2.4; }
@@ -193,6 +205,9 @@ h1 .hex-text { height: 25px; }
 
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 14px 10px; margin: 6px 0 16px; }
 .tiles button { display: grid; gap: 4px; width: 100%; font-size: 14px; line-height: 1.2; text-align: center; font-weight: 600; }
+.tiles .picture { position: relative; display: block; }
+/* Its middle is on the frame of the picture, near the corner at the upper right. */
+.tiles .emblem { position: absolute; top: -3%; right: 3%; width: 32%; filter: drop-shadow(0 0 1px var(--night)); }
 /* The same outline as a photo made of facets */
 .dark-hex {
   display: grid; place-items: center; width: 100%; aspect-ratio: 1; background: var(--night); color: #7d64a0;
@@ -407,7 +422,7 @@ button, .game > :is(header, nav), .ranks, .world, .legend { -webkit-user-select:
 .side > nav [aria-current] { color: var(--ink); border-bottom: 4px solid var(--hot); }
 
 @media (max-width: 899px) {
-  [data-tab="world"] .side, :is([data-tab="finds"], [data-tab="add"]) .view, [data-tab="add"] .place, .finds > h2 { display: none; }
+  [data-tab="world"] .side, :is([data-tab="finds"], [data-tab="add"]) .view, [data-tab="add"] .place, .finds h2 { display: none; }
   .add-finds { padding-top: 12px; }
 }
 @media (min-width: 900px) {

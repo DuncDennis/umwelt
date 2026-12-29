@@ -1,61 +1,130 @@
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { ROOT, commonName, isSpecies, shortName, tierOf, type AreaView } from "../data/country";
+import { Emblem } from "../hex/Emblem";
 import { FacetPhoto } from "../hex/FacetPhoto";
+import { areaName } from "../text";
 import { useApp } from "../ui/app";
-import { branchesOf, type Branch } from "./finds";
+import { ORDERS, branchesOf, markOf, sitesOf, timesOf, type Order } from "./finds";
 import type { Game } from "./useGame";
 
 /** So many species show under each heading at first, so that all branches of a large group are close at hand. */
 const FIRST = 12;
 const STEP = 60;
 
-/** The species found in the open group, ordered like the tree of life. A heading opens its group on the map. */
-export function FindList({ game, view, focus, onOpen }: { game: Game; view: AreaView; focus: number; onOpen: (taxon: number) => void }) {
-  const { country, t } = useApp();
-  const { found, species, login } = game;
-  const branches = useMemo(() => branchesOf(country, view, focus, found), [country, view, focus, found]);
+interface ListProps {
+  game: Game;
+  view: AreaView;
+  focus: number;
+  onOpen: (taxon: number) => void;
+}
+
+/** The species found in the open group, in the order that the buttons at the top choose. */
+export function FindList({ order, onOrder, ...props }: ListProps & { order: Order; onOrder: (order: Order) => void }) {
+  const { t } = useApp();
+  const { game: { found, species, login }, focus } = props;
   const count = focus === ROOT ? species.size : found.get(focus) ?? 0;
-  const single = branches.filter(({ taxon }) => isSpecies(country, taxon)).map(({ taxon }) => taxon);
   return (
     <section className="finds" aria-label={t.finds.label}>
-      <h2>{count === 0 ? t.finds.nothing : t.finds.count(count)}</h2>
+      <div className="top">
+        <h2>{count === 0 ? t.finds.nothing : t.finds.count(count)}</h2>
+        {count > 0 && (
+          <div className="orders" role="group" aria-label={t.finds.sortBy}>
+            {ORDERS.map((one) => (
+              <button key={one} type="button" aria-pressed={one === order} onClick={() => onOrder(one)}>{t.finds.orders[one]}</button>
+            ))}
+          </div>
+        )}
+      </div>
       {!login && count > 0 && <p>{t.finds.onlyPractice}</p>}
       {count === 0 && (login ? <p>{t.finds.empty}</p> : <p>{t.finds.emptyPractice} <a href="#add">{t.finds.toAdd}</a></p>)}
-      {single.length > 0 && <Tiles view={view} species={single} first={STEP} onOpen={onOpen} />}
-      {branches.filter(({ taxon }) => !isSpecies(country, taxon)).map((branch) => {
-        // A handful of species needs no headings of its own. They still stand in the order of the tree.
-        const parts = branch.species.length > FIRST ? branch.parts : [];
-        return (
-          <section key={branch.taxon}>
-            <Heading branch={branch} level="h3" onOpen={onOpen} />
-            {parts.length === 0 && <Tiles view={view} species={branch.species} first={FIRST} onOpen={onOpen} />}
-            {parts.map((part) => (
-              <section key={part.taxon}>
-                <Heading branch={part} level="h4" onOpen={onOpen} />
-                <Tiles view={view} species={part.species} first={FIRST} onOpen={onOpen} />
-              </section>
-            ))}
-          </section>
-        );
-      })}
+      {order === "level" ? <ByLevel {...props} /> : <ByObservation key={order} order={order} {...props} />}
     </section>
   );
 }
 
-function Heading({ branch: { taxon, species }, level: Level, onOpen }: { branch: Branch; level: "h3" | "h4"; onOpen: (taxon: number) => void }) {
-  const { country, language, t } = useApp();
+/** Ordered like the tree of life. A heading opens its group on the map. */
+function ByLevel({ game: { found }, view, focus, onOpen }: ListProps) {
+  const { country, language } = useApp();
+  const branches = useMemo(() => branchesOf(country, view, focus, found), [country, view, focus, found]);
+  const single = branches.filter(({ taxon }) => isSpecies(country, taxon)).map(({ taxon }) => taxon);
+  const heading = (taxon: number, content: ReactNode) => (
+    <button type="button" onClick={() => onOpen(taxon)}>
+      {shortName(commonName(country, taxon, language), language)} {content}
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7.500 4 6 6-6 6" /></svg>
+    </button>
+  );
   return (
-    <Level>
-      <button type="button" onClick={() => onOpen(taxon)}>
-        {shortName(commonName(country, taxon, language), language)} <small>{t.number(species.length)}</small>
-        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7.500 4 6 6-6 6" /></svg>
-      </button>
-    </Level>
+    <>
+      {single.length > 0 && <Tiles view={view} species={single} first={STEP} onOpen={onOpen} />}
+      <Sections
+        sections={branches.filter(({ taxon }) => !isSpecies(country, taxon)).map(({ taxon, species, parts }) => ({
+          key: taxon, species, parts: parts.map((part) => ({ key: part.taxon, species: part.species })),
+        }))}
+        heading={heading}
+        tiles={(species) => <Tiles view={view} species={species} first={FIRST} onOpen={onOpen} />}
+      />
+    </>
   );
 }
 
-/** The frame of a picture shows the rarity in Central Europe. */
-function Tiles({ view, species, first, onOpen }: { view: AreaView; species: readonly number[]; first: number; onOpen: (species: number) => void }) {
+/** Ordered by the date or the place of the observations. The headings then say nothing about the tree, so each picture has the icon of its group. */
+function ByObservation({ game: { finds }, view, focus, onOpen, order }: ListProps & { order: "time" | "place" }) {
+  const { country, language, t } = useApp();
+  const sections = useMemo(() => (order === "time" ? timesOf : sitesOf)(country, focus, finds), [country, focus, finds, order]);
+  const title = (key: string | null, isPart: boolean) => {
+    if (order === "time") return key === null ? t.card.noDate : isPart ? t.finds.month(key) : key;
+    if (key === null) return isPart ? t.finds.noRegion : t.card.noPlace;
+    return areaName(country.areas.find(({ id }) => id === key)!, language);
+  };
+  return (
+    <Sections
+      sections={sections}
+      heading={(key, content, isPart) => <span>{title(key, isPart)} {content}</span>}
+      tiles={(species) => <Tiles view={view} species={species} first={FIRST} marksIn={focus} onOpen={onOpen} />}
+    />
+  );
+}
+
+interface Listed<Key> {
+  key: Key;
+  species: readonly number[];
+}
+
+/** Species below one or two levels of headings. */
+function Sections<Key extends string | number | null>({ sections, heading, tiles }: {
+  sections: readonly (Listed<Key> & { parts: readonly Listed<Key>[] })[];
+  /** What a heading holds, around the number of its species. */
+  heading: (key: Key, content: ReactNode, isPart: boolean) => ReactNode;
+  tiles: (species: readonly number[]) => ReactNode;
+}) {
+  const { t } = useApp();
+  const count = ({ species }: Listed<Key>) => <small>{t.number(species.length)}</small>;
+  return sections.map((section) => {
+    // A handful of species needs no headings of its own. They still stand in the same order.
+    const parts = section.species.length > FIRST ? section.parts : [];
+    return (
+      <section key={section.key}>
+        <h3>{heading(section.key, count(section), false)}</h3>
+        {parts.length === 0 && tiles(section.species)}
+        {parts.map((part) => (
+          <Fragment key={part.key}>
+            <h4>{heading(part.key, count(part), true)}</h4>
+            {tiles(part.species)}
+          </Fragment>
+        ))}
+      </section>
+    );
+  });
+}
+
+/** The frame of a picture shows the rarity in Central Europe. With `marksIn`, the icon in its corner shows the branch of that group. */
+function Tiles({ view, species, first, marksIn, onOpen }: {
+  view: AreaView;
+  species: readonly number[];
+  first: number;
+  marksIn?: number;
+  onOpen: (species: number) => void;
+}) {
   const { country, language, t } = useApp();
   const [shown, setShown] = useState(first);
   return (
@@ -63,12 +132,17 @@ function Tiles({ view, species, first, onOpen }: { view: AreaView; species: read
       <ul className="tiles">
         {species.slice(0, shown).map((taxon) => {
           const tier = tierOf(view, taxon);
+          const mark = marksIn === undefined ? null : markOf(country, marksIn, taxon);
+          const about = mark === null ? t.tiers[tier] : `${t.tiers[tier]}, ${shortName(commonName(country, mark, language), language)}`;
           return (
             <li key={taxon}>
-              <button type="button" title={t.tiers[tier]} onClick={() => onOpen(taxon)}>
-                <FacetPhoto species={taxon} rings={17} frame={tier} />
+              <button type="button" title={about} onClick={() => onOpen(taxon)}>
+                <span className="picture">
+                  <FacetPhoto species={taxon} rings={17} frame={tier} />
+                  {mark !== null && <Emblem taxon={mark} />}
+                </span>
                 {commonName(country, taxon, language)}
-                <span className="hidden">, {t.tiers[tier]}</span>
+                <span className="hidden">, {about}</span>
               </button>
             </li>
           );

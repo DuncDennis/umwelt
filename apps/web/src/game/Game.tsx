@@ -24,7 +24,7 @@ import { LockedCard } from "./LockedCard";
 import { Reveal } from "./Reveal";
 import { SpeciesCard } from "./SpeciesCard";
 import { loadAccounts, sameLogin, type Account } from "./accounts";
-import type { NewFind } from "./finds";
+import type { NewFind, Order } from "./finds";
 import { installBrowser, stepsSeen, wantsSteps } from "./install";
 import { useGame } from "./useGame";
 import "./game.css";
@@ -127,6 +127,8 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
     // The finds can be scrolled far down, and the map is at the top.
     scrollTo(0, 0);
   };
+  /** The list of finds starts anew in every group, but keeps its order. */
+  const [order, setOrder] = useState<Order>("level");
   const layout = useMemo(() => layoutOf(country, plan), [country, plan]);
   const up = outOf(country, whole, focus);
   /** The list of finds can be long. It follows a moment later, so that it does not hold up the start of a zoom. */
@@ -191,7 +193,7 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
                 <a href="#add" aria-current={tab === "add" ? "page" : undefined}>{t.game.tabs.add}</a>
               </nav>
             )}
-            {tab !== "add" && <FindList key={listed} game={game} view={whole} focus={listed} onOpen={open} />}
+            {tab !== "add" && <FindList key={listed} game={game} view={whole} focus={listed} order={order} onOrder={setOrder} onOpen={open} />}
             {/* It stays while hidden, so that a look at the map does not lose what was picked. */}
             {practising && <AddFinds game={game} hidden={tab !== "add"} />}
           </div>
