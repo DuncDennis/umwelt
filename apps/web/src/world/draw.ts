@@ -1,15 +1,15 @@
 import { lch } from "../hex/color";
 import { FRAME_EDGE } from "../hex/frame";
 import { CORNERS, traceHex } from "../hex/grid";
-import { FRAME_RINGS, INSIDE_FRAME, type Tile } from "../hex/FacetPhoto";
+import { FRAME_RINGS, INSIDE_FRAME, type Tile } from "../hex/tiles";
 import type { Camera } from "./camera";
 import { STEPS, X, Y, cellsWithin } from "./grid";
-import { DEEP, type Layout } from "./layout";
+import { DEEP } from "./layout";
 import { FOUND, LOCKED, OPEN, OUTSIDE, STRIPES, shade, type Ground, type Tints } from "./light";
 import { hills } from "./noise";
 import type { Scene } from "./scene";
 
-export const INK = "#190b26";
+const INK = "#190b26";
 const SEA = lch(0.27, 0.065, 282);
 /** The sea gets lighter in steps towards the coast, like the depth lines of a chart. */
 const SHALLOWS = [0, 0.56, 0.47, 0.47, 0.4, 0.4, 0.4, 0.345, 0.345, 0.345, 0.345, 0.305, 0.305].map((light) =>
@@ -22,7 +22,8 @@ const AWAY = lch(0.305, 0.045, 288);
 
 /** Everything that the drawing depends on. */
 export interface Picture extends Omit<Scene, "regions"> {
-  layout: Layout;
+  /** The species on each cell, or -1 at sea. */
+  speciesAt: Int32Array;
   /** The view that the drawing is made for. It decides how thick lines are and what is large enough to show. */
   camera: Camera;
   /** The ground of each species. */
@@ -51,13 +52,13 @@ function aim(context: CanvasRenderingContext2D, camera: Camera): number {
   return scale;
 }
 
-function visible({ x, y, reach }: Camera, { width, height }: HTMLCanvasElement): number[] {
+function visible({ x, y, reach }: Camera, { width, height }: { width: number; height: number }): number[] {
   const tall = (reach * height) / width;
   return cellsWithin(x - reach - 1, x + reach + 1, y - tall - 1, y + tall + 1);
 }
 
-/** So much of a drawing at each edge, as a share of its width, blends into its surroundings during a zoom. */
-export const BLEND = 0.05;
+/** The surroundings of a drawing reach under its edge by this share of its width. */
+const BLEND = 0.02;
 
 /**
  * Draws the world as seen from `from`. That is the camera of the picture, or one that sees more. Then the picture is
@@ -67,7 +68,7 @@ export function drawWorld(
   context: CanvasRenderingContext2D,
   density: number,
   from: Camera,
-  { layout: { speciesAt }, depth, camera, grounds, glow, patches, tints, averages, darkness, branch, twig, single, pictureSize, pictureOf, frameOf }: Picture,
+  { speciesAt, depth, camera, grounds, glow, patches, tints, averages, darkness, branch, twig, single, pictureSize, pictureOf, frameOf }: Picture,
 ) {
   context.fillStyle = SEA;
   context.fillRect(0, 0, context.canvas.width, context.canvas.height);

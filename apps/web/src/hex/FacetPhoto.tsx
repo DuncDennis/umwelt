@@ -8,6 +8,8 @@ import { useApp } from "../ui/app";
 import { inkFor, type Rgb } from "./color";
 import { FRAME, FRAME_EDGE, frameInk } from "./frame";
 import { rings, traceHex, type Cell } from "./grid";
+import { frameCells, type Tile } from "./tiles";
+import { inTurn } from "./turns";
 
 const cache = new Map<number, Promise<Pixels>>();
 
@@ -71,10 +73,6 @@ function see({ image, x, y, size }: Pixels, cells: readonly Cell[], count: numbe
   });
 }
 
-/** The facets of the frame around a picture with this many rings. */
-const frameCells = (count: number) =>
-  rings(count + FRAME).filter(({ q, r }) => Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)) > count);
-
 /** Draws a picture with this many rings of facets, or nothing in its place while `colours` is null, and the frame around it. */
 function paint(canvas: HTMLCanvasElement, colours: readonly Rgb[] | null, count: number, frame?: Tier) {
   const context = canvas.getContext("2d")!;
@@ -103,43 +101,16 @@ function keepPainted(canvas: HTMLCanvasElement, draw: () => void): () => void {
   return () => resized.disconnect();
 }
 
-/** One facet of a picture that fills a hexagon with a point at the top and corners 1 away from the middle. */
-export interface Tile {
-  x: number;
-  y: number;
-  ink: string;
-}
-
 /** The picture of a species, for drawing into its own hexagon on the map. */
 export async function tilesOf(country: Country, photos: PhotoFile, species: number, count: number): Promise<Tile[]> {
   const pixels = await pixelsOf(country, photos, species);
   // Rings of cells with a point at the top form a hexagon with a flat top, so everything turns by a quarter.
   const cells = rings(count).map((cell) => ({ ...cell, x: -cell.y, y: cell.x }));
   const reach = Math.sqrt(3) * (count + 0.5);
-  return see(pixels, cells, count).map((colour, i) => {
+  return inTurn(() => see(pixels, cells, count).map((colour, i) => {
     const { x, y, q, r } = cells[i]!;
     return { x: x / reach, y: y / reach, ink: inkFor(colour, q, r, count >= DITHER_FROM) };
-  });
-}
-
-/** Rings of facets inside a frame on the map, as many as in the list of finds. */
-const INSIDE = 17;
-export const FRAME_RINGS = INSIDE + FRAME;
-/** The size of what a frame on the map holds, with 1 for its outer edge. */
-export const INSIDE_FRAME = (INSIDE + 0.5) / (FRAME_RINGS + 0.5);
-const frames = new Map<Tier, Tile[]>();
-
-/** The frame of a tier, for drawing around a hexagon on the map. */
-export function frameTiles(tier: Tier): Tile[] {
-  if (!frames.has(tier)) {
-    const reach = Math.sqrt(3) * (FRAME_RINGS + 0.5);
-    // Turned by 30 degrees, because the hexagons of the map have a point at the top. The light still comes from the upper left.
-    const [cos, sin] = [Math.cos(Math.PI / 6), Math.sin(Math.PI / 6)];
-    frames.set(tier, frameCells(INSIDE).map((cell) => ({
-      x: (cell.x * cos + cell.y * sin) / reach, y: (cell.y * cos - cell.x * sin) / reach, ink: frameInk(tier, cell),
-    })));
-  }
-  return frames.get(tier)!;
+  }));
 }
 
 /** The photo of a species as a hexagon of hexagonal pixels, with a frame for its rarity if one is given. */
@@ -154,11 +125,11 @@ export function FacetPhoto({ species, rings: count, label, frame }: { species: n
     const stop = keepPainted(canvas.current!, draw);
     setMissing(false);
     pixelsOf(country, photos, species).then(
-      (pixels) => {
+      (pixels) => inTurn(() => {
         if (!current) return;
         colours = see(pixels, rings(count), count);
         draw();
-      },
+      }),
       () => current && setMissing(true),
     );
     return () => {

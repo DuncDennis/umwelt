@@ -120,14 +120,20 @@ h1 .hex-text { height: 25px; }
 /* The world */
 .world { position: relative; height: max(400px, 100svh - 279px); }
 @media (max-width: 899px) { .world { left: 50%; translate: -50%; width: min(100% + 32px, 62svh); height: auto; aspect-ratio: 5 / 6; } }
-.world canvas { display: block; width: 100%; height: 100%; clip-path: polygon(22px 0, calc(100% - 22px) 0, 100% 13px, 100% calc(100% - 13px), calc(100% - 22px) 100%, 22px 100%, 0 calc(100% - 13px), 0 13px); touch-action: pan-y; }
-.world .pointing { cursor: pointer; }
-.world .leaving { cursor: zoom-out; }
-.world .overlay { position: absolute; inset: 0; pointer-events: none; }
-/* The names and the light on a region move and fade with the map. The outer box cuts them off at its edge. */
-.lettering, .lettering > div, .places { position: absolute; inset: 0; pointer-events: none; }
-.lettering { overflow: hidden; }
-.lettering > div { will-change: transform, opacity; }
+.ground { position: absolute; inset: 0; overflow: hidden; isolation: isolate; background: oklch(0.27 0.065 282); touch-action: pan-y; }
+/* The cut corners lie on top. Cutting the moving layers themselves would cost time in every frame of a zoom. */
+.ground::after {
+  content: ""; position: absolute; inset: 0; background: var(--ground); pointer-events: none;
+  clip-path: polygon(0 0, 22px 0, 0 13px, 0 calc(100% - 13px), 22px 100%, calc(100% - 22px) 100%, 100% calc(100% - 13px), 100% 13px, calc(100% - 22px) 0, 100% 0, 100% 100%, 0 100%);
+}
+.ground.pointing { cursor: pointer; }
+.ground.leaving { cursor: zoom-out; }
+/* One layer for each level of the map. They only move and fade, which a phone does without drawing anything again. */
+.levels, .level, .level canvas, .lettering, .light, .light canvas, .places { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.levels { isolation: isolate; }
+.level, .places, .light { will-change: opacity; }
+.level canvas, .places, .places > div, .light { will-change: transform; }
+.places, .light { will-change: transform, opacity; }
 .places > div {
   position: absolute; translate: -50% -50%; display: grid; justify-items: center; gap: 2px; width: clamp(76px, calc(var(--size) * 1.7), 150px);
   color: #fff; font-size: 13px; line-height: 1.1; text-align: center;

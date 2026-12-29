@@ -1,22 +1,26 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { ROOT, lineage, speciesBelow, tierOf, type AreaView } from "../data/country";
-import { frameTiles } from "../hex/FacetPhoto";
+import {
+  startTransition, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useTransition,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
+import { ROOT, lineage, speciesBelow, type AreaView } from "../data/country";
 import { cellOf as gridAt } from "../hex/grid";
 import { useApp } from "../ui/app";
-import { distance, frame, type Camera } from "./camera";
-import { drawRegion, drawWorld } from "./draw";
+import { frame } from "./camera";
+import { drawRegion } from "./draw";
 import { X, Y, cellAtGrid } from "./grid";
-import { watchHands } from "./hands";
-import { labelsOf, spotsOf } from "./labels";
+import { watchHands, type Grasp } from "./hands";
 import type { Layout } from "./layout";
-import { OUTSIDE, averagesOf, darknessOf, glowOf, groundsOf, isNamed, patchesOf, regionsOf, tintsOf } from "./light";
-import { mover } from "./motion";
-import { Names, Signpost } from "./Names";
+import { Lettering, Level, density, type Sight } from "./Level";
+import { averagesOf, darknessOf, glowOf, groundsOf, patchesOf, regionsOf, tintsOf } from "./light";
+import { mover, type Ground } from "./motion";
+import { Signpost } from "./Names";
 import { outlineOf } from "./outline";
-import { branchNear, branchToward, pickPictures } from "./pick";
+import { painter, type Painter } from "./painter";
+import { branchNear, branchToward } from "./pick";
 import { sceneOf } from "./scene";
+import { carry, stage, type Moment } from "./stage";
 import { isPair, tapOn, type Tap } from "./tap";
-import type { Shot } from "./transition";
+import { nameAt } from "./track";
 import { usePictures } from "./usePictures";
 
 interface Props {
@@ -33,59 +37,49 @@ interface Props {
   onPoint: (taxon: number | null) => void;
   /** A taxon to light up once, or the branch of the open group that it is in. */
   sought: { taxon: number } | null;
-  /** Opens a region: zooms in, or shows a card. */
+  /** Shows the card of a region that the map cannot zoom into. */
   onOpen: (taxon: number) => void;
-  /** Zooms out one level, after a click outside the open group. */
-  onOut: () => void;
+  /** The map has gone to another group by itself. */
+  onGo: (group: number) => void;
   /** The group that fills the map after a region was opened, or null if that shows a card. */
   insideOf: (taxon: number) => number | null;
   /** The group that fills the map after zooming out, or null for all life. */
-  outside: number | null;
+  outsideOf: (group: number) => number | null;
 }
 
 /** A card points at the species that it asked to show. For a finger that counts as its first tap. */
 type Pointing = "mouse" | "finger" | "card";
 
-/** Pictures have at least this many pixels from the middle to a corner. In large orders they cover some hexagons around theirs. */
-const PICTURE_FROM = 9;
-/** Rings of facets in a picture, and pixels per ring. */
-const LEAST_RINGS = 4;
-const MOST_RINGS = 28;
-const RING = 2.6;
 /** A single hexagon smaller than this many pixels gets a ring when it is selected. Its white outline would hardly show around a white find. */
 const RING_BELOW = 14;
 /** Small islands can be hit from this many pixels away. */
 const FINGER = 14;
-/** Names fade over so much of a zoom, in levels of a factor e. They cannot move with the map for long, because they keep their size. */
-const NAMES_FADE = 0.35;
-/** Finished drawings that are kept, so that going back and forth does not draw them again. */
-const KEPT = 6;
+/** Groups whose place on the map is kept, so that going back and forth does not work them out again. */
+const KEPT = 24;
 /** The map behind a lit region is drawn after this many milliseconds, so that it is there when the region opens. A mouse may only pass by. */
 const AHEAD = { finger: 30, mouse: 120 };
 
-const density = () => Math.min(3, devicePixelRatio || 1);
-
 /** The tree of life as a world. Every hexagon of land is one species, and every group is one region. */
-export function World({ view, layout, focus, unlocked, found, pointed, onPoint, sought, onOpen, onOut, insideOf, outside }: Props) {
+export function World({ view, layout, focus, unlocked, found, pointed, onPoint, sought, onOpen, onGo, insideOf, outsideOf }: Props) {
   const { country } = useApp();
-  const canvas = useRef<HTMLCanvasElement>(null);
+  const ground = useRef<HTMLDivElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
   const [{ width, height }, setSize] = useState({ width: 0, height: 0 });
   const motion = useRef<ReturnType<typeof mover> | null>(null);
-  const [moving, setMoving] = useState(false);
-  const { pictureOf, loaded } = usePictures(moving);
+  const [layers] = useState(() => stage(() => motion.current?.wake()));
+  const { pictureOf, loaded } = usePictures();
   /** What points at the region on the map. Null when a button below the map lights it up. */
   const [by, setBy] = useState<Pointing | null>(null);
-  /** The region that it pointed at last. */
-  const [aim, setAim] = useState<number | null>(null);
+  /** The region that it pointed at last, and the group that was on the map. */
+  const [aim, setAim] = useState<{ region: number | null; within: number }>({ region: null, within: focus });
   const pointAt = (region: number | null, how: Pointing | null) => {
     setBy(how);
-    setAim(region);
+    setAim({ region, within: motion.current?.group() ?? focus });
     onPoint(region);
   };
   // A zoom or a button below the map changes the region. Then no finger has selected it.
   useLayoutEffect(() => {
-    if (pointed !== aim) setBy(null);
+    if (pointed !== aim.region) setBy(null);
   }, [pointed, aim]);
   // This runs after a change of the open group has taken the old light away.
   useEffect(() => {
@@ -112,137 +106,163 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
   const averages = useMemo(() => averagesOf(country, layout, tints), [country, layout, tints]);
   const grounds = useMemo(() => groundsOf(country), [country]);
 
-  /** How the map looks while a group is open. Zooms ask for the groups beside the open one before they open. */
-  const sightOf = useMemo(() => remember((focus: number) => {
-    const regions = regionsOf(country, focus);
-    const scene = sceneOf(country, view, layout, focus);
+  /** Where the map is while a group is open. */
+  const placeOf = useMemo(() => remember((group: number) => {
+    const scene = sceneOf(country, view, layout, group);
+    return { scene, camera: frame(scene.regions.flatMap(({ cells }) => cells), height / Math.max(1, width)) };
+  }), [country, view, layout, width, height]);
+  /** How the map looks then. */
+  const sightOf = useMemo(() => remember((group: number): Sight => {
+    const regions = regionsOf(country, group);
     return {
-      scene,
-      camera: width === 0 ? null : frame(scene.regions.flatMap(({ cells }) => cells), height / width),
+      ...placeOf(group),
       glow: glowOf(country, regions, unlocked),
       patches: patchesOf(country, regions, unlocked),
-      /** Once families are the regions on the map, finds show their picture. Higher up they are white dots. */
-      pictured: focus !== ROOT && country.file.taxa.rank[focus]! >= country.file.ranks.indexOf("order"),
+      // Once families are the regions on the map, finds show their picture. Higher up they are white dots.
+      pictured: group !== ROOT && country.file.taxa.rank[group]! >= country.file.ranks.indexOf("order"),
     };
-  }), [country, view, layout, unlocked, width, height]);
-  const { scene, camera, glow, pictured } = sightOf(focus);
+  }), [country, placeOf, unlocked]);
+  /** The groups to zoom through from all life to this one. */
+  const pathTo = useCallback((group: number) => {
+    const path = [group];
+    for (let out = outsideOf(group); out !== null; out = outsideOf(out)) path.unshift(out);
+    return path;
+  }, [outsideOf]);
 
   useLayoutEffect(() => {
-    const target = canvas.current!;
-    const measure = () => setSize({ width: target.clientWidth, height: target.clientHeight });
+    const target = ground.current!;
+    // On a phone the map has no size while another page shows. It stays as it is until then.
+    const measure = () => target.clientWidth > 0 && setSize({ width: target.clientWidth, height: target.clientHeight });
     const resized = new ResizeObserver(measure);
     resized.observe(target);
     measure();
     return () => resized.disconnect();
   }, []);
 
-  const spots = useMemo(() => spotsOf(scene, layout, glow, pictured), [scene, layout, glow, pictured]);
-  const labels = useMemo(
-    () => (camera ? labelsOf(scene, spots, layout, focus, glow, camera, width, height) : []),
-    [scene, spots, layout, focus, glow, camera, width, height],
-  );
-
-  const shotOf = useMemo(() => remember((focus: number): Shot => {
-    const { scene, camera: own, glow, patches, pictured } = sightOf(focus);
-    const camera = own!;
-    const [wide, tall] = [Math.round(width * density()), Math.round(height * density())];
-    const pixels = width / 2 / camera.reach;
-    const pictureSize = Math.max(1, PICTURE_FROM / pixels);
-    const wanted = Math.max(LEAST_RINGS, Math.min(MOST_RINGS, Math.round((pictureSize * pixels) / RING)));
-    const withPicture = pictured ? pickPictures(layout, glow, camera, height / width, pictureSize) : null;
-    const drawn = (from: Camera, sharpness: number) => {
-      const drawing = document.createElement("canvas");
-      [drawing.width, drawing.height] = [Math.round(wide * sharpness), Math.round(tall * sharpness)];
-      drawWorld(drawing.getContext("2d")!, density() * sharpness, from, {
-        layout, camera, grounds, glow, patches, tints, averages, darkness: (group) => darknessOf(country, group), pictureSize,
-        pictureOf: (species) => (withPicture?.has(species) ? pictureOf(species, wanted) : null), ...scene,
-        // Where every region is a species, the frames show how rare each one is.
-        frameOf: (species) => (scene.single && glow[species] !== OUTSIDE && isNamed(country, unlocked, species) ? frameTiles(tierOf(view, species)) : null),
-      });
-      return drawing;
-    };
-    return { focus, canvas: drawn(camera, 1), camera, glow, around: (from) => drawn(from, 0.5) };
-    // Pictures that have arrived need a new drawing.
-  }), [country, view, layout, sightOf, unlocked, tints, averages, grounds, pictureOf, width, height, loaded]);
-
-  /** Holds the names and the light on a region, which move and fade with the map. */
-  const lettering = useRef<HTMLDivElement>(null);
-  /** Moves the names without a new render, because this happens in every frame of a zoom. */
-  const carryNames = (seen: Camera) => {
-    if (!lettering.current || !camera) return;
-    const scale = camera.reach / seen.reach;
-    const pixels = width / 2 / seen.reach;
-    const { style } = lettering.current;
-    style.opacity = String(Math.max(0, 1 - distance(camera, seen) / NAMES_FADE));
-    style.transform = scale === 1 ? "" : `translate(${(camera.x - seen.x) * pixels}px, ${(camera.y - seen.y) * pixels}px) scale(${scale})`;
-  };
-  const onView = useEffectEvent(carryNames);
-  // The names of a new group are there at once, but it is still far away.
-  useLayoutEffect(() => {
-    const seen = motion.current?.view();
-    if (seen) carryNames(seen);
-  }, [camera]);
-
+  const [drawer, setDrawer] = useState<Painter | null>(null);
   useEffect(() => {
-    const own = mover(canvas.current!.getContext("2d")!, layout, (seen) => onView(seen), setMoving);
+    const { firstSpecies } = country;
+    const darkness = Array.from({ length: country.size }, (_, group) => (group < firstSpecies ? darknessOf(country, group) : 0));
+    const own = painter({ speciesAt: layout.speciesAt, grounds, tints, averages, darkness });
+    setDrawer(own);
+    return () => own.stop();
+  }, [country, layout, grounds, tints, averages]);
+
+  /** Groups beside those on the way to the open one that have to be there as well, because the map passes them or may soon do. */
+  const [extra, setExtra] = useState<readonly number[]>([]);
+  /** What goes first is drawn first, and after that what goes last. */
+  const mounted = useMemo(() => (width === 0 ? [] : [...new Set([focus, ...pathTo(focus), ...extra])]), [width, focus, pathTo, extra]);
+  const way = useRef<readonly number[]>([]);
+  /** Once the map rests, only the groups around the open one are needed, and the one behind the lit region. Each takes some megabytes. */
+  const needed = (extra: readonly number[]) => {
+    const inside = pointed === null ? null : insideOf(pointed);
+    const left = extra.filter((group) => group === inside || way.current.includes(group));
+    return left.length === extra.length ? extra : left;
+  };
+  const onShow = useEffectEvent((moment: Moment, seconds: number): boolean => {
+    const { path } = moment;
+    if (way.current !== path) {
+      way.current = path;
+      if (path.some((group) => !mounted.includes(group))) startTransition(() => setExtra((extra) => [...new Set([...extra, ...path])]));
+    }
+    if (seconds === 0) startTransition(() => setExtra(needed));
+    return layers.show(moment, seconds);
+  });
+  const terrain: Ground = {
+    cameraOf: (group) => placeOf(group).camera,
+    pathTo,
+    inside: (group, x, y) => {
+      const region = regionToward(group, x, y);
+      return region === null ? null : insideOf(region);
+    },
+    height: () => height / width,
+    show: (moment, seconds) => onShow(moment, seconds),
+  };
+  /** The region that fingers at this point of the world zoom into. */
+  const regionToward = (group: number, x: number, y: number) =>
+    branchToward(placeOf(group).scene.regions, x, y, (FINGER * 2 * motion.current!.view().reach) / width, (branch) => insideOf(branch) !== null);
+  const onGround = useEffectEvent(() => terrain);
+
+  const sized = width > 0;
+  useLayoutEffect(() => {
+    if (!sized) return;
+    const own = mover(focus, {
+      cameraOf: (group) => onGround().cameraOf(group),
+      pathTo: (group) => onGround().pathTo(group),
+      inside: (group, x, y) => onGround().inside(group, x, y),
+      height: () => onGround().height(),
+      show: (moment, seconds) => onGround().show(moment, seconds),
+    });
     motion.current = own;
     return () => {
       own.stop();
       motion.current = null;
     };
-  }, [layout]);
-  useEffect(() => {
-    if (!camera) return;
-    const target = canvas.current!;
-    const [wide, tall] = [Math.round(width * density()), Math.round(height * density())];
-    if (target.width !== wide || target.height !== tall) [target.width, target.height] = [wide, tall];
-    motion.current!.show(shotOf(focus));
-  }, [shotOf, camera, focus, width, height]);
+  }, [sized]);
+  useLayoutEffect(() => {
+    layers.resize(width, height);
+    motion.current?.refresh();
+  }, [layers, placeOf, width, height]);
 
-  /** What two fingers or the wheel hold: a point of the world, and the region that they would zoom into. */
-  const held = useRef<{ x: number; y: number; region: number | null; to: number | null; zoom: number } | null>(null);
+  /** The groups that the map went to by itself. The page follows a moment later, and must not send the map back. */
+  const own = useRef<number[]>([]);
+  const [following, follow] = useTransition();
+  const goTo = (group: number) => {
+    own.current.push(group);
+    // The rest of the page takes longer to change than a frame. It does so in the background.
+    follow(() => onGo(group));
+  };
+  useLayoutEffect(() => {
+    if (own.current.includes(focus)) return;
+    if (motion.current && motion.current.group() !== focus) motion.current.go(focus);
+  }, [focus]);
+  useEffect(() => {
+    if (!following) own.current = [];
+  }, [following]);
+
+  /** Whether fingers hold the map, and the point of the world where they took it. */
+  const held = useRef<{ x: number; y: number } | null>(null);
   /** A place on the page as one on the map, in halves of its width from the middle. */
   const onMap = (x: number, y: number) => {
-    const box = canvas.current!.getBoundingClientRect();
+    const box = ground.current!.getBoundingClientRect();
     return { left: ((x - box.left) * 2) / box.width - 1, top: ((y - box.top) * 2 - box.height) / box.width };
   };
-  const begin = useEffectEvent((x: number, y: number): boolean => {
-    const seen = motion.current?.view();
-    if (!seen || !motion.current!.ready()) return false;
-    const { left, top } = onMap(x, y);
-    const point = { x: seen.x + left * seen.reach, y: seen.y + top * seen.reach };
-    const reach = (FINGER * 2 * seen.reach) / width;
-    held.current = { ...point, region: branchToward(scene.regions, point.x, point.y, reach, (branch) => insideOf(branch) !== null), to: null, zoom: 0 };
-    if (pointed !== null) pointAt(null, null);
-    return true;
-  });
-  const pull = useEffectEvent((zoom: number, x: number, y: number, stepped: boolean) => {
-    const hold = held.current;
-    if (!hold) return;
-    hold.zoom = zoom;
-    hold.to = zoom < 0 ? outside : hold.region === null ? null : insideOf(hold.region);
-    motion.current!.pull(hold.to === null ? null : shotOf(hold.to), zoom, { x: hold.x, y: hold.y, ...onMap(x, y) }, stepped);
-  });
-  const end = useEffectEvent((on: boolean, pace: number, by: "touch" | "mouse") => {
-    const hold = held.current;
-    if (!hold) return;
-    held.current = null;
-    motion.current!.release(on, hold.zoom < 0 ? -pace : pace);
-    if (!on) return;
-    if (hold.to === null) {
+  const grasp: Grasp = {
+    take(x, y, how) {
+      if (!motion.current) return;
+      const { left, top } = onMap(x, y);
+      const seen = motion.current.view();
+      held.current = { x: seen.x + left * seen.reach, y: seen.y + top * seen.reach };
+      motion.current.take(left, top, how === "drag" ? 1 : Infinity);
+      if (pointed !== null) pointAt(null, null);
+    },
+    pull(zoom, x, y, stepped) {
+      const { left, top } = onMap(x, y);
+      motion.current?.pull(zoom, left, top, stepped);
+    },
+    release(pace, by) {
+      const place = held.current;
+      held.current = null;
+      if (!motion.current || !place) return;
+      const { group, blocked } = motion.current.release(pace);
+      if (group !== focus || own.current.length > 0) goTo(group);
       // A locked region does not open. Lighting it up tells why.
-      if (by === "touch" && hold.zoom > 0 && hold.region !== null) pointAt(hold.region, "finger");
-    } else if (hold.zoom < 0) onOut();
-    else onOpen(hold.region!);
-  });
-  const canLeave = useEffectEvent(() => outside !== null);
-  useEffect(() => watchHands(canvas.current!, {
-    begin: (x, y) => begin(x, y),
-    pull: (zoom, x, y, stepped) => pull(zoom, x, y, stepped),
-    end: (on, pace, by) => end(on, pace, by),
-    canLeave: () => canLeave(),
+      const region = blocked && by === "touch" ? regionToward(group, place.x, place.y) : null;
+      if (region !== null) pointAt(region, "finger");
+    },
+    canLeave: () => motion.current !== null && outsideOf(motion.current.group()) !== null,
+  };
+  const onGrasp = useEffectEvent(() => grasp);
+  useEffect(() => watchHands(ground.current!, {
+    take: (...at) => onGrasp().take(...at),
+    pull: (...to) => onGrasp().pull(...to),
+    release: (...how) => onGrasp().release(...how),
+    canLeave: () => onGrasp().canLeave(),
   }), []);
 
+  /** The group that the lit region belongs to. */
+  const within = pointed === aim.region ? aim.within : focus;
+  const camera = width === 0 ? null : placeOf(within).camera;
   const outlines = useRef(new Map<number, Path2D>());
   useEffect(() => outlines.current.clear(), [country, view, layout]);
 
@@ -269,15 +289,28 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
     drawRegion(context, density(), camera, outline);
   }, [country, view, layout, camera, pointed, width, height]);
 
+  /** Holds the light on a region, which moves with the map. */
+  const light = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!camera) return;
+    return layers.add({
+      group: within, ready: true, box: light.current!, shown: (i, at, last) => nameAt(i, at, last).opacity,
+      move: (seen, width) => carry(light.current!, camera, seen, width),
+    });
+  }, [layers, camera, within]);
+
   // The second tap often comes soon after the first one, and then the zoom should not have to wait for its drawing.
   useEffect(() => {
-    const inside = pointed === null || moving || !camera ? null : insideOf(pointed);
+    const inside = pointed === null ? null : insideOf(pointed);
     if (inside === null) return;
-    const ahead = setTimeout(() => shotOf(inside), by === "finger" ? AHEAD.finger : AHEAD.mouse);
+    const ahead = setTimeout(() => startTransition(() => setExtra((extra) => {
+      const kept = motion.current?.moving() ? extra : needed(extra);
+      return kept.includes(inside) ? kept : [...kept, inside];
+    })), by === "finger" ? AHEAD.finger : AHEAD.mouse);
     return () => clearTimeout(ahead);
-  }, [pointed, by, moving, camera, insideOf, shotOf]);
+  }, [pointed, by, insideOf]);
 
-  /** The branch of the focus under the pointer, or the one next to it when the pointer is at sea. Land outside the focus does not react. While the map moves, what counts is what the screen shows. */
+  /** The branch of the open group under the pointer, or the one next to it when the pointer is at sea. Land outside the group does not react. While the map moves, what counts is what the screen shows. */
   const regionAt = (event: { clientX: number; clientY: number }): number | null => {
     const seen = motion.current?.view();
     if (!seen) return null;
@@ -285,7 +318,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
     const { q, r } = gridAt(seen.x + left * seen.reach, seen.y + top * seen.reach);
     const start = cellAtGrid(q, r);
     if (start < 0) return null;
-    return branchNear(layout, scene.branch, start, Math.round((FINGER * 2 * seen.reach) / width / 1.6));
+    return branchNear(layout, placeOf(motion.current!.group()).scene.branch, start, Math.round((FINGER * 2 * seen.reach) / width / 1.6));
   };
 
   /** Where the ring goes, if the selected region needs one. */
@@ -298,8 +331,8 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
   const ring = ringAt();
 
   const point = (event: ReactPointerEvent) => {
-    if (event.pointerType === "touch") return;
-    const box = canvas.current!.getBoundingClientRect();
+    if (event.pointerType === "touch" || held.current) return;
+    const box = ground.current!.getBoundingClientRect();
     pointer.current = { x: event.clientX - box.left, y: event.clientY - box.top };
     placeSignpost();
     pointAt(regionAt(event), "mouse");
@@ -317,20 +350,24 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
     // The map may have moved under the finger since the first of two quick taps.
     const region = last?.action === "select" && last.region === selected ? selected : regionAt(event);
     // What the mouse is on counts as selected.
-    const action = tapOn(region, touch ? selected : region, focus !== ROOT);
+    const out = motion.current ? outsideOf(motion.current.group()) : null;
+    const action = tapOn(region, touch ? selected : region, out !== null);
     lastTap.current = { ...place, region, action };
     if (action === "select") return pointAt(region, "finger");
     if (action === null) return;
     pointAt(null, null);
-    if (action === "open") onOpen(region!);
-    if (action === "leave") onOut();
+    const to = action === "leave" ? out : action === "open" ? insideOf(region!) : null;
+    if (to !== null) {
+      motion.current!.go(to);
+      goTo(to);
+    } else if (action === "open") onOpen(region!);
   };
 
   return (
     <div className="world">
-      <canvas
-        ref={canvas}
-        className={pointed !== null ? "pointing" : focus !== ROOT ? "leaving" : undefined}
+      <div
+        ref={ground}
+        className={`ground ${pointed !== null ? "pointing" : focus !== ROOT ? "leaving" : ""}`}
         onPointerMove={point}
         onPointerLeave={(event) => {
           if (event.pointerType === "touch") return;
@@ -338,16 +375,28 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
         }}
         onPointerDown={(event) => (pressing.current = event.pointerType)}
         onClick={(event) => press(event.nativeEvent)}
-      />
-      <div className="lettering">
-        <div ref={lettering}>
-          <canvas ref={overlay} className="overlay" />
-          <Names key={focus} labels={labels} focus={focus} unlocked={unlocked} />
-          {ring && (
-            <svg key={pointed} className="ring" style={ring} viewBox="-20 -20 40 40" aria-hidden="true">
-              <path d="M0-16 13.900-8V8L0 16-13.900 8V-8Z" /><path d="M0-16 13.900-8V8L0 16-13.900 8V-8Z" />
-            </svg>
-          )}
+      >
+        <div className="levels">
+          {mounted.map((group) => {
+            const out = outsideOf(group);
+            return (
+              <Level
+                key={group} {...{ group, view, layout, unlocked, width, height, pictureOf, loaded }} stage={layers} sight={sightOf(group)}
+                depth={pathTo(group).length} outer={out === null ? null : placeOf(out).camera} painter={drawer}
+              />
+            );
+          })}
+        </div>
+        <div className="lettering">
+          <div ref={light} className="light">
+            <canvas ref={overlay} />
+            {ring && (
+              <svg key={pointed} className="ring" style={ring} viewBox="-20 -20 40 40" aria-hidden="true">
+                <path d="M0-16 13.900-8V8L0 16-13.900 8V-8Z" /><path d="M0-16 13.900-8V8L0 16-13.900 8V-8Z" />
+              </svg>
+            )}
+          </div>
+          {mounted.map((group) => <Lettering key={group} {...{ group, layout, unlocked, width, height }} stage={layers} sight={sightOf(group)} />)}
         </div>
       </div>
       {pointed !== null && by && (

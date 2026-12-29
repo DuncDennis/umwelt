@@ -1,11 +1,11 @@
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useState, type ComponentProps } from "react";
-import { ROOT, commonName, lineage, outOf, settle, shortName, speciesTotal, type Language } from "../data/country";
+import { ROOT, commonName, lineage, outOf, presentChildren, settle, shortName, speciesTotal, type Language } from "../data/country";
 import { useCountry, type Loaded } from "../data/load";
 import { prepareDefaultPhotos } from "../data/defaultPhoto";
 import { ONLINE } from "../host";
 import { HexText } from "../hex/HexShape";
 import { TEXTS, useLanguage } from "../text";
-import { AppContext } from "../ui/app";
+import { AppContext, useApp } from "../ui/app";
 import { RankBar, Trail } from "../ui/RankBar";
 import { Branches, Legend } from "../world/Branches";
 import { layoutOf } from "../world/layout";
@@ -130,7 +130,6 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
   /** The list of finds starts anew in every group, but keeps its order. */
   const [order, setOrder] = useState<Order>("level");
   const layout = useMemo(() => layoutOf(country, plan), [country, plan]);
-  const up = outOf(country, whole, focus);
   /** The list of finds can be long. It follows a moment later, so that it does not hold up the start of a zoom. */
   const listed = useDeferredValue(focus);
   /** The group that fills the map after a branch was opened, or null for a branch that shows a card instead. */
@@ -138,6 +137,8 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
     (branch: number) => (unlocked.has(branch) && whole.species[branch] !== 1 ? settle(country, whole, branch, (inner) => unlocked.has(inner)) : null),
     [country, whole, unlocked],
   );
+  const outsideOf = useCallback((group: number) => outOf(country, whole, group), [country, whole]);
+  const up = outsideOf(focus);
   /** Zooms into an unlocked group. A species, or a group with a single one, opens a card instead. */
   const open = useCallback((branch: number) => {
     const inside = insideOf(branch);
@@ -182,7 +183,7 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
             </div>
           </div>
           <section className="view" aria-label={t.game.tree}>
-            <Explorer view={whole} layout={layout} focus={focus} unlocked={seen} found={found} sought={sought} onOpen={open} onOut={() => up !== null && setFocus(up)} insideOf={insideOf} outside={up} />
+            <Explorer view={whole} layout={layout} focus={focus} unlocked={seen} found={found} sought={sought} onOpen={open} onGo={setFocus} insideOf={insideOf} outsideOf={outsideOf} />
             <GroupTeaser taxon={focus} view={whole} onOpen={() => openGroup(focus)} />
             <Legend />
           </section>
@@ -255,9 +256,11 @@ function Explorer({ onOpen, ...props }: Omit<ComponentProps<typeof World>, "poin
     setPointed(null);
     onOpen(taxon);
   }, [onOpen]);
+  const { country } = useApp();
   const { view, focus, unlocked, found } = props;
-  // The level bar changes the group too, and what was lit up is then no branch of it any more.
-  useLayoutEffect(() => setPointed(null), [focus]);
+  // The level bar changes the group too, and what was lit up is then no branch of it any more. The map is ahead of the
+  // rest of the page, and may already have lit up a branch of the new group.
+  useLayoutEffect(() => setPointed((lit) => (lit !== null && presentChildren(country, view, focus).includes(lit) ? lit : null)), [focus]);
   return (
     <>
       <World {...props} pointed={pointed} onPoint={setPointed} onOpen={open} />

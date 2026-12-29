@@ -8,6 +8,6 @@ Date: 2026-12-29
 
 ## Starting point, open to change
 
-- One pinch, one swipe on a trackpad or one notch of a wheel is one level. A free zoom through several levels in one pinch would need a drawing of each level on the way.
+- One pinch, one swipe on a trackpad or one notch of a wheel is one level. (Changed by decision 22: one pinch goes through any number.)
 - A pinch goes to the region between the fingers. If a small one that opens is close to them, that one goes first.
-- The strength of the bounce is `DAMPING` in `apps/web/src/world/spring.ts`, and `BOUNCE` in `motion.ts` is its limit. How far the fingers have to move is `SNAP` in `hands.ts`.
+- The strength of the bounce is `DAMPING` in `apps/web/src/world/spring.ts`. How far the fingers have to move is `SNAP` in `track.ts`.

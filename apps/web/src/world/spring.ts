@@ -1,7 +1,7 @@
-/** Swings per second, times 2π. The first arrival takes about a third of a second, and most of the way half of that. */
+/** Swings per second, times 2π. Most of the way takes about a fifth of a second. */
 const PACE = 13;
 /** Below 1 a spring goes a little too far and comes back. At 1 it would not bounce at all. */
-const DAMPING = 0.8;
+const DAMPING = 0.86;
 
 /** Where a spring is after some seconds, as the way that is left and the speed. It rests at 0. */
 export function spring(left: number, speed: number, seconds: number): [left: number, speed: number] {

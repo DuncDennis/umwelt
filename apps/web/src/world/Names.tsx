@@ -6,10 +6,15 @@ import type { Label } from "./labels";
 import { isNamed } from "./light";
 
 /** The symbols and names on the map: a lock for a locked region, and for others the icon of their group. They stay as they are while the pointer moves. */
-export const Names = memo(function Names({ labels, focus, unlocked }: { labels: Label[]; focus: number; unlocked: ReadonlySet<number> }) {
+export const Names = memo(function Names({ ref, labels, focus, unlocked }: {
+  ref: Ref<HTMLDivElement>;
+  labels: Label[];
+  focus: number;
+  unlocked: ReadonlySet<number>;
+}) {
   const { country, language } = useApp();
   return (
-    <div className="places" aria-hidden="true">
+    <div ref={ref} className="places" aria-hidden="true">
       {labels.map(({ taxon, x, y, size, symbol }) => {
         const species = isSpecies(country, taxon);
         const known = unlocked.has(taxon);
