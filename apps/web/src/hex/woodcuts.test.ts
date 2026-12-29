@@ -2,7 +2,6 @@ import { RANKS } from "@umwelt/game-core";
 import { expect, it } from "vitest";
 import raw from "../../public/data/CE.json?raw";
 import type { CountryFile } from "../data/country";
-import { shapeOf } from "./icons";
 import { woodcutOf } from "./woodcuts";
 
 const { taxa } = JSON.parse(raw) as CountryFile;
@@ -14,7 +13,15 @@ it.each(["locked", ...groups])("has a woodcut of %s in both sizes", (name) => {
   expect(woodcutOf(name, true)).not.toBe(woodcutOf(name));
 });
 
-it("leaves the groups below to the other icons", () => {
-  expect(woodcutOf("Passeriformes")).toBeUndefined();
-  expect(shapeOf("Passeriformes")).toBeTruthy();
+it("has a woodcut of every order with at least 8 species", () => {
+  const species = new Map<number, number>();
+  taxa.name.forEach((_, taxon) => {
+    if (RANKS[taxa.rank[taxon]!] !== "species") return;
+    let above = taxon;
+    while (above >= 0 && RANKS[taxa.rank[above]!] !== "order") above = taxa.parent[above]!;
+    if (above >= 0) species.set(above, (species.get(above) ?? 0) + 1);
+  });
+  const large = [...species].filter(([, count]) => count >= 8).map(([order]) => taxa.name[order]!);
+  expect(large.length).toBeGreaterThan(90);
+  expect(large.filter((name) => !woodcutOf(name) || !woodcutOf(name, true))).toEqual([]);
 });

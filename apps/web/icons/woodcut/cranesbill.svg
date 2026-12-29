@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -10 112 116">
+<g transform="rotate(0 50 50)">
+<path fill="#f3e2bd" d="M47 46Q18 30 28 8Q40 -4 50 4Q60 -4 72 8Q82 30 53 46Z"/>
+<path fill="none" stroke="#1b1026" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M50 40V12M46 38L34 14M54 38L66 14M43 38L28 24M57 38L72 24"/></g>
+<g transform="rotate(72 50 50)">
+<path fill="#f3e2bd" d="M47 46Q18 30 28 8Q40 -4 50 4Q60 -4 72 8Q82 30 53 46Z"/>
+<path fill="none" stroke="#1b1026" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M50 40V12M46 38L34 14M54 38L66 14M43 38L28 24M57 38L72 24"/></g>
+<g transform="rotate(144 50 50)">
+<path fill="#f3e2bd" d="M47 46Q18 30 28 8Q40 -4 50 4Q60 -4 72 8Q82 30 53 46Z"/>
+<path fill="none" stroke="#1b1026" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M50 40V12M46 38L34 14M54 38L66 14M43 38L28 24M57 38L72 24"/></g>
+<g transform="rotate(216 50 50)">
+<path fill="#f3e2bd" d="M47 46Q18 30 28 8Q40 -4 50 4Q60 -4 72 8Q82 30 53 46Z"/>
+<path fill="none" stroke="#1b1026" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M50 40V12M46 38L34 14M54 38L66 14M43 38L28 24M57 38L72 24"/></g>
+<g transform="rotate(288 50 50)">
+<path fill="#f3e2bd" d="M47 46Q18 30 28 8Q40 -4 50 4Q60 -4 72 8Q82 30 53 46Z"/>
+<path fill="none" stroke="#1b1026" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M50 40V12M46 38L34 14M54 38L66 14M43 38L28 24M57 38L72 24"/></g>
+<g transform="rotate(36 50 50)">
+<path fill="#3f9a4c" d="M48 40L50 14L52 40Z"/></g>
+<g transform="rotate(108 50 50)">
+<path fill="#3f9a4c" d="M48 40L50 14L52 40Z"/></g>
+<g transform="rotate(180 50 50)">
+<path fill="#3f9a4c" d="M48 40L50 14L52 40Z"/></g>
+<g transform="rotate(252 50 50)">
+<path fill="#3f9a4c" d="M48 40L50 14L52 40Z"/></g>
+<g transform="rotate(324 50 50)">
+<path fill="#3f9a4c" d="M48 40L50 14L52 40Z"/></g>
+<path fill="#1b1026" d="M39 50a11 11 0 1 0 22 0a11 11 0 1 0 -22 0Z"/>
+<g transform="rotate(0 50 50)">
+<path fill="none" stroke="#d23a1c" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" d="M50 50V42"/></g>
+<g transform="rotate(72 50 50)">
+<path fill="none" stroke="#d23a1c" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" d="M50 50V42"/></g>
+<g transform="rotate(144 50 50)">
+<path fill="none" stroke="#d23a1c" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" d="M50 50V42"/></g>
+<g transform="rotate(216 50 50)">
+<path fill="none" stroke="#d23a1c" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" d="M50 50V42"/></g>
+<g transform="rotate(288 50 50)">
+<path fill="none" stroke="#d23a1c" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" d="M50 50V42"/></g>
+</svg>

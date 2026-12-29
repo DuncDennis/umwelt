@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { lineage } from "../data/country";
 import { useApp } from "../ui/app";
-import { shapeOf } from "./icons";
 import { woodcutOf } from "./woodcuts";
 import { cellOf, cellAt, hexPath, type Cell } from "./grid";
 
@@ -58,14 +57,6 @@ async function traceText(text: string, rows: number): Promise<Shape> {
   return trace(canvas, canvas.width, canvas.height, Math.round(rows * 1.06));
 }
 
-async function traceIcon(shape: string, rows: number): Promise<Shape> {
-  const image = new Image();
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="0 0 512 512" color="#000">${shape}</svg>`;
-  image.src = `data:image/svg+xml,${encodeURIComponent(svg)}`;
-  await image.decode();
-  return trace(image, 180, 180, rows);
-}
-
 function useShape(key: string | null, make: () => Promise<Shape>): Shape | null {
   const [shape, setShape] = useState<Shape | null>(null);
   useEffect(() => {
@@ -97,38 +88,15 @@ export function HexLock({ fine }: { fine?: boolean }) {
   return <img className="hex-lock" src={woodcutOf("locked", fine)} alt="" draggable={false} />;
 }
 
-/** Whether a group has an icon of its own. */
-export const hasIcon = (scientificName: string) => Boolean(woodcutOf(scientificName) ?? shapeOf(scientificName));
-
-interface Icon {
-  /** The address of a woodcut. */
-  woodcut?: string;
-  /** A drawing in one colour. Null while it is not ready, and for a group without any icon. */
-  shape: Shape | null;
-}
-
-/** The icon of a group. With `closest`, a group without one has that of the closest group above it. */
-export function useIcon(taxon: number, { rows, fine, closest }: { rows: number; fine?: boolean; closest?: boolean }): Icon {
+/** The address of the icon of a group. A group without a woodcut has that of the closest group above it. */
+export function useIcon(taxon: number, fine?: boolean): string | undefined {
   const { country } = useApp();
   const names = country.file.taxa.name;
-  const name = names[(closest && lineage(country, taxon).findLast((group) => hasIcon(names[group]!))) || taxon]!;
-  const woodcut = woodcutOf(name, fine);
-  const source = woodcut ? undefined : shapeOf(name);
-  const shape = useShape(source ? `icon ${rows} ${name}` : null, () => traceIcon(source!, rows));
-  return { woodcut, shape };
+  const group = lineage(country, taxon).findLast((above) => woodcutOf(names[above]!));
+  return group === undefined ? undefined : woodcutOf(names[group]!, fine);
 }
 
-/**
- * The icon of a group: a woodcut for a kingdom, phylum or class, and a drawing in one colour for an order.
- * `fine` is for sizes above 60 pixels.
- */
-export function HexIcon({ taxon, rows = 17, fine, closest }: { taxon: number; rows?: number; fine?: boolean; closest?: boolean }) {
-  const { woodcut, shape } = useIcon(taxon, { rows, fine, closest });
-  if (woodcut) return <img className="hex-icon woodcut" src={woodcut} alt="" draggable={false} />;
-  if (!shape) return null;
-  return (
-    <svg className="hex-icon" viewBox={shape.box} aria-hidden="true">
-      <path d={shape.path} fill="currentColor" />
-    </svg>
-  );
+/** The icon of a group. `fine` is for sizes above 60 pixels. */
+export function HexIcon({ taxon, fine }: { taxon: number; fine?: boolean }) {
+  return <img className="hex-icon" src={useIcon(taxon, fine)} alt="" draggable={false} />;
 }

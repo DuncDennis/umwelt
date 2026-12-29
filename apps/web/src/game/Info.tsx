@@ -44,12 +44,7 @@ export function Info({ whole, onInstall, onLegal, onClose }: {
       <p>{t.info.rarityData}</p>
       <h3>{t.info.sources}</h3>
       <p>{t.info.data}</p>
-      <p>
-        {t.info.icons}{" "}
-        <a href="https://game-icons.net" target="_blank" rel="noreferrer">game-icons.net</a>,{" "}
-        <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">CC BY 3.0</a>,{" "}
-        {t.info.redrawn}
-      </p>
+      <p>{t.info.icons}</p>
       <p>{t.info.notAffiliated}</p>
       <p>{t.info.version(VERSION, BETA)}</p>
       <p><button type="button" className="quiet" onClick={onLegal}>{legalTitle(t)}</button></p>
