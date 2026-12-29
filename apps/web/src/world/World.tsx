@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { ROOT, lineage, speciesBelow, type AreaView } from "../data/country";
+import { ROOT, lineage, speciesBelow, tierOf, type AreaView } from "../data/country";
+import { frameTiles } from "../hex/FacetPhoto";
 import { cellOf as gridAt } from "../hex/grid";
 import { useApp } from "../ui/app";
 import { frame, type Camera } from "./camera";
@@ -7,7 +8,7 @@ import { drawRegion, drawWorld } from "./draw";
 import { X, Y, cellAtGrid } from "./grid";
 import { labelsOf } from "./labels";
 import type { Layout } from "./layout";
-import { averagesOf, darknessOf, glowOf, groundsOf, patchesOf, regionsOf, tintsOf } from "./light";
+import { OUTSIDE, averagesOf, darknessOf, glowOf, groundsOf, isNamed, patchesOf, regionsOf, tintsOf } from "./light";
 import { Names, Signpost } from "./Names";
 import { outlineOf } from "./outline";
 import { branchNear, pickPictures } from "./pick";
@@ -141,6 +142,8 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
       drawWorld(drawing.getContext("2d")!, density() * sharpness, from, {
         layout, camera, grounds, glow, patches, tints, averages, darkness: (group) => darknessOf(country, group), pictureSize,
         pictureOf: (species) => (withPicture?.has(species) ? pictureOf(species, wanted) : null), ...scene,
+        // Where every region is a species, the frames show how rare each one is.
+        frameOf: (species) => (scene.single && glow[species] !== OUTSIDE && isNamed(country, unlocked, species) ? frameTiles(tierOf(view, species)) : null),
       });
       return drawing;
     };
@@ -159,7 +162,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
     };
     running = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(running);
-  }, [country, layout, scene, camera, glow, patches, tints, averages, grounds, pictured, pictureOf, width, height, loaded]);
+  }, [country, view, layout, scene, camera, unlocked, glow, patches, tints, averages, grounds, pictured, pictureOf, width, height, loaded]);
 
   const outlines = useRef(new Map<number, Path2D>());
   useEffect(() => outlines.current.clear(), [country, view, layout]);

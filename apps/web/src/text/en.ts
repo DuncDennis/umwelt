@@ -100,7 +100,7 @@ export const en = {
 
   info: {
     title: "About Umwelt",
-    hexagons: "One hexagon is one species. A species you find unlocks every group it belongs to, and nothing else. The other regions stay striped and nameless.",
+    hexagons: "One hexagon is one species. A species you find unlocks every group it belongs to. It also tells you the names of the other species in its genus, but you still have to find those. All other regions stay striped and nameless.",
     rarity: "Rarity",
     notNature: "Rarity here means how rarely people report a species on iNaturalist, not necessarily how rare it is in nature.",
     rule: (times: number) =>
@@ -119,7 +119,7 @@ export const en = {
     species: (count: number) => `${number(count)} species`,
     formula: (bits: number) =>
       `In numbers: surprise = −log₂(share of the observations in the kingdom). The average is the entropy, and a level is ${number(bits)} bits wide.`,
-    places: "The frames in your finds show the rarity in Central Europe. The card of a species adds each country and state where you observed it, worked out in the same way from the observations there. The dot beside each place has the colour of the frame.",
+    places: "The frames in your finds, and on the map around the species of a genus, show the rarity in Central Europe. The card of a species adds each country and state where you observed it, worked out in the same way from the observations there. The dot beside each place has the colour of the frame.",
     rarityData: "The numbers come from the iNaturalist open dataset of 27 November 2026: observations with a freely licensed photo and a confirmed species. Species with fewer than 35 of these in Central Europe are left out. So is all life that is not an animal, plant or fungus, such as bacteria, slime moulds and brown algae.",
     sources: "Sources",
     data: "Records and photos come from the iNaturalist open dataset, November 2026.",
@@ -223,6 +223,8 @@ export const en = {
 
   locked: {
     species: "You have not found this species yet. One find unlocks it and all its groups.",
+    /** Only the name is known, because the player found another species of the genus. */
+    namedSpecies: "You have not found this species yet. You know its name because you found another species of its genus.",
     group: (rank: number): string => `This ${en.ranks[rank]} is still locked. A single species from it unlocks it.`,
     recorded: (count: number, place: string) =>
       `${number(count)} of its species ${count === 1 ? "has" : "have"} been recorded ${place}.`,

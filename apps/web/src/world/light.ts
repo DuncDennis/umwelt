@@ -94,9 +94,13 @@ export function darknessOf({ file: { ranks, taxa } }: Country, group: number): n
   return (0.85 * (species - taxa.rank[group]!)) / (species - 1);
 }
 
-/** Whether the player may know what a taxon is. The kingdoms are never a secret. */
+/**
+ * Whether the player may know what a taxon is. The kingdoms are never a secret. A find also tells the names of the other
+ * species in its genus, but they stay locked.
+ */
 export function isNamed(country: Country, unlocked: ReadonlySet<number>, taxon: number): boolean {
-  return taxon === ROOT || country.file.taxa.parent[taxon] === ROOT || unlocked.has(taxon);
+  const above = country.file.taxa.parent[taxon];
+  return taxon === ROOT || above === ROOT || unlocked.has(taxon) || (isSpecies(country, taxon) && unlocked.has(above!));
 }
 
 /** How the colour of each taxon differs from the usual one of its continent, by position. */

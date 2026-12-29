@@ -13,15 +13,16 @@ export const Names = memo(function Names({ labels, focus, unlocked }: { labels: 
       {labels.map(({ taxon, x, y, size }) => {
         const species = isSpecies(country, taxon);
         const known = unlocked.has(taxon);
+        const named = isNamed(country, unlocked, taxon);
         const style = { left: x, top: y, "--size": `${size}px` } as CSSProperties;
         const name = shortName(commonName(country, taxon, language), language);
         let face: ReactNode;
-        if (!isNamed(country, unlocked, taxon)) face = species ? <i>?</i> : <HexLock />;
+        if (!named) face = species ? <i>?</i> : <HexLock />;
         else if (species) face = <b>{name}</b>;
         else if (focus === ROOT) face = <HexText text={name.split(" & ")[0]!} rows={15} />;
         else face = <>{size > 34 && <HexIcon taxon={taxon} rows={15} />}<b>{name}</b></>;
         return (
-          <div key={taxon} className={`${known ? "known" : "locked"} ${species ? "species" : focus === ROOT ? "continent" : ""}`} style={style}>
+          <div key={taxon} className={`${known ? "known" : "locked"} ${species ? "species" : focus === ROOT ? "continent" : ""} ${named ? "named" : ""}`} style={style}>
             {face}
           </div>
         );
