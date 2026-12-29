@@ -162,7 +162,7 @@ function dropNames(labels: Label[]) {
     const middle = label.x + label.aside;
     // Few names fill their width, and most have a single line.
     const hides = ({ x, y, symbol }: Label) =>
-      symbol >= TINY && Math.abs(x - middle) < 0.28 * widthOf(label) + symbol / 2 && y + symbol / 2 > top && y - symbol / 2 < top + LINES * 0.6;
+      symbol >= TINY && Math.abs(x - middle) < 0.24 * widthOf(label) + symbol / 2 && y + symbol / 2 > top && y - symbol / 2 < top + LINES * 0.6;
     const meets = (other: Label) =>
       Math.abs(other.x + other.aside - middle) < 0.45 * (widthOf(other) + widthOf(label)) &&
       other.y - other.symbol / 2 < top + LINES && label.y - label.symbol / 2 < other.y + other.symbol / 2 + LINES;
