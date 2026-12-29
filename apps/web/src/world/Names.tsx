@@ -1,9 +1,15 @@
 import { memo, type CSSProperties, type ReactNode, type Ref } from "react";
 import { ROOT, commonName, isSpecies, shortName, type AreaView } from "../data/country";
+import { Emblem } from "../hex/Emblem";
 import { HexIcon, HexLock, HexText } from "../hex/HexShape";
 import { useApp } from "../ui/app";
 import type { Label } from "./labels";
 import { isNamed } from "./light";
+
+/** Icons from this width on, in pixels, have the border of their rank. */
+const BORDER_FROM = 18;
+/** Wider ones than this use the finer print. */
+const FINE_FROM = 48;
 
 /** The symbols and names on the map: a lock for a locked region, and for others the icon of their group. They stay as they are while the pointer moves. */
 export const Names = memo(function Names({ ref, labels, focus, unlocked }: {
@@ -15,13 +21,15 @@ export const Names = memo(function Names({ ref, labels, focus, unlocked }: {
   const { country, language } = useApp();
   return (
     <div ref={ref} className="places" aria-hidden="true">
-      {labels.map(({ taxon, x, y, size, symbol }) => {
+      {labels.map(({ taxon, x, y, size, symbol, named: withName, aside }) => {
         const species = isSpecies(country, taxon);
         const known = unlocked.has(taxon);
         const named = isNamed(country, unlocked, taxon);
-        const sign = known ? <HexIcon taxon={taxon} /> : <HexLock />;
-        if (symbol !== undefined) return <div key={taxon} className="symbol" style={{ left: x, top: y, width: symbol }}>{sign}</div>;
-        const style = { left: x, top: y, "--size": `${size}px` } as CSSProperties;
+        const fine = symbol > FINE_FROM;
+        // The border tells the rank, as on the cards. On a tiny icon it would only be a blur.
+        const sign = !known ? <HexLock fine={fine} /> : symbol < BORDER_FROM ? <HexIcon taxon={taxon} /> : <Emblem taxon={taxon} fine={fine} />;
+        if (!withName) return <div key={taxon} className={known ? "symbol" : "symbol locked"} style={{ left: x, top: y, width: symbol }}>{sign}</div>;
+        const style = { left: x, top: y, "--size": `${size}px`, "--symbol": `${symbol}px`, "--aside": `${aside}px` } as CSSProperties;
         const name = shortName(commonName(country, taxon, language), language);
         let face: ReactNode;
         // A found species has its picture.

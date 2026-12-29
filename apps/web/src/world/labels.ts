@@ -1,6 +1,6 @@
 import { ROOT } from "../data/country";
-import { middleOf, type Camera } from "./camera";
-import { STEPS, X, Y } from "./grid";
+import type { Camera } from "./camera";
+import { SHEET, STEPS, X, Y, cellsWithin } from "./grid";
 import type { Layout } from "./layout";
 import { FOUND, LOCKED } from "./light";
 import type { Scene } from "./scene";
@@ -8,73 +8,102 @@ import type { Scene } from "./scene";
 /** Where the symbol of a region stands on the map, with its name if there is room. */
 export interface Label {
   taxon: number;
-  /** Position on the map in pixels. */
+  /** The middle of the symbol on the map in pixels. */
   x: number;
   y: number;
   /** Radius of the region in pixels. */
   size: number;
-  /** The width of the symbol in pixels if there is no room for a name. */
-  symbol?: number;
-}
-
-export interface Spot {
-  cell: number;
-  /** Steps from there that stay in the region. */
-  room: number;
-}
-
-export interface Spots {
-  middle: Spot;
-  /** For a symbol without a name. It keeps off the pictures of finds, and is null if there is nothing else. */
-  symbol: Spot | null;
+  /** The width of the symbol in pixels. */
+  symbol: number;
+  /** Whether the name stands below the symbol. */
+  named: boolean;
+  /** So many pixels does the name move to the side, to stay on the map. */
+  aside: number;
 }
 
 /** Hexagons from this size on show the name of their species. */
 const NAME_FROM = 34;
 /** Regions need this radius in pixels for a name on the map. */
-const LABEL_FROM = 22;
+const LABEL_FROM = 24;
 /** A name keeps this distance from the sides of the map, in pixels, so that it is not cut off. */
 const ASIDE = 46;
-/** The middle has at least this share of the most room in the region. */
-const ENOUGH = 0.6;
-/** How much of the room a symbol fills. The land around it still shows whether the region is locked. */
-const FILL = 0.88;
-/** A species also shows the frame of its rarity. */
-const FILL_SPECIES = 0.6;
-/** The largest symbol without a name, in pixels. */
-const SYMBOL = 36;
-
-/** The places in each region, by region. */
-export function spotsOf({ regions }: Scene, { speciesAt }: Layout, glow: Uint8Array, pictured: boolean): Spots[] {
-  return regions.map(({ cells }) => {
-    const middle = middleSpot(cells);
-    if (!pictured) return { middle, symbol: middle };
-    const free = cells.filter((cell) => glow[speciesAt[cell]!] !== FOUND);
-    return { middle, symbol: free.length > 0 ? middleSpot(free) : null };
-  });
-}
+/** With fewer hexagons than this, a symbol in the middle would hide a good part of the finds. */
+const FEW = 7;
+/** Symbols smaller than this many pixels do not stop a name from covering them. */
+const TINY = 8;
+/** The height of a name of two lines, in pixels. */
+const LINES = 30;
 
 /**
- * The middle of a region as the eye sees it: on its largest piece of land, close to the centre of that, but where there
- * is room. The centre alone could lie in a bay or on a narrow bridge.
+ * The width of a symbol for a region of so many hexagons, each `hexagon` pixels wide. It grows with the region as if that
+ * was one large hexagon: a small one is filled to 60 percent, so that its land still shows, and a larger one to less.
  */
-function middleSpot(cells: readonly number[]): Spot {
-  const land = largestPiece(cells);
-  // From the border inwards, step by step
-  const left = new Set(land);
-  const rooms: number[][] = [];
-  let edge = land.filter((cell) => STEPS.some((step) => !left.has(cell + step)));
-  while (edge.length > 0) {
-    rooms.push(edge);
-    for (const cell of edge) left.delete(cell);
-    edge = [...new Set(edge.flatMap((cell) => STEPS.map((step) => cell + step).filter((beside) => left.has(beside))))];
-  }
-  const enough = Math.ceil((rooms.length - 1) * ENOUGH);
-  const cell = middleOf(rooms.slice(enough).flat(), land);
-  return { cell, room: rooms.findIndex((ring) => ring.includes(cell)) };
+export function symbolWidth(count: number, hexagon: number): number {
+  const across = Math.sqrt(count) * hexagon;
+  return Math.min(0.6 * across, 14 + 0.2 * across, 64);
 }
 
-function largestPiece(cells: readonly number[]): number[] {
+/** Where a symbol stands in the world, and the distance from there to its corners. */
+export interface Spot {
+  x: number;
+  y: number;
+  radius: number;
+}
+
+/** A symbol of this radius around the middle of a hexagon stays on the land if so many steps around it are land. */
+const inside = (steps: number) => 0.8 + 1.5 * steps;
+/** Steps to the closest cell that is no free land, for one region at a time. */
+const steps = new Uint8Array(SHEET);
+
+/**
+ * The place for the symbol of a region: the centre of mass of its largest piece of land. If the symbol does not fit there,
+ * because that is a bay or a narrow bridge, it goes to the closest place where it does. `taken` cells count as sea. Null
+ * if there is no free land at all.
+ */
+export function spotOf(cells: readonly number[], radius: number, taken: (cell: number) => boolean = () => false): Spot | null {
+  const land = largestPiece(cells);
+  let [x, y] = [0, 0];
+  for (const cell of land) {
+    x += X[cell]! / land.length;
+    y += Y[cell]! / land.length;
+  }
+  const free = cells.filter((cell) => !taken(cell));
+  if (free.length === 0) return null;
+  // From the border inwards, step by step
+  for (const cell of free) steps[cell] = 255;
+  let edge = free.filter((cell) => STEPS.some((step) => steps[cell + step] === 0));
+  let most = 0;
+  for (let room = 1; edge.length > 0; room++) {
+    most = room;
+    for (const cell of edge) steps[cell] = room;
+    const next: number[] = [];
+    for (const cell of edge) {
+      for (const step of STEPS) {
+        if (steps[cell + step] !== 255) continue;
+        steps[cell + step] = room + 1;
+        next.push(cell + step);
+      }
+    }
+    edge = next;
+  }
+  const fitting = Math.min(radius, inside(most - 1));
+  const below = fitting + 0.5;
+  let spot: Spot = { x, y, radius: fitting };
+  if (cellsWithin(x - below, x + below, y - below, y + below).some((cell) => steps[cell] === 0 && Math.hypot(X[cell]! - x, Y[cell]! - y) < below)) {
+    let closest = Infinity;
+    for (const cell of free) {
+      if (inside(steps[cell]! - 1) < fitting) continue;
+      const gap = Math.hypot(X[cell]! - x, Y[cell]! - y);
+      if (gap >= closest) continue;
+      closest = gap;
+      spot = { x: X[cell]!, y: Y[cell]!, radius: fitting };
+    }
+  }
+  for (const cell of free) steps[cell] = 0;
+  return spot;
+}
+
+function largestPiece(cells: readonly number[]): readonly number[] {
   const left = new Set(cells);
   let largest: number[] = [];
   for (const start of cells) {
@@ -82,57 +111,62 @@ function largestPiece(cells: readonly number[]): number[] {
     const piece = [start];
     for (const cell of piece) for (const step of STEPS) if (left.delete(cell + step)) piece.push(cell + step);
     if (piece.length > largest.length) largest = piece;
+    if (largest.length >= left.size) break;
   }
   return largest;
 }
 
-/** Places for the symbols of all branches and for the names of the larger ones, seen by a camera on a map of this size in pixels. */
+/**
+ * The symbols of all branches of the open group with the names of the larger ones, seen by a camera on a map of this size
+ * in pixels. Where finds are `pictured`, the symbol of a small region keeps off them. That of a large one stays in the middle.
+ */
 export function labelsOf(
   { regions, single }: Scene,
-  spots: readonly Spots[],
-  layout: Layout,
+  { speciesAt }: Layout,
   focus: number,
   glow: Uint8Array,
+  pictured: boolean,
   camera: Camera,
   width: number,
   height: number,
 ): Label[] {
   const scale = width / 2 / camera.reach;
-  const across = (cell: number) => width / 2 + (X[cell]! - camera.x) * scale;
-  const down = (cell: number) => height / 2 + (Y[cell]! - camera.y) * scale;
-  const all = regions.map(({ taxon, cells }, i): Label => {
-    const { cell } = spots[i]!.middle;
-    const x = single ? across(cell) : Math.min(width - ASIDE, Math.max(ASIDE, across(cell)));
-    return { taxon, x, y: down(cell), size: Math.sqrt((cells.length * 2.6) / Math.PI) * scale };
-  });
-  // Species have equal hexagons with room for a name each. Groups differ in size, and the largest go first.
-  // A locked group keeps its name to itself, except for the kingdoms.
-  const secret = (i: number) => focus !== ROOT && glow[layout.speciesAt[regions[i]!.cells[0]!]!] === LOCKED;
-  const named = single ? all.filter(({ size }) => size >= NAME_FROM) : withoutOverlap(all.filter(({ size }, i) => size >= LABEL_FROM && !secret(i)));
-  const symbols = all.flatMap((label, i): Label[] => {
-    const spot = spots[i]!.symbol;
-    if (!spot || named.includes(label)) return [];
-    const { cell, room } = spot;
+  const glowAt = (cell: number) => glow[speciesAt[cell]!];
+  const labels = regions.flatMap(({ taxon, cells }): Label[] => {
+    const size = Math.sqrt((cells.length * 2.6) / Math.PI) * scale;
+    const large = size >= (single ? NAME_FROM : LABEL_FROM);
+    const radius = symbolWidth(cells.length, Math.sqrt(3) * scale) / 2 / scale;
+    const spot = spotOf(cells, radius, !pictured || (large && cells.length >= FEW) ? undefined : (cell) => glowAt(cell) === FOUND);
+    if (!spot) return [];
+    const x = width / 2 + (spot.x - camera.x) * scale;
+    // A locked group keeps its name to itself, except for the kingdoms.
+    const secret = !single && focus !== ROOT && glowAt(cells[0]!) === LOCKED;
     return [{
-      ...label,
-      x: across(cell),
-      y: down(cell),
-      symbol: Math.min(SYMBOL, (2 * room + 1) * Math.sqrt(3) * scale * (single ? FILL_SPECIES : FILL)),
+      taxon, x, y: height / 2 + (spot.y - camera.y) * scale, size, symbol: 2 * spot.radius * scale, named: large && !secret,
+      aside: single ? 0 : Math.min(width - ASIDE, Math.max(ASIDE, x)) - x,
     }];
   });
-  return [...symbols, ...named];
+  // Species have equal hexagons with room for a name each. The names come last, to lie on top.
+  if (!single) dropNames(labels);
+  return [...labels.filter(({ named }) => !named), ...labels.filter(({ named }) => named)];
 }
 
 /** The width that a name may take in pixels, as for `.places > div` in game.css. */
 const widthOf = ({ size }: Label) => Math.min(150, Math.max(76, size * 1.7));
 
-/** Keeps the labels of the largest regions and drops those that would cover them. */
-function withoutOverlap(labels: Label[]): Label[] {
+/** Takes the names away that would cover the one of a larger region or the symbol of any other. */
+function dropNames(labels: Label[]) {
   const kept: Label[] = [];
-  for (const label of labels.sort((a, b) => b.size - a.size)) {
-    // Few names fill their width.
-    const free = (other: Label) => Math.abs(other.x - label.x) > 0.45 * (widthOf(other) + widthOf(label)) || Math.abs(other.y - label.y) > 52;
-    if (kept.every(free)) kept.push(label);
+  for (const label of labels.filter(({ named }) => named).sort((a, b) => b.size - a.size)) {
+    const top = label.y + label.symbol / 2;
+    const middle = label.x + label.aside;
+    // Few names fill their width, and most have a single line.
+    const hides = ({ x, y, symbol }: Label) =>
+      symbol >= TINY && Math.abs(x - middle) < 0.24 * widthOf(label) + symbol / 2 && y + symbol / 2 > top && y - symbol / 2 < top + LINES * 0.6;
+    const meets = (other: Label) =>
+      Math.abs(other.x + other.aside - middle) < 0.45 * (widthOf(other) + widthOf(label)) &&
+      other.y - other.symbol / 2 < top + LINES && label.y - label.symbol / 2 < other.y + other.symbol / 2 + LINES;
+    label.named = !labels.some((other) => other !== label && hides(other)) && !kept.some(meets);
+    if (label.named) kept.push(label);
   }
-  return kept;
 }

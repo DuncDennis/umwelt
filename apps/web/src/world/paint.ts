@@ -20,7 +20,6 @@ export interface Sketch extends Omit<Scene, "regions"> {
   camera: Camera;
   glow: Uint8Array;
   patches: Int32Array;
-  pictureSize: number;
   /** The names of the pictures that show, by species. */
   pictures: ReadonlyMap<number, string>;
   frames: ReadonlyMap<number, Tier>;

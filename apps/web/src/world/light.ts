@@ -48,7 +48,7 @@ export const STRIPES = { apart: 17, width: 7, ink: "#0000002e" } as const;
  */
 export function shade({ light, chroma, dusk }: Ground, glow: number, hue: number, lift = 0, dark = glow === LOCKED ? 1 : 0): string {
   if (glow === FOUND) return lch(0.97, 0.03, 95);
-  return lch(light * (1 - 0.27 * dark) + lift * (1 - 0.65 * dark), chroma * (1 - 0.15 * dark), hue + (dusk - hue) * 0.55 * dark);
+  return lch(light * (1 - 0.38 * dark) + lift * (1 - 0.65 * dark), chroma * (1 - 0.42 * dark), hue + (dusk - hue) * 0.55 * dark);
 }
 
 /** The branch of the open group that each taxon belongs to, by position, or ROOT for the group itself and all outside it. */
@@ -91,7 +91,7 @@ export function patchesOf(country: Country, regions: Int32Array, unlocked: Reado
 /** How dark a locked group inside an unlocked region is. The phyla are darkest, and each rank is closer to the true colour. */
 export function darknessOf({ file: { ranks, taxa } }: Country, group: number): number {
   const species = ranks.length - 1;
-  return (0.85 * (species - taxa.rank[group]!)) / (species - 1);
+  return (0.62 * (species - taxa.rank[group]!)) / (species - 1);
 }
 
 /**

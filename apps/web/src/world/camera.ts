@@ -35,17 +35,6 @@ export function covers(outer: Camera, inner: Camera, height: number): boolean {
   return Math.abs(outer.x - inner.x) <= spare && Math.abs(outer.y - inner.y) <= spare * height;
 }
 
-/** The cell closest to the middle of an area. That is the area itself, or one around it. */
-export function middleOf(members: readonly number[], area = members): number {
-  let [x, y] = [0, 0];
-  for (const cell of area) {
-    x += X[cell]! / area.length;
-    y += Y[cell]! / area.length;
-  }
-  const off = (cell: number) => (X[cell]! - x) ** 2 + (Y[cell]! - y) ** 2;
-  return members.reduce((best, cell) => (off(cell) < off(best) ? cell : best), members[0]!);
-}
-
 /** The same middle with this many times the reach. */
 export function widen({ x, y, reach }: Camera, factor: number): Camera {
   return { x, y, reach: reach * factor };

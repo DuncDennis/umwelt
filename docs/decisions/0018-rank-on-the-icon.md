@@ -14,4 +14,4 @@ Date: 2026-12-29
 - The small prints have a white rim of about one pixel there. It is painted over with one that is wider towards the inside, for kingdoms too.
 - Smaller orders, families and genera show the icon of the closest group above them on the cards too. The border tells them apart.
 - A locked region has the border of its rank around the lock, because its card tells the rank as well.
-- The map and the buttons below it have no such borders. The regions on a map all have the rank below that of the open group, or close to it, and the icons are small.
+- The map and the buttons below it have no such borders. (Changed by decision 24: they have them now.) The regions on a map all have the rank below that of the open group, or close to it, and the icons are small.

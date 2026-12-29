@@ -7,8 +7,8 @@ import {
 } from "../data/country";
 import { labOf, type Rgb } from "../hex/color";
 import { between, covers, drifted, driftOf, frame, keepInside } from "./camera";
-import { STEPS, X, Y } from "./grid";
-import { labelsOf, spotsOf } from "./labels";
+import { STEPS, X, Y, cellAtGrid, cellsWithin } from "./grid";
+import { labelsOf, spotOf, symbolWidth } from "./labels";
 import { around, layoutOf } from "./layout";
 import { FOUND, LOCKED, OPEN, OUTSIDE, averagesOf, darknessOf, glowOf, groundOf, isNamed, patchesOf, regionsOf, shade, tintsOf } from "./light";
 import { outlineOf } from "./outline";
@@ -257,33 +257,61 @@ test("locked land is darker than any unlocked land of its kingdom", () => {
   }
 });
 
-test("pictures show only finds and never overlap, and up close every find has one", () => {
+test("every find in view has a picture, and nothing else has", () => {
   const beetles = speciesBelow(country, view, country.positionOf.get(47208)!);
   const camera = frame(beetles.map((species) => layout.cellOf[species]!), 1);
   const glow = glowOf(country, regionsOf(country, ROOT), new Set(beetles.filter((_, i) => i % 10 === 0)));
-  expect(pickPictures(layout, glow, camera, 1, 1).size).toBe(Math.ceil(beetles.length / 10));
-  const large = [...pickPictures(layout, glow, camera, 1, 3)];
-  expect(large.length).toBeGreaterThan(20);
-  expect(large.every((species) => glow[species] === FOUND)).toBe(true);
-  const middles = large.map((species) => layout.cellOf[species]!);
-  for (const a of middles) for (const b of middles) if (a !== b) expect(Math.hypot(X[a]! - X[b]!, Y[a]! - Y[b]!)).toBeGreaterThan(5.1);
+  const all = [...pickPictures(layout, glow, camera, 1)];
+  expect(all.length).toBe(Math.ceil(beetles.length / 10));
+  expect(all.every((species) => glow[species] === FOUND)).toBe(true);
+  const some = pickPictures(layout, glow, { ...camera, reach: camera.reach / 3 }, 1).size;
+  expect(some).toBeGreaterThan(0);
+  expect(some).toBeLessThan(all.length);
 });
 
-test("every region has a symbol that stays on its own land", () => {
+test("every region has a symbol that stays on its own land and lets it show", () => {
   const [width, height] = [390, 470];
   const groups = [ROOT];
   for (const group of groups) groups.push(...presentChildren(country, view, group).filter((child) => !isSpecies(country, child)));
   const wrong: number[] = [];
   for (const group of new Set(groups.map((one) => settle(country, view, one)))) {
     const scene = sceneOf(country, view, layout, group);
-    const glow = glowOf(country, regionsOf(country, group), new Set());
-    const spots = spotsOf(scene, layout, glow, false);
-    scene.regions.forEach(({ taxon, cells }, i) => {
-      const { cell, room } = spots[i]!.middle;
-      if (![cell, ...around([cell], room).map(([one]) => one)].every((one) => cells.includes(one))) wrong.push(taxon);
-    });
     const camera = frame(scene.regions.flatMap(({ cells }) => cells), height / width);
-    if (labelsOf(scene, spots, layout, group, glow, camera, width, height).length !== scene.regions.length) wrong.push(group);
+    const scale = width / 2 / camera.reach;
+    const labels = labelsOf(scene, layout, group, glowOf(country, regionsOf(country, group), new Set()), false, camera, width, height);
+    if (labels.length !== scene.regions.length) wrong.push(group);
+    for (const { taxon, x, y, symbol } of labels) {
+      const { cells } = scene.regions.find((region) => region.taxon === taxon)!;
+      const [wx, wy, radius] = [camera.x + (x - width / 2) / scale, camera.y + (y - height / 2) / scale, symbol / 2 / scale];
+      const gap = (cell: number) => Math.hypot(X[cell]! - wx, Y[cell]! - wy);
+      const own = new Set(cells);
+      // No hexagon beside the region is covered beyond its rim.
+      if (cellsWithin(wx - radius - 1, wx + radius + 1, wy - radius - 1, wy + radius + 1).some((cell) => !own.has(cell) && gap(cell) < radius + 0.49)) wrong.push(taxon);
+      if (cells.length === 1 && symbol > 0.61 * Math.sqrt(3) * scale) wrong.push(taxon);
+    }
   }
   expect(wrong).toEqual([]);
 }, 30_000);
+
+test("a symbol stands at the centre of mass, or on the closest land where it fits", () => {
+  const at = (q: number, r: number) => cellAtGrid(q, r);
+  const pair = [at(0, 0), at(1, 0)];
+  expect(spotOf(pair, 0.7)).toEqual({ x: expect.closeTo(Math.sqrt(3) / 2), y: 0, radius: 0.7 });
+  // With a find on one of the two, it goes to the other one.
+  expect(spotOf(pair, 0.7, (cell) => cell === pair[0])).toMatchObject({ x: expect.closeTo(Math.sqrt(3)), y: 0 });
+  expect(spotOf(pair, 0.7, () => true)).toBeNull();
+  // The middle of a ring is a lake.
+  const ring = around([at(0, 0)], 4).filter(([, steps]) => steps > 1).map(([cell]) => cell);
+  const spot = spotOf(ring, 2)!;
+  expect(ring.some((cell) => X[cell] === spot.x && Y[cell] === spot.y)).toBe(true);
+  expect(Math.hypot(spot.x, spot.y)).toBeLessThan(5.3);
+  // An island far away does not pull it into the sea.
+  expect(spotOf([...pair, at(20, 0)], 0.7)).toEqual(spotOf(pair, 0.7));
+});
+
+test("a symbol grows with its region, up to a limit", () => {
+  const widths = [1, 2, 5, 20, 100, 1000, 10_000].map((count) => symbolWidth(count, 17));
+  expect(widths).toEqual([...widths].sort((a, b) => a - b));
+  expect(widths[0]).toBeCloseTo(0.6 * 17);
+  expect(widths.at(-1)).toBe(64);
+});
