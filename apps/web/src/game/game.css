@@ -481,6 +481,10 @@ button, .game > :is(header, nav), .ranks, .world, .legend { -webkit-user-select:
 .sheet::backdrop { animation: appear 320ms; opacity: calc(1 - var(--pulled, 0)); transition: opacity 120ms; }
 .sheet:focus-visible { outline: none; }
 .sheet.still, .sheet.still::backdrop { animation: none; }
+/* It opened from the new finds, whose dark ground stays. It grows out of its card and shrinks back into it, see over.ts. */
+.over { transform-origin: 50% 0; }
+.over::backdrop { background: none; }
+.returning { pointer-events: none; }
 .sheet.leaving { animation: sink 200ms ease-in forwards; pointer-events: none; }
 .sheet.leaving::backdrop { animation: fade 200ms forwards; }
 @keyframes rise { from { translate: 0 100%; } }

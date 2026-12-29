@@ -1,6 +1,8 @@
 import type { Tier } from "@umwelt/game-core";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { commonName, isSpecies, lineage, shortName, tierOf } from "../data/country";
+import { defaultPhoto } from "../data/defaultPhoto";
+import { sizedUrl } from "../data/photos";
 import { SpeciesIcon } from "../hex/SpeciesIcon";
 import { Emblem } from "../hex/Emblem";
 import { metalInk } from "../hex/frame";
@@ -16,24 +18,23 @@ const STEP_MS = 340;
 const MOST_TABS = 12;
 
 /** Where the player is in the deck. */
-export interface RevealPlace {
+interface RevealPlace {
   open: number;
   /** Cards that have played or were left before. Their picture shows, and they do not play again. */
   seen: ReadonlySet<number>;
 }
 
 /** The page of new finds, whether they come from iNaturalist or from practice. Each species is a card in a stack, and a row of hexagons shows them all. */
-export function Reveal({ news, start, viewOf, onSpecies, onClose }: {
+export function Reveal({ news, covered, viewOf, onSpecies, onClose }: {
   news: readonly NewFind[];
-  /** Where to go on after a look at the card of a species. */
-  start?: RevealPlace | undefined;
+  /** Whether the card of a species that was opened from here lies on it. */
+  covered: boolean;
   viewOf: ViewOf;
-  /** Opens the card of a species. `place` leads back to here. */
-  onSpecies: (species: number, place: RevealPlace) => void;
+  onSpecies: (species: number) => void;
   onClose: () => void;
 }) {
   const { country, language, t, inkOf } = useApp();
-  const [{ open, seen }, setPlace] = useState<RevealPlace>(start ?? { open: 0, seen: new Set() });
+  const [{ open, seen }, setPlace] = useState<RevealPlace>({ open: 0, seen: new Set() });
   const strip = useRef<HTMLDivElement>(null);
   const cards = news.slice(0, MOST_TABS);
   const others = news.slice(MOST_TABS);
@@ -53,6 +54,7 @@ export function Reveal({ news, start, viewOf, onSpecies, onClose }: {
   }, [open]);
   // The arrow keys turn the cards wherever the focus is. In the row of hexagons it follows. After the last card comes the first.
   useEffect(() => {
+    if (covered) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.key !== "ArrowRight" && event.key !== "ArrowLeft") || event.altKey || event.ctrlKey || event.metaKey || tabs === 1) return;
       event.preventDefault();
@@ -64,7 +66,7 @@ export function Reveal({ news, start, viewOf, onSpecies, onClose }: {
     };
     addEventListener("keydown", onKeyDown);
     return () => removeEventListener("keydown", onKeyDown);
-  }, [open, tabs, deck.go, deck.send]);
+  }, [open, tabs, covered, deck.go, deck.send]);
 
   const tabProps = (tab: number) => ({
     type: "button" as const, role: "tab", id: `new-${tab}`, "aria-selected": tab === open, "aria-controls": `find-${tab}`, tabIndex: tab === open ? 0 : -1,
@@ -88,8 +90,11 @@ export function Reveal({ news, start, viewOf, onSpecies, onClose }: {
       )}
       <div ref={deck.stack} className="deck">
         {cards.map((find, tab) => (
-          <div key={find.taxon} className="find-card" {...panelProps(tab)} style={looksOf(rarityOf(find.taxon), inkOf(find.taxon))}>
-            <Card find={find} active={tab === open} known={seen.has(tab)} alone={tabs === 1} viewOf={viewOf} onPlayed={onPlayed} onSpecies={() => onSpecies(find.taxon, { open, seen: new Set([...seen, open]) })} />
+          <div key={find.taxon} className="find-card" data-top={tab === open || undefined} {...panelProps(tab)} style={looksOf(rarityOf(find.taxon), inkOf(find.taxon))}>
+            <Card find={find} active={tab === open} known={seen.has(tab)} alone={tabs === 1} viewOf={viewOf} onPlayed={onPlayed} onSpecies={() => {
+                  onPlayed();
+                  onSpecies(find.taxon);
+                }} />
             <span className="shade" />
           </div>
         ))}
@@ -174,6 +179,10 @@ function Card({ find: { taxon, finds, opened }, active, known, alone, viewOf, on
     if (done && active && !known) onPlayed();
   }, [done, active, known, onPlayed]);
   const share = Math.min(1, step / path.length);
+  // The card of the species shows this photo at once, instead of a moment after it has opened.
+  useEffect(() => {
+    if (active) defaultPhoto(taxa.id[taxon]!).then((photo) => photo && (new Image().src = sizedUrl(photo.url, "medium")), () => {});
+  }, [active, taxon, taxa]);
   // A card comes round again with its picture in sight. It scrolls back while it is on its way to the bottom.
   const story = useRef<HTMLDivElement>(null);
   useEffect(() => {
