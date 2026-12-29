@@ -60,6 +60,13 @@ small { font-size: 14px; color: var(--soft); }
 .emblem { display: block; }
 
 .game { padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) calc(76px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); max-width: 1180px; margin: auto; }
+/* On an iPad the strip above was not enough. There it is a real bar that also takes taps, and the page starts below it. */
+@supports (-webkit-touch-callout: none) {
+  @media (min-width: 600px) {
+    .status-strip { height: calc(11px + env(safe-area-inset-top)); -webkit-background-clip: border-box; background-clip: border-box; pointer-events: auto; }
+    .game { padding-top: calc(5px + env(safe-area-inset-top)); }
+  }
+}
 .game > header { display: flex; align-items: center; gap: 4px; min-height: 56px; }
 h1 { display: flex; align-items: center; gap: 10px; margin-right: auto; line-height: 1; }
 .beta { padding: 4px 11px; background: var(--ink); color: #fff; font-size: 12px; font-weight: 700; clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 50%, calc(100% - 7px) 100%, 7px 100%, 0 50%); }
