@@ -1,4 +1,4 @@
-# 21. One zoom through all levels
+# 22. One zoom through all levels
 
 Date: 2026-12-29
 
