@@ -10,9 +10,11 @@ import { Sheet } from "./Sheet";
 import type { Game } from "./useGame";
 
 /** One species in the frame of its rarity in Central Europe: photos, the player's observations, rarity on both levels and its lineage. */
-export function SpeciesCard({ species, game, onMap, onGroup, onClose }: {
+export function SpeciesCard({ species, game, returns, onMap, onGroup, onClose }: {
   species: number;
   game: Game;
+  /** See Sheet. */
+  returns?: boolean | undefined;
   /** Shows where the species lies on the map. */
   onMap: (species: number) => void;
   onGroup: (taxon: number) => void;
@@ -32,7 +34,7 @@ export function SpeciesCard({ species, game, onMap, onGroup, onClose }: {
   const tier = tierOf(game.viewOf(country.file.country.id), species);
   const days = own.flatMap(({ on }) => on ?? []).sort();
   return (
-    <Sheet label={name} frame={tier} onClose={onClose}>
+    <Sheet label={name} frame={tier} returns={returns} onClose={onClose}>
       <Gallery species={species} own={own} game={game} />
       <h2>{name}</h2>
       <p className="names">

@@ -2,12 +2,26 @@ import type { Tier } from "@umwelt/game-core";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { useApp } from "../ui/app";
 import { CardFrame } from "./CardFrame";
+import { Over } from "./over";
 import { swipeDown } from "./swipeDown";
 
-/** Slides the panel around an element out of sight and then closes it. */
-export async function closeSheet(inside: Element) {
+/** The panels that opened from the new finds. */
+const overs = new WeakMap<Element, Over>();
+
+/** Slides the panel around an element out of sight and then closes it. One from the new finds shrinks back into them, unless the way leads `elsewhere`. */
+export async function closeSheet(inside: Element, elsewhere = false) {
   const dialog = inside.closest("dialog");
-  if (!dialog) return;
+  if (!dialog || dialog.classList.contains("returning")) return;
+  const over = overs.get(dialog);
+  if (over?.returns && !elsewhere) {
+    dialog.classList.add("returning");
+    await over.back();
+    if (dialog.isConnected) dialog.close();
+    return;
+  }
+  // The new finds go at once if the way leads elsewhere, and their dark ground with them.
+  if (elsewhere) dialog.classList.remove("over");
+  else over?.end();
   dialog.classList.add("leaving");
   // Without motion there is nothing to wait for. An animation that is cut short must not keep the panel open.
   await Promise.allSettled(dialog.getAnimations().map(({ finished }) => finished));
@@ -19,11 +33,13 @@ export async function closeSheet(inside: Element) {
 let replacing = false;
 
 /** A panel over the game. Escape, the close button and a tap outside close it, and so does pulling it down with a finger. */
-export function Sheet({ label, className = "", frame, onClose, children }: {
+export function Sheet({ label, className = "", frame, returns, onClose, children }: {
   label: string;
   className?: string;
   /** A frame for the rarity of what the panel shows. */
   frame?: Tier;
+  /** Set if the panel opened from the new finds: whether closing it leads back to them. */
+  returns?: boolean | undefined;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -31,13 +47,17 @@ export function Sheet({ label, className = "", frame, onClose, children }: {
   const dialog = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const panel = dialog.current!;
+    const over = returns === undefined ? undefined : new Over(panel, returns);
+    if (over) overs.set(panel, over);
     if (!panel.open) {
-      panel.classList.toggle("still", replacing);
+      panel.classList.toggle("still", replacing || over !== undefined);
+      panel.classList.toggle("over", over !== undefined);
       panel.showModal();
       // The focus would otherwise go to the close button and mark it.
       panel.focus({ preventScroll: true });
+      if (!replacing) over?.open();
     }
-    const stop = swipeDown(panel, () => void closeSheet(panel));
+    const stop = swipeDown(panel, () => void closeSheet(panel), over);
     return () => {
       stop();
       replacing = true;

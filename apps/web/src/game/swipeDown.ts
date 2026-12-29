@@ -1,3 +1,4 @@
+import type { Over } from "./over";
 import { listen } from "./touches";
 
 /** A panel closes if it was pulled down by this share of its height or by this many pixels, or thrown with this many pixels per millisecond. */
@@ -21,9 +22,9 @@ export const closes = (way: number, height: number, speed: number) => (speed > F
 
 /**
  * Lets a finger pull a panel down once it is scrolled to its top. The panel follows, and closes or springs back.
- * Returns how to stop that.
+ * `over` moves what lies below it along. Returns how to stop that.
  */
-export function swipeDown(panel: HTMLElement, close: () => void): () => void {
+export function swipeDown(panel: HTMLElement, close: () => void, over?: Pick<Over, "pull" | "settle">): () => void {
   /** Null while no finger is on the panel. `pulls` is unknown until it has moved. */
   let touch: { x: number; pulls?: boolean; trail: { y: number; at: number }[] } | null = null;
   let pulled = 0;
@@ -33,6 +34,7 @@ export function swipeDown(panel: HTMLElement, close: () => void): () => void {
     panel.style.translate = to > 0 ? `0 ${to}px` : "";
     panel.style.setProperty("--at", `${to}px`);
     panel.style.setProperty("--pulled", String(Math.min(1, to / panel.offsetHeight)));
+    if (to > 0) over?.pull(to);
   };
   const release = (way: number, speed: number) => {
     if (closes(way, panel.offsetHeight, speed)) {
@@ -45,6 +47,7 @@ export function swipeDown(panel: HTMLElement, close: () => void): () => void {
       panel.animate([{ translate: `0 ${pulled}px` }, { translate: "0 0" }], { duration: BACK_MS, easing: "cubic-bezier(0.2, 0.9, 0.3, 1)" });
     }
     pull(0);
+    over?.settle();
     panel.style.willChange = "";
   };
 
@@ -54,7 +57,7 @@ export function swipeDown(panel: HTMLElement, close: () => void): () => void {
     touch = null;
     const [finger] = event.touches;
     const { top } = panel.getBoundingClientRect();
-    if (event.touches.length > 1 || !finger || finger.clientY < top || panel.classList.contains("leaving")) return;
+    if (event.touches.length > 1 || !finger || finger.clientY < top || panel.matches(".leaving, .returning")) return;
     touch = { x: finger.clientX, trail: [{ y: finger.clientY, at: event.timeStamp }] };
   };
   const onMove = (event: TouchEvent) => {
@@ -68,7 +71,7 @@ export function swipeDown(panel: HTMLElement, close: () => void): () => void {
       touch.pulls = down > Math.abs(right) && event.cancelable && atTop(event.target as Element, panel);
     }
     if (!touch.pulls) return;
-    panel.style.willChange = "translate";
+    panel.style.willChange = "translate, scale";
     event.preventDefault();
     touch.trail.push({ y: finger.clientY, at: event.timeStamp });
     pull(Math.max(0, down - SLACK));

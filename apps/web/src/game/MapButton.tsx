@@ -6,7 +6,7 @@ export function MapButton({ onClick }: { onClick: () => void }) {
   const { t } = useApp();
   const go = (button: Element) => {
     onClick();
-    void closeSheet(button);
+    void closeSheet(button, true);
   };
   return (
     <button type="button" className="quiet to-map" onClick={(event) => go(event.currentTarget)}>

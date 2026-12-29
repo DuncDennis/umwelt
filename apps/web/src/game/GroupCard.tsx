@@ -24,9 +24,11 @@ export function GroupTeaser({ taxon, view, onOpen }: { taxon: number; view: Area
 }
 
 /** What an unlocked group is, and what its rank means. Locked groups have no such card, because they stay a secret. */
-export function GroupCard({ taxon, game, onMap, onGroup, onClose }: {
+export function GroupCard({ taxon, game, returns, onMap, onGroup, onClose }: {
   taxon: number;
   game: Game;
+  /** See Sheet. */
+  returns?: boolean | undefined;
   /** Shows the group on the map. */
   onMap: (taxon: number) => void;
   onGroup: (taxon: number) => void;
@@ -41,7 +43,7 @@ export function GroupCard({ taxon, game, onMap, onGroup, onClose }: {
   const found = texts && texts !== "failed" ? textFor(country, texts, taxon) : null;
   const whole = game.viewOf(country.file.country.id);
   return (
-    <Sheet label={name} className="group-card" onClose={onClose}>
+    <Sheet label={name} className="group-card" returns={returns} onClose={onClose}>
       <div className="group-icon"><Emblem taxon={taxon} fine /></div>
       <h2>{shortName(name, language)}</h2>
       <p className="names">

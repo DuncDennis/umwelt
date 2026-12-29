@@ -22,7 +22,7 @@ import { InstallSheet } from "./InstallSheet";
 import { Legal } from "./Legal";
 import { LifeCard } from "./LifeCard";
 import { LockedCard } from "./LockedCard";
-import { Reveal, type RevealPlace } from "./Reveal";
+import { Reveal } from "./Reveal";
 import { SpeciesCard } from "./SpeciesCard";
 import { loadAccounts, sameLogin, type Account } from "./accounts";
 import type { NewFind, Order } from "./finds";
@@ -63,7 +63,6 @@ type Panel =
 interface RevealPanel {
   kind: "reveal";
   news: NewFind[];
-  start?: RevealPlace | undefined;
 }
 
 const fromOf = (panel: Panel | null) => (panel?.kind === "species" || panel?.kind === "group" ? panel.from : undefined);
@@ -136,11 +135,14 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
     setPanel(null);
     toWorld();
   };
+  /** The new finds stay open below a card that was opened from them. */
+  const finds = panel?.kind === "reveal" ? panel : fromOf(panel);
+  const returns = finds && finds.news.length > 1;
   /** Closes a card. With several new finds, one that was opened from there leads back to them. */
   const leaveCard = () => {
     const from = fromOf(panel);
     if (!from) close();
-    else if (from.news.length > 1) setPanel(from);
+    else if (returns) setPanel(from);
     else endReveal();
   };
   /** What a card asked to light up on the map. It is a new object each time, so that asking again lights it up again. */
@@ -249,12 +251,12 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
         />
       )}
       {panel?.kind === "legal" && <Legal onClose={close} />}
-      {panel?.kind === "reveal" && (
+      {finds && (
         <Reveal
-          news={panel.news}
-          start={panel.start}
+          news={finds.news}
+          covered={panel !== finds}
           viewOf={viewOf}
-          onSpecies={(species, start) => setPanel({ kind: "species", species, from: { ...panel, start } })}
+          onSpecies={(species) => setPanel({ kind: "species", species, from: finds })}
           onClose={endReveal}
         />
       )}
@@ -271,13 +273,14 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
           key={panel.species}
           species={panel.species}
           game={game}
+          returns={returns}
           onMap={showOnMap}
           onGroup={openGroup}
           onClose={leaveCard}
         />
       )}
       {panel?.kind === "group" && unlocked.has(panel.taxon) && (
-        <GroupCard key={panel.taxon} taxon={panel.taxon} game={game} onMap={showOnMap} onGroup={openGroup} onClose={leaveCard} />
+        <GroupCard key={panel.taxon} taxon={panel.taxon} game={game} returns={returns} onMap={showOnMap} onGroup={openGroup} onClose={leaveCard} />
       )}
       {panel?.kind === "locked" && <LockedCard taxon={panel.taxon} game={game} onClose={close} />}
     </AppContext>
