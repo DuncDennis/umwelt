@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { commonName } from "../data/country";
 import { defaultPhoto } from "../data/defaultPhoto";
-import { creditText, photoCredit, photoUrl, sizedUrl, type OnlinePhoto } from "../data/photos";
+import { creditText, mayAdapt, photoCredit, photoUrl, sizedUrl, type OnlinePhoto } from "../data/photos";
 import { DarkHex } from "../hex/DarkHex";
 import { SpeciesIcon } from "../hex/SpeciesIcon";
 import { ONLINE } from "../host";
@@ -17,7 +17,7 @@ interface Slide {
 
 /** Photos of a species to swipe through: the default one of iNaturalist first, then the player's own. */
 export function Gallery({ species, own, game }: { species: number; own: readonly SavedFind[]; game: Game }) {
-  const { country, photos, language, t } = useApp();
+  const { country, photos, inkOf, language, t } = useApp();
   const strip = useRef<HTMLUListElement>(null);
   const [at, setAt] = useState(0);
   const [main, setMain] = useState<OnlinePhoto | null>(null);
@@ -48,7 +48,7 @@ export function Gallery({ species, own, game }: { species: number; own: readonly
   };
 
   return (
-    <section className="gallery" aria-label={t.card.pictures}>
+    <section className="gallery" aria-label={t.card.pictures} style={{ "--land": inkOf(species) } as CSSProperties}>
       <ul
         ref={strip}
         tabIndex={0}
@@ -58,13 +58,13 @@ export function Gallery({ species, own, game }: { species: number; own: readonly
         <li>
           <div className="stage">
             {!ONLINE && (own.length > 0 ? <SpeciesIcon species={species} label={name} /> : <DarkHex taxon={species} />)}
-            {ONLINE && main && <img src={sizedUrl(main.url, "medium")} alt={name} />}
+            {ONLINE && main && <img className={lookOf(main)} src={sizedUrl(main.url, "medium")} alt={name} />}
           </div>
           <p><b>{t.card.defaultPhoto}</b>{main && <PhotoCredit photo={main} />}</p>
         </li>
         {slides.map(({ title, photo }) => (
           <li key={photo.url}>
-            <div className="stage"><img src={sizedUrl(photo.url, "medium")} alt={`${name}, ${title}`} loading="lazy" decoding="async" /></div>
+            <div className="stage"><img className={lookOf(photo)} src={sizedUrl(photo.url, "medium")} alt={`${name}, ${title}`} loading="lazy" decoding="async" /></div>
             <p><b>{title}</b><PhotoCredit photo={photo} /></p>
           </li>
         ))}
@@ -83,6 +83,9 @@ export function Gallery({ species, own, game }: { species: number; own: readonly
     </section>
   );
 }
+
+/** The edges of a photo fade into the colour that the species has on the map. A photo that may not be changed lies on that colour as it is. */
+const lookOf = (photo: OnlinePhoto) => (mayAdapt(photo) ? "fading" : "whole");
 
 function PhotoCredit({ photo }: { photo: OnlinePhoto }) {
   const { t } = useApp();

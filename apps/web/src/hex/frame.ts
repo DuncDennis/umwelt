@@ -29,7 +29,7 @@ export const litAt = (angle: number) => Math.cos(angle + (Math.PI * 2) / 3);
 export const insideFrame = (radius: number) => 1 - Math.max(0.115, Math.min(0.17, 5 / radius));
 
 type Context = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
-type Point = readonly [x: number, y: number];
+export type Point = readonly [x: number, y: number];
 
 /** The corner of a hexagon. A `flat` one has a side at the top, and any other one a corner. */
 export function cornerAt(radius: number, corner: number, flat: boolean): Point {
@@ -55,55 +55,80 @@ function chance(...seeds: [number, number, number]): number {
   return value - Math.floor(value);
 }
 
+/** A side of a hexagon is this many times as long as its frame is wide. Longer bars repeat the glints and stars after that. */
+const REPEAT = 8;
+
 /**
- * Draws the frame for a rarity: a bar of bronze, silver, gold, diamond or night sky, with a ridge along its middle.
- * `pixel` is the size of a CSS pixel. What the frame holds stays in sight.
+ * Draws a frame between two outlines with the same number of corners, both clockwise: a bar of bronze, silver, gold,
+ * diamond or night sky, with a ridge along its middle. `pixel` is the size of a CSS pixel. What the frame holds stays in
+ * sight.
  */
-export function drawFrame(context: Context, tier: Tier, x: number, y: number, radius: number, flat: boolean, pixel: number) {
-  const inner = radius * insideFrame(radius / pixel);
-  const outer = radius - pixel / 2;
-  const width = outer - inner;
-  const ridge = inner + width / 2;
-  const area = (points: readonly Point[]) => {
-    context.beginPath();
-    points.forEach(([dx, dy], i) => (i === 0 ? context.moveTo(x + dx, y + dy) : context.lineTo(x + dx, y + dy)));
+export function drawBar(context: Context, tier: Tier, outer: readonly Point[], inner: readonly Point[], pixel: number) {
+  const ridge = outer.map((corner, i) => between(corner, inner[i]!, 0.5));
+  const trace = (points: readonly Point[]) => {
+    points.forEach(([x, y], i) => (i === 0 ? context.moveTo(x, y) : context.lineTo(x, y)));
     context.closePath();
   };
+  const area = (points: readonly Point[]) => {
+    context.beginPath();
+    trace(points);
+  };
   context.lineJoin = "miter";
+  const sides = outer.map((from, side) => {
+    const to = outer[(side + 1) % outer.length]!;
+    const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
+    const [ix, iy] = inner[side]!;
+    const length = Math.hypot(dx, dy);
+    const width = Math.abs((ix - from[0]) * dy - (iy - from[1]) * dx) / length;
+    return { facing: Math.atan2(-dx, dy), width, pieces: Math.max(1, Math.round(length / width / REPEAT)) };
+  });
+  const along = (points: readonly Point[], side: number, share: number) => between(points[side]!, points[(side + 1) % points.length]!, share);
   // The outer slope faces outwards, and the inner one the other way.
-  for (const [from, to, facing] of [[outer, ridge, 1], [ridge, inner, -1]] as const) {
-    for (let side = 0; side < 6; side++) {
-      area([cornerAt(from, side, flat), cornerAt(from, side + 1, flat), cornerAt(to, side + 1, flat), cornerAt(to, side, flat)]);
-      context.fillStyle = context.strokeStyle = metalInk(tier, facing * litAt((Math.PI / 3) * (side + 0.5) + (flat ? 0 : Math.PI / 6)));
+  for (const [from, to, way] of [[outer, ridge, 1], [ridge, inner, -1]] as const) {
+    sides.forEach(({ facing }, side) => {
+      area([along(from, side, 0), along(from, side, 1), along(to, side, 1), along(to, side, 0)]);
+      context.fillStyle = context.strokeStyle = metalInk(tier, way * litAt(facing));
       context.fill();
       // Closes the hairline between two surfaces.
       context.lineWidth = pixel / 4;
       context.stroke();
-    }
+    });
   }
-  for (let side = 0; side < 6; side++) {
-    if (tier === "epic") {
-      const [out, into] = [outer, inner].map((at) => (share: number) => between(cornerAt(at, side, flat), cornerAt(at, side + 1, flat), share)) as [(share: number) => Point, (share: number) => Point];
-      for (const [start, wide, strength] of GLINTS) {
-        area([out(start), out(start + wide), into(start + wide - 0.09), into(start - 0.09)]);
-        context.fillStyle = `rgb(255 255 255 / ${strength})`;
-        context.fill();
+  sides.forEach(({ width, pieces }, side) => {
+    for (let piece = 0; piece < pieces; piece++) {
+      if (tier === "epic") {
+        for (const [start, wide, strength] of GLINTS) {
+          const at = (points: readonly Point[], share: number) => along(points, side, (piece + share) / pieces);
+          area([at(outer, start), at(outer, start + wide), at(inner, start + wide - 0.09), at(inner, start - 0.09)]);
+          context.fillStyle = `rgb(255 255 255 / ${strength})`;
+          context.fill();
+        }
+      }
+      if (tier === "legendary") {
+        for (let i = 0; i < 3; i++) {
+          const star = piece * 3 + i;
+          const share = (star + 0.2 + 0.6 * chance(side, star, 1)) / (3 * pieces);
+          const [x, y] = between(along(inner, side, share), along(outer, side, share), 0.28 + 0.44 * chance(side, star, 2));
+          drawStar(context, x, y, width * (0.37 + 0.35 * chance(side, star, 3)), Math.floor(chance(side, star, 4) * STARS.length));
+        }
       }
     }
-    if (tier === "legendary") {
-      for (let star = 0; star < 3; star++) {
-        const at = inner + width * (0.28 + 0.44 * chance(side, star, 2));
-        const [dx, dy] = between(cornerAt(at, side, flat), cornerAt(at, side + 1, flat), (star + 0.2 + 0.6 * chance(side, star, 1)) / 3);
-        drawStar(context, x + dx, y + dy, width * (0.32 + 0.3 * chance(side, star, 3)), Math.floor(chance(side, star, 4) * STARS.length));
-      }
-    }
-  }
+  });
   context.beginPath();
-  hexagon(context, x, y, outer, flat);
-  hexagon(context, x, y, inner, flat);
+  trace(outer);
+  trace(inner);
   context.strokeStyle = FRAME_EDGE;
   context.lineWidth = pixel;
   context.stroke();
+}
+
+/** Draws the frame of a hexagon. `pixel` is the size of a CSS pixel. */
+export function drawFrame(context: Context, tier: Tier, x: number, y: number, radius: number, flat: boolean, pixel: number) {
+  const corners = (size: number) => [0, 1, 2, 3, 4, 5].map((corner): Point => {
+    const [dx, dy] = cornerAt(size, corner, flat);
+    return [x + dx, y + dy];
+  });
+  drawBar(context, tier, corners(radius - pixel / 2), corners(radius * insideFrame(radius / pixel)), pixel);
 }
 
 function drawStar(context: Context, x: number, y: number, size: number, ink: number) {
