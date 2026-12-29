@@ -15,7 +15,7 @@ import { Names, Signpost } from "./Names";
 import { outlineOf } from "./outline";
 import { branchNear, branchToward, pickPictures } from "./pick";
 import { sceneOf } from "./scene";
-import { tapOn } from "./tap";
+import { isPair, tapOn, type Tap } from "./tap";
 import type { Shot } from "./transition";
 import { usePictures } from "./usePictures";
 
@@ -59,7 +59,9 @@ const FINGER = 14;
 /** Names fade over so much of a zoom, in levels of a factor e. They cannot move with the map for long, because they keep their size. */
 const NAMES_FADE = 0.35;
 /** Finished drawings that are kept, so that going back and forth does not draw them again. */
-const KEPT = 4;
+const KEPT = 6;
+/** The map behind a lit region is drawn after this many milliseconds, so that it is there when the region opens. A mouse may only pass by. */
+const AHEAD = { finger: 30, mouse: 120 };
 
 const density = () => Math.min(3, devicePixelRatio || 1);
 
@@ -163,7 +165,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
     // Pictures that have arrived need a new drawing.
   }), [country, view, layout, sightOf, unlocked, tints, averages, grounds, pictureOf, width, height, loaded]);
 
-  /** Holds the names, which move and fade with the map. */
+  /** Holds the names and the light on a region, which move and fade with the map. */
   const lettering = useRef<HTMLDivElement>(null);
   /** Moves the names without a new render, because this happens in every frame of a zoom. */
   const carryNames = (seen: Camera) => {
@@ -205,10 +207,11 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
     return { left: ((x - box.left) * 2) / box.width - 1, top: ((y - box.top) * 2 - box.height) / box.width };
   };
   const begin = useEffectEvent((x: number, y: number): boolean => {
-    if (!camera || !motion.current?.ready()) return false;
+    const seen = motion.current?.view();
+    if (!seen || !motion.current!.ready()) return false;
     const { left, top } = onMap(x, y);
-    const point = { x: camera.x + left * camera.reach, y: camera.y + top * camera.reach };
-    const reach = (FINGER * 2 * camera.reach) / width;
+    const point = { x: seen.x + left * seen.reach, y: seen.y + top * seen.reach };
+    const reach = (FINGER * 2 * seen.reach) / width;
     held.current = { ...point, region: branchToward(scene.regions, point.x, point.y, reach, (branch) => insideOf(branch) !== null), to: null, zoom: 0 };
     if (pointed !== null) pointAt(null, null);
     return true;
@@ -250,7 +253,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
     const context = target.getContext("2d")!;
     context.resetTransform();
     context.clearRect(0, 0, wide, tall);
-    if (pointed === null || moving || !camera) return;
+    if (pointed === null || !camera) return;
     let outline = outlines.current.get(pointed);
     if (!outline) {
       outline = new Path2D();
@@ -264,24 +267,30 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
       outlines.current.set(pointed, outline);
     }
     drawRegion(context, density(), camera, outline);
-  }, [country, view, layout, camera, pointed, moving, width, height]);
+  }, [country, view, layout, camera, pointed, width, height]);
 
-  /** The branch of the focus under the pointer, or the one next to it when the pointer is at sea. Land outside the focus does not react. */
+  // The second tap often comes soon after the first one, and then the zoom should not have to wait for its drawing.
+  useEffect(() => {
+    const inside = pointed === null || moving || !camera ? null : insideOf(pointed);
+    if (inside === null) return;
+    const ahead = setTimeout(() => shotOf(inside), by === "finger" ? AHEAD.finger : AHEAD.mouse);
+    return () => clearTimeout(ahead);
+  }, [pointed, by, moving, camera, insideOf, shotOf]);
+
+  /** The branch of the focus under the pointer, or the one next to it when the pointer is at sea. Land outside the focus does not react. While the map moves, what counts is what the screen shows. */
   const regionAt = (event: { clientX: number; clientY: number }): number | null => {
-    if (!camera) return null;
-    const box = canvas.current!.getBoundingClientRect();
-    const scale = (2 * camera.reach) / box.width;
-    const x = camera.x + (event.clientX - box.left - box.width / 2) * scale;
-    const y = camera.y + (event.clientY - box.top - box.height / 2) * scale;
-    const { q, r } = gridAt(x, y);
+    const seen = motion.current?.view();
+    if (!seen) return null;
+    const { left, top } = onMap(event.clientX, event.clientY);
+    const { q, r } = gridAt(seen.x + left * seen.reach, seen.y + top * seen.reach);
     const start = cellAtGrid(q, r);
     if (start < 0) return null;
-    return branchNear(layout, scene.branch, start, Math.round((FINGER * scale) / 1.6));
+    return branchNear(layout, scene.branch, start, Math.round((FINGER * 2 * seen.reach) / width / 1.6));
   };
 
   /** Where the ring goes, if the selected region needs one. */
   const ringAt = () => {
-    if (pointed === null || !by || by === "mouse" || moving || !camera || view.species[pointed] !== 1) return null;
+    if (pointed === null || !by || by === "mouse" || !camera || view.species[pointed] !== 1) return null;
     const pixels = width / 2 / camera.reach;
     const cell = layout.cellOf[speciesBelow(country, view, pointed)[0]!]!;
     return pixels < RING_BELOW ? { left: width / 2 + (X[cell]! - camera.x) * pixels, top: height / 2 + (Y[cell]! - camera.y) * pixels } : null;
@@ -296,14 +305,20 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
     pointAt(regionAt(event), "mouse");
   };
 
-  /** A click opens a region, and one outside the open group zooms out. A finger selects first, see tapOn. */
+  const lastTap = useRef<Tap | null>(null);
+  /** A click opens a region, and one outside the open group zooms out. A finger selects first, see tapOn. The map may still move. */
   const press = (event: MouseEvent) => {
     const touch = pressing.current === "touch";
-    // The second half of a double click would hit whatever the zoom brings.
-    if (moving || (!touch && event.detail > 1)) return;
-    const region = regionAt(event);
+    const place = { x: event.clientX, y: event.clientY, time: event.timeStamp };
+    const last = isPair(lastTap.current, place) ? lastTap.current : null;
+    // The second half of a double click would hit whatever the zoom brings. A finger only has to select again after a region opened.
+    if (last && (last.action === "leave" || (!touch && last.action === "open"))) return;
+    const selected = by === "finger" ? pointed : null;
+    // The map may have moved under the finger since the first of two quick taps.
+    const region = last?.action === "select" && last.region === selected ? selected : regionAt(event);
     // What the mouse is on counts as selected.
-    const action = tapOn(region, touch ? (by === "finger" ? pointed : null) : region, focus !== ROOT);
+    const action = tapOn(region, touch ? selected : region, focus !== ROOT);
+    lastTap.current = { ...place, region, action };
     if (action === "select") return pointAt(region, "finger");
     if (action === null) return;
     pointAt(null, null);
@@ -324,16 +339,18 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
         onPointerDown={(event) => (pressing.current = event.pointerType)}
         onClick={(event) => press(event.nativeEvent)}
       />
-      <canvas ref={overlay} className="overlay" />
       <div className="lettering">
-        <div ref={lettering}><Names key={focus} labels={labels} focus={focus} unlocked={unlocked} /></div>
+        <div ref={lettering}>
+          <canvas ref={overlay} className="overlay" />
+          <Names key={focus} labels={labels} focus={focus} unlocked={unlocked} />
+          {ring && (
+            <svg key={pointed} className="ring" style={ring} viewBox="-20 -20 40 40" aria-hidden="true">
+              <path d="M0-16 13.900-8V8L0 16-13.900 8V-8Z" /><path d="M0-16 13.900-8V8L0 16-13.900 8V-8Z" />
+            </svg>
+          )}
+        </div>
       </div>
-      {ring && (
-        <svg key={pointed} className="ring" style={ring} viewBox="-20 -20 40 40" aria-hidden="true">
-          <path d="M0-16 13.900-8V8L0 16-13.900 8V-8Z" /><path d="M0-16 13.900-8V8L0 16-13.900 8V-8Z" />
-        </svg>
-      )}
-      {pointed !== null && by && !moving && (
+      {pointed !== null && by && (
         <Signpost key={by} ref={by === "mouse" ? signpost : null} taxon={pointed} view={view} unlocked={unlocked} found={found} fixed={by !== "mouse"} hint={by === "finger"} />
       )}
     </div>
