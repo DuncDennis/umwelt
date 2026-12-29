@@ -113,7 +113,10 @@ h1 .hex-text { height: 25px; }
 .world .pointing { cursor: pointer; }
 .world .leaving { cursor: zoom-out; }
 .world .overlay { position: absolute; inset: 0; pointer-events: none; }
-.places { position: absolute; inset: 0; will-change: transform; overflow: hidden; pointer-events: none; animation: appear 260ms 480ms backwards; }
+/* The names move and fade with the map. The outer box cuts them off at its edge. */
+.lettering, .lettering > div, .places { position: absolute; inset: 0; pointer-events: none; }
+.lettering { overflow: hidden; }
+.lettering > div { will-change: transform, opacity; }
 .places > div {
   position: absolute; translate: -50% -50%; display: grid; justify-items: center; gap: 2px; width: clamp(76px, calc(var(--size) * 1.7), 150px);
   color: #fff; font-size: 13px; line-height: 1.1; text-align: center;

@@ -6,7 +6,7 @@ import {
   KINGDOMS, ROOT, indexCountry, isSpecies, lineage, presentChildren, settle, speciesBelow, viewArea, type CountryFile,
 } from "../data/country";
 import { labOf, type Rgb } from "../hex/color";
-import { around, between, covers, frame } from "./camera";
+import { around, between, covers, distance, drifted, driftOf, frame, keepInside } from "./camera";
 import { STEPS, X, Y } from "./grid";
 import { labelsOf, spotsOf } from "./labels";
 import { around as nearby, layoutOf } from "./layout";
@@ -15,7 +15,7 @@ import { outlineOf } from "./outline";
 import { planWorld, type Relatives, type Tree } from "./plan";
 import { sceneOf } from "./scene";
 import tree from "./tree.json?raw";
-import { branchNear, pickPictures } from "./pick";
+import { branchNear, branchToward, pickPictures } from "./pick";
 
 const country = indexCountry(JSON.parse(raw) as CountryFile, KINGDOMS);
 const view = viewArea(country, country.file.country.id);
@@ -195,6 +195,32 @@ test("the view around a zoom shows every step of it", () => {
   expect(covers(beetles, all, height)).toBe(false);
   const inner = { x: 32, y: -7, reach: 5 };
   expect(around(beetles, inner, height)).toEqual(beetles);
+});
+
+test("a zoom under the fingers stays on the map and can fade a jump", () => {
+  const height = 1.2;
+  const [outer, camera] = [{ x: 3, y: -5, reach: 40 }, { x: 60, y: -5, reach: 12 }];
+  const kept = keepInside(camera, outer, height);
+  expect(kept).toEqual({ x: 31, y: -5, reach: 12 });
+  expect(covers(outer, kept, height)).toBe(true);
+  expect(keepInside({ ...camera, reach: 90 }, outer, height)).toEqual(outer);
+  const back = drifted(outer, driftOf(camera, outer));
+  expect(back.x).toBeCloseTo(camera.x);
+  expect(back.y).toBeCloseTo(camera.y);
+  expect(back.reach).toBeCloseTo(camera.reach);
+  expect(distance(camera, camera)).toBe(0);
+});
+
+test("fingers zoom into the branch below them, and rather into one that opens", () => {
+  const [animals, plants, fungi] = presentChildren(country, view, ROOT) as [number, number, number];
+  const regions = [animals, plants, fungi].map((taxon) => ({ taxon, cells: cellsOf(taxon) }));
+  const cell = cellsOf(plants)[0]!;
+  const toward = (reach: number, ...open: number[]) => branchToward(regions, X[cell]!, Y[cell]!, reach, (branch) => open.includes(branch));
+  expect(toward(3, animals, plants, fungi)).toBe(plants);
+  expect(toward(3, animals)).toBe(plants);
+  expect(toward(500, animals)).toBe(animals);
+  expect(branchToward(regions, 9000, 0, 3, (branch) => branch === fungi)).toBe(fungi);
+  expect(branchToward(regions, 9000, 0, 3, () => false)).toBeNull();
 });
 
 test("an outline goes once around an area and its lakes", () => {

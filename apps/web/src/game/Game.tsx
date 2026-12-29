@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ComponentProps } from "react";
-import { ROOT, commonName, isSpecies, lineage, outOf, settle, shortName, speciesTotal, type Language } from "../data/country";
+import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useState, type ComponentProps } from "react";
+import { ROOT, commonName, lineage, outOf, settle, shortName, speciesTotal, type Language } from "../data/country";
 import { useCountry, type Loaded } from "../data/load";
 import { prepareDefaultPhotos } from "../data/defaultPhoto";
 import { ONLINE } from "../host";
@@ -129,15 +129,23 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
   };
   const layout = useMemo(() => layoutOf(country, plan), [country, plan]);
   const up = outOf(country, whole, focus);
+  /** The list of finds can be long. It follows a moment later, so that it does not hold up the start of a zoom. */
+  const listed = useDeferredValue(focus);
+  /** The group that fills the map after a branch was opened, or null for a branch that shows a card instead. */
+  const insideOf = useCallback(
+    (branch: number) => (unlocked.has(branch) && whole.species[branch] !== 1 ? settle(country, whole, branch, (inner) => unlocked.has(inner)) : null),
+    [country, whole, unlocked],
+  );
   /** Zooms into an unlocked group. A species, or a group with a single one, opens a card instead. */
   const open = useCallback((branch: number) => {
+    const inside = insideOf(branch);
+    if (inside !== null) return setFocus(inside);
     if (!unlocked.has(branch)) return setPanel({ kind: "locked", taxon: branch });
-    const taxon = whole.species[branch] === 1 ? whole.best[branch]! : branch;
+    const taxon = whole.best[branch]!;
     // The only species may still be unknown, while its groups are not.
     if (!unlocked.has(taxon)) openGroup(lineage(country, taxon).findLast((step) => unlocked.has(step))!);
-    else if (isSpecies(country, taxon)) openSpecies(taxon);
-    else setFocus(settle(country, whole, taxon, (inner) => unlocked.has(inner)));
-  }, [country, whole, unlocked, openSpecies, openGroup]);
+    else openSpecies(taxon);
+  }, [country, whole, unlocked, insideOf, openSpecies, openGroup]);
 
   return (
     <AppContext value={app}>
@@ -172,7 +180,7 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
             </div>
           </div>
           <section className="view" aria-label={t.game.tree}>
-            <Explorer view={whole} layout={layout} focus={focus} unlocked={seen} found={found} sought={sought} onOpen={open} onOut={() => up !== null && setFocus(up)} />
+            <Explorer view={whole} layout={layout} focus={focus} unlocked={seen} found={found} sought={sought} onOpen={open} onOut={() => up !== null && setFocus(up)} insideOf={insideOf} outside={up} />
             <GroupTeaser taxon={focus} view={whole} onOpen={() => openGroup(focus)} />
             <Legend />
           </section>
@@ -183,7 +191,7 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
                 <a href="#add" aria-current={tab === "add" ? "page" : undefined}>{t.game.tabs.add}</a>
               </nav>
             )}
-            {tab !== "add" && <FindList key={focus} game={game} view={whole} focus={focus} onOpen={open} />}
+            {tab !== "add" && <FindList key={listed} game={game} view={whole} focus={listed} onOpen={open} />}
             {/* It stays while hidden, so that a look at the map does not lose what was picked. */}
             {practising && <AddFinds game={game} hidden={tab !== "add"} />}
           </div>

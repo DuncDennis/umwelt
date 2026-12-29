@@ -1,20 +1,22 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { ROOT, lineage, speciesBelow, tierOf, type AreaView } from "../data/country";
 import { frameTiles } from "../hex/FacetPhoto";
 import { cellOf as gridAt } from "../hex/grid";
 import { useApp } from "../ui/app";
-import { frame, type Camera } from "./camera";
+import { distance, frame, type Camera } from "./camera";
 import { drawRegion, drawWorld } from "./draw";
 import { X, Y, cellAtGrid } from "./grid";
+import { watchHands } from "./hands";
 import { labelsOf, spotsOf } from "./labels";
 import type { Layout } from "./layout";
 import { OUTSIDE, averagesOf, darknessOf, glowOf, groundsOf, isNamed, patchesOf, regionsOf, tintsOf } from "./light";
+import { mover } from "./motion";
 import { Names, Signpost } from "./Names";
 import { outlineOf } from "./outline";
-import { branchNear, pickPictures } from "./pick";
+import { branchNear, branchToward, pickPictures } from "./pick";
 import { sceneOf } from "./scene";
 import { tapOn } from "./tap";
-import { transition, type Shot } from "./transition";
+import type { Shot } from "./transition";
 import { usePictures } from "./usePictures";
 
 interface Props {
@@ -35,6 +37,10 @@ interface Props {
   onOpen: (taxon: number) => void;
   /** Zooms out one level, after a click outside the open group. */
   onOut: () => void;
+  /** The group that fills the map after a region was opened, or null if that shows a card. */
+  insideOf: (taxon: number) => number | null;
+  /** The group that fills the map after zooming out, or null for all life. */
+  outside: number | null;
 }
 
 /** A card points at the species that it asked to show. For a finger that counts as its first tap. */
@@ -50,16 +56,20 @@ const RING = 2.6;
 const RING_BELOW = 14;
 /** Small islands can be hit from this many pixels away. */
 const FINGER = 14;
+/** Names fade over so much of a zoom, in levels of a factor e. They cannot move with the map for long, because they keep their size. */
+const NAMES_FADE = 0.35;
+/** Finished drawings that are kept, so that going back and forth does not draw them again. */
+const KEPT = 4;
 
 const density = () => Math.min(3, devicePixelRatio || 1);
 
 /** The tree of life as a world. Every hexagon of land is one species, and every group is one region. */
-export function World({ view, layout, focus, unlocked, found, pointed, onPoint, sought, onOpen, onOut }: Props) {
+export function World({ view, layout, focus, unlocked, found, pointed, onPoint, sought, onOpen, onOut, insideOf, outside }: Props) {
   const { country } = useApp();
   const canvas = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
   const [{ width, height }, setSize] = useState({ width: 0, height: 0 });
-  const shown = useRef<Shot | null>(null);
+  const motion = useRef<ReturnType<typeof mover> | null>(null);
   const [moving, setMoving] = useState(false);
   const { pictureOf, loaded } = usePictures(moving);
   /** What points at the region on the map. Null when a button below the map lights it up. */
@@ -98,19 +108,22 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
 
   const tints = useMemo(() => tintsOf(country, view, layout), [country, view, layout]);
   const averages = useMemo(() => averagesOf(country, layout, tints), [country, layout, tints]);
-  const regions = useMemo(() => regionsOf(country, focus), [country, focus]);
-  const glow = useMemo(() => glowOf(country, regions, unlocked), [country, regions, unlocked]);
-  const patches = useMemo(() => patchesOf(country, regions, unlocked), [country, regions, unlocked]);
   const grounds = useMemo(() => groundsOf(country), [country]);
 
-  /** Once families are the regions on the map, finds show their picture. Higher up they are white dots. */
-  const pictured = focus !== ROOT && country.file.taxa.rank[focus]! >= country.file.ranks.indexOf("order");
-
-  const scene = useMemo(() => sceneOf(country, view, layout, focus), [country, view, layout, focus]);
-  const camera = useMemo(
-    () => (width === 0 ? null : frame(scene.regions.flatMap(({ cells }) => cells), height / width)),
-    [scene, width, height],
-  );
+  /** How the map looks while a group is open. Zooms ask for the groups beside the open one before they open. */
+  const sightOf = useMemo(() => remember((focus: number) => {
+    const regions = regionsOf(country, focus);
+    const scene = sceneOf(country, view, layout, focus);
+    return {
+      scene,
+      camera: width === 0 ? null : frame(scene.regions.flatMap(({ cells }) => cells), height / width),
+      glow: glowOf(country, regions, unlocked),
+      patches: patchesOf(country, regions, unlocked),
+      /** Once families are the regions on the map, finds show their picture. Higher up they are white dots. */
+      pictured: focus !== ROOT && country.file.taxa.rank[focus]! >= country.file.ranks.indexOf("order"),
+    };
+  }), [country, view, layout, unlocked, width, height]);
+  const { scene, camera, glow, pictured } = sightOf(focus);
 
   useLayoutEffect(() => {
     const target = canvas.current!;
@@ -127,13 +140,11 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
     [scene, spots, layout, focus, glow, camera, width, height],
   );
 
-  useEffect(() => {
-    if (!camera) return;
-    const target = canvas.current!;
+  const shotOf = useMemo(() => remember((focus: number): Shot => {
+    const { scene, camera: own, glow, patches, pictured } = sightOf(focus);
+    const camera = own!;
     const [wide, tall] = [Math.round(width * density()), Math.round(height * density())];
-    if (target.width !== wide || target.height !== tall) [target.width, target.height] = [wide, tall];
     const pixels = width / 2 / camera.reach;
-
     const pictureSize = Math.max(1, PICTURE_FROM / pixels);
     const wanted = Math.max(LEAST_RINGS, Math.min(MOST_RINGS, Math.round((pictureSize * pixels) / RING)));
     const withPicture = pictured ? pickPictures(layout, glow, camera, height / width, pictureSize) : null;
@@ -148,22 +159,86 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
       });
       return drawing;
     };
-    const next: Shot = { canvas: drawn(camera, 1), camera, glow, around: (from) => drawn(from, 0.5) };
+    return { focus, canvas: drawn(camera, 1), camera, glow, around: (from) => drawn(from, 0.5) };
+    // Pictures that have arrived need a new drawing.
+  }), [country, view, layout, sightOf, unlocked, tints, averages, grounds, pictureOf, width, height, loaded]);
 
-    const draw = transition(target.getContext("2d")!, layout, shown.current, next);
-    shown.current = next;
+  /** Holds the names, which move and fade with the map. */
+  const lettering = useRef<HTMLDivElement>(null);
+  /** Moves the names without a new render, because this happens in every frame of a zoom. */
+  const carryNames = (seen: Camera) => {
+    if (!lettering.current || !camera) return;
+    const scale = camera.reach / seen.reach;
+    const pixels = width / 2 / seen.reach;
+    const { style } = lettering.current;
+    style.opacity = String(Math.max(0, 1 - distance(camera, seen) / NAMES_FADE));
+    style.transform = scale === 1 ? "" : `translate(${(camera.x - seen.x) * pixels}px, ${(camera.y - seen.y) * pixels}px) scale(${scale})`;
+  };
+  const onView = useEffectEvent(carryNames);
+  // The names of a new group are there at once, but it is still far away.
+  useLayoutEffect(() => {
+    const seen = motion.current?.view();
+    if (seen) carryNames(seen);
+  }, [camera]);
 
-    let started = 0;
-    let running = 0;
-    const loop = (now: number) => {
-      started ||= now;
-      const more = draw(now - started);
-      if (more) running = requestAnimationFrame(loop);
-      setMoving(more);
+  useEffect(() => {
+    const own = mover(canvas.current!.getContext("2d")!, layout, (seen) => onView(seen), setMoving);
+    motion.current = own;
+    return () => {
+      own.stop();
+      motion.current = null;
     };
-    running = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(running);
-  }, [country, view, layout, scene, camera, unlocked, glow, patches, tints, averages, grounds, pictured, pictureOf, width, height, loaded]);
+  }, [layout]);
+  useEffect(() => {
+    if (!camera) return;
+    const target = canvas.current!;
+    const [wide, tall] = [Math.round(width * density()), Math.round(height * density())];
+    if (target.width !== wide || target.height !== tall) [target.width, target.height] = [wide, tall];
+    motion.current!.show(shotOf(focus));
+  }, [shotOf, camera, focus, width, height]);
+
+  /** What two fingers or the wheel hold: a point of the world, and the region that they would zoom into. */
+  const held = useRef<{ x: number; y: number; region: number | null; to: number | null; zoom: number } | null>(null);
+  /** A place on the page as one on the map, in halves of its width from the middle. */
+  const onMap = (x: number, y: number) => {
+    const box = canvas.current!.getBoundingClientRect();
+    return { left: ((x - box.left) * 2) / box.width - 1, top: ((y - box.top) * 2 - box.height) / box.width };
+  };
+  const begin = useEffectEvent((x: number, y: number): boolean => {
+    if (!camera || !motion.current?.ready()) return false;
+    const { left, top } = onMap(x, y);
+    const point = { x: camera.x + left * camera.reach, y: camera.y + top * camera.reach };
+    const reach = (FINGER * 2 * camera.reach) / width;
+    held.current = { ...point, region: branchToward(scene.regions, point.x, point.y, reach, (branch) => insideOf(branch) !== null), to: null, zoom: 0 };
+    if (pointed !== null) pointAt(null, null);
+    return true;
+  });
+  const pull = useEffectEvent((zoom: number, x: number, y: number, stepped: boolean) => {
+    const hold = held.current;
+    if (!hold) return;
+    hold.zoom = zoom;
+    hold.to = zoom < 0 ? outside : hold.region === null ? null : insideOf(hold.region);
+    motion.current!.pull(hold.to === null ? null : shotOf(hold.to), zoom, { x: hold.x, y: hold.y, ...onMap(x, y) }, stepped);
+  });
+  const end = useEffectEvent((on: boolean, pace: number, by: "touch" | "mouse") => {
+    const hold = held.current;
+    if (!hold) return;
+    held.current = null;
+    motion.current!.release(on, hold.zoom < 0 ? -pace : pace);
+    if (!on) return;
+    if (hold.to === null) {
+      // A locked region does not open. Lighting it up tells why.
+      if (by === "touch" && hold.zoom > 0 && hold.region !== null) pointAt(hold.region, "finger");
+    } else if (hold.zoom < 0) onOut();
+    else onOpen(hold.region!);
+  });
+  const canLeave = useEffectEvent(() => outside !== null);
+  useEffect(() => watchHands(canvas.current!, {
+    begin: (x, y) => begin(x, y),
+    pull: (zoom, x, y, stepped) => pull(zoom, x, y, stepped),
+    end: (on, pace, by) => end(on, pace, by),
+    canLeave: () => canLeave(),
+  }), []);
 
   const outlines = useRef(new Map<number, Path2D>());
   useEffect(() => outlines.current.clear(), [country, view, layout]);
@@ -250,7 +325,9 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
         onClick={(event) => press(event.nativeEvent)}
       />
       <canvas ref={overlay} className="overlay" />
-      <Names key={focus} labels={labels} focus={focus} unlocked={unlocked} />
+      <div className="lettering">
+        <div ref={lettering}><Names key={focus} labels={labels} focus={focus} unlocked={unlocked} /></div>
+      </div>
       {ring && (
         <svg key={pointed} className="ring" style={ring} viewBox="-20 -20 40 40" aria-hidden="true">
           <path d="M0-16 13.900-8V8L0 16-13.900 8V-8Z" /><path d="M0-16 13.900-8V8L0 16-13.900 8V-8Z" />
@@ -261,4 +338,16 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
       )}
     </div>
   );
+}
+
+/** Works something out once for each group, and keeps the last few results. */
+function remember<T>(work: (focus: number) => T): (focus: number) => T {
+  const results = new Map<number, T>();
+  return (focus) => {
+    const result = results.has(focus) ? results.get(focus)! : work(focus);
+    results.delete(focus);
+    results.set(focus, result);
+    if (results.size > KEPT) results.delete(results.keys().next().value!);
+    return result;
+  };
 }
