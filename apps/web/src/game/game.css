@@ -347,8 +347,8 @@ h1 .hex-text { height: 25px; }
 .reveal .dot .edge { fill: #b9a3d8; }
 .reveal .dot .none { fill: #45305f; }
 /* On a dark ground, a frame of night sky needs a light line around it. */
-:is(.reveal .portrait, .branches) canvas { filter: drop-shadow(0 0 1px #b9a3d8); }
-/* One hexagon per new species. Those not opened yet only show the colour of their group. */
+:is(.reveal .portrait, .new-tabs, .branches) canvas { filter: drop-shadow(0 0 1px #b9a3d8); }
+/* One hexagon per new species. Those not opened yet only show their colour and the frame for their rarity. */
 .reveal .count { margin: 0 44px 0 0; min-height: 24px; font-weight: 600; }
 .new-tabs { position: relative; display: flex; gap: 4px; margin: 10px -20px 8px; padding: 4px 20px 8px; overflow-x: auto; }
 .new-tabs button { flex: none; display: grid; place-items: center; width: 56px; height: 62px; padding: 3px 3px 6px; border-bottom: 4px solid transparent; font-weight: 700; color: #b9a3d8; }
@@ -360,8 +360,7 @@ h1 .hex-text { height: 25px; }
   font-size: 13px; font-weight: 700; line-height: 1; color: #fff;
 }
 .portrait .times { top: 1%; right: 13%; min-width: 46px; height: 40px; clip-path: polygon(11px 0, calc(100% - 11px) 0, 100% 50%, calc(100% - 11px) 100%, 11px 100%, 0 50%); font-size: 22px; }
-/* Until the photo is there */
-.new-tabs .species-icon { background: #45305f; clip-path: polygon(25% 7%, 75% 7%, 100% 50%, 75% 93%, 25% 93%, 0 50%); }
+.new-tabs .species-icon small { display: none; }
 .new-tabs [aria-selected="true"] { border-color: #ff6a45; color: #fff; }
 .new-tabs button:focus-visible { outline-color: #fff; outline-offset: -2px; }
 .others ul:not(.unlocked) > li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid #45305f; }
@@ -383,13 +382,18 @@ h1 .hex-text { height: 25px; }
 .actions[hidden] { display: block; visibility: hidden; }
 .actions .primary { width: 100%; }
 
-/* New finds are cards side by side. The next one looks out at the edge. */
-.deck { position: relative; display: flex; gap: 10px; margin: 0 -20px; padding: 6px 28px 14px; overflow: auto hidden; scroll-snap-type: x mandatory; -webkit-user-select: none; user-select: none; }
+/* New finds are a stack of cards. What scrolls is an empty track below it, with a stop for each card. See useDeck.ts. */
+.deck { container-type: inline-size; margin: 0 -20px; padding: 6px 0 14px; overflow: auto hidden; scroll-snap-type: x mandatory; -webkit-user-select: none; user-select: none; }
 .deck:focus-visible { outline: none; }
-.deck:not(:has(> :only-child)) { cursor: grab; }
+.deck:has(.find-card + .find-card) { cursor: grab; }
 .deck:active { cursor: grabbing; }
+/* A swipe over this share of the width is one card. */
+.track { width: calc(100cqw + (var(--cards) - 1) * 45cqw); }
+.stops { display: flex; }
+.stops span { flex: none; width: 45cqw; scroll-snap-align: start; scroll-snap-stop: always; }
+.stack { position: sticky; left: 0; display: grid; width: 100cqw; padding: 0 28px; }
 .find-card {
-  --light: #7d64a0; --shade: #45305f; --glow: #45305f; --cut: 14px; flex: none; display: grid; width: 100%; padding: 2px; scroll-snap-align: center; scroll-snap-stop: always;
+  --light: #7d64a0; --shade: #45305f; --glow: #45305f; --cut: 14px; grid-area: 1 / 1; position: relative; display: grid; padding: 2px; transform-origin: 50% 35%; will-change: transform;
   background: linear-gradient(135deg, var(--light), var(--shade) 40%, var(--light) 60%, var(--shade));
 }
 .find-card, .face { clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut)); }
@@ -398,11 +402,7 @@ h1 .hex-text { height: 25px; }
 .face > :is(.branch, .result) { grid-area: 2 / 1; }
 /* A long list scrolls inside its card, so that it does not make the others longer. */
 .others ul:not(.unlocked) { contain: size; margin-top: 12px; overflow: hidden auto; }
-/* On its way, a card tilts a little, as in a hand. In the middle and at the edge it is upright. */
-@supports (animation-timeline: view()) {
-  .find-card { animation: swipe linear both; animation-timeline: view(inline); }
-}
-@keyframes swipe { 0%, 5% { rotate: 0deg; } 27% { rotate: 3deg; } 50% { rotate: 0deg; } 73% { rotate: -3deg; } 95%, 100% { rotate: 0deg; } }
+.shade { position: absolute; inset: 0; background: var(--night); opacity: 0; pointer-events: none; }
 .reveal .typical { background: #45305f; }
 
 label { display: block; font-weight: 600; }
