@@ -232,8 +232,7 @@ export const de: Texts = {
   },
 
   group: {
-    allLife: "Tiere, Pflanzen und Pilze sind die drei Reiche im Spiel. Jedes hat auf der Karte seine eigene Farbe.",
-    more: "Mehr",
+    about: (name) => `Info: ${name}`,
     adapted: "Gekürzt aus",
     translated: "Übersetzt und gekürzt aus",
     article: "diesem Wikipedia-Artikel",

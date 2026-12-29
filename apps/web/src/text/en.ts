@@ -246,8 +246,8 @@ export const en = {
   },
 
   group: {
-    allLife: "Animals, plants and fungi are the three kingdoms in the game. Each has its own colour on the map.",
-    more: "More",
+    /** Opens the info card of the group on the map. */
+    about: (name: string) => `Info: ${name}`,
     adapted: "Shortened from",
     translated: "Translated and shortened from",
     article: "this Wikipedia article",
