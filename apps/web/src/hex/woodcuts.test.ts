@@ -6,7 +6,7 @@ import { shapeOf } from "./icons";
 import { woodcutOf } from "./woodcuts";
 
 const { taxa } = JSON.parse(raw) as CountryFile;
-const groups = taxa.name.filter((_, taxon) => RANKS[taxa.rank[taxon]!] === "kingdom" || RANKS[taxa.rank[taxon]!] === "phylum");
+const groups = taxa.name.filter((_, taxon) => ["kingdom", "phylum", "class"].includes(RANKS[taxa.rank[taxon]!]!));
 
 it.each(["locked", ...groups])("has a woodcut of %s in both sizes", (name) => {
   expect(woodcutOf(name)).toBeTruthy();
@@ -15,6 +15,6 @@ it.each(["locked", ...groups])("has a woodcut of %s in both sizes", (name) => {
 });
 
 it("leaves the groups below to the other icons", () => {
-  expect(woodcutOf("Aves")).toBeUndefined();
-  expect(shapeOf("Aves")).toBeTruthy();
+  expect(woodcutOf("Passeriformes")).toBeUndefined();
+  expect(shapeOf("Passeriformes")).toBeTruthy();
 });

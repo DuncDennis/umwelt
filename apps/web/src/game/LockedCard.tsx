@@ -1,5 +1,4 @@
 import { commonName, isSpecies, speciesTotal } from "../data/country";
-import { DarkHex } from "../hex/DarkHex";
 import { HexLock } from "../hex/HexShape";
 import { inArea } from "../text";
 import { useApp } from "../ui/app";
@@ -8,7 +7,7 @@ import { Rarity } from "./Rarity";
 import { Sheet } from "./Sheet";
 import type { Game } from "./useGame";
 
-/** What the player learns about a locked region: its rank and size, but not what it is. Only a kingdom and a species in an unlocked genus have their name and icon, and that species also its rarity. */
+/** What the player learns about a locked region: its rank and size, but not what it is. Only a kingdom and a species in an unlocked genus have their name, and that species also its rarity. */
 export function LockedCard({ taxon, game, onClose }: { taxon: number; game: Game; onClose: () => void }) {
   const { country, language, t } = useApp();
   const { country: whole } = country.file;
@@ -18,7 +17,7 @@ export function LockedCard({ taxon, game, onClose }: { taxon: number; game: Game
   const title = named ? commonName(country, taxon, language) : species ? t.world.unknownSpecies : t.world.lockedRegion;
   return (
     <Sheet label={title} onClose={onClose}>
-      <div className="portrait">{named ? <DarkHex taxon={taxon} /> : <HexLock fine />}</div>
+      <div className="portrait"><HexLock fine /></div>
       <h2>{title}</h2>
       {species && named && scientific !== title && <p className="names"><i>{scientific}</i></p>}
       <p>{species ? (named ? t.locked.namedSpecies : t.locked.species) : t.locked.group(country.file.taxa.rank[taxon]!)}</p>

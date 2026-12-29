@@ -8,10 +8,12 @@ import {
 import { labOf, type Rgb } from "../hex/color";
 import { around, between, covers, distance, drifted, driftOf, frame, keepInside } from "./camera";
 import { STEPS, X, Y } from "./grid";
-import { layoutOf } from "./layout";
+import { labelsOf, spotsOf } from "./labels";
+import { around as nearby, layoutOf } from "./layout";
 import { FOUND, LOCKED, OPEN, OUTSIDE, averagesOf, darknessOf, glowOf, groundOf, isNamed, patchesOf, regionsOf, shade, tintsOf } from "./light";
 import { outlineOf } from "./outline";
 import { planWorld, type Relatives, type Tree } from "./plan";
+import { sceneOf } from "./scene";
 import tree from "./tree.json?raw";
 import { branchNear, branchToward, pickPictures } from "./pick";
 
@@ -278,3 +280,22 @@ test("pictures show only finds and never overlap, and up close every find has on
   const middles = large.map((species) => layout.cellOf[species]!);
   for (const a of middles) for (const b of middles) if (a !== b) expect(Math.hypot(X[a]! - X[b]!, Y[a]! - Y[b]!)).toBeGreaterThan(5.1);
 });
+
+test("every region has a symbol that stays on its own land", () => {
+  const [width, height] = [390, 470];
+  const groups = [ROOT];
+  for (const group of groups) groups.push(...presentChildren(country, view, group).filter((child) => !isSpecies(country, child)));
+  const wrong: number[] = [];
+  for (const group of new Set(groups.map((one) => settle(country, view, one)))) {
+    const scene = sceneOf(country, view, layout, group);
+    const glow = glowOf(country, regionsOf(country, group), new Set());
+    const spots = spotsOf(scene, layout, glow, false);
+    scene.regions.forEach(({ taxon, cells }, i) => {
+      const { cell, room } = spots[i]!.middle;
+      if (![cell, ...nearby([cell], room).map(([one]) => one)].every((one) => cells.includes(one))) wrong.push(taxon);
+    });
+    const camera = frame(scene.regions.flatMap(({ cells }) => cells), height / width);
+    if (labelsOf(scene, spots, layout, group, glow, camera, width, height).length !== scene.regions.length) wrong.push(group);
+  }
+  expect(wrong).toEqual([]);
+}, 30_000);

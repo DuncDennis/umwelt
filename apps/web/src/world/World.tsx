@@ -7,7 +7,7 @@ import { distance, frame, type Camera } from "./camera";
 import { drawRegion, drawWorld } from "./draw";
 import { X, Y, cellAtGrid } from "./grid";
 import { watchHands } from "./hands";
-import { labelsOf } from "./labels";
+import { labelsOf, spotsOf } from "./labels";
 import type { Layout } from "./layout";
 import { OUTSIDE, averagesOf, darknessOf, glowOf, groundsOf, isNamed, patchesOf, regionsOf, tintsOf } from "./light";
 import { mover } from "./motion";
@@ -119,9 +119,11 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
       camera: width === 0 ? null : frame(scene.regions.flatMap(({ cells }) => cells), height / width),
       glow: glowOf(country, regions, unlocked),
       patches: patchesOf(country, regions, unlocked),
+      /** Once families are the regions on the map, finds show their picture. Higher up they are white dots. */
+      pictured: focus !== ROOT && country.file.taxa.rank[focus]! >= country.file.ranks.indexOf("order"),
     };
   }), [country, view, layout, unlocked, width, height]);
-  const { scene, camera, glow } = sightOf(focus);
+  const { scene, camera, glow, pictured } = sightOf(focus);
 
   useLayoutEffect(() => {
     const target = canvas.current!;
@@ -132,18 +134,17 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
     return () => resized.disconnect();
   }, []);
 
+  const spots = useMemo(() => spotsOf(scene, layout, glow, pictured), [scene, layout, glow, pictured]);
   const labels = useMemo(
-    () => (camera ? labelsOf(scene, layout, focus, glow, camera, width, height) : []),
-    [scene, layout, focus, glow, camera, width, height],
+    () => (camera ? labelsOf(scene, spots, layout, focus, glow, camera, width, height) : []),
+    [scene, spots, layout, focus, glow, camera, width, height],
   );
 
   const shotOf = useMemo(() => remember((focus: number): Shot => {
-    const { scene, camera: own, glow, patches } = sightOf(focus);
+    const { scene, camera: own, glow, patches, pictured } = sightOf(focus);
     const camera = own!;
     const [wide, tall] = [Math.round(width * density()), Math.round(height * density())];
     const pixels = width / 2 / camera.reach;
-    /** Once families are the regions on the map, finds show their picture. Higher up they are white dots. */
-    const pictured = focus !== ROOT && country.file.taxa.rank[focus]! >= country.file.ranks.indexOf("order");
     const pictureSize = Math.max(1, PICTURE_FROM / pixels);
     const wanted = Math.max(LEAST_RINGS, Math.min(MOST_RINGS, Math.round((pictureSize * pixels) / RING)));
     const withPicture = pictured ? pickPictures(layout, glow, camera, height / width, pictureSize) : null;

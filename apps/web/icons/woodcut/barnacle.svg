@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -10 112 116">
+<g transform="rotate(-27.6 50 44)">
+<path fill="none" stroke="#f3e2bd" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" d="M50 40Q44.480000000000004 16 27 -4"/>
+<path fill="none" stroke="#f3e2bd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M50 22L43 14M50 22L57 14M51 12L45 4M51 12L57 4"/></g>
+<g transform="rotate(-16.8 50 44)">
+<path fill="none" stroke="#f3e2bd" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" d="M50 40Q46.64 16 36 -4"/>
+<path fill="none" stroke="#f3e2bd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M50 22L43 14M50 22L57 14M51 12L45 4M51 12L57 4"/></g>
+<g transform="rotate(-6 50 44)">
+<path fill="none" stroke="#f3e2bd" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" d="M50 40Q48.8 16 45 -4"/>
+<path fill="none" stroke="#f3e2bd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M50 22L43 14M50 22L57 14M51 12L45 4M51 12L57 4"/></g>
+<g transform="rotate(6 50 44)">
+<path fill="none" stroke="#f3e2bd" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" d="M50 40Q51.2 16 55 -4"/>
+<path fill="none" stroke="#f3e2bd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M50 22L43 14M50 22L57 14M51 12L45 4M51 12L57 4"/></g>
+<g transform="rotate(16.8 50 44)">
+<path fill="none" stroke="#f3e2bd" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" d="M50 40Q53.36 16 64 -4"/>
+<path fill="none" stroke="#f3e2bd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M50 22L43 14M50 22L57 14M51 12L45 4M51 12L57 4"/></g>
+<g transform="rotate(27.6 50 44)">
+<path fill="none" stroke="#f3e2bd" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" d="M50 40Q55.519999999999996 16 73 -4"/>
+<path fill="none" stroke="#f3e2bd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M50 22L43 14M50 22L57 14M51 12L45 4M51 12L57 4"/></g>
+<path fill="#c98b3c" d="M30 38H70Q82 62 96 88Q74 98 50 98Q26 98 4 88Q18 62 30 38Z"/>
+<path fill="#d23a1c" d="M34 36Q50 28 66 36L58 50H42Z"/>
+<path fill="none" stroke="#1b1026" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M40 46Q34 72 26 95M60 46Q66 72 74 95"/>
+<path fill="none" stroke="#1b1026" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M50 52V97"/>
+</svg>

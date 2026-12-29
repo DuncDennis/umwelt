@@ -40,8 +40,15 @@ const noise = (x, y, seed) => {
 };
 const fraction = (value) => value - Math.floor(value);
 
-/** Pixels of a drawing by surface, with the distance to the edge of the surface and to the drawing. */
+const drawings = new Map();
+/** A drawing for both of its prints. */
 function read(name, scale) {
+  if (!drawings.has(name)) drawings.set(name, trace(name, scale));
+  return drawings.get(name);
+}
+
+/** Pixels of a drawing by surface, with the distance to the edge of the surface and to the drawing. */
+function trace(name, scale) {
   const svg = readFileSync(new URL(`woodcut/${name}.svg`, here), "utf8").replace("<svg ", '<svg shape-rendering="crispEdges" ');
   const image = new Resvg(svg, { fitTo: { mode: "zoom", value: scale } }).render();
   const { width, height, pixels } = image;

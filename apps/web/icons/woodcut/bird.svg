@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -10 112 116">
+<path fill="none" stroke="#f3e2bd" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M4 92Q40 84 98 90"/>
+<g transform="matrix(-1 0 0 1 100 0)"></g>
+<path fill="none" stroke="#f3e2bd" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M50 74L48 88M58 74L60 88"/>
+<path fill="#9a6fae" d="M34 62Q18 78 2 82L10 70Q14 60 26 50Z"/>
+<path fill="#c98b3c" d="M60 12Q78 10 80 28Q84 56 64 72Q46 82 32 66Q22 54 30 44Q42 36 46 24Q50 14 60 12Z"/>
+<path fill="#d23a1c" d="M80 28Q84 56 64 72Q58 60 62 44Q66 34 80 28Z"/>
+<path fill="#d23a1c" d="M78 14L98 8L80 20ZM78 23L96 26L79 28Z"/>
+<path fill="#9a6fae" d="M34 46Q52 40 56 54Q52 70 28 68Q28 56 34 46Z"/>
+<path fill="none" stroke="#1b1026" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M36 54Q46 52 52 56M34 61Q44 60 49 62M33 45Q52 38 57 54Q53 71 27 69"/>
+<path fill="#1b1026" d="M63.4 22a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0 -7.2 0Z"/>
+<path fill="none" stroke="#f3e2bd" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M74 86Q86 74 96 78"/>
+</svg>
