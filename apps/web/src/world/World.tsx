@@ -68,7 +68,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
   const [{ width, height }, setSize] = useState({ width: 0, height: 0 });
   const motion = useRef<ReturnType<typeof mover> | null>(null);
   const [layers] = useState(() => stage(() => motion.current?.wake()));
-  const { pictureOf, loaded } = usePictures();
+  const { pictureOf, loaded } = usePictures(() => motion.current?.moving() ?? false);
   /** What points at the region on the map. Null when a button below the map lights it up. */
   const [by, setBy] = useState<Pointing | null>(null);
   /** The region that it pointed at last, and the group that was on the map. */

@@ -21,10 +21,13 @@ export const CORNERS = Array.from({ length: 6 }, (_, i) => {
   return [Math.cos(angle), Math.sin(angle)] as const;
 });
 
+/**
+ * Adds a hexagon to a path that gets filled or clips. Those need no closePath, and with it a path of thousands of hexagons
+ * would take seconds, because browsers measure the whole path each time.
+ */
 export function traceHex(context: CanvasRenderingContext2D | Path2D, x: number, y: number, size: number) {
   CORNERS.forEach(([dx, dy], i) => {
     if (i === 0) context.moveTo(x + dx * size, y + dy * size);
     else context.lineTo(x + dx * size, y + dy * size);
   });
-  context.closePath();
 }
