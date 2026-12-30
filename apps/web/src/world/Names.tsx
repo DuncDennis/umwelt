@@ -1,15 +1,13 @@
 import { memo, type CSSProperties, type ReactNode, type Ref } from "react";
 import { ROOT, commonName, isSpecies, shortName, type AreaView } from "../data/country";
 import { Emblem } from "../hex/Emblem";
-import { HexIcon, HexLock, HexText } from "../hex/HexShape";
+import { HexIcon, HexLock } from "../hex/HexShape";
 import { useApp } from "../ui/app";
 import type { Label } from "./labels";
 import { isNamed } from "./light";
 
 /** Icons from this width on, in pixels, have the border of their rank. */
 const BORDER_FROM = 18;
-/** Wider ones than this use the finer print. */
-const FINE_FROM = 48;
 
 /** The symbols and names on the map: a lock for a locked region, and for others the icon of their group. They stay as they are while the pointer moves. */
 export const Names = memo(function Names({ ref, labels, focus, unlocked }: {
@@ -25,16 +23,15 @@ export const Names = memo(function Names({ ref, labels, focus, unlocked }: {
         const species = isSpecies(country, taxon);
         const known = unlocked.has(taxon);
         const named = isNamed(country, unlocked, taxon);
-        const fine = symbol > FINE_FROM;
         // The border tells the rank, as on the cards. On a tiny icon it would only be a blur.
-        const sign = !known ? <HexLock fine={fine} /> : symbol < BORDER_FROM ? <HexIcon taxon={taxon} /> : <Emblem taxon={taxon} fine={fine} />;
+        const sign = !known ? <HexLock /> : symbol < BORDER_FROM ? <HexIcon taxon={taxon} /> : <Emblem taxon={taxon} />;
         if (!withName) return <div key={taxon} className={known ? "symbol" : "symbol locked"} style={{ left: x, top: y, width: symbol }}>{sign}</div>;
         const style = { left: x, top: y, "--size": `${size}px`, "--symbol": `${symbol}px`, "--aside": `${aside}px` } as CSSProperties;
         const name = shortName(commonName(country, taxon, language), language);
         let face: ReactNode;
         // A found species has its picture.
         if (species) face = <>{!known && sign}<b>{name}</b></>;
-        else if (focus === ROOT) face = <>{sign}<HexText text={name.split(" & ")[0]!} rows={15} /></>;
+        else if (focus === ROOT) face = <>{sign}<b>{name.split(" & ")[0]!}</b></>;
         else face = <>{sign}<b>{name}</b></>;
         return (
           <div key={taxon} className={`${known ? "known" : "locked"} ${species ? "species" : focus === ROOT ? "continent" : ""} ${named ? "named" : ""}`} style={style}>

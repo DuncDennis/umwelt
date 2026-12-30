@@ -1,24 +1,30 @@
+import { useId } from "react";
 import { affinity, type Tier } from "@umwelt/game-core";
 import { isState, lineage, oneIn, tierOf, type Kingdom } from "../data/country";
 import { cornerAt, litAt, metalInk } from "../hex/frame";
+import { pointsOf, rounded } from "../hex/round";
 import { areaName, formatOdds, ofArea } from "../text";
 import { useApp } from "../ui/app";
 import { isTypicalIn, placesOf, type SavedFind, type ViewOf } from "./finds";
 
 const SIDES = [0, 1, 2, 3, 4, 5];
-const outline = (radius: number) => SIDES.map((corner) => cornerAt(radius, corner, true)).join(" ");
+const outline = (radius: number) => pointsOf(rounded(SIDES.map((corner) => cornerAt(radius, corner, true))));
 
 /** A small gem of the metal that also frames the picture of a species with this rarity. Empty without any records. */
 function Dot({ tier }: { tier: Tier | null }) {
+  const id = useId();
   return (
     <svg className="dot" viewBox="-10 -9 20 18" aria-hidden="true">
       <polygon className="edge" points={outline(10)} />
-      {tier ? SIDES.map((side) => {
-        const ink = metalInk(tier, litAt((Math.PI / 3) * (side + 0.5)));
-        return <polygon key={side} points={`0,0 ${cornerAt(8.4, side, true)} ${cornerAt(8.4, side + 1, true)}`} fill={ink} stroke={ink} strokeWidth="0.3" />;
-      }) : <polygon className="none" points={outline(8.4)} />}
-      {tier === "epic" && <path d="M-6.800 1.500 1.500-6.800H4.200L-5.400 2.900ZM-1.500 6.800 6.800-1.500 7.600 0 .9 6.800Z" fill="#fff" />}
-      {tier === "legendary" && <path d="M-1.500-4.800-.7-2 2.100-1.200-.7-.4-1.500 2.400-2.300-.4-5.100-1.200-2.300-2ZM3.600 1.300 4.100 3.100 5.900 3.600 4.100 4.100 3.600 5.900 3.100 4.100 1.300 3.600 3.100 3.100Z" fill="#fff" />}
+      <clipPath id={id}><polygon points={outline(8.4)} /></clipPath>
+      <g clipPath={`url(#${id})`}>
+        {tier ? SIDES.map((side) => {
+          const ink = metalInk(tier, litAt((Math.PI / 3) * (side + 0.5)));
+          return <polygon key={side} points={`0,0 ${cornerAt(8.4, side, true)} ${cornerAt(8.4, side + 1, true)}`} fill={ink} stroke={ink} strokeWidth="0.3" />;
+        }) : <polygon className="none" points={outline(8.4)} />}
+        {tier === "epic" && <path d="M-6.800 1.500 1.500-6.800H4.200L-5.400 2.900ZM-1.500 6.800 6.800-1.500 7.600 0 .9 6.800Z" fill="#fff" />}
+        {tier === "legendary" && <path d="M-1.500-4.800-.7-2 2.100-1.200-.7-.4-1.500 2.400-2.300-.4-5.100-1.200-2.300-2ZM3.600 1.300 4.100 3.100 5.900 3.600 4.100 4.100 3.600 5.900 3.100 4.100 1.300 3.600 3.100 3.100Z" fill="#fff" />}
+      </g>
     </svg>
   );
 }

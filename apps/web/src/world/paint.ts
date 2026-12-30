@@ -16,6 +16,8 @@ export interface Land {
 
 /** One level of the map, to be drawn. */
 export interface Sketch extends Omit<Scene, "regions"> {
+  /** The colours for the dark mode. */
+  dark: boolean;
   camera: Camera;
   glow: Uint8Array;
   patches: Int32Array;

@@ -127,7 +127,7 @@ export function Reveal({ news, covered, viewOf, onSpecies, onClose }: {
 /** The edge of a card is of the metal for its rarity, and the colour that the species has on the map shines through at the top. */
 function looksOf(tier: Tier, ink: string) {
   // On a dark ground, a night sky needs a light line.
-  const light = tier === "legendary" ? "#b9a3d8" : metalInk(tier, 1);
+  const light = tier === "legendary" ? "var(--night-soft)" : metalInk(tier, 1);
   return { "--light": light, "--shade": metalInk(tier, -1), "--glow": ink } as CSSProperties;
 }
 

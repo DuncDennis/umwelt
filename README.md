@@ -45,7 +45,7 @@ Inside `apps/web/src`:
 | `game` | The game around the map: accounts and finds from iNaturalist, the cards, and practice mode |
 | `world` | The map: where each species lies, its colours and names, zooming and pointing |
 | `data` | The species data, photos and info texts, and what is worked out from them |
-| `hex` | Hexagons: geometry, colours, icons, lettering and pictures |
+| `hex` | Hexagons: geometry, round corners, colours, icons and pictures |
 | `ui` | Parts that several of the others share |
 | `text` | All texts in English and German |
 

@@ -52,7 +52,7 @@ export function AddFinds({ game, hidden }: { game: Game; hidden: boolean }) {
       <p>{t.practice.howTo}</p>
       <form onSubmit={submit}>
         <label htmlFor="pretend">{t.practice.search}</label>
-        <input ref={input} id="pretend" type="search" placeholder={t.practice.hint} value={query} onChange={(event) => setQuery(event.target.value)} autoComplete="off" autoCorrect="off" spellCheck={false} />
+        <span className="field"><input ref={input} id="pretend" type="search" placeholder={t.practice.hint} value={query} onChange={(event) => setQuery(event.target.value)} autoComplete="off" autoCorrect="off" spellCheck={false} /></span>
       </form>
       <p role="status">{asked && hits.length === 0 && t.practice.noHit}</p>
       <ul className="hits">

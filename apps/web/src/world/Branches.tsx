@@ -3,10 +3,10 @@ import { commonName, isSpecies, presentChildren, shortName, tierOf, type AreaVie
 import { lch } from "../hex/color";
 import { Emblem } from "../hex/Emblem";
 import { HexLock } from "../hex/HexShape";
-import { cellAt, hexPath } from "../hex/grid";
 import { SpeciesIcon } from "../hex/SpeciesIcon";
+import { hexagonPath } from "../hex/round";
 import { useApp } from "../ui/app";
-import { STRIPES, isNamed } from "./light";
+import { SPORES, isNamed } from "./light";
 
 const FIRST = 20;
 
@@ -70,23 +70,25 @@ export const Branches = memo(function Branches({ view, focus, unlocked, found, o
   );
 });
 
+/** The dots of a locked region in the colour key: the middle and the radius. */
+const DOTS = [[-0.42, -0.36, 0.17], [0.22, -0.55, 0.12], [0.46, 0.02, 0.18], [-0.08, 0.1, 0.13], [-0.5, 0.34, 0.12], [0.16, 0.58, 0.16]] as const;
+
 /** What the brightness of a hexagon on the map means. It is grey, because it holds for the colours of all kingdoms. */
 export function Legend() {
   const { t } = useApp();
   const steps = [
-    { name: t.world.locked, light: 0.5, striped: true },
+    { name: t.world.locked, light: 0.5, dotted: true },
     { name: t.world.unlocked, light: 0.7 },
     { name: t.world.found, light: 1 },
   ];
   return (
     <ul className="legend">
-      {steps.map(({ name, light, striped }) => (
+      {steps.map(({ name, light, dotted }) => (
         <li key={name}>
           <svg viewBox="-1.1 -1.1 2.2 2.2" aria-hidden="true">
-            <path d={hexPath([cellAt(0, 0)])} fill={lch(light, 0, 0)} />
-            {striped && <path d="M.9 -1.5L-1.2 .6M1.5 -.7L-.6 1.4" clipPath="url(#swatch)" stroke={STRIPES.ink} strokeWidth="0.45" />}
-            <clipPath id="swatch"><path d={hexPath([cellAt(0, 0)])} /></clipPath>
-            <path className="edge" d={hexPath([cellAt(0, 0)])} />
+            <path d={hexagonPath(0, 0, 1)} fill={lch(light, 0, 0)} />
+            {dotted && DOTS.map(([x, y, r]) => <circle key={x} cx={x} cy={y} r={r} fill={SPORES.ink} />)}
+            <path className="edge" d={hexagonPath(0, 0, 1)} />
           </svg>
           {name}
         </li>

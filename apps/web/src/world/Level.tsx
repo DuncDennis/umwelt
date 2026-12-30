@@ -54,7 +54,7 @@ export const Level = memo(function Level({ group, sight, view, layout, unlocked,
   /** Changes when pictures have arrived. */
   loaded: number;
 }) {
-  const { country } = useApp();
+  const { country, dark } = useApp();
   const box = useRef<HTMLDivElement>(null);
   const around = useRef<HTMLCanvasElement>(null);
   const own = useRef<HTMLCanvasElement>(null);
@@ -84,13 +84,13 @@ export const Level = memo(function Level({ group, sight, view, layout, unlocked,
     // Where every region is a species, the frames show how rare each one is.
     const framed = scene.single ? speciesBelow(country, view, group).filter((species) => glow[species] !== OUTSIDE && isNamed(country, unlocked, species)) : [];
     return {
-      ...land, camera, cover, glow, patches,
+      ...land, camera, cover, glow, patches, dark,
       radius: Math.round(portraitSize(scene.single, pixels) * pixels * density()),
       picked: pictured && pixels >= PICTURE_FROM ? pickPictures(layout, glow, camera, height / width) : new Set<number>(),
       frames: new Map(framed.map((species) => [species, tierOf(view, species)])),
       width: Math.round(width * density()), height: Math.round(height * density()), density: density(),
     };
-  }, [country, view, layout, unlocked, group, scene, camera, cover, glow, patches, pictured, width, height]);
+  }, [country, view, layout, unlocked, group, scene, camera, cover, glow, patches, pictured, width, height, dark]);
 
   /** What was asked for last. Pictures of other levels may have arrived since, and those do not matter here. */
   const asked = useRef<{ painter: Painter; sketch: unknown; pictures: number } | null>(null);

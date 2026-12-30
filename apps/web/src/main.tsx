@@ -3,8 +3,12 @@ import { createRoot } from "react-dom/client";
 import { Game } from "./game/Game";
 import { watchInstall } from "./game/install";
 import { watchPointer } from "./ui/pointer";
-import "@fontsource-variable/atkinson-hyperlegible-next";
+import { putShapes } from "./hex/shapes";
+import "@fontsource/averia-sans-libre/400.css";
+import "@fontsource/averia-sans-libre/700.css";
+import "@fontsource/averia-serif-libre/700.css";
 
+putShapes();
 watchInstall();
 watchPointer();
 

@@ -121,7 +121,7 @@ function Add({ game }: { game: Game }) {
     <form onSubmit={submit}>
       <label htmlFor="login">{accounts.length === 0 ? t.accounts.username : t.accounts.add}</label>
       <div className="row">
-        <input id="login" value={name} onChange={(event) => setName(event.target.value)} autoCapitalize="none" autoComplete="off" autoCorrect="off" spellCheck={false} />
+        <span className="field"><input id="login" value={name} onChange={(event) => setName(event.target.value)} autoCapitalize="none" autoComplete="off" autoCorrect="off" spellCheck={false} /></span>
         <button type="submit" className="primary" disabled={busy || !name.trim()}>{t.accounts.open}</button>
       </div>
     </form>

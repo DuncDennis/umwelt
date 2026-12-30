@@ -2,19 +2,43 @@ import type { Tier } from "@umwelt/game-core";
 import { lch } from "../hex/color";
 import { drawFrame, insideFrame } from "../hex/frame";
 import { CORNERS, traceHex } from "../hex/grid";
+import { ROUND, rounded } from "../hex/round";
 import type { Camera } from "./camera";
 import { STEPS, X, Y, cellsWithin } from "./grid";
 import { DEEP } from "./layout";
-import { FOUND, LOCKED, OPEN, OUTSIDE, STRIPES, shade, type Ground, type Tints } from "./light";
+import { FOUND, LOCKED, OPEN, OUTSIDE, SPORES, shade, type Ground, type Tints } from "./light";
 import { hills } from "./noise";
 import type { Scene } from "./scene";
 
-const INK = "#190b26";
-const SEA = lch(0.27, 0.065, 282);
 /** The sea gets lighter in steps towards the coast, like the depth lines of a chart. */
-const SHALLOWS = [0, 0.56, 0.47, 0.47, 0.4, 0.4, 0.4, 0.345, 0.345, 0.345, 0.345, 0.305, 0.305].map((light) =>
-  lch(light, 0.06 + light * 0.05, 262 + (0.56 - light) * 60));
-const SURF = lch(0.4, 0.075, 275);
+const STEPS_OUT = [0, 1, 0.69, 0.69, 0.45, 0.45, 0.45, 0.26, 0.26, 0.26, 0.26, 0.12, 0.12];
+/** Lightness, chroma and hue of the deep sea and of the water at the coast, by day and by night. */
+const SEA = [{ deep: [0.5, 0.052, 178], shore: [0.72, 0.055, 160] }, { deep: [0.215, 0.028, 180], shore: [0.4, 0.05, 165] }] as const;
+const WATER = SEA.map(({ deep: [light, chroma, hue], shore }, night) => {
+  const mix = (share: number) => lch(light + (shore[0] - light) * share, chroma + (shore[1] - chroma) * share, hue + (shore[2] - hue) * share);
+  return {
+    sea: mix(0), shallows: STEPS_OUT.map(mix),
+    /** Between the hexagons of the sea. */
+    gaps: mix(0.4),
+    surf: lch(light + (night ? 0.13 : 0.06), chroma + 0.01, hue - 6),
+    /** Land outside the open group is only a shadow on the sea. */
+    away: lch(light + (night ? 0.035 : -0.05), chroma * 0.7, hue + 6),
+  };
+});
+/** The dark line around land and finds, and the ground below the species of a genus. */
+const INK = "#131c10";
+
+/** The outline of a hexagon, 1 from its middle to where a corner would be. */
+const OUTLINE = rounded(CORNERS, 5);
+function traceTile(context: CanvasRenderingContext2D, x: number, y: number, size: number) {
+  OUTLINE.forEach(([dx, dy], i) => (i === 0 ? context.moveTo(x + dx * size, y + dy * size) : context.lineTo(x + dx * size, y + dy * size)));
+  context.closePath();
+}
+
+/** The least width of the line around land. */
+const EDGE = 0.24;
+/** The size of a hexagon with round corners on the map. The gap around it is the same everywhere. */
+const TILE = 0.95;
 /** From the middle of a hexagon to the corner of its frame. The rest is the dark line around it. */
 const FRAMED = 0.93;
 
@@ -23,9 +47,6 @@ const FRAMED = 0.93;
  * `pixels` is that of CSS pixels per unit.
  */
 export const portraitSize = (framed: boolean, pixels: number) => (framed ? FRAMED * insideFrame(FRAMED * pixels) : 0.94);
-
-/** Land outside the open group is only a shadow on the sea. */
-const AWAY = lch(0.305, 0.045, 288);
 
 /** Everything that the drawing depends on. */
 export interface Picture extends Omit<Scene, "regions"> {
@@ -36,6 +57,8 @@ export interface Picture extends Omit<Scene, "regions"> {
   /** The ground of each species. */
   grounds: readonly Ground[];
   glow: Uint8Array;
+  /** The colours for the dark mode. */
+  dark: boolean;
   /** How finely each species may be drawn, see patchesOf. */
   patches: Int32Array;
   tints: Tints;
@@ -73,9 +96,10 @@ export function drawWorld(
   context: CanvasRenderingContext2D,
   density: number,
   from: Camera,
-  { speciesAt, depth, camera, grounds, glow, patches, tints, averages, darkness, branch, twig, single, pictureOf, frameOf }: Picture,
+  { speciesAt, depth, camera, grounds, glow, patches, tints, averages, darkness, branch, twig, single, dark, pictureOf, frameOf }: Picture,
 ) {
-  context.fillStyle = SEA;
+  const water = WATER[dark ? 1 : 0]!;
+  context.fillStyle = water.sea;
   context.fillRect(0, 0, context.canvas.width, context.canvas.height);
   aim(context, from);
   /** CSS pixels per unit in the intended view. */
@@ -85,9 +109,16 @@ export function drawWorld(
   const cells = visible(from, context.canvas)
     .filter((cell) => from === camera || !(inside(X[cell]!, camera.x, camera.reach) && inside(Y[cell]!, camera.y, tall)));
 
+  /** The same in this drawing. The coarse one of the surroundings shows far more of the world. */
+  const seen = (pixels * camera.reach) / from.reach;
+  // From afar nobody sees the round corners, and a plain hexagon is drawn far faster. Then there are no gaps in the sea either.
+  const near = seen >= 3.2;
+  const net = near && pixels >= 5;
+  const trace = near ? traceTile : traceHex;
+  /** A size above 1 is for an area without gaps. */
   const fill = (style: string, batch: readonly number[], size: number, shift = 0) => {
     context.beginPath();
-    for (const cell of batch) traceHex(context, X[cell]! - shift * 0.75, Y[cell]! - shift, size);
+    for (const cell of batch) (size > 1 ? traceHex : trace)(context, X[cell]! - shift * 0.75, Y[cell]! - shift, size);
     context.fillStyle = style;
     context.fill();
   };
@@ -95,28 +126,37 @@ export function drawWorld(
   // Hexagons of one colour are filled together, which is what makes this many of them fast.
   const land: number[] = [];
   const outside: number[] = [];
-  const waters: number[][] = SHALLOWS.map(() => []);
+  const waters: number[][] = STEPS_OUT.map(() => []);
   const surf: number[] = [];
+  const deep: number[] = [];
   for (const cell of cells) {
     const species = speciesAt[cell]!;
     if (species >= 0 && glow[species] === OUTSIDE) outside.push(cell);
     else if (species >= 0) land.push(cell);
     else {
       const [x, y] = [X[cell]!, Y[cell]!];
-      const near = depth[cell]! + Math.round(1.2 * hills(x / 7, y / 7, 71));
-      if (depth[cell]! < DEEP && near < DEEP) waters[Math.max(1, near)]!.push(cell);
-      else if (hills(x / 16, y / 2.2, 72) > 0.52) surf.push(cell);
+      const out = depth[cell]! + Math.round(1.2 * hills(x / 7, y / 7, 71));
+      if (depth[cell]! < DEEP && out < DEEP) waters[Math.max(1, out)]!.push(cell);
+      else {
+        deep.push(cell);
+        if (hills(x / 16, y / 2.2, 72) > 0.52) surf.push(cell);
+      }
     }
   }
-  const tile = pixels < 5 ? 1.02 : 0.95;
-  waters.forEach((batch, near) => fill(SHALLOWS[near]!, batch, tile));
-  fill(SURF, surf, 0.8);
-  fill(AWAY, outside, tile);
+  if (net) {
+    // One net of the same colour lies between all tiles around the land.
+    context.fillStyle = water.gaps;
+    context.fillRect(from.x - from.reach * 2, from.y - from.reach * 4, from.reach * 4, from.reach * 8);
+    fill(water.sea, deep, TILE);
+  }
+  waters.forEach((batch, out) => fill(water.shallows[out]!, batch, net ? TILE : 1.02));
+  fill(water.surf, surf, 0.8);
+  fill(water.away, outside, net ? TILE : 1.02);
 
   /** Areas of one flat colour, by their group. */
   const flat = new Map<number, { style: string; cells: number[] }>();
   const locked: number[] = [];
-  const batches = new Map<string, { style: string; shine: string; cells: number[] }>();
+  const batches = new Map<string, { style: string; shine: string; wall: string; cells: number[] }>();
   for (const cell of land) {
     const species = speciesAt[cell]!;
     const ground = grounds[species]!;
@@ -124,8 +164,8 @@ export function drawWorld(
     if (patch !== species || glow[species] === LOCKED) {
       // A locked group is one flat area, at any depth, so that the map is only as fine as what is unlocked.
       if (!flat.has(patch)) {
-        const dark = glow[species] === LOCKED ? 1 : darkness(patch);
-        flat.set(patch, { style: shade(ground, LOCKED, averages.hue[patch]!, averages.light[patch]!, averages.chroma[patch]!, dark), cells: [] });
+        const dim = glow[species] === LOCKED ? 1 : darkness(patch);
+        flat.set(patch, { style: shade(ground, LOCKED, averages.hue[patch]!, averages.light[patch]!, averages.chroma[patch]!, dim), cells: [] });
       }
       flat.get(patch)!.cells.push(cell);
       if (glow[species] === LOCKED) locked.push(cell);
@@ -141,45 +181,60 @@ export function drawWorld(
     const key = `${ground.hue}/${hue}/${lift}/${rich}`;
     let batch = batches.get(key);
     if (!batch) {
-      batch = { style: shade(ground, OPEN, hue, lift, rich), shine: shade(ground, OPEN, hue, lift + 0.05, rich), cells: [] };
+      batch = { style: shade(ground, OPEN, hue, lift, rich), shine: shade(ground, OPEN, hue, lift + 0.05, rich), wall: shade(ground, OPEN, hue, lift - 0.13, rich - 0.02), cells: [] };
       batches.set(key, batch);
     }
     batch.cells.push(cell);
   }
+  // Where every region is one species, each has a tile of its own on dark ground, whether it is locked or not.
+  if (single) fill(INK, land, 1.02);
+  // Elsewhere the gaps between the round corners have a darker tone of the land.
+  else for (const { wall, cells: batch } of batches.values()) fill(wall, batch, 1.03);
   for (const { style, shine, cells: batch } of batches.values()) {
-    fill(style, batch, pixels < 3 ? 0.96 : 0.94);
-    if (pixels >= 5) fill(shine, batch, 0.4, 0.26);
+    fill(style, batch, single ? FRAMED : TILE);
+    if (pixels >= 5 && seen >= 2) fill(shine, batch, 0.4, 0.26);
   }
 
   // Without gaps between the hexagons, so that no grid shows.
-  for (const { style, cells: batch } of flat.values()) fill(style, batch, 1.03);
-  drawStripes(context, (density * camera.reach) / from.reach, () => locked.forEach((cell) => traceHex(context, X[cell]!, Y[cell]!, 1.03)));
+  for (const { style, cells: batch } of flat.values()) fill(style, batch, single ? FRAMED : 1.03);
+  drawSpores(context, (density * camera.reach) / from.reach, () => locked.forEach((cell) => (single ? trace : traceHex)(context, X[cell]!, Y[cell]!, single ? FRAMED : 1.03)));
 
-  const outline = (group: (cell: number) => number, style: string, width: number, coast = false) => {
-    context.beginPath();
+  const shown = (cell: number) => speciesAt[cell]! >= 0 && glow[speciesAt[cell]!] !== OUTSIDE;
+  /** Lines on the sides that `parts` picks from. It gets the cells on both sides, of which only the first is sure to be land in sight. */
+  const outline = (parts: (cell: number, next: number) => boolean, style: string, width: number) => {
+    const segments: Segment[] = [];
     for (const cell of land) {
-      const own = group(cell);
-      if (own < 0) continue;
       for (let i = 0; i < 6; i++) {
         const next = cell + STEPS[i]!;
-        const sea = speciesAt[next]! < 0;
-        if (sea !== coast) continue;
-        if (!sea && (group(next) === own || (group(next) >= 0 && next < cell))) continue;
+        if (!parts(cell, next)) continue;
         const [a, b] = [CORNERS[i]!, CORNERS[(i + 1) % 6]!];
-        context.moveTo(X[cell]! + a[0], Y[cell]! + a[1]);
-        context.lineTo(X[cell]! + b[0], Y[cell]! + b[1]);
+        segments.push([X[cell]! + a[0], Y[cell]! + a[1], X[cell]! + b[0], Y[cell]! + b[1]]);
       }
+    }
+    context.beginPath();
+    if (seen >= 2) soften(context, segments);
+    else for (const [ax, ay, bx, by] of segments) {
+      context.moveTo(ax, ay);
+      context.lineTo(bx, by);
     }
     context.strokeStyle = style;
     context.lineWidth = width;
-    context.lineCap = "round";
+    context.lineCap = context.lineJoin = "round";
     context.stroke();
   };
-  outline((cell) => (glow[speciesAt[cell]!] === LOCKED ? -1 : twig[cell]!), `${INK}aa`, Math.max(0.7 / pixels, 0.14));
-  // Single species need no border between them, only one around their group.
-  outline((cell) => branch[cell]!, INK, single ? 0.16 : Math.max(1.6 / pixels, 0.36));
-  if (single) outline((cell) => Math.min(branch[cell]!, 0), INK, 0.36);
-  outline(() => 0, INK, Math.max(1.1 / pixels, 0.2), true);
+  /** Each side between two groups once. */
+  const border = (group: (cell: number) => number) => (cell: number, next: number) => {
+    if (!shown(next)) return false;
+    const [own, other] = [group(cell), group(next)];
+    return own !== other && own >= 0 && !(other >= 0 && next < cell);
+  };
+  // Single species need no border between them. Each has its own tile.
+  if (!single) {
+    outline(border((cell) => (glow[speciesAt[cell]!] === LOCKED ? -1 : twig[cell]!)), `${INK}aa`, Math.max(0.7 / pixels, 0.14));
+    outline(border((cell) => branch[cell]!), INK, Math.max(1.6 / pixels, EDGE));
+  }
+  // The line around all land in sight is equally wide at the sea and at the shadow of other land.
+  outline((_, next) => !shown(next), INK, Math.max(1.1 / pixels, EDGE));
 
   // Finds come last. None is larger than its hexagon. From afar it is white up to the edge, or it would be too small to see.
   const dot = Math.max(0.8, Math.min(0.94, 2.6 / pixels));
@@ -197,7 +252,6 @@ export function drawWorld(
   }
   context.imageSmoothingQuality = "high";
   for (const [cell, picture] of pictures) {
-    fill(INK, [cell], 0.97);
     const size = portraitSize(frameOf(speciesAt[cell]!) !== null, pixels);
     context.drawImage(picture, X[cell]! - size, Y[cell]! - size, 2 * size, 2 * size);
   }
@@ -207,23 +261,62 @@ export function drawWorld(
   }
 }
 
-/** Diagonal stripes of the same width at every zoom level, on the area that `trace` draws. `unit` is the size of a CSS pixel. */
-function drawStripes(context: CanvasRenderingContext2D, unit: number, trace: () => void) {
+type Segment = [fromX: number, fromY: number, toX: number, toY: number];
+
+/** Draws borders with the same round corners as the hexagons. Where three borders meet, they stay straight. */
+function soften(context: CanvasRenderingContext2D, segments: readonly Segment[]) {
+  const corners = new Map<number, { x: number; y: number; middles: [number, number][] }>();
+  for (const [ax, ay, bx, by] of segments) {
+    const middle: [number, number] = [(ax + bx) / 2, (ay + by) / 2];
+    for (const [x, y] of [[ax, ay], [bx, by]] as const) {
+      const key = Math.round(x * 4) * 100_000 + Math.round(y * 4);
+      const corner = corners.get(key);
+      if (corner) corner.middles.push(middle);
+      else corners.set(key, { x, y, middles: [middle] });
+    }
+  }
+  for (const { x, y, middles } of corners.values()) {
+    if (middles.length === 2) {
+      const [from, to] = middles.map(([mx, my]) => [x + (mx - x) * ROUND, y + (my - y) * ROUND] as const) as [readonly [number, number], readonly [number, number]];
+      context.moveTo(...middles[0]!);
+      context.lineTo(...from);
+      context.quadraticCurveTo(x, y, ...to);
+      context.lineTo(...middles[1]!);
+    } else for (const middle of middles) {
+      context.moveTo(...middle);
+      context.lineTo(x, y);
+    }
+  }
+}
+
+/** Scattered dots of the same size at every zoom level, on the area that `trace` draws. `unit` is the size of a CSS pixel. */
+function drawSpores(context: CanvasRenderingContext2D, unit: number, trace: () => void) {
   const { width, height } = context.canvas;
   context.save();
   context.beginPath();
   trace();
   context.clip();
   context.resetTransform();
-  context.beginPath();
-  // The stripes lean by 45 degrees, so they are further apart along the edge than across.
-  for (let x = 0; x < width + height; x += STRIPES.apart * Math.SQRT2 * unit) {
-    context.moveTo(x, 0);
-    context.lineTo(x - height, height);
+  if (unit < 0.6) {
+    // In the coarse surroundings the dots would be too small to see and too many to draw. This is as dark on average.
+    context.fillStyle = "#0000001a";
+    context.fillRect(0, 0, width, height);
+  } else {
+    // In rows that are offset, each dot a little out of place and of another size, so that no line shows.
+    const [apart, rows] = [SPORES.apart * unit, SPORES.apart * 0.86 * unit];
+    context.beginPath();
+    for (let row = 0; row * rows < height + apart; row++) {
+      for (let column = -1; column * apart < width + apart; column++) {
+        const x = (column + (row % 2) / 2) * apart + 2 * unit * Math.sin(row * 5.1 + column);
+        const y = row * rows + 2 * unit * Math.cos(column * 3.7 + row);
+        const size = unit * (SPORES.size + SPORES.differ * Math.sin(column * 12.9 + row * 78.2));
+        context.moveTo(x + size, y);
+        context.arc(x, y, size, 0, 2 * Math.PI);
+      }
+    }
+    context.fillStyle = SPORES.ink;
+    context.fill();
   }
-  context.strokeStyle = STRIPES.ink;
-  context.lineWidth = STRIPES.width * unit;
-  context.stroke();
   context.restore();
 }
 

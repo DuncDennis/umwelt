@@ -4,9 +4,9 @@ import { useCountry, type Loaded } from "../data/load";
 import { prepareDefaultPhotos } from "../data/defaultPhoto";
 import { ONLINE } from "../host";
 import { prepareMist } from "../hex/mist";
-import { HexText } from "../hex/HexShape";
 import { TEXTS, useLanguage } from "../text";
 import { AppContext, useApp } from "../ui/app";
+import { useDark } from "../ui/dark";
 import { InfoIcon } from "../ui/InfoIcon";
 import { RankBar, Trail } from "../ui/RankBar";
 import { Branches } from "../world/Branches";
@@ -76,6 +76,7 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
   onLanguage: () => void;
 }) {
   const t = TEXTS[language];
+  const dark = useDark();
   const game = useGame(country, stored);
   const { viewOf, accounts, species, unlocked, found, celebrations, celebrated } = game;
   const [asked, setTab] = useState<Tab>(tabNow);
@@ -126,7 +127,7 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
     const colours = coloursOf(country, whole, layout);
     return { colours, inkOf: (species: number) => inkOf(colours, species) };
   }, [country, whole, layout]);
-  const app = useMemo(() => ({ country, photos, language, t, ...land }), [country, photos, language, t, land]);
+  const app = useMemo(() => ({ country, photos, language, t, dark, ...land }), [country, photos, language, t, dark, land]);
   const openSpecies = useCallback((species: number) => setPanel({ kind: "species", species }), []);
   const openGroup = useCallback((taxon: number) => setPanel((panel) => ({ kind: "group", taxon, from: fromOf(panel) })), []);
   const close = useCallback(() => setPanel(null), []);
@@ -191,7 +192,7 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
     <AppContext value={app}>
       <div className="game" data-tab={tab}>
         <header>
-          <h1><img src={`${import.meta.env.BASE_URL}favicon.png`} alt="" width="42" height="42" /><HexText text="umwelt" rows={17} />{BETA && <span className="beta">Beta</span>}</h1>
+          <h1><img src={`${import.meta.env.BASE_URL}favicon.png`} alt="" width="42" height="42" />umwelt{BETA && <span className="beta">Beta</span>}</h1>
           <button type="button" lang={language === "en" ? "de" : "en"} aria-label={t.switchLanguage} onClick={onLanguage}>
             {language.toUpperCase()}
           </button>

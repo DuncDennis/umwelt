@@ -107,7 +107,7 @@ export const en = {
     noLogin: "You don't need to log in. Observations on iNaturalist are public, so your username is enough. Umwelt only reads them: it never asks for your password and cannot change anything on iNaturalist. This also means that you can look at the world of any other user.",
     map: "Species map",
     hierarchy: "Every hexagon is one species. Closely related species form a genus, genera form a family, and so on through order, class and phylum up to the three kingdoms: animals, plants and fungi. Each region you open takes you one level deeper.",
-    unlocking: "At first, everything is locked. A species you find unlocks every group it belongs to. It also tells you the names of the other species in its genus, but you still have to find those. All other regions stay striped, with a lock in place of a name.",
+    unlocking: "At first, everything is locked. A species you find unlocks every group it belongs to. It also tells you the names of the other species in its genus, but you still have to find those. All other regions stay dotted, with a lock in place of a name.",
     counts: "A find counts once the community on iNaturalist has confirmed the species, if you made it in Central Europe and the species is on the map. Old finds count too.",
     legend: "The brightness of a hexagon shows how far you are:",
     generated: "A program drew the map. Each kingdom became a continent, with sea around every phylum and class. The more species a group has, the more land it gets. Down to the families, the land is divided along the evolutionary tree of the Open Tree of Life, so that close relatives lie near each other. The shape of the coasts and borders is chance.",

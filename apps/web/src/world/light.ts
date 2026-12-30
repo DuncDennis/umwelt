@@ -39,8 +39,8 @@ export function groundsOf(country: Country): Ground[] {
   return grounds;
 }
 
-/** Diagonal stripes over locked regions, in pixels. Clear black darkens a colour without changing its hue. */
-export const STRIPES = { apart: 17, width: 7, ink: "#0000002e" } as const;
+/** Dots over locked regions, in pixels: how far they are apart, their radius and how much that differs. Clear black darkens a colour without changing its hue. */
+export const SPORES = { apart: 13, size: 2.35, differ: 0.75, ink: "#00000030" } as const;
 
 /**
  * The colour of land in the open group. `lift` and `rich` add lightness and chroma. `dark` goes from 0 for the true colour to 1 for the locked regions of the
