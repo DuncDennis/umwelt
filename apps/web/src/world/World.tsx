@@ -6,12 +6,13 @@ import { ROOT, lineage, speciesBelow, type AreaView } from "../data/country";
 import { cellOf as gridAt } from "../hex/grid";
 import { hexagonPath, traceLoop } from "../hex/round";
 import { useApp } from "../ui/app";
+import { glimpseOf, groupsWithin, isPictured } from "./ahead";
 import { frame } from "./camera";
 import { drawRegion } from "./draw";
 import { X, Y, cellAtGrid } from "./grid";
 import { watchHands, type Grasp } from "./hands";
 import type { Layout } from "./layout";
-import { Lettering, Level, density, type Sight } from "./Level";
+import { Lettering, Level, density, pictureRadius, type Sight } from "./Level";
 import { averagesOf, darknessOf, glowOf, patchesOf, regionsOf } from "./light";
 import { mover, type Ground } from "./motion";
 import { Signpost } from "./Names";
@@ -59,6 +60,8 @@ const FINGER = 14;
 const KEPT = 24;
 /** The map behind a lit region is drawn after this many milliseconds, so that it is there when the region opens. A mouse may only pass by. */
 const AHEAD = { finger: 30, mouse: 120 };
+/** So many pictures of the next levels are made while the map rests. That is enough for a few hundred finds, and does not load thousands of photos for a player who has more. */
+const PICTURES_AHEAD = 400;
 
 /** The tree of life as a world. Every hexagon of land is one species, and every group is one region. */
 export function World({ view, layout, focus, unlocked, found, pointed, onPoint, sought, onOpen, onGo, insideOf, outsideOf }: Props) {
@@ -68,7 +71,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
   const [{ width, height }, setSize] = useState({ width: 0, height: 0 });
   const motion = useRef<ReturnType<typeof mover> | null>(null);
   const [layers] = useState(() => stage(() => motion.current?.wake()));
-  const { pictureOf, loaded } = usePictures();
+  const { pictureOf, prepare, rest, loaded } = usePictures(() => motion.current?.moving() ?? false);
   /** What points at the region on the map. Null when a button below the map lights it up. */
   const [by, setBy] = useState<Pointing | null>(null);
   /** The region that it pointed at last, and the group that was on the map. */
@@ -117,8 +120,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
       ...placeOf(group),
       glow: glowOf(country, regions, unlocked),
       patches: patchesOf(country, regions, unlocked),
-      // Once families are the regions on the map, finds show their picture. Higher up they are white dots.
-      pictured: group !== ROOT && country.file.taxa.rank[group]! >= country.file.ranks.indexOf("order"),
+      pictured: isPictured(country, group),
     };
   }), [country, placeOf, unlocked]);
   /** The groups to zoom through from all life to this one. */
@@ -304,6 +306,32 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
     })), by === "finger" ? AHEAD.finger : AHEAD.mouse);
     return () => clearTimeout(ahead);
   }, [pointed, by, insideOf]);
+
+  // With a few hundred finds, their pictures are then there as soon as a zoom begins.
+  useEffect(() => {
+    if (!sized) return;
+    let current = true;
+    const work = async () => {
+      let left = PICTURES_AHEAD;
+      for (const group of groupsWithin(country, view, focus, insideOf)) {
+        // One group at a time, so that this never holds up the map.
+        await new Promise((resolve) => setTimeout(resolve));
+        await rest();
+        if (!current) return;
+        if (!isPictured(country, group)) continue;
+        const { camera, single, finds } = glimpseOf(country, view, layout, unlocked, group, height / width);
+        const radius = pictureRadius(single, camera, width);
+        if (radius === 0) continue;
+        await prepare(finds.slice(0, left), radius, () => current);
+        left -= finds.length;
+        if (left <= 0) return;
+      }
+    };
+    void work();
+    return () => {
+      current = false;
+    };
+  }, [sized, country, view, layout, unlocked, focus, insideOf, width, height, prepare, rest]);
 
   /** The branch of the open group under the pointer, or the one next to it when the pointer is at sea. Land outside the group does not react. While the map moves, what counts is what the screen shows. */
   const regionAt = (event: { clientX: number; clientY: number }): number | null => {

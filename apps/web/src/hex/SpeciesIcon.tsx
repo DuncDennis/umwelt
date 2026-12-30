@@ -10,9 +10,12 @@ export const density = () => Math.min(3, devicePixelRatio || 1);
 /** The mist takes this many milliseconds to dissolve. */
 const OPEN_MS = 1200;
 
+/** The width of each canvas on the page, or 0 while it is hidden. To ask the canvas itself, the browser would lay out the page again for each icon. */
+const widths = new WeakMap<HTMLCanvasElement, number>();
+
 /** Fits the canvas to its place on the page and empties it. Returns the pixels to each side, or 0 while it is hidden. */
 function fit(canvas: HTMLCanvasElement): number {
-  const side = Math.round(canvas.clientWidth * density());
+  const side = Math.round((widths.get(canvas) ?? 0) * density());
   // New memory for every frame of the mist would be a lot of work for a phone.
   if (side > 0 && canvas.width !== side) canvas.width = canvas.height = side;
   else if (side > 0) canvas.getContext("2d")!.clearRect(0, 0, side, side);
@@ -21,9 +24,40 @@ function fit(canvas: HTMLCanvasElement): number {
 
 /** Paints now and whenever the canvas changes its size, until the returned function is called. */
 export function keepPainted(canvas: HTMLCanvasElement, draw: () => void): () => void {
-  const resized = new ResizeObserver(draw);
+  const resized = new ResizeObserver(([entry]) => {
+    widths.set(canvas, Math.round(entry!.contentRect.width));
+    draw();
+  });
   resized.observe(canvas);
   return () => resized.disconnect();
+}
+
+/** Icons that are fewer pixels than this away from the screen get painted. */
+const NEAR = "600px";
+/** What waits to come close, and what to do then. A single observer for all of them takes the least time in each frame. */
+const far = new Map<Element, () => void>();
+let watch: IntersectionObserver | null = null;
+
+/**
+ * Calls back once an element comes close to the screen. The list of finds holds hundreds of icons, and the browser has to
+ * go through every painted one of them for every frame of a zoom. Returns a function that stops the wait.
+ */
+function whenNear(element: Element, then: () => void): () => void {
+  // The list scrolls by itself on a wide screen. Browsers without scrollMargin paint its icons when they come into sight.
+  watch ??= new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting) continue;
+      watch!.unobserve(target);
+      far.get(target)?.();
+      far.delete(target);
+    }
+  }, { rootMargin: NEAR, scrollMargin: NEAR } as IntersectionObserverInit);
+  far.set(element, then);
+  watch.observe(element);
+  return () => {
+    far.delete(element);
+    watch!.unobserve(element);
+  };
 }
 
 /**
@@ -63,7 +97,7 @@ export function SpeciesIcon({ species, label, frame, open = 1, onLift }: {
     }
     const load = () => {
       // The size can still change in the moment in which the icon leaves the page.
-      const pixels = (canvas.current?.clientWidth ?? 0) * density();
+      const pixels = (canvas.current ? widths.get(canvas.current) ?? 0 : 0) * density();
       if (pixels <= size) return;
       size = pixels;
       photoOf(country, photos, species, pixels).then(
@@ -85,12 +119,16 @@ export function SpeciesIcon({ species, label, frame, open = 1, onLift }: {
       drawPortrait(canvas.current, photo.current, inkOf(species), frame ? radius * insideFrame(radius / density()) : radius, true, shown.current, species);
       if (frame) drawFrame(canvas.current.getContext("2d")!, frame, radius, radius, radius, true, density());
     };
-    const stop = keepPainted(canvas.current!, () => {
-      load();
-      draw.current();
+    let stop = () => {};
+    const leave = whenNear(canvas.current!, () => {
+      stop = keepPainted(canvas.current!, () => {
+        load();
+        draw.current();
+      });
     });
     return () => {
       current = false;
+      leave();
       stop();
     };
   }, [country, photos, species, frame, inkOf]);

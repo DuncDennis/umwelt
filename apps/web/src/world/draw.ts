@@ -30,9 +30,9 @@ const INK = "#131c10";
 
 /** The outline of a hexagon, 1 from its middle to where a corner would be. */
 const OUTLINE = rounded(CORNERS, 5);
+/** Without closePath for the same reason as traceHex. */
 function traceTile(context: CanvasRenderingContext2D, x: number, y: number, size: number) {
   OUTLINE.forEach(([dx, dy], i) => (i === 0 ? context.moveTo(x + dx * size, y + dy * size) : context.lineTo(x + dx * size, y + dy * size)));
-  context.closePath();
 }
 
 /** The least width of the line around land. */
