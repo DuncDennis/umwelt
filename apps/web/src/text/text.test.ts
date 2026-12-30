@@ -31,6 +31,11 @@ it("has no text left in English", () => {
   expect(same).toEqual([]);
 });
 
+it("answers the same questions in both languages", () => {
+  const shape = (language: "en" | "de") => TEXTS[language].info.questions.map(({ answer }) => answer.length);
+  expect(shape("de")).toEqual(shape("en"));
+});
+
 it("uses only names of the chosen language, or else scientific ones", () => {
   for (const language of ["en", "de"] as const) {
     for (let taxon = 0; taxon < country.size; taxon++) {

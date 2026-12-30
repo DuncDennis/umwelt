@@ -102,6 +102,45 @@ export const de: Texts = {
     name: "Die Umwelt eines Tieres ist die Welt, wie dieses Tier sie wahrnimmt. So hat der Biologe Jakob von Uexküll den Begriff geprägt.",
     login: "Anmeldung",
     noLogin: "Du musst dich nicht anmelden. Beobachtungen auf iNaturalist sind öffentlich, also genügt dein Benutzername. Umwelt liest sie nur: Es fragt nie nach deinem Passwort und kann auf iNaturalist nichts ändern. Deshalb kannst du dir auch die Welt aller anderen Nutzer ansehen.",
+    faq: "Häufige Fragen",
+    questions: [
+      {
+        question: "Ich habe etwas auf iNaturalist beobachtet. Warum ist es kein neuer Fund?",
+        answer: [
+          "Drei Dinge müssen stimmen:",
+          "1. Die Beobachtung ist bestätigt. Mindestens ein anderer Nutzer muss dir bei der Art zustimmen. iNaturalist gibt ihr dann den Status „Research Grade“.",
+          "2. Sie stammt aus Mitteleuropa. Wenn du ihren Ort auf iNaturalist auf privat gestellt hast, kann Umwelt das nicht erkennen und lässt sie weg. Ein verschleierter Ort ist kein Problem.",
+          "3. Die Art ist auf der Karte. Dafür braucht sie mindestens 35 bestätigte Beobachtungen aller Nutzer in Mitteleuropa.",
+        ],
+      },
+      {
+        question: "Wie wird eine Beobachtung bestätigt?",
+        answer: [
+          "Sie braucht ein Datum, einen Ort und ein Foto oder eine Tonaufnahme. Scharfe Fotos von mehreren Seiten und dein eigener Vorschlag für die Art helfen anderen, dir zuzustimmen. Sind sich die Nutzer uneinig, müssen mehr als zwei Drittel für dieselbe Art sein.",
+          "Das kann dauern. Manche Arten lassen sich auf Fotos nicht unterscheiden, deshalb wird nicht jede Beobachtung bestätigt.",
+        ],
+      },
+      {
+        question: "Jetzt ist sie bestätigt. Wann erscheint sie?",
+        answer: ["Umwelt sucht nach neuen Funden, wenn du es öffnest oder dorthin zurückkehrst, aber höchstens alle fünf Minuten. Sofort geht es so: Öffne oben die Konten und tippe auf den runden Pfeil neben deinem Namen."],
+      },
+      {
+        question: "iNaturalist zeigt mehr als 35 Beobachtungen einer Art. Warum ist sie nicht auf der Karte?",
+        answer: ["Umwelt zählt nur bestätigte Beobachtungen mit einem frei lizenzierten Foto, und zwar bis zu dem Tag, der unten bei „Daten“ steht. iNaturalist zeigt alle, deshalb ist die Zahl dort höher. Hybriden sind nie auf der Karte."],
+      },
+      {
+        question: "Zählen Haustiere, Zootiere und Gartenpflanzen?",
+        answer: ["Nein, nur was wild lebt. Beobachtungen, die auf iNaturalist als gefangen oder kultiviert markiert sind, bekommen den Status „Research Grade“ nicht. Eine Wildbiene in deinem Garten zählt aber."],
+      },
+      {
+        question: "Warum ist einer meiner Funde verschwunden?",
+        answer: ["Umwelt richtet sich nach iNaturalist. Ein Fund verschwindet, wenn die Beobachtung gelöscht wurde oder sich die Community bei der Art nicht mehr einig ist. Einigt sie sich auf eine andere Art, hast du stattdessen diese gefunden."],
+      },
+      {
+        question: "Kann ich ohne Konto bei iNaturalist spielen?",
+        answer: ["Du kannst dich umsehen: Öffne oben die Konten und wähle die Übungswelt. Dort trägst du erfundene Funde ein. Für eigene Funde brauchst du ein Konto bei iNaturalist, das kostenlos ist."],
+      },
+    ],
     map: "Artenkarte",
     hierarchy: "Jedes Sechseck ist eine Art. Nah verwandte Arten bilden eine Gattung, Gattungen eine Familie, und so geht es weiter über Ordnung, Klasse und Stamm bis zu den drei Reichen: Tiere, Pflanzen und Pilze. Jedes Gebiet, das du öffnest, führt dich eine Ebene tiefer.",
     unlocking: "Am Anfang ist alles gesperrt. Eine gefundene Art schaltet alle Gruppen frei, zu denen sie gehört. Sie verrät dir auch die Namen der anderen Arten ihrer Gattung, aber finden musst du diese noch. Alle anderen Gebiete bleiben gepunktet und tragen ein Schloss statt eines Namens.",

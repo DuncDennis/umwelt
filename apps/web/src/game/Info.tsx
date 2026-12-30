@@ -44,6 +44,18 @@ export function Info({ whole, onInstall, onLegal, onClose }: {
       {installBrowser() && <p><button type="button" className="quiet" onClick={onInstall}>{t.install.title}</button></p>}
       <h3>{t.info.login}</h3>
       <p>{t.info.noLogin}</p>
+      <h3>{t.info.faq}</h3>
+      <div className="faq">
+        {t.info.questions.map(({ question, answer }) => (
+          <details key={question}>
+            <summary>
+              {question}
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 7 6 6 6-6" /></svg>
+            </summary>
+            {answer.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+          </details>
+        ))}
+      </div>
       <h3>{t.info.map}</h3>
       <p>{t.info.hierarchy}</p>
       <p>{t.info.unlocking}</p>

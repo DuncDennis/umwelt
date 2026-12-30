@@ -291,6 +291,15 @@ h1 small { display: block; margin-top: 3px; font: 700 12px / 1 "Averia Sans Libr
 }
 .sheet-body > :is(p, h3, ul, ol, address, section, .rarity, .branch, form, label) { margin-top: 12px; }
 .info > .sheet-body > h3 { margin-top: 28px; font-size: 20px; }
+.faq { margin-top: 6px; }
+.faq details { border-bottom: 1px solid var(--faint); padding-bottom: 1px; }
+.faq details[open] { padding-bottom: 14px; }
+/* Without display: list-item, browsers leave out their own triangle. Safari needs the second rule. */
+.faq summary { display: grid; grid-template-columns: minmax(0, 1fr) 18px; align-items: center; gap: 12px; min-height: 48px; padding: 8px 0; font-weight: 700; line-height: 1.3; cursor: pointer; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; }
+.faq [open] svg { rotate: 180deg; }
+.faq p + p { margin-top: 8px; }
 .sources { display: grid; gap: 6px; }
 .borders { display: grid; gap: 6px; }
 .borders li { display: grid; grid-template-columns: 48px 5rem minmax(0, 1fr); align-items: center; gap: 10px; line-height: 1.25; }

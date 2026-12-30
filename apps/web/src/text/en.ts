@@ -107,6 +107,46 @@ export const en = {
     name: "An animal's Umwelt is the world as that animal perceives it. The term comes from the biologist Jakob von Uexküll.",
     login: "Login",
     noLogin: "You don't need to log in. Observations on iNaturalist are public, so your username is enough. Umwelt only reads them: it never asks for your password and cannot change anything on iNaturalist. This also means that you can look at the world of any other user.",
+    faq: "FAQ",
+    /** Each answer is a list of paragraphs. */
+    questions: [
+      {
+        question: "I made an observation on iNaturalist. Why is it not a new find?",
+        answer: [
+          "Three things have to be true:",
+          "1. It is confirmed. At least one other user has to agree with you on the species. iNaturalist then marks the observation as “research grade”.",
+          "2. It is from Central Europe. If you set its location to private on iNaturalist, Umwelt cannot tell and leaves it out. An obscured location is fine.",
+          "3. The species is on the map. That takes at least 35 confirmed observations by all users in Central Europe.",
+        ],
+      },
+      {
+        question: "How do I get an observation confirmed?",
+        answer: [
+          "It needs a date, a place and a photo or sound recording. Sharp photos from several sides and your own suggestion for the species help others to agree. If users disagree, more than two thirds of them have to be for the same species.",
+          "This can take a while. Some species cannot be told apart in a photo, so not every observation gets there.",
+        ],
+      },
+      {
+        question: "It is confirmed now. When does it show up?",
+        answer: ["Umwelt looks for new finds when you open it or come back to it, but at most every five minutes. To look right away, open the accounts at the top and press the round arrow beside your name."],
+      },
+      {
+        question: "iNaturalist shows more than 35 observations of a species. Why is it not on the map?",
+        answer: ["Umwelt counts only confirmed observations with a freely licensed photo, up to the date given under “Data” below. iNaturalist shows all of them, so its number is higher. Hybrids are never on the map."],
+      },
+      {
+        question: "Do pets, zoo animals and garden plants count?",
+        answer: ["No, only what lives in the wild. Observations marked as captive or cultivated on iNaturalist do not become “research grade”. A wild bee in your garden does count."],
+      },
+      {
+        question: "Why has one of my finds disappeared?",
+        answer: ["Umwelt follows iNaturalist. A find goes away if the observation was deleted, or if the community no longer agrees on the species. If it agrees on another species, you have found that one instead."],
+      },
+      {
+        question: "Can I play without an account on iNaturalist?",
+        answer: ["You can look around: open the accounts at the top and choose the practice world, where you add pretend finds. For finds of your own you need an account on iNaturalist, which is free."],
+      },
+    ],
     map: "Species map",
     hierarchy: "Every hexagon is one species. Closely related species form a genus, genera form a family, and so on through order, class and phylum up to the three kingdoms: animals, plants and fungi. Each region you open takes you one level deeper.",
     unlocking: "At first, everything is locked. A species you find unlocks every group it belongs to. It also tells you the names of the other species in its genus, but you still have to find those. All other regions stay dotted, with a lock in place of a name.",
