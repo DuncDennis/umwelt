@@ -68,7 +68,7 @@ export function Info({ whole, onInstall, onLegal, onClose }: {
       <p>{t.info.minimum(whole.totals.species, animalSpecies!, plantSpecies!, fungusSpecies!)}</p>
       <p>{t.info.leftOut}</p>
       <h3>{t.info.rarity}</h3>
-      <p><b>{t.info.notNature}</b></p>
+      <p><span aria-hidden="true">⚠️</span> {t.info.notNature}</p>
       <p>{t.info.rule(2 ** BITS_PER_TIER)} {t.info.average(animals!, plants!, fungi!)}</p>
       <ul className="tiers">
         {TIERS.map((tier, i) => (
