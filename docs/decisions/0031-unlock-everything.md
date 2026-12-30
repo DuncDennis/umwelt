@@ -1,4 +1,4 @@
-# 30. Unlock every species in the practice world
+# 31. Unlock every species in the practice world
 
 Date: 2026-12-30
 
