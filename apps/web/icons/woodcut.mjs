@@ -4,7 +4,9 @@
  *   npm run woodcuts -w @umwelt/web
  * Names of groups after `--`, as in `-- Aves Mammalia`, print only those, which is quick while drawing.
  * The name `logo` prints the logo and the app icons.
- * It writes the icons of the groups and the lock to src/hex/woodcuts, the app icons to public and the logo to art.
+ * The name `tags` prints the icons of the tags, whose drawings are in icons/woodcut/tags.
+ * It writes the icons of the groups and the lock to src/hex/woodcuts, those of the tags to src/tags/icons, the app icons
+ * to public and the logo to art.
  *
  * A drawing is flat. Its colours only name the surfaces, see SURFACES.
  */
@@ -14,7 +16,7 @@ import { Resvg } from "@resvg/resvg-js";
 
 const here = new URL(".", import.meta.url);
 const only = process.argv.slice(2);
-const { groups, logo } = JSON.parse(readFileSync(new URL("woodcut.json", here), "utf8"));
+const { groups, logo, tags } = JSON.parse(readFileSync(new URL("woodcut.json", here), "utf8"));
 
 const INK = "#1b1420";
 const PAPER = "#f4e8cc";
@@ -24,6 +26,8 @@ const DARK = "#3a2e44";
 
 const SURFACES = {
   "#c98b3c": "body", "#7a4a24": "dark", "#f3e2bd": "light", "#ffd23a": "eye", "#1b1026": "black",
+  // A hole: the ground shows through.
+  "#000001": "",
   "#d23a1c": "coloured", "#8a5a35": "light", "#ffffff": "light", "#3f9a4c": "leaf", "#9a6fae": "feather",
 };
 /** How much of a surface is cut into lines, from 0 for plain paper to 1 for ink. */
@@ -99,7 +103,7 @@ function distances(width, height, starts) {
 }
 
 /** One hexagon with a print, as cells [q, r, colour] around its middle. */
-function print(name, colour, { size = 0.76, lift = 0 } = {}) {
+function print(name, colour, { size = 0.76, lift = 0, plain = false } = {}) {
   const radius = 1.5 * HALF + 1.2;
   const inside = (q, r) => {
     const [x, y] = [Math.abs(W * (q + r / 2)), Math.abs(1.5 * r)];
@@ -150,6 +154,7 @@ function print(name, colour, { size = 0.76, lift = 0 } = {}) {
       // A dark seam around the figure, and rays behind it
       const away = i < 0 ? 99 : art.away[i] / art.scale;
       if (away < 1.35 * dot) return INK;
+      if (plain) return colour;
       const turn = (Math.atan2(Y + 4, -Math.abs(X)) * 19.5) / Math.PI + noise(X / 9 + 50, Y / 9 + 50, 2) * 0.7;
       return fraction(turn) < 0.3 + Math.max(0, Math.hypot(X, Y + 4) - 14) / 130 ? INK : colour;
     }
@@ -236,6 +241,18 @@ for (const [group, { drawing, kingdom, ...options }] of Object.entries(groups)) 
   const reach = 1.5 * HALF + 2.2;
   const box = [-reach * 0.88, -reach, reach * 1.76, reach * 2];
   for (const [suffix, colour] of prints) save(new URL(`${group}${suffix}.png`, folder), draw(print(drawing, colour, options), box), 330);
+}
+
+/** The tags have no rays behind the drawing, so that they do not look like groups. The colour tells their layer. */
+if (only.length === 0 || only.includes("tags")) {
+  const folder = new URL("../src/tags/icons/", here);
+  rmSync(folder, { recursive: true, force: true });
+  mkdirSync(folder, { recursive: true });
+  const reach = 1.5 * HALF + 2.2;
+  const box = [-reach * 0.88, -reach, reach * 1.76, reach * 2];
+  for (const { colour, drawings } of Object.values(tags)) {
+    for (const name of drawings) save(new URL(`${name}.png`, folder), draw(print(`tags/${name}`, colour, { size: 0.7, plain: true }), box), 200);
+  }
 }
 
 if (only.length > 0 && !only.includes("logo")) process.exit();

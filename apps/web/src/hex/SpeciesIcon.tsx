@@ -17,7 +17,8 @@ const widths = new WeakMap<HTMLCanvasElement, number>();
 function fit(canvas: HTMLCanvasElement): number {
   const side = Math.round((widths.get(canvas) ?? 0) * density());
   // New memory for every frame of the mist would be a lot of work for a phone.
-  if (side > 0 && canvas.width !== side) canvas.width = canvas.height = side;
+  // An untouched canvas is 300 wide and 150 high, so its width alone does not tell whether it fits.
+  if (side > 0 && (canvas.width !== side || canvas.height !== side)) canvas.width = canvas.height = side;
   else if (side > 0) canvas.getContext("2d")!.clearRect(0, 0, side, side);
   return side;
 }

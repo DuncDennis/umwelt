@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { KINGDOMS, ROOT, indexCountry, speciesPerTier, tierOf, typicalOneIn, viewsOf } from "../data/country";
-import { branchesOf, everyFind, isTypicalIn, markOf, newsOf, pathOf, placesOf, raritiesOf, sitesOf, somewhere, timesOf } from "./finds";
+import { branchesOf, countsOf, everyFind, findsOf, isTypicalIn, markOf, newsOf, pathOf, placesOf, raritiesOf, sitesOf, somewhere, timesOf } from "./finds";
 import raw from "../../public/data/CE.json?raw";
 
 const country = indexCountry(JSON.parse(raw), KINGDOMS);
@@ -22,6 +22,15 @@ it("rates the species of Central Europe within their kingdoms", () => {
   expect(["Anas platyrhynchos", "Canis lupus", "Lynx lynx", "Crex crex"].map((name) => tierOf(whole, named(name)))).toEqual(["common", "rare", "epic", "legendary"]);
   // The info pop-up tells what the average record of each kingdom corresponds to.
   expect(KINGDOMS.map((id) => Math.round(typicalOneIn(country, whole, country.positionOf.get(id)!)))).toEqual([1324, 1025, 349]);
+});
+
+it("keeps only the finds of a tag, with the groups that they are in", () => {
+  const [thrush, oak, lynx] = ["Turdus merula", "Quercus robur", "Lynx lynx"].map(named) as [number, number, number];
+  const finds = [thrush, oak, thrush].map((species) => ({ taxon: taxa.id[species]!, on: null, area: "DE-BY" }));
+  const left = findsOf(country, [thrush, lynx], countsOf(country, [thrush, oak]), finds);
+  expect(left.finds).toEqual([finds[0], finds[2]]);
+  expect(left.found.get(named("Animalia"))).toBe(1);
+  expect([oak, lynx, named("Plantae")].some((taxon) => left.found.has(taxon))).toBe(false);
 });
 
 describe("new finds", () => {

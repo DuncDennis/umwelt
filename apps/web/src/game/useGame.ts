@@ -4,7 +4,7 @@ import { viewsOf, type Country } from "../data/country";
 import { turn } from "../data/pace";
 import { ONLINE } from "../host";
 import { checked, dropAccount, fromOldRecords, sameLogin, storeAccount, type Account, type OldRecords } from "./accounts";
-import { everyFind, newsOf, pathOf, type NewFind, type SavedFind } from "./finds";
+import { countsOf, everyFind, newsOf, pathOf, type NewFind, type SavedFind } from "./finds";
 import { UnknownPlayer, newFinds, readRecords } from "./inaturalist";
 
 /** What the player chose on this device. What is unlocked is not in here, because it follows from the finds. */
@@ -225,15 +225,7 @@ export function useGame(country: Country, stored: readonly Account[]) {
     () => new Set([...world.unlocked].map((id) => country.positionOf.get(id)!)),
     [country, world],
   );
-  const found = useMemo(() => {
-    const counts = new Map<number, number>();
-    for (const id of world.species) {
-      for (let at = country.positionOf.get(id)!; at >= 0; at = country.file.taxa.parent[at]!) {
-        counts.set(at, (counts.get(at) ?? 0) + 1);
-      }
-    }
-    return counts;
-  }, [country, world]);
+  const found = useMemo(() => countsOf(country, [...world.species].map((id) => country.positionOf.get(id)!)), [country, world]);
 
   return {
     login, account, accounts, practice, allUnlocked: everything !== undefined, finds, sync, celebrations,

@@ -196,6 +196,13 @@ test("the camera holds a whole group and moves without a jump", () => {
     expect(Math.abs(X[cell]! - near.x)).toBeLessThan(near.reach);
     expect(Math.abs(Y[cell]! - near.y)).toBeLessThan(near.reach * height);
   }
+  // The legend lies on the lower edge, and the group stays above it.
+  const foot = 0.15;
+  const above = frame(cells, height, foot);
+  for (const cell of cells) {
+    expect(above.y - Y[cell]!).toBeLessThan(above.reach * height);
+    expect(Y[cell]! - above.y).toBeLessThan(above.reach * (height - 2 * foot));
+  }
   const far = { x: 0, y: 0, reach: 150 };
   expect(between(far, near, 0)).toEqual(far);
   expect(between(far, near, 1).x).toBeCloseTo(near.x);

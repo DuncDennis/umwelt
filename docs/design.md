@@ -44,7 +44,7 @@ Those that unlock most come first, and species that were known before come last.
 
 Every panel closes when a finger pulls it down while it is scrolled to its top. It follows the finger and springs back after a short pull. In the stack of new finds, a finger on a card moves the card, so the panel is pulled at the part above. See `apps/web/src/game/swipeDown.ts`.
 
-The Finds page shows the species found in the group that is open on the map, and follows the map from level to level. They stand in the order of the tree: relatives together, the larger groups first. The headings are the next one or two levels, and each opens its group. On a wide screen the finds are always beside the map.
+The Finds page shows the species found in the group that is open on the map, and follows the map from level to level. They stand in the order of the tree: relatives together, the larger groups first. The headings are the next one or two levels, and each opens its group. On a wide screen the finds are always beside the map. While a tag is chosen, only the finds that have it show. A label above the list then names the tag, and its cross brings all finds back and puts the light on the map out.
 
 Four buttons at the top choose the order: by level as described, by time, by place or by rarity. By time, a species stands once, in the month of its last observation, the last ones first. By place, it stands in every country and state where it was observed, those with the most observations first. By rarity, the headings are the tiers in Central Europe, the rarest first, and so are the species in each. As for the tiers, a species is compared with the average record of its own kingdom. In these three orders the headings say nothing about the tree, so each picture has a small icon in its corner. It is that of the group on the next level below the open one: the kingdom for all life, the phylum while a kingdom is open, and so on. See `timesOf`, `sitesOf`, `raritiesOf` and `markOf` in `apps/web/src/game/finds.ts`.
 
@@ -117,6 +117,15 @@ The pixels of the game are hexagons. Only the photos of species are smooth.
 ```sh
 npm run world -w @umwelt/web
 ```
+
+## Tags
+
+- Each species has one **role**, one or two **habitats** and any number of **badges**. The role says how it makes its living, the habitat where to look for it, and a badge marks something special, such as venom.
+- **On cards** the tags stand below the name. The card of a species that was not found yet shows them as clues.
+- **On the map** a small legend lies on the lower edge, apart from the branches below. Its button opens the row of tags to the right. Beside the button stands the chosen tag with how many are found, whether the row is open or not. The open group with its names keeps off that edge, so that the legend covers nothing of it. A chosen tag lights its species up on a darker map: found ones bright, the others in the colour of the layer. The borders between the branches of the open group stay on top of the lights. With 12 species or fewer in the open region, each has a picture of its own, which keeps off the names.
+- **The page of tags** shows how far the player got with each. A tag opens its explanation, the finds, and the species still to find.
+- **What is not known has no tag.** The card says "not known yet", and the species stays dark on the map. Where a tag is typical for a group, or worked out from records, the card says so. See the [pipeline](../pipeline/README.md#tags).
+- A missing badge never means that a species is safe to eat or to touch. The page of the badge says so.
 
 ## Rarity
 

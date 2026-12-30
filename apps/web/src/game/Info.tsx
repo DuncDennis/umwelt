@@ -15,6 +15,10 @@ const SOURCES = [
   ["records", "iNaturalist", "https://github.com/inaturalist/inaturalist-open-data"],
   ["relatives", "Open Tree of Life", "https://tree.opentreeoflife.org/"],
   ["texts", "Wikipedia", "https://www.wikipedia.org/"],
+  ["plants", "EuroVegChecklist", "https://doi.org/10.1111/avsc.12257"],
+  ["fungi", "FungalTraits", "https://doi.org/10.1007/s13225-020-00466-2"],
+  ["birds", "AVONET", "https://doi.org/10.1111/ele.13898"],
+  ["land", "ESA WorldCover", "https://esa-worldcover.org/"],
   ["borders", "Natural Earth", "https://www.naturalearthdata.com/"],
 ] as const;
 

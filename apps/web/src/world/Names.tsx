@@ -2,6 +2,8 @@ import { memo, type CSSProperties, type ReactNode, type Ref } from "react";
 import { ROOT, commonName, isSpecies, shortName, type AreaView } from "../data/country";
 import { Emblem } from "../hex/Emblem";
 import { HexIcon, HexLock } from "../hex/HexShape";
+import { useTagged } from "../tags/TagMap";
+import type { Tag } from "../tags/tags";
 import { useApp } from "../ui/app";
 import type { Label } from "./labels";
 import { isNamed } from "./light";
@@ -44,9 +46,11 @@ export const Names = memo(function Names({ ref, labels, focus, unlocked }: {
 });
 
 /** Says what the pointer is on. It follows the mouse without a new render, see placeSignpost in World.tsx. Otherwise it stands at the top of the map. */
-export function Signpost({ ref, taxon, view, unlocked, found, fixed, hint }: {
+export function Signpost({ ref, taxon, tag, view, unlocked, found, fixed, hint }: {
   ref: Ref<HTMLDivElement> | null;
   taxon: number;
+  /** The tag that is lit up, if any. */
+  tag: Tag | null;
   view: AreaView;
   unlocked: ReadonlySet<number>;
   /** Found species at or below each taxon. */
@@ -56,6 +60,7 @@ export function Signpost({ ref, taxon, view, unlocked, found, fixed, hint }: {
   hint: boolean;
 }) {
   const { country, language, t } = useApp();
+  const tagged = useTagged(tag, taxon, view, unlocked);
   return (
     <div ref={ref} className={fixed ? "signpost fixed" : "signpost"} role="status">
       <b>
@@ -69,6 +74,7 @@ export function Signpost({ ref, taxon, view, unlocked, found, fixed, hint }: {
           : unlocked.has(taxon) ? t.speciesOutOf(found.get(taxon) ?? 0, view.species[taxon]!) : t.world.oneSpecies}
         {hint && ` · ${t.world.tapAgain}`}
       </span>
+      {tagged && <span>{tagged}</span>}
     </div>
   );
 }

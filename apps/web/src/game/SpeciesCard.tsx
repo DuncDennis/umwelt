@@ -1,5 +1,7 @@
 import { useMemo } from "react";
 import { commonName, tierOf } from "../data/country";
+import { SpeciesTags } from "../tags/Tags";
+import type { Tag } from "../tags/tags";
 import { useApp } from "../ui/app";
 import { Gallery } from "./Gallery";
 import { Lineage } from "./Lineage";
@@ -10,7 +12,7 @@ import { Sheet } from "./Sheet";
 import type { Game } from "./useGame";
 
 /** One species in the frame of its rarity in Central Europe: photos, the player's observations, rarity on both levels and its lineage. */
-export function SpeciesCard({ species, game, returns, onMap, onGroup, onClose }: {
+export function SpeciesCard({ species, game, returns, onMap, onGroup, onTag, onClose }: {
   species: number;
   game: Game;
   /** See Sheet. */
@@ -18,6 +20,7 @@ export function SpeciesCard({ species, game, returns, onMap, onGroup, onClose }:
   /** Shows where the species lies on the map. */
   onMap: (species: number) => void;
   onGroup: (taxon: number) => void;
+  onTag: (tag: Tag) => void;
   onClose: () => void;
 }) {
   const { country, language, t } = useApp();
@@ -41,6 +44,7 @@ export function SpeciesCard({ species, game, returns, onMap, onGroup, onClose }:
         {taxa.name[species] !== name && <i>{taxa.name[species]}</i>}
         {other && other !== name && <span>{other}</span>}
       </p>
+      <SpeciesTags species={species} onTag={onTag} />
       <div className="ways">
         <MapButton onClick={() => onMap(species)} />
         <SpeciesLink id={id} />

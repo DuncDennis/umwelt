@@ -154,6 +154,18 @@ export function labelsOf(
 /** The width that a name may take in pixels, as for `.places > div` in game.css. */
 const widthOf = ({ size }: Label) => Math.min(150, Math.max(76, size * 1.7));
 
+/** The space that a name takes on the map in pixels, from its middle. The width is only roughly right. */
+export interface NameBox { x: number; y: number; across: number; down: number }
+
+/** Where the name of a region stands, as in `.places` in game.css. */
+export function nameBox(label: Label, name: string, continent: boolean): NameBox {
+  const letter = continent ? Math.min(40, Math.max(17, label.size * 0.24)) : 13;
+  const long = name.length * letter * (continent ? 0.52 : 0.56);
+  const across = continent ? long : Math.min(long, widthOf(label));
+  const high = Math.ceil(long / across) * letter * 1.1;
+  return { x: label.x + label.aside, y: label.y + label.symbol * 0.568 + 2 + high / 2, across: across / 2, down: high / 2 };
+}
+
 /** Takes the names away that would cover the one of a larger region or the symbol of any other. */
 function dropNames(labels: Label[]) {
   const kept: Label[] = [];

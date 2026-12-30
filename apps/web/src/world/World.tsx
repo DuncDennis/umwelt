@@ -1,10 +1,12 @@
 import {
   startTransition, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useTransition,
-  type PointerEvent as ReactPointerEvent,
+  type PointerEvent as ReactPointerEvent, type ReactNode,
 } from "react";
 import { ROOT, lineage, speciesBelow, type AreaView } from "../data/country";
 import { cellOf as gridAt } from "../hex/grid";
 import { hexagonPath, traceLoop } from "../hex/round";
+import { TagLight, TagPins } from "../tags/TagMap";
+import type { Tag } from "../tags/tags";
 import { useApp } from "../ui/app";
 import { glimpseOf, groupsWithin, isPictured } from "./ahead";
 import { frame } from "./camera";
@@ -47,6 +49,12 @@ interface Props {
   insideOf: (taxon: number) => number | null;
   /** The group that fills the map after zooming out, or null for all life. */
   outsideOf: (group: number) => number | null;
+  /** The tag whose species are lit up on a darker map, if any. */
+  tag: Tag | null;
+  /** Shows the card of a species, found or not. */
+  onSpecies: (species: number) => void;
+  /** The legend, which lies on the lower edge of the map. */
+  children: ReactNode;
 }
 
 /** A card points at the species that it asked to show. For a finger that counts as its first tap. */
@@ -56,6 +64,8 @@ type Pointing = "mouse" | "finger" | "card";
 const RING_BELOW = 14;
 /** Small islands can be hit from this many pixels away. */
 const FINGER = 14;
+/** The legend covers so many pixels at the lower edge of the map. The open group with its names keeps off them. */
+const FOOT = 46;
 /** Groups whose place on the map is kept, so that going back and forth does not work them out again. */
 const KEPT = 24;
 /** The map behind a lit region is drawn after this many milliseconds, so that it is there when the region opens. A mouse may only pass by. */
@@ -64,7 +74,7 @@ const AHEAD = { finger: 30, mouse: 120 };
 const PICTURES_AHEAD = 400;
 
 /** The tree of life as a world. Every hexagon of land is one species, and every group is one region. */
-export function World({ view, layout, focus, unlocked, found, pointed, onPoint, sought, onOpen, onGo, insideOf, outsideOf }: Props) {
+export function World({ view, layout, focus, unlocked, found, pointed, onPoint, sought, onOpen, onGo, insideOf, outsideOf, tag, onSpecies, children }: Props) {
   const { country, colours: { grounds, tints } } = useApp();
   const ground = useRef<HTMLDivElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
@@ -111,7 +121,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
   /** Where the map is while a group is open. */
   const placeOf = useMemo(() => remember((group: number) => {
     const scene = sceneOf(country, view, layout, group);
-    return { scene, camera: frame(scene.regions.flatMap(({ cells }) => cells), height / Math.max(1, width)) };
+    return { scene, camera: frame(scene.regions.flatMap(({ cells }) => cells), height / Math.max(1, width), FOOT / Math.max(1, width)) };
   }), [country, view, layout, width, height]);
   /** How the map looks then. */
   const sightOf = useMemo(() => remember((group: number): Sight => {
@@ -319,7 +329,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
         await rest();
         if (!current) return;
         if (!isPictured(country, group)) continue;
-        const { camera, single, finds } = glimpseOf(country, view, layout, unlocked, group, height / width);
+        const { camera, single, finds } = glimpseOf(country, view, layout, unlocked, group, height / width, FOOT / width);
         const radius = pictureRadius(single, camera, width);
         if (radius === 0) continue;
         await prepare(finds.slice(0, left), radius, () => current);
@@ -387,7 +397,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
   };
 
   return (
-    <div className="world">
+    <div className={tag ? "world tagging" : "world"}>
       <div
         ref={ground}
         className={`ground ${pointed !== null ? "pointing" : focus !== ROOT ? "leaving" : ""}`}
@@ -410,6 +420,12 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
             );
           })}
         </div>
+        <div className="veil" />
+        {tag && (
+          <div className="tag-lights">
+            {mounted.map((group) => <TagLight key={group} {...{ tag, group, layout, unlocked, width, height, pictureOf, loaded }} stage={layers} sight={sightOf(group)} />)}
+          </div>
+        )}
         <div className="lettering">
           <div ref={light} className="light">
             <canvas ref={overlay} />
@@ -421,10 +437,12 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
           </div>
           {mounted.map((group) => <Lettering key={group} {...{ group, layout, unlocked, width, height }} stage={layers} sight={sightOf(group)} />)}
         </div>
+        {tag && mounted.map((group) => <TagPins key={`${tag} ${group}`} {...{ tag, group, layout, unlocked, width, height, onSpecies }} foot={FOOT} stage={layers} sight={sightOf(group)} />)}
       </div>
       {pointed !== null && by && (
-        <Signpost key={by} ref={by === "mouse" ? signpost : null} taxon={pointed} view={view} unlocked={unlocked} found={found} fixed={by !== "mouse"} hint={by === "finger"} />
+        <Signpost key={by} ref={by === "mouse" ? signpost : null} taxon={pointed} tag={tag} view={view} unlocked={unlocked} found={found} fixed={by !== "mouse"} hint={by === "finger"} />
       )}
+      {children}
     </div>
   );
 }

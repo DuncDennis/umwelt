@@ -11,15 +11,16 @@ export interface Camera {
 const CLOSEST = 4.6;
 const MARGIN = 1.07;
 
-/** A view that holds all these cells on a map with this height for a width of 1. */
-export function frame(members: Iterable<number>, height: number): Camera {
+/** A view that holds all these cells on a map with this height for a width of 1. They keep off a strip of `foot` at its lower edge. */
+export function frame(members: Iterable<number>, height: number, foot = 0): Camera {
   let [left, right, top, bottom] = [Infinity, -Infinity, Infinity, -Infinity];
   for (const cell of members) {
     const [x, y] = [X[cell]!, Y[cell]!];
     [left, right, top, bottom] = [Math.min(left, x), Math.max(right, x), Math.min(top, y), Math.max(bottom, y)];
   }
-  const half = Math.max((right - left) / 2 + 1, ((bottom - top) / 2 + 1) / height);
-  return { x: (left + right) / 2, y: (top + bottom) / 2, reach: Math.max(CLOSEST, half * MARGIN) };
+  const half = Math.max((right - left) / 2 + 1, ((bottom - top) / 2 + 1) / (height - foot));
+  const reach = Math.max(CLOSEST, half * MARGIN);
+  return { x: (left + right) / 2, y: (top + bottom) / 2 + foot * reach, reach };
 }
 
 /** A view on the way between two others. The point that both have in common stays in place. */
