@@ -15,10 +15,10 @@ export interface Glimpse {
 }
 
 /** `height` is that of the map for a width of 1. */
-export function glimpseOf(country: Country, view: AreaView, { cellOf }: Layout, unlocked: ReadonlySet<number>, group: number, height: number): Glimpse {
+export function glimpseOf(country: Country, view: AreaView, { cellOf }: Layout, unlocked: ReadonlySet<number>, group: number, height: number, foot = 0): Glimpse {
   const species = speciesBelow(country, view, group);
   return {
-    camera: frame(species.map((one) => cellOf[one]!), height),
+    camera: frame(species.map((one) => cellOf[one]!), height, foot),
     single: presentChildren(country, view, group).every((child) => isSpecies(country, child)),
     finds: species.filter((one) => unlocked.has(one)),
   };

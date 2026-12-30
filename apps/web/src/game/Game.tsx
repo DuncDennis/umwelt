@@ -15,7 +15,7 @@ import { RankBar, Trail } from "../ui/RankBar";
 import { Branches } from "../world/Branches";
 import { layoutOf } from "../world/layout";
 import { coloursOf, inkOf } from "../world/light";
-import { TagButton, TagStrip } from "../tags/TagMap";
+import { TagLegend } from "../tags/TagMap";
 import { World } from "../world/World";
 import { BETA } from "../version";
 import { AccountSheet } from "./AccountSheet";
@@ -352,12 +352,11 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
 }
 
 /**
- * The map, and below it the button for the tags with the branches beside it. The row of tags takes the place of the
- * branches while it is open, so that it covers no names. It remembers what the pointer is on, so that hovering renders nothing else.
+ * The map with the legend of the tags on it, and the branches of the open group below. It remembers what the pointer is
+ * on, so that hovering renders nothing else.
  */
-function Explorer({ onOpen, onTag, ...props }: Omit<ComponentProps<typeof World>, "pointed" | "onPoint"> & { onTag: (tag: Tag | null) => void }) {
+function Explorer({ onOpen, onTag, ...props }: Omit<ComponentProps<typeof World>, "pointed" | "onPoint" | "children"> & { onTag: (tag: Tag | null) => void }) {
   const [pointed, setPointed] = useState<number | null>(null);
-  const [choosing, setChoosing] = useState(false);
   const open = useCallback((taxon: number) => {
     setPointed(null);
     onOpen(taxon);
@@ -369,13 +368,10 @@ function Explorer({ onOpen, onTag, ...props }: Omit<ComponentProps<typeof World>
   useLayoutEffect(() => setPointed((lit) => (lit !== null && presentChildren(country, view, focus).includes(lit) ? lit : null)), [focus]);
   return (
     <>
-      <World {...props} pointed={pointed} onPoint={setPointed} onOpen={open} />
-      <div className="below">
-        <TagButton {...{ tag, focus, unlocked }} open={choosing} onOpen={setChoosing} onChoose={onTag} />
-        {choosing
-          ? <TagStrip tag={tag} onChoose={onTag} />
-          : <Branches key={focus} view={view} focus={focus} unlocked={unlocked} found={found} onPoint={setPointed} onOpen={open} />}
-      </div>
+      <World {...props} pointed={pointed} onPoint={setPointed} onOpen={open}>
+        <TagLegend {...{ tag, focus, unlocked }} onChoose={onTag} />
+      </World>
+      <Branches key={focus} view={view} focus={focus} unlocked={unlocked} found={found} onPoint={setPointed} onOpen={open} />
     </>
   );
 }

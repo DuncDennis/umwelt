@@ -1,4 +1,4 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ROOT, commonName, isSpecies, shortName, type AreaView, type Country } from "../data/country";
 import { traceHex } from "../hex/grid";
 import { HexLock } from "../hex/HexShape";
@@ -86,7 +86,11 @@ export const TagLight = memo(function TagLight({ tag, group, sight: { scene, cam
 });
 
 /** The species of a tag as pins, if there are only a few. */
-export const TagPins = memo(function TagPins({ tag, group, sight, layout, unlocked, width, height, stage, onSpecies }: Props & { onSpecies: (species: number) => void }) {
+export const TagPins = memo(function TagPins({ tag, group, sight, layout, unlocked, width, height, foot, stage, onSpecies }: Props & {
+  /** So many pixels at the lower edge belong to the legend. */
+  foot: number;
+  onSpecies: (species: number) => void;
+}) {
   const { country, tags, language, t } = useApp();
   const box = useRef<HTMLDivElement>(null);
   const { scene, camera, glow, pictured } = sight;
@@ -100,10 +104,10 @@ export const TagPins = memo(function TagPins({ tag, group, sight, layout, unlock
       const cell = layout.cellOf[one]!;
       return { x: width / 2 + (X[cell]! - camera.x) * pixels, y: height / 2 + (Y[cell]! - camera.y) * pixels };
     });
-    const places = settlePins(spots, width, height, names);
+    const places = settlePins(spots, width, height - foot, names);
     const named = ({ x, y }: { x: number; y: number }) => names.some((name) => Math.abs(x - name.x) < name.across + 4 && Math.abs(y - name.y) < name.down + 4);
     return species.map((one, i) => ({ species: one, spot: spots[i]!, place: places[i]!, dotted: !named(spots[i]!) }));
-  }, [country, tags, language, tag, group, scene, glow, pictured, camera, layout, width, height]);
+  }, [country, tags, language, tag, group, scene, glow, pictured, camera, layout, width, height, foot]);
   useMoving(box, stage, group, camera);
   return (
     <div ref={box} className="tag-pins">
@@ -183,31 +187,32 @@ function TagsSign() {
 }
 
 /**
- * The button below the left corner of the map, which opens the row of tags to its right and closes it again. While a tag is
- * chosen and the row is closed, the button shows it and how many of its species in the open group are found.
+ * The legend on the lower edge of the map. Its button opens the row of tags to the right and closes it again. Beside it
+ * stands the chosen tag with how many of its species in the open group are found, whether the row is open or not.
  */
-export function TagButton({ tag, focus, unlocked, open, onOpen, onChoose }: {
+export function TagLegend({ tag, focus, unlocked, onChoose }: {
   tag: Tag | null;
   focus: number;
   unlocked: ReadonlySet<number>;
-  open: boolean;
-  onOpen: (open: boolean) => void;
   onChoose: (tag: Tag | null) => void;
 }) {
   const { country, tags, t } = useApp();
+  const [open, setOpen] = useState(false);
   const here = useMemo(() => (tag ? within(country, tags.having(tag), focus) : []), [country, tags, tag, focus]);
   const label = open ? t.tags.shut : tag ? t.tags.chosen(t.tags.names[tag]) : t.tags.choose;
   return (
-    <div className="tag-chooser">
-      <button type="button" className="tag-open" aria-expanded={open} aria-label={label} title={label} onClick={() => onOpen(!open)}>
-        {tag && !open ? <TagIcon tag={tag} /> : <TagsSign />}
-        {tag && !open && (
-          <span>
-            <b>{t.tags.names[tag]}</b>
-            <small>{here.length === 0 ? t.tags.nothing : t.outOf(here.filter((one) => unlocked.has(one)).length, here.length)}</small>
-          </span>
-        )}
+    <div className="tag-legend">
+      <button type="button" className="tag-open" aria-expanded={open} aria-label={label} title={label} onClick={() => setOpen(!open)}>
+        {tag ? <TagIcon tag={tag} /> : <TagsSign />}
+        <svg className="arrow" viewBox="0 0 10 20" aria-hidden="true"><path d="m2.500 5 5 5-5 5" /></svg>
       </button>
+      {(tag || open) && (
+        <p>
+          <b>{tag ? t.tags.names[tag] : t.tags.none}</b>
+          {tag && <small>{here.length === 0 ? t.tags.nothing : t.outOf(here.filter((one) => unlocked.has(one)).length, here.length)}</small>}
+        </p>
+      )}
+      {open && <TagStrip tag={tag} onChoose={onChoose} />}
       {tag && !open && (
         <button type="button" className="tag-clear" aria-label={t.tags.clear} title={t.tags.clear} onClick={() => onChoose(null)}>
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" /></svg>
@@ -217,10 +222,8 @@ export function TagButton({ tag, focus, unlocked, open, onOpen, onChoose }: {
   );
 }
 
-/**
- * The row of all tags. It is as high as the branches, whose place it takes, so that the map keeps its size.
- */
-export function TagStrip({ tag, onChoose }: { tag: Tag | null; onChoose: (tag: Tag | null) => void }) {
+/** The row of all tags. */
+function TagStrip({ tag, onChoose }: { tag: Tag | null; onChoose: (tag: Tag | null) => void }) {
   const { t } = useApp();
   const strip = useRef<HTMLUListElement>(null);
   // The row opens where the chosen tag is. After that it stays still, because a row that moves under the finger confuses.

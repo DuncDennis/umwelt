@@ -260,6 +260,7 @@ export const de: Texts = {
     choose: "Ein Merkmal auf der Karte aufleuchten lassen",
     chosen: (name) => `${name} leuchtet auf der Karte. Ein anderes Merkmal wählen`,
     shut: "Merkmale schließen",
+    none: "Keins gewählt",
     clear: "Licht löschen",
     layers: {
       role: { title: "Rollen", one: "Rolle", rule: "Wovon eine Art lebt. Jede hat nur eine." },

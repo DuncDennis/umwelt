@@ -275,6 +275,7 @@ export const en = {
     choose: "Light up a tag on the map",
     chosen: (name: string) => `${name} is lit up on the map. Choose another tag`,
     shut: "Close the tags",
+    none: "None chosen",
     clear: "Put the light out",
     layers: {
       role: { title: "Roles", one: "Role", rule: "How a species makes its living. Each has only one." },
