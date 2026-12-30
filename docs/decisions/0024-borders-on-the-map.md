@@ -7,6 +7,7 @@ Date: 2026-12-29
 - The icons of groups on the map and on the buttons below it have the border of their rank from decision 18.
 - Locks on the map have no such border.
 - Locks and locked regions are fainter, so that what the player has stands out.
+- Finds stay white from afar, even once a whole group is found. The borders between the regions of the open group lie on top of them, and those of smaller groups below them (30 December 2026).
 
 ## Starting point, open to change
 

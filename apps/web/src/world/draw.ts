@@ -228,15 +228,13 @@ export function drawWorld(
     const [own, other] = [group(cell), group(next)];
     return own !== other && own >= 0 && !(other >= 0 && next < cell);
   };
-  // Single species need no border between them. Each has its own tile.
-  if (!single) {
-    outline(border((cell) => (glow[speciesAt[cell]!] === LOCKED ? -1 : twig[cell]!)), `${INK}aa`, Math.max(0.7 / pixels, 0.14));
-    outline(border((cell) => branch[cell]!), INK, Math.max(1.6 / pixels, EDGE));
-  }
   // The line around all land in sight is equally wide at the sea and at the shadow of other land.
-  outline((_, next) => !shown(next), INK, Math.max(1.1 / pixels, EDGE));
+  const coast = () => outline((_, next) => !shown(next), INK, Math.max(1.1 / pixels, EDGE));
+  if (single) coast();
+  // Finds may cover the borders of the smaller groups, but not those of the open level, see below.
+  else outline(border((cell) => (glow[speciesAt[cell]!] === LOCKED ? -1 : twig[cell]!)), `${INK}aa`, Math.max(0.7 / pixels, 0.14));
 
-  // Finds come last. None is larger than its hexagon. From afar it is white up to the edge, or it would be too small to see.
+  // None of the finds is larger than its hexagon. From afar it is white up to the edge, or it would be too small to see.
   const dot = Math.max(0.8, Math.min(0.94, 2.6 / pixels));
   const pictures: [cell: number, picture: ImageBitmap][] = [];
   for (const cell of land) {
@@ -247,13 +245,20 @@ export function drawWorld(
       pictures.push([cell, picture]);
       continue;
     }
-    fill(INK, [cell], Math.min(1, dot + 1.2 / pixels));
-    fill(shade(grounds[species]!, FOUND, 0), [cell], dot);
+    // Among other finds it needs no dark ring to stand out, and many rings would look like borders.
+    const size = STEPS.every((step) => !shown(cell + step) || glow[speciesAt[cell + step]!] === FOUND) ? TILE : dot;
+    fill(INK, [cell], Math.min(1, size + 1.2 / pixels));
+    fill(shade(grounds[species]!, FOUND, 0), [cell], size);
   }
   context.imageSmoothingQuality = "high";
   for (const [cell, picture] of pictures) {
     const size = portraitSize(frameOf(speciesAt[cell]!) !== null, pixels);
     context.drawImage(picture, X[cell]! - size, Y[cell]! - size, 2 * size, 2 * size);
+  }
+  // Where finds lie side by side, only these lines still tell the regions apart. Single species need none, because each has its own tile.
+  if (!single) {
+    outline(border((cell) => branch[cell]!), INK, Math.max(1.6 / pixels, EDGE));
+    coast();
   }
   for (const cell of land) {
     const tier = frameOf(speciesAt[cell]!);
