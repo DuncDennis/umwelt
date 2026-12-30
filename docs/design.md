@@ -60,6 +60,10 @@ An account is kept in IndexedDB, because several thousand finds each are too muc
 
 `apps/web/src/game/inaturalist.ts` asks for confirmed records of species only. It reads up to 200 per request and starts at most one request per second, as iNaturalist asks. The first visit reads everything. Later visits ask only for records that changed, and then compare the total number. If it differs, something was deleted, and everything is read again. This also happens once a week. The copy holds the date, place and photo addresses of each record, as far as they are public. Where iNaturalist hides or blurs a place, Umwelt shows only what is left. The app looks for news when it is opened, and when the player returns to it after at least five minutes.
 
+### Keeping the species data
+
+The taxonomy, the photo list and the map plan stay on the device until they change, because every release on GitHub Pages makes a browser load all files again. The build puts a hash of each file into the code, and the app loads a file only if it has no copy with that hash. Everything else, the code included, comes from the server as before, so a new version shows at once. See `apps/web/src/data/kept.ts`.
+
 ## Look
 
 The pixels of the game are hexagons. Only the photos of species are smooth.
