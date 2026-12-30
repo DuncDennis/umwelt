@@ -1,0 +1,22 @@
+// Divides the islands that pack.py has shaped among their species. Usage: node scripts/figures.mjs in.json out.json
+import { readFile, writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { createServer } from "vite";
+const root = fileURLToPath(new URL("..", import.meta.url));
+const vite = await createServer({ root, appType: "custom", logLevel: "error", server: { middlewareMode: true, ws: false, watch: null } });
+const { KINGDOMS, indexCountry, viewArea } = await vite.ssrLoadModule("/src/data/country.ts");
+const { planWorld } = await vite.ssrLoadModule("/src/world/plan.ts");
+const country = indexCountry(JSON.parse(await readFile(`${root}/public/data/CE.json`, "utf8")), KINGDOMS);
+const view = viewArea(country, country.file.country.id);
+const tree = JSON.parse(await readFile(`${root}/src/world/tree.json`, "utf8"));
+const islands = JSON.parse(await readFile(process.argv[2], "utf8"));
+const loose = [];
+const plan = planWorld(country, view, tree, new Map(islands.map(({ id, cells }) => [country.positionOf.get(id), Int32Array.from(cells)])), loose);
+const placed = plan.filter((cell) => cell >= 0);
+if (placed.length !== view.totals.species || new Set(placed).size !== placed.length) throw new Error("Species are missing or share a hexagon.");
+const { rank, name } = country.file.taxa;
+const per = {};
+for (const taxon of loose) (per[country.file.ranks[rank[taxon]]] ??= []).push(`${name[taxon]} ${view.species[taxon]}`);
+console.log(process.argv[3], placed.length, "species; in pieces:", JSON.stringify(per));
+await writeFile(process.argv[3], JSON.stringify({ plan, shores: islands.map(({ id, shore }) => ({ taxon: country.positionOf.get(id), rings: shore })) }));
+await vite.close();

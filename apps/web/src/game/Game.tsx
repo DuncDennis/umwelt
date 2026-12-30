@@ -29,17 +29,19 @@ import { SpeciesCard } from "./SpeciesCard";
 import { loadAccounts, sameLogin, type Account } from "./accounts";
 import type { NewFind, Order } from "./finds";
 import { installBrowser, stepsSeen, wantsSteps } from "./install";
+import { useLab } from "../lab";
 import { useGame } from "./useGame";
 import "./game.css";
 
 export function Game() {
   const data = useCountry();
+  const { finds } = useLab();
   const [stored, setStored] = useState<Account[] | null>(null);
   useEffect(() => void loadAccounts().then(setStored), []);
   const [language, toggleLanguage] = useLanguage();
   if (data === "failed") return <p className="notice">{TEXTS[language].failed}</p>;
   if (!data || !stored) return <p className="notice">{TEXTS[language].loading}</p>;
-  return <Play {...data} stored={stored} language={language} onLanguage={toggleLanguage} />;
+  return <Play key={finds} {...data} stored={stored} language={language} onLanguage={toggleLanguage} />;
 }
 
 /** The last one is only for the practice world. */
@@ -69,7 +71,7 @@ interface RevealPanel {
 
 const fromOf = (panel: Panel | null) => (panel?.kind === "species" || panel?.kind === "group" ? panel.from : undefined);
 
-function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & {
+function Play({ country, photos, plan, shores, stored, language, onLanguage }: Loaded & {
   /** The accounts on the device. */
   stored: readonly Account[];
   language: Language;
@@ -121,7 +123,7 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
   }, [accounts, species]);
 
   const whole = viewOf(country.file.country.id);
-  const layout = useMemo(() => layoutOf(country, plan), [country, plan]);
+  const layout = useMemo(() => layoutOf(country, plan, shores), [country, plan, shores]);
   const land = useMemo(() => {
     const colours = coloursOf(country, whole, layout);
     return { colours, inkOf: (species: number) => inkOf(colours, species) };

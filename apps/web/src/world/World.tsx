@@ -107,7 +107,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
   /** Where the map is while a group is open. */
   const placeOf = useMemo(() => remember((group: number) => {
     const scene = sceneOf(country, view, layout, group);
-    return { scene, camera: frame(scene.regions.flatMap(({ cells }) => cells), height / Math.max(1, width)) };
+    return { scene, camera: frame([...scene.shore, ...scene.regions.flatMap(({ cells }) => cells)], height / Math.max(1, width)) };
   }), [country, view, layout, width, height]);
   /** How the map looks then. */
   const sightOf = useMemo(() => remember((group: number): Sight => {
@@ -141,7 +141,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
   useEffect(() => {
     const { firstSpecies } = country;
     const darkness = Array.from({ length: country.size }, (_, group) => (group < firstSpecies ? darknessOf(country, group) : 0));
-    const own = painter({ speciesAt: layout.speciesAt, grounds, tints, averages, darkness });
+    const own = painter({ speciesAt: layout.speciesAt, shores: layout.shores, grounds, tints, averages, darkness });
     setDrawer(own);
     return () => own.stop();
   }, [country, layout, grounds, tints, averages]);
@@ -275,7 +275,8 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
     let outline = outlines.current.get(pointed);
     if (!outline) {
       outline = new Path2D();
-      for (const loop of outlineOf(new Set(speciesBelow(country, view, pointed).map((species) => layout.cellOf[species]!)))) {
+      const own = layout.shores.filter(({ taxon }) => lineage(country, taxon).includes(pointed) );
+      for (const loop of own.length > 0 ? own.flatMap(({ rings }) => rings) : outlineOf(new Set(speciesBelow(country, view, pointed).map((species) => layout.cellOf[species]!)))) {
         for (let i = 0; i < loop.length; i += 2) {
           if (i === 0) outline.moveTo(loop[0]!, loop[1]!);
           else outline.lineTo(loop[i]!, loop[i + 1]!);

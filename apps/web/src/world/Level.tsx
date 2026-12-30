@@ -80,7 +80,7 @@ export const Level = memo(function Level({ group, sight, view, layout, unlocked,
 
   const sketch = useMemo(() => {
     const pixels = width / 2 / camera.reach;
-    const { regions: _, ...land } = scene;
+    const { regions: _, shore: __, ...land } = scene;
     // Where every region is a species, the frames show how rare each one is.
     const framed = scene.single ? speciesBelow(country, view, group).filter((species) => glow[species] !== OUTSIDE && isNamed(country, unlocked, species)) : [];
     return {

@@ -12,6 +12,8 @@ export interface Scene {
   depth: Uint8Array;
   /** Whether all branches are species. */
   single: boolean;
+  /** Cells of the shores of the open group. */
+  shore: number[];
   regions: { taxon: number; cells: number[] }[];
 }
 
@@ -31,6 +33,16 @@ export function sceneOf(country: Country, view: AreaView, layout: Layout, focus:
     }
     return { taxon: child, cells };
   });
-  const depth = depthsAround(regions.flatMap(({ cells }) => cells));
-  return { branch, twig, depth, single: children.every((child) => isSpecies(country, child)), regions };
+  const { parent } = country.file.taxa;
+  const shore: number[] = [];
+  for (const { taxon, cells } of layout.shores) {
+    let at = taxon;
+    while (at !== ROOT && parent[at] !== focus) at = parent[at]!;
+    // The shore of a class that is open itself belongs to all of its branches.
+    if (at === ROOT && taxon !== settle(country, view, focus) && focus !== taxon) continue;
+    shore.push(...cells);
+    if (at !== ROOT) for (const cell of cells) branch[cell] = at;
+  }
+  const depth = depthsAround([...shore, ...regions.flatMap(({ cells }) => cells)]);
+  return { branch, twig, depth, single: children.every((child) => isSpecies(country, child)), shore, regions };
 }

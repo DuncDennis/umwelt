@@ -4,7 +4,7 @@ import { drawFrame, insideFrame } from "../hex/frame";
 import { CORNERS, traceHex } from "../hex/grid";
 import type { Camera } from "./camera";
 import { STEPS, X, Y, cellsWithin } from "./grid";
-import { DEEP } from "./layout";
+import { DEEP, type Layout } from "./layout";
 import { FOUND, LOCKED, OPEN, OUTSIDE, STRIPES, shade, type Ground, type Tints } from "./light";
 import { hills } from "./noise";
 import type { Scene } from "./scene";
@@ -28,9 +28,10 @@ export const portraitSize = (framed: boolean, pixels: number) => (framed ? FRAME
 const AWAY = lch(0.305, 0.045, 288);
 
 /** Everything that the drawing depends on. */
-export interface Picture extends Omit<Scene, "regions"> {
+export interface Picture extends Omit<Scene, "regions" | "shore"> {
   /** The species on each cell, or -1 at sea. */
   speciesAt: Int32Array;
+  shores: Layout["shores"];
   /** The view that the drawing is made for. It decides how thick lines are and what is large enough to show. */
   camera: Camera;
   /** The ground of each species. */
@@ -73,7 +74,7 @@ export function drawWorld(
   context: CanvasRenderingContext2D,
   density: number,
   from: Camera,
-  { speciesAt, depth, camera, grounds, glow, patches, tints, averages, darkness, branch, twig, single, pictureOf, frameOf }: Picture,
+  { speciesAt, shores, depth, camera, grounds, glow, patches, tints, averages, darkness, branch, twig, single, pictureOf, frameOf }: Picture,
 ) {
   context.fillStyle = SEA;
   context.fillRect(0, 0, context.canvas.width, context.canvas.height);
@@ -111,6 +112,25 @@ export function drawWorld(
   const tile = pixels < 5 ? 1.02 : 0.95;
   waters.forEach((batch, near) => fill(SHALLOWS[near]!, batch, tile));
   fill(SURF, surf, 0.8);
+  for (const { rings, species } of shores) {
+    context.beginPath();
+    for (const ring of rings) {
+      for (let i = 0; i < ring.length; i += 2) {
+        if (i === 0) context.moveTo(ring[0]!, ring[1]!);
+        else context.lineTo(ring[i]!, ring[i + 1]!);
+      }
+      context.closePath();
+    }
+    const away = species.some((one) => glow[one] === OUTSIDE);
+    const { hue } = grounds[species[0]!]!;
+    context.fillStyle = away ? AWAY : species.every((one) => glow[one] === LOCKED) ? lch(0.43, 0.035, hue) : lch(0.8, 0.055, hue > 300 ? 40 : (hue + 85) / 2);
+    context.fill("evenodd");
+    if (away) continue;
+    context.strokeStyle = INK;
+    context.lineJoin = "round";
+    context.lineWidth = Math.max(1.3 / pixels, 0.36);
+    context.stroke();
+  }
   fill(AWAY, outside, tile);
 
   /** Areas of one flat colour, by their group. */
@@ -179,7 +199,7 @@ export function drawWorld(
   // Single species need no border between them, only one around their group.
   outline((cell) => branch[cell]!, INK, single ? 0.16 : Math.max(1.6 / pixels, 0.36));
   if (single) outline((cell) => Math.min(branch[cell]!, 0), INK, 0.36);
-  outline(() => 0, INK, Math.max(1.1 / pixels, 0.2), true);
+  outline(() => 0, shores.length > 0 ? `${INK}99` : INK, shores.length > 0 ? Math.max(0.5 / pixels, 0.12) : Math.max(1.1 / pixels, 0.2), true);
 
   // Finds come last. None is larger than its hexagon. From afar it is white up to the edge, or it would be too small to see.
   const dot = Math.max(0.8, Math.min(0.94, 2.6 / pixels));

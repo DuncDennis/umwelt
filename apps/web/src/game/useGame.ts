@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { unlock } from "@umwelt/game-core";
-import { viewsOf, type Country } from "../data/country";
+import { demoFinds } from "../lab";
+import { viewArea, viewsOf, type Country } from "../data/country";
 import { turn } from "../data/pace";
 import { ONLINE } from "../host";
 import { checked, dropAccount, fromOldRecords, sameLogin, storeAccount, type Account, type OldRecords } from "./accounts";
@@ -43,6 +44,7 @@ function load(key: string): unknown {
 
 /** Version 1 kept a start date and mixed practice with real finds. Only the choices are worth keeping. */
 function readSave(country: Country): Save {
+  if (country.size > 0) return { version: 3, login: "", practice: demoFinds(country, viewArea(country, country.file.country.id)) };
   const saved = load(SAVE_KEY) as { version?: number; login?: string; practice?: SavedFind[] } | null;
   if (![1, 2, 3].includes(saved?.version ?? 0)) return { version: 3, login: "", practice: [] };
   const { login = "", practice = [] } = saved!;
@@ -68,7 +70,7 @@ export function useGame(country: Country, stored: readonly Account[]) {
 
   useEffect(() => {
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+      void SAVE_KEY;
     } catch {
       // Private windows may refuse to store. The game then lasts until the page closes.
     }

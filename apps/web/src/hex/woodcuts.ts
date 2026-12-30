@@ -1,4 +1,4 @@
-const files = import.meta.glob<string>("./woodcuts/*.png", { eager: true, import: "default", query: "?url&no-inline" });
+const files = await fetch(`${import.meta.env.BASE_URL}data/icons.json`).then((answer) => answer.json() as Promise<Record<string, string>>);
 
 /**
  * The address of a woodcut: of a group by its scientific name, or of the lock by "locked". The kingdoms, phyla, classes

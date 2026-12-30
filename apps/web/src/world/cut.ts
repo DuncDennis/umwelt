@@ -123,6 +123,41 @@ export function cutter(bend: (cell: number, size: number) => number) {
       if (!best || cut.score < best.score) best = cut;
       if (choice > 0 && cut.score < BROKEN) others.set(cut.first.join(""), cut);
     }
+    // In a land of narrow limbs a straight line may cut off loose pieces. Then the cut follows the steps from a far end instead.
+    if (best!.score >= BROKEN || choice > 0) {
+      const inside = new Map<number, number>();
+      area.forEach((cell, j) => inside.set(cell, j));
+      const stepsFrom = (start: number) => {
+        const far = new Float64Array(area.length).fill(-1);
+        far[start] = 0;
+        const line = [start];
+        for (const j of line) for (const step of STEPS) {
+          const next = inside.get(area[j]! + step);
+          if (next === undefined || far[next]! >= 0) continue;
+          far[next] = far[j]! + 1;
+          line.push(next);
+        }
+        return far;
+      };
+      const starts = new Set<number>();
+      for (let i = 0; i < ANGLES; i++) {
+        const [ax, ay] = [Math.cos((2 * Math.PI * i) / ANGLES), Math.sin((2 * Math.PI * i) / ANGLES)];
+        let end = 0;
+        for (let j = 0; j < area.length; j++) if (X[area[j]!]! * ax + Y[area[j]!]! * ay < X[area[end]!]! * ax + Y[area[end]!]! * ay) end = j;
+        starts.add(end);
+      }
+      for (const start of starts) {
+        const far = stepsFrom(start);
+        for (const side of [1, -1]) {
+          for (let j = 0; j < area.length; j++) along[j] = side * (far[j]! + 0.3 * Math.sin(X[area[j]!]!)) + area[j]! * 1e-9;
+          const limit = smallest(along.slice(), size);
+          for (let j = 0; j < area.length; j++) part[area[j]!] = along[j]! < limit ? 1 : 2;
+          const cut = { score: border(area) + (whole(area) ? 0 : BROKEN), first: Uint8Array.from(area, (cell) => part[cell]!) };
+          if (cut.score < best!.score) best = cut;
+          if (choice > 0 && cut.score < BROKEN) others.set(cut.first.join(""), cut);
+        }
+      }
+    }
     if (choice > 0) {
       best = [...others.values()].sort((a, b) => a.score - b.score)[choice] ?? null;
       if (!best) {

@@ -3,10 +3,12 @@ import type { Camera } from "./camera";
 import { drawWorld } from "./draw";
 import type { Ground, Tints } from "./light";
 import type { Scene } from "./scene";
+import type { Layout } from "./layout";
 
 /** What all levels of the map have in common. */
 export interface Land {
   speciesAt: Int32Array;
+  shores: Layout["shores"];
   grounds: readonly Ground[];
   tints: Tints;
   averages: Tints;
@@ -15,7 +17,7 @@ export interface Land {
 }
 
 /** One level of the map, to be drawn. */
-export interface Sketch extends Omit<Scene, "regions"> {
+export interface Sketch extends Omit<Scene, "regions" | "shore"> {
   camera: Camera;
   glow: Uint8Array;
   patches: Int32Array;
@@ -35,7 +37,7 @@ const COARSE = 0.5;
 
 /** Draws a level and the land around it. */
 export function paint<Canvas extends HTMLCanvasElement | OffscreenCanvas>(
-  { speciesAt, grounds, tints, averages, darkness }: Land,
+  { speciesAt, shores, grounds, tints, averages, darkness }: Land,
   drawingOf: (picture: string) => ImageBitmap | undefined,
   { camera, cover, width, height, density, pictures, frames, ...sketch }: Sketch,
   canvasOf: (width: number, height: number) => Canvas,
@@ -44,7 +46,7 @@ export function paint<Canvas extends HTMLCanvasElement | OffscreenCanvas>(
     const canvas = canvasOf(Math.round(width * sharpness), Math.round(height * sharpness));
     // Both kinds of canvas draw alike, but their types do not say so.
     drawWorld(canvas.getContext("2d") as CanvasRenderingContext2D, density * sharpness, from, {
-      ...sketch, speciesAt, grounds, tints, averages, camera,
+      ...sketch, speciesAt, shores, grounds, tints, averages, camera,
       darkness: (group) => darkness[group]!,
       pictureOf: (species) => drawingOf(pictures.get(species) ?? "") ?? null,
       frameOf: (species) => frames.get(species) ?? null,

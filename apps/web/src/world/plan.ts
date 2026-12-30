@@ -33,7 +33,7 @@ const shore = (land: number) => Math.ceil(5.5 * Math.sqrt(land) + 6);
  * per species. Down to the families, land is divided where evolution divided, so the closest relatives share a border.
  * Returns the cell of each species, first species first, or -1 for those that are not in play.
  */
-export function planWorld(country: Country, view: AreaView, relatives: Relatives): number[] {
+export function planWorld(country: Country, view: AreaView, relatives: Relatives, given?: ReadonlyMap<number, Int32Array>, loose: number[] = []): number[] {
   const { id, rank, parent } = country.file.taxa;
   const classRank = country.file.ranks.indexOf("class");
   const cellOf = new Int32Array(country.size).fill(-1);
@@ -115,6 +115,17 @@ export function planWorld(country: Country, view: AreaView, relatives: Relatives
     const own = isIsland(taxon) ? emerge(area, inner(taxon)) : area;
     return place(branchesOf(taxon), own) && connected(own);
   };
+
+  if (given) {
+    for (const [taxon, land] of given) if (land.length !== view.species[taxon] || !connected(land)) throw new Error(`Bad island ${taxon}`);
+    for (const [taxon, land] of given) place(branchesOf(taxon), land);
+    // Groups in more than one piece
+    const members = new Map<number, number[]>();
+    for (let species = country.firstSpecies; species < country.size; species++)
+      if (cellOf[species]! >= 0) for (let above = parent[species]!; above !== ROOT; above = parent[above]!) if (rank[above]! > classRank) members.set(above, [...(members.get(above) ?? []), cellOf[species]!]);
+    for (const [taxon, cells] of members) if (!connected(Int32Array.from(cells))) loose.push(taxon);
+    return Array.from(cellOf.subarray(country.firstSpecies));
+  }
 
   const taken = new Uint8Array(SHEET);
   const radius = (cells: number) => Math.sqrt((cells * 2.6) / Math.PI);
