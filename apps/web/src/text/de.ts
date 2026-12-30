@@ -92,6 +92,11 @@ export const de: Texts = {
     picked: "Ausgewählt",
     unpick: (name) => `${name} von der Liste nehmen`,
     add: (count) => (count === 1 ? "1 Fund eintragen" : `${number(count)} Funde eintragen`),
+    all: "Alle Arten",
+    unlockHint: "Sieh dir die ganze Karte an, als hättest du alles gefunden. Deine eigenen Übungsfunde bleiben erhalten.",
+    unlockAll: (count) => `Alle ${number(count)} Arten freischalten`,
+    allUnlocked: "Alle Arten sind freigeschaltet.",
+    lockAgain: "Wieder sperren",
     startOver: "Alle Übungsfunde entfernen",
   },
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { KINGDOMS, ROOT, indexCountry, speciesPerTier, tierOf, typicalOneIn, viewsOf } from "../data/country";
-import { branchesOf, isTypicalIn, markOf, newsOf, pathOf, placesOf, raritiesOf, sitesOf, somewhere, timesOf } from "./finds";
+import { branchesOf, everyFind, isTypicalIn, markOf, newsOf, pathOf, placesOf, raritiesOf, sitesOf, somewhere, timesOf } from "./finds";
 import raw from "../../public/data/CE.json?raw";
 
 const country = indexCountry(JSON.parse(raw), KINGDOMS);
@@ -104,6 +104,15 @@ describe("the places of a species", () => {
   it("are drawn for pretend finds from where the species is reported", () => {
     const species = named("Haliaeetus albicilla");
     for (const share of [0, 0.3, 0.6, 0.999999]) expect(viewOf(somewhere(country, species, () => share)).records[species]).toBeGreaterThan(0);
+  });
+
+  it("are pretended for every species where it is reported most", () => {
+    const finds = everyFind(country, "2026-12-30");
+    expect(finds).toHaveLength(viewOf("CE").totals.species);
+    expect(new Set(finds.map(({ taxon }) => taxon)).size).toBe(finds.length);
+    const species = named("Turdus merula");
+    const { area } = finds.find(({ taxon }) => taxon === taxa.id[species])!;
+    expect(viewOf(area!).records[species]).toBe(Math.max(...country.regions.map(({ id }) => viewOf(id).records[species]!)));
   });
 });
 

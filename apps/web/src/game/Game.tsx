@@ -85,6 +85,7 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
   const { viewOf, accounts, species, unlocked, found, celebrations, celebrated } = game;
   const [asked, setTab] = useState<Tab>(tabNow);
   const practising = !game.login;
+  const everySpecies = practising && game.allUnlocked;
   // The picture in the header is that of the open account, so it does not pulse while another one is synchronised.
   const { sync } = game;
   const reading = sync.state === "reading" && !accounts.some(({ login }) => login !== game.login && sameLogin(login, sync.login));
@@ -93,7 +94,7 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
   // Another account or a deleted record can lock the group on the map again. Then the closest one above it shows.
   const focus = useMemo(() => lineage(country, wanted).findLast((taxon) => unlocked.has(taxon)) ?? ROOT, [country, wanted, unlocked]);
   // Without any finds, the question for a username comes first.
-  const welcome = (): Panel | null => (ONLINE && accounts.length === 0 && game.practice.length === 0 ? { kind: "accounts" } : null);
+  const welcome = (): Panel | null => (ONLINE && accounts.length === 0 && game.practice.length === 0 && !game.allUnlocked ? { kind: "accounts" } : null);
   // On a phone the steps for installing come before it, because on an iPhone the app does not see what the browser stored.
   const [panel, setPanel] = useState<Panel | null>(() => (ONLINE && wantsSteps() ? { kind: "install" } : welcome()));
   // The world keeps the old light until the celebration is over, and then spreads the new one.
@@ -122,8 +123,9 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
   // The map shows the photos of all finds sooner or later. Those of the open account go first, which is what was asked for last.
   useEffect(() => {
     for (const { records } of accounts) prepareDefaultPhotos(new Set(records?.finds.map(({ taxon }) => taxon)));
-    prepareDefaultPhotos(species);
-  }, [accounts, species]);
+    // With every species unlocked that would be hundreds of requests. The photos then come as they are looked at.
+    if (!everySpecies) prepareDefaultPhotos(species);
+  }, [accounts, species, everySpecies]);
 
   const whole = viewOf(country.file.country.id);
   const layout = useMemo(() => layoutOf(country, plan), [country, plan]);

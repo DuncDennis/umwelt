@@ -54,6 +54,8 @@ The account button at the top lists the accounts on the device. All of them are 
 
 The practice world has a page of its own for adding finds by name, next to the map and the finds. The picked species arrive together, through the same code as new finds from iNaturalist (`celebrate` in `apps/web/src/game/useGame.ts`).
 
+A button on the same page unlocks every species, and locks them again. The finds that were picked are kept. See `everyFind` in `apps/web/src/game/finds.ts`.
+
 An account is kept in IndexedDB, because several thousand finds each are too much for `localStorage`. The profile picture is only linked, because iNaturalist does not let other sites read it. Without a connection the first letter of the name stands in. See `apps/web/src/game/accounts.ts`.
 
 ### Reading the records

@@ -97,6 +97,11 @@ export const en = {
     picked: "Picked",
     unpick: (name: string) => `Take ${name} off the list`,
     add: (count: number) => (count === 1 ? "Add 1 find" : `Add ${number(count)} finds`),
+    all: "All species",
+    unlockHint: "See the whole map as if you had found everything. Your own practice finds are kept.",
+    unlockAll: (count: number) => `Unlock all ${number(count)} species`,
+    allUnlocked: "Every species is unlocked.",
+    lockAgain: "Lock them again",
     startOver: "Remove all practice finds",
   },
 

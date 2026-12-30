@@ -4,7 +4,7 @@ import { viewsOf, type Country } from "../data/country";
 import { turn } from "../data/pace";
 import { ONLINE } from "../host";
 import { checked, dropAccount, fromOldRecords, sameLogin, storeAccount, type Account, type OldRecords } from "./accounts";
-import { newsOf, pathOf, type NewFind, type SavedFind } from "./finds";
+import { everyFind, newsOf, pathOf, type NewFind, type SavedFind } from "./finds";
 import { UnknownPlayer, newFinds, readRecords } from "./inaturalist";
 
 /** What the player chose on this device. What is unlocked is not in here, because it follows from the finds. */
@@ -14,6 +14,8 @@ interface Save {
   login: string;
   /** Pretend finds for trying the game without a username. */
   practice: SavedFind[];
+  /** The day on which every species was unlocked in the practice world. Missing while only the pretend finds count. */
+  everything?: string;
 }
 
 /** What a visit to iNaturalist is doing or how it ended. */
@@ -43,10 +45,10 @@ function load(key: string): unknown {
 
 /** Version 1 kept a start date and mixed practice with real finds. Only the choices are worth keeping. */
 function readSave(country: Country): Save {
-  const saved = load(SAVE_KEY) as { version?: number; login?: string; practice?: SavedFind[] } | null;
+  const saved = load(SAVE_KEY) as { version?: number; login?: string; practice?: SavedFind[]; everything?: string } | null;
   if (![1, 2, 3].includes(saved?.version ?? 0)) return { version: 3, login: "", practice: [] };
-  const { login = "", practice = [] } = saved!;
-  return { version: 3, login, practice: practice.filter(({ taxon }) => country.positionOf.has(taxon)) };
+  const { login = "", practice = [], everything } = saved!;
+  return { version: 3, login, practice: practice.filter(({ taxon }) => country.positionOf.has(taxon)), ...(everything && { everything }) };
 }
 
 /** The accounts from the device, with the one of earlier versions if there is one. */
@@ -63,7 +65,7 @@ export function useGame(country: Country, stored: readonly Account[]) {
   const [accounts, setAccounts] = useState(() => firstAccounts(country, stored, save.login));
   const [sync, setSync] = useState<Sync>({ state: "idle" });
   const [celebrations, setCelebrations] = useState<NewFind[]>([]);
-  const { login, practice } = save;
+  const { login, practice, everything } = save;
   const account = accounts.find((one) => one.login === login) ?? null;
 
   useEffect(() => {
@@ -200,15 +202,23 @@ export function useGame(country: Country, stored: readonly Account[]) {
     if (gone === login) open(left[0]?.login ?? "");
   }, [login, open, stop]);
 
+  /** All finds of the practice world. Those of an unlocked world are worked out, because storing thousands would fill the memory of the device. */
+  const pretended = useMemo(() => {
+    if (!everything) return practice;
+    const picked = new Set(practice.map(({ taxon }) => taxon));
+    return [...practice, ...everyFind(country, everything).filter(({ taxon }) => !picked.has(taxon))];
+  }, [country, practice, everything]);
   const practise = useCallback((fresh: SavedFind[]) => {
-    celebrate(practice, fresh);
+    celebrate(pretended, fresh);
     setSave((save) => ({ ...save, practice: [...save.practice, ...fresh] }));
-  }, [practice, celebrate]);
-  const forgetPractice = useCallback(() => setSave((save) => ({ ...save, practice: [] })), []);
+  }, [pretended, celebrate]);
+  /** Unlocks every species in the practice world, or leaves only the finds that were picked. There is no celebration, because it would list them all. */
+  const unlockAll = useCallback((all: boolean) => setSave(({ everything: _, ...save }) => (all ? { ...save, everything: today() } : save)), []);
+  const forgetPractice = useCallback(() => setSave(({ login }) => ({ version: 3, login, practice: [] })), []);
 
   const celebrated = useCallback(() => setCelebrations([]), []);
 
-  const finds = login ? account?.records?.finds ?? NONE : practice;
+  const finds = login ? account?.records?.finds ?? NONE : pretended;
   const world = useMemo(() => unlock(pathsOf(finds)), [pathsOf, finds]);
 
   const unlocked = useMemo(
@@ -226,8 +236,8 @@ export function useGame(country: Country, stored: readonly Account[]) {
   }, [country, world]);
 
   return {
-    login, account, accounts, practice, finds, sync, celebrations,
-    read, open, remove, practise, forgetPractice, celebrated,
+    login, account, accounts, practice, allUnlocked: everything !== undefined, finds, sync, celebrations,
+    read, open, remove, practise, unlockAll, forgetPractice, celebrated,
     viewOf, species: world.species, unlocked, found,
   };
 }
