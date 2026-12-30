@@ -227,13 +227,14 @@ h1 small { display: block; margin-top: 3px; font: 700 12px / 1 "Averia Sans Libr
 /* One of these is always chosen. */
 .orders { display: flex; gap: 2px; }
 .orders button {
-  min-width: 84px; min-height: 44px; padding: 0 18px; background: var(--paper); font-size: 15px; font-weight: 600; text-align: center;
+  flex: 1 1 auto; min-height: 44px; padding: 0 13px; background: var(--paper); font-size: 15px; font-weight: 600; text-align: center;
   clip-path: var(--long-12);
 }
 .orders [aria-pressed="true"] { background: var(--block); color: var(--on-block); }
 .orders button:focus-visible { outline: none; box-shadow: inset 0 0 0 4px var(--hot); }
 @media (hover: hover) { .orders [aria-pressed="false"]:hover { background: var(--faint); } }
-/* Headings by level open their group on the map. Those by time and place only name it. */
+/* Headings by level open their group on the map. The others only name what follows. */
+.finds .tier { text-transform: capitalize; }
 .finds :is(h3, h4) > span { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .finds :is(h3, h4) button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; font-weight: 700; line-height: 1.2; hyphens: auto; }
 @media (hover: hover) { .finds :is(h3, h4) button:hover { text-decoration: underline; text-underline-offset: 3px; } }
@@ -557,6 +558,7 @@ button, .game > :is(header, nav), .ranks, .world { -webkit-user-select: none; us
 
 @media (max-width: 899px) {
   [data-tab="world"] .side, :is([data-tab="finds"], [data-tab="add"]) .view, [data-tab="add"] .place, .finds h2 { display: none; }
+  .orders { flex: 1; }
   .add-finds { padding-top: 12px; }
 }
 /* On a phone or an upright tablet the page with the map does not scroll. The map gets the height that everything else leaves.

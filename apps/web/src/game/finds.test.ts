@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { KINGDOMS, ROOT, indexCountry, speciesPerTier, tierOf, typicalOneIn, viewsOf } from "../data/country";
-import { branchesOf, isTypicalIn, markOf, newsOf, pathOf, placesOf, sitesOf, somewhere, timesOf } from "./finds";
+import { branchesOf, isTypicalIn, markOf, newsOf, pathOf, placesOf, raritiesOf, sitesOf, somewhere, timesOf } from "./finds";
 import raw from "../../public/data/CE.json?raw";
 
 const country = indexCountry(JSON.parse(raw), KINGDOMS);
@@ -151,5 +151,34 @@ describe("the finds by time and place", () => {
     const mark = (group: number) => taxa.name[markOf(country, group, named("Turdus merula"))];
     expect([ROOT, named("Animalia"), named("Chordata"), named("Aves"), named("Passeriformes"), named("Turdidae"), named("Turdus")].map(mark))
       .toEqual(["Animalia", "Chordata", "Aves", "Passeriformes", "Turdidae", "Turdus", "Turdus"]);
+  });
+});
+
+describe("the finds by rarity", () => {
+  const view = viewOf("CE");
+  const found = new Map<number, number>();
+  for (const name of ["Anas platyrhynchos", "Crex crex", "Canis lupus", "Parus major", "Lynx lynx", "Quercus robur"]) {
+    for (let at = named(name); at >= 0; at = taxa.parent[at]!) found.set(at, (found.get(at) ?? 0) + 1);
+  }
+  const plain = (group: number) => raritiesOf(country, view, group, found).map(({ key, species }) => [key, species.map((taxon) => taxa.name[taxon])]);
+
+  it("stand in their tiers, the rarest first, without empty ones", () => {
+    const [legendary, epic, rare, common, ...rest] = plain(ROOT);
+    expect([legendary, epic, rare]).toEqual([["legendary", ["Crex crex"]], ["epic", ["Lynx lynx"]], ["rare", ["Canis lupus"]]]);
+    expect(common![0]).toBe("common");
+    expect([...common![1]!].sort()).toEqual(["Anas platyrhynchos", "Parus major", "Quercus robur"]);
+    expect(rest).toEqual([]);
+  });
+
+  it("are ordered by the number of records within a kingdom", () => {
+    const birds = raritiesOf(country, view, named("Aves"), found).flatMap(({ species }) => species);
+    expect(birds).toHaveLength(3);
+    const records = birds.map((taxon) => view.records[taxon]!);
+    expect(records).toEqual([...records].sort((a, b) => a - b));
+  });
+
+  it("are only those of the open group", () => {
+    expect(plain(named("Mammalia"))).toEqual([["epic", ["Lynx lynx"]], ["rare", ["Canis lupus"]]]);
+    expect(plain(named("Fungi"))).toEqual([]);
   });
 });
