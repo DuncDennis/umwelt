@@ -189,6 +189,21 @@ export function isTypicalIn(country: Country, viewOf: ViewOf, species: number, a
   return local.records[species]! > 0 && isTypical(oneIn(country, whole, species), oneIn(country, local, species), local.records[species]!);
 }
 
+/** A pretend find of every species in Central Europe, each in the region with the most records of it. */
+export function everyFind(country: Country, on: string): SavedFind[] {
+  const { id } = country.file.taxa;
+  const most = new Map<number, { area: string; records: number }>();
+  for (const area of country.file.areas) {
+    let position = country.firstSpecies;
+    area.species.forEach((step, i) => {
+      position += step;
+      const records = area.records[i]!;
+      if (records > (most.get(position)?.records ?? 0)) most.set(position, { area: area.id, records });
+    });
+  }
+  return [...most].filter(([species]) => country.positionOf.has(id[species]!)).map(([species, { area }]) => ({ taxon: id[species]!, on, area }));
+}
+
 /** A region for a pretend find, drawn from those where the species is reported, each as likely as its records there. */
 export function somewhere(country: Country, species: number, random: () => number = Math.random): string {
   const records = recordsByRegion(country, species);

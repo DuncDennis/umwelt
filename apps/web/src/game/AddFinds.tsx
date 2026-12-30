@@ -13,7 +13,7 @@ const plain = (text: string) => text.toLowerCase().replace(/[^\p{L}]/gu, "");
 /** Pretend finds for the practice world. Several can be picked first and then arrive together, as after a visit to iNaturalist. */
 export function AddFinds({ game, hidden }: { game: Game; hidden: boolean }) {
   const { country, language, t } = useApp();
-  const { viewOf, practice } = game;
+  const { viewOf, practice, allUnlocked } = game;
   const whole = viewOf(country.file.country.id);
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<readonly number[]>([]);
@@ -74,6 +74,9 @@ export function AddFinds({ game, hidden }: { game: Game; hidden: boolean }) {
           <button type="button" className="primary" onClick={add}>{t.practice.add(picked.length)}</button>
         </>
       )}
+      <h3>{t.practice.all}</h3>
+      <p>{allUnlocked ? t.practice.allUnlocked : t.practice.unlockHint}</p>
+      <button type="button" className="quiet" onClick={() => game.unlockAll(!allUnlocked)}>{allUnlocked ? t.practice.lockAgain : t.practice.unlockAll(whole.totals.species)}</button>
       {practice.length > 0 && <button type="button" className="quiet" onClick={game.forgetPractice}>{t.practice.startOver}</button>}
     </section>
   );
