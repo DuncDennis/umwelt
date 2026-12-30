@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useState, type ComponentProps } from "react";
+import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { ROOT, commonName, lineage, outOf, presentChildren, settle, shortName, speciesTotal, type Language } from "../data/country";
 import { useCountry, type Loaded } from "../data/load";
 import { prepareDefaultPhotos } from "../data/defaultPhoto";
@@ -166,6 +166,9 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
   const [order, setOrder] = useState<Order>("level");
   /** The list of finds can be long. It follows a moment later, so that it does not hold up the start of a zoom. */
   const listed = useDeferredValue(focus);
+  /** On a wide screen the list scrolls by itself, beside the map. In another group it starts at the top again. */
+  const side = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => void (side.current!.scrollTop = 0), [listed]);
   /** The group that fills the map after a branch was opened, or null for a branch that shows a card instead. */
   const insideOf = useCallback(
     (branch: number) => (unlocked.has(branch) && whole.species[branch] !== 1 ? settle(country, whole, branch, (inner) => unlocked.has(inner)) : null),
@@ -220,7 +223,7 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
           <section className="view" aria-label={t.game.tree}>
             <Explorer view={whole} layout={layout} focus={focus} unlocked={seen} found={found} sought={sought} onOpen={open} onGo={setFocus} insideOf={insideOf} outsideOf={outsideOf} />
           </section>
-          <div className="side">
+          <div ref={side} className="side">
             {practising && (
               <nav aria-label={t.game.beside}>
                 <a href="#finds" aria-current={tab !== "add" ? "page" : undefined}>{t.game.tabs.finds}</a>
