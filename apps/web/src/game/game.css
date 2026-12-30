@@ -114,19 +114,18 @@ h1 small { display: block; margin-top: 3px; font: 700 12px / 1 "Averia Sans Libr
 .ranks { display: grid; grid-template-columns: repeat(7, 1fr); font-size: clamp(10px, 3.1vw, 12px); text-align: center; color: var(--soft); }
 .ranks li { --stop: min(40px, 9.6vw); position: relative; }
 .ranks li > * { display: block; width: 100%; padding: 0 0 4px; text-align: center; text-transform: capitalize; }
-.ranks .stop { position: relative; z-index: 1; display: block; width: var(--stop); aspect-ratio: 40 / 46; margin: 0 auto 5px; background: var(--faint); clip-path: var(--hexagon); }
+.ranks .stop { position: relative; z-index: 1; display: block; width: var(--stop); aspect-ratio: 40 / 46; margin: 0 auto 5px; }
 .ranks .stop > * { display: block; width: 100%; height: 100%; }
-/* The line to a stop starts in the middle of the one before it. */
-.ranks li:not(:first-child)::before { content: ""; position: absolute; top: calc(var(--stop) * 0.575 - 1px); right: 50%; width: 100%; height: 2px; background: var(--faint); }
+/* The line to a stop starts in the middle of the one before it. Empty stops would show it, so there it runs from edge to edge. */
+.ranks li:not(:first-child)::before { content: ""; position: absolute; top: calc(var(--stop) * 0.575 - 1px); right: 50%; width: 100%; height: 2px; background: var(--ink); }
+.ranks li.ahead:not(:first-child)::before { right: calc(50% + var(--stop) / 2); width: calc(100% - var(--stop)); background: var(--soft); }
 .ranks :is(.passed, .current) { color: var(--ink); }
-.ranks li:is(.passed, .current):not(:first-child)::before { background: var(--ink); }
 .ranks .current { font-weight: 700; }
-.ranks :is(.passed, .current) .stop { background: none; clip-path: none; }
 .ranks .current .stop { scale: 1.12; }
+.ranks path { fill: none; stroke: var(--soft); stroke-width: 2; }
 /* The map cannot open a species, so the way there is dashed. */
-.ranks li:last-child .stop { background: none; clip-path: none; }
-.ranks li:last-child path { fill: none; stroke: var(--soft); stroke-width: 2; stroke-dasharray: 5 3.8; }
-.ranks li:last-child::before { right: calc(50% + var(--stop) / 2); width: calc(100% - var(--stop)); background: repeating-linear-gradient(90deg, var(--soft) 0 4px, transparent 4px 7px); }
+.ranks li:last-child path { stroke-dasharray: 5 3.8; }
+.ranks li.ahead:last-child::before { background: repeating-linear-gradient(90deg, var(--soft) 0 4px, transparent 4px 7px); }
 
 /* The way to the current group in small print. The line stays while it is empty, so that the map does not move. */
 .trail { display: flex; flex-wrap: wrap; min-height: 18px; font-size: 13px; line-height: 18px; color: var(--soft); }

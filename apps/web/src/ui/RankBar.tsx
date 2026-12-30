@@ -5,7 +5,8 @@ import { useApp } from "./app";
 
 /**
  * Seven stops from kingdom to species, each with the icon of its group in the border of its rank.
- * Passed stops lead back out. The species is only outlined, because it opens a card instead of filling the map.
+ * Passed stops lead back out, and those ahead are only outlined. The outline of the species is dashed, because it opens a card
+ * instead of filling the map.
  */
 export function RankBar({ taxon, view, onOpen }: { taxon: number; view: AreaView; onOpen: (taxon: number) => void }) {
   const { country, language, t } = useApp();
@@ -24,7 +25,7 @@ export function RankBar({ taxon, view, onOpen }: { taxon: number; view: AreaView
           <>
             <span className="stop">
               {passed !== undefined && <Emblem taxon={passed} dark={i < current} />}
-              {i === t.ranks.length - 1 && <svg viewBox="0 0 40 46" aria-hidden="true"><path d={hexagonPath(20, 23, 21.5)} /></svg>}
+              {i > current && <svg viewBox="0 0 40 46" aria-hidden="true"><path d={hexagonPath(20, 23, 21.5)} /></svg>}
             </span>
             {rank}
           </>
