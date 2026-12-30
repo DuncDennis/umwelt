@@ -9,6 +9,7 @@ Date: 2026-12-30
 - All hexagons have slightly round corners. Stronger ones were tried and not taken, and neither were circles or pebbles in the rank bar.
 - The map and the buttons below it are rectangles with slightly round corners. The map has a thin border.
 - All icons are the fine print of their woodcut, also the small ones and the logo. The simpler print from decision 15 is gone. It was tried for all icons first, and the fine one was preferred.
+- The colours of the fungi have more brown and less violet and pink than in decision 27. The lock is gray, not violet.
 - "Beta" stands small below the name, which leaves room for the button on a phone.
 - The logo leads back to all life. World pressed again goes out one level, and Finds pressed again scrolls to the top.
 

@@ -18,7 +18,7 @@ const { groups, logo } = JSON.parse(readFileSync(new URL("woodcut.json", here), 
 
 const INK = "#1b1420";
 const PAPER = "#f4e8cc";
-const COLOURS = { animals: "#e09a26", plants: "#4f8f45", fungi: "#c04a2c", locked: "#8d78ad" };
+const COLOURS = { animals: "#e09a26", plants: "#4f8f45", fungi: "#c04a2c", locked: "#8f8f8a" };
 /** In place of the colour in the dark prints: close to the ink, but the drawing stays readable. */
 const DARK = "#3a2e44";
 

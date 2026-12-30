@@ -13,7 +13,7 @@ const PAPER = "#f4e8cc";
  */
 const LARGE = { radius: 40, apart: 1.9, line: 0.55, point: 1.75, inner: 36.6, edge: 1 };
 /** Of a small icon the rim is wider, so that the marks can be told apart. */
-const SMALL = { radius: 37.8, apart: 3.8, line: 0.85, point: 3.3, inner: 33.3, edge: 1.8 };
+const SMALL = { radius: 39.1, apart: 2.7, line: 0.75, point: 2.6, inner: 35.7, edge: 1.4 };
 /** The outer edge of the rim. */
 const OUTER = 44;
 
