@@ -1,0 +1,16 @@
+# Groups whose members all live in the same place. A name counts for everything below it, and the closest one wins.
+freshwater = Odonata, Ephemeroptera, Plecoptera, Trichoptera, Megaloptera, Dytiscidae, Gerridae, Veliidae, Nepidae, Notonectidae, Naucoridae, Aphelocheiridae, Hydrometridae, Hydrophilus, Hydrochara, Sisyridae
+freshwater = Actinopterygii, Petromyzonti, Unionida, Sphaeriida, Dreissenidae, Planorbidae, Lymnaeidae, Physidae, Bithyniidae, Viviparidae, Valvatidae, Tateidae, Neritidae, Lithoglyphidae
+freshwater = Astacidae, Cambaridae, Anostraca, Notostraca, Asellidae, Erpobdellidae, Glossiphoniidae, Hirudinidae, Hydridae, Olindiidae, Phylactolaemata, Dendrocoelidae, Dugesiidae
+freshwater = Nymphaeaceae, Potamogetonaceae, Hydrocharitaceae, Lemna, Spirodela, Wolffia, Utricularia, Ceratophyllum, Myriophyllum, Callitriche
+coast = Scyphozoa, Cancridae, Carcinidae, Crangonidae, Panopeidae, Balanomorpha, Cardiida, Ostreida, Mytilida, Neogastropoda, Littorinidae, Cephalopoda, Asteroidea, Anthozoa, Idoteidae, Arenicolidae, Phocidae, Phocoenidae, Plakobranchidae, Tentaculata, Pleuronectidae, Syngnathidae, Zoarcidae, Mactridae, Veneridae, Myidae, Ellobiidae
+
+# Species whose article was read by hand. Two habitats have a space between them.
+forest town = Rosa canina, Vulpes vulpes, Viscum album
+freshwater = Impatiens glandulifera
+meadow town = Macroglossum stellatarum, Bombus terrestris, Coccinella septempunctata, Lumbricus terrestris
+forest wetland = Vipera berus
+forest freshwater = Salamandra salamandra, Procyon lotor
+forest = Nicrophorus vespilloides
+forest meadow = Ixodes ricinus
+coast town = Xanthoria parietina

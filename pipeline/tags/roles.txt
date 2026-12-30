@@ -1,0 +1,148 @@
+# What each group of animals, and each plant that does not live on light alone, eats.
+#
+# One line is: role = names. A name is a species, genus, family, order, class or kingdom as iNaturalist spells it.
+# The closest name wins: a species before its genus, a genus before its family, and so on. "unknown" stops a rule
+# that would come from further up, where the members of a group differ or nobody has looked closely.
+#
+# In insects with different young and adults, the tag is for the young, because they do most of the eating.
+# Blood suckers are the exception: they have the tag of the adults.
+# Birds are not here (AVONET has them species by species), and neither are fungi (FungalTraits has them by genus).
+
+producer = Plantae
+parasite = Orobanchaceae, Loranthaceae, Cuscuta, Thesium, Viscum, Loranthus
+parasite = Monotropa, Neottia nidus-avis, Corallorhiza, Epipogium
+
+# Moths and butterflies
+eater = Lepidoptera
+recycler = Tineidae, Oecophoridae, Blastobasidae, Lypusidae
+unknown = Lecithoceridae, Holoscolia, Micropterigidae, Hypenodes, Schrankia, Dafa, Dasycera, Deuterogonia
+eater = Pleurota
+recycler = Herminia, Zanclognatha, Polypogon, Idia, Paracolax, Pechipogo, Macrochilo, Trisateles
+recycler = Pyralis, Hypsopygia, Aglossa, Endotricha
+recycler = Galleria, Achroia, Aphomia
+unknown = Lamoria, Stemmatophora, Synaphe
+parasite = Phengaris
+
+# Beetles
+eater = Curculionidae, Chrysomelidae, Attelabidae, Brentidae, Buprestidae, Byrrhidae, Byturidae, Nemonychidae, Orsodacnidae, Dascillidae
+eater = Erotylidae, Mycetophagidae, Tetratomidae, Endomychidae, Latridiidae, Thymalidae
+recycler = Cossonus, Dryophthorus, Echinodera, Trachodes
+unknown = Gasterocercus
+recycler = Buprestis, Chalcophora, Dicerca, Acmaeoderella, Ptosima
+unknown = Anthaxia, Perotis, Chrysobothris, Phaenops, Lamprodila
+recycler = Cerambycidae
+eater = Agapanthia, Phytoecia, Oberea, Saperda, Dorcadion, Iberodorcadion, Lamia, Aromia, Cerambyx cerdo, Calamobius, Tetrops, Theophilea, Vadonia, Brachyta, Xylotrechus arvicola
+unknown = Saperda perforata, Saperda scalaris, Saperda punctata, Cortodera, Evodinus, Gaurotes, Dinoptera, Pachyta, Pidonia, Stenocorus, Tetropium
+predator = Carabidae, Cicindelidae, Staphylinidae, Coccinellidae, Cantharidae, Dytiscidae, Histeridae, Cleridae, Melyridae, Lampyridae, Hydrophilidae, Salpingidae, Trogossitidae, Omalisidae, Monotomidae
+omnivore = Harpalus, Amara, Anisodactylus, Clivina
+eater = Ophonus, Zabrus, Diachromus
+unknown = Stenolophus, Brachinus, Lebia
+recycler = Nicrophorus, Necrodes, Oiceoptoma, Thanatophilus, Anotylus
+eater = Oxyporus, Scaphidium
+omnivore = Silpha
+unknown = Anthobium, Coprophilus, Deleaster, Habrocerus, Dinaraea, Cordalia
+recycler = Scarabaeidae, Geotrupidae, Lucanidae, Trogidae
+eater = Melolontha, Amphimallon, Anoxia, Polyphylla, Rhizotrogus, Holochelus, Aplidia, Serica, Maladera, Hoplia, Anomala, Mimela, Anisoplia, Chaetopteroplia, Phyllopertha, Popillia, Pentodon, Lethrus, Odonteus
+eater = Halyzia, Vibidia, Psyllobora, Henosepilachna, Subcoccinella, Cynegetis, Tytthaspis
+unknown = Elateridae
+eater = Agriotes
+predator = Drilus, Lacon, Stenagostus, Denticollis, Cardiophorus
+omnivore = Athous, Selatosomus, Hemicrepidius, Agrypnus
+recycler = Tenebrionidae, Dermestidae, Ptinidae, Oedemeridae, Melandryidae, Anthribidae, Bostrichidae, Scirtidae, Scraptiidae, Peltidae
+eater = Diaperis, Bolitophagus, Eledona, Neomida, Platydema, Stegobium
+omnivore = Corticeus
+unknown = Podonta, Cteniopus, Crypticus, Gnaptor, Scaphidema
+predator = Anthribus
+unknown = Dolichosoma, Psilothrix
+parasite = Meloidae, Bothrideridae, Ripiphoridae
+unknown = Nitidulidae
+eater = Brassicogethes, Cychramus, Stelidota
+recycler = Omosita
+parasite = Amphotis
+recycler = Necrobia
+recycler = Sphaeridium, Cercyon, Coelostoma
+omnivore = Anthicidae
+predator = Colydium, Tenebroides
+
+# Flies
+parasite = Tachinidae, Bombyliidae, Conopidae, Oestridae, Hippoboscidae, Culicidae, Tabanidae, Rhinophoridae, Polleniidae, Ceratopogonidae, Stomoxys
+predator = Asilidae, Rhagionidae, Empididae, Dolichopodidae, Therevidae, Athericidae, Hybotidae, Xylophagidae, Sciomyzidae, Pediciidae
+eater = Cecidomyiidae, Tephritidae, Agromyzidae, Opomyzidae, Psilidae, Platypezidae
+recycler = Tipulidae, Limoniidae, Stratiomyidae, Bibionidae, Calliphoridae, Ulidiidae, Lauxaniidae, Micropezidae, Sphaeroceridae, Dryomyzidae, Platystomatidae, Psychodidae, Sepsidae, Ptychopteridae, Scatopsidae, Xylomyidae, Trichoceridae, Drosophilidae, Scathophagidae
+eater = Tipula paludosa, Tipula oleracea, Metalimnobia, Drosophila suzukii, Scaptomyza, Leucophenga, Hirtodrosophila
+unknown = Nephrotoma, Melanomya, Stomorhina
+parasite = Cacoxenus
+predator = Chrysotoxum, Epistrophe, Eupeodes, Leucozona, Syrphus, Xanthogramma, Dasysyrphus, Didea, Melanostoma, Meligramma, Meliscaeva, Scaeva, Sphaerophoria, Baccha, Epistrophella, Episyrphus, Eriozona, Lapposyrphus, Megasyrphus, Pipiza, Platycheirus, Xanthandrus
+recycler = Eristalis, Eristalinus, Sericomyia, Brachypalpus, Helophilus, Temnostoma, Criorhina, Xylota, Blera, Brachyopa, Brachypalpoides, Caliprobola, Callicera, Ceriana, Chalcosyrphus, Chrysogaster, Eurimyia, Ferdinandea, Lejops, Mallota, Matsumyia, Mesembrius, Myathropa, Sphiximorpha, Syritta, Tropidia, Rhingia, Volucella
+eater = Cheilosia, Merodon
+parasite = Volucella inanis
+recycler = Musca, Muscina, Neomyia, Eudasyphora, Pyrellia
+predator = Phaonia, Coenosia, Graphomya, Helina, Mesembrina, Thricops
+eater = Lipara
+
+# Bees, wasps, ants and sawflies
+eater = Tenthredinidae, Cimbicidae, Argidae, Pamphiliidae, Cephidae, Diprionidae, Megalodontesidae, Cynipidae, Diplolepididae
+eater = Apidae, Megachilidae, Halictidae, Andrenidae, Colletidae, Melittidae
+parasite = Nomada, Melecta, Ammobates, Epeoloides, Epeolus, Thyreus, Coelioxys, Stelis, Sphecodes
+parasite = Bombus barbutellus, Bombus bohemicus, Bombus campestris, Bombus rupestris, Bombus vestalis
+predator = Vespidae, Pompilidae, Crabronidae, Sphecidae
+parasite = Ichneumonidae, Braconidae, Chrysididae, Leucospidae, Myrmosidae, Mutillidae, Orussidae, Perilampidae, Stephanidae, Tiphiidae, Scoliidae, Sapygidae
+recycler = Siricidae, Xiphydriidae
+omnivore = Formicidae
+eater = Messor
+parasite = Polyergus
+
+# Bugs
+eater = Hemiptera
+predator = Nabidae, Reduviidae, Anthocoridae, Gerridae, Saldidae, Veliidae, Nepidae, Notonectidae, Aphelocheiridae, Hydrometridae, Naucoridae, Leptopodidae
+predator = Arma, Jalla, Perillus, Picromerus, Pinthaeus, Troilus, Zicrona, Deraeocoris, Campyloneura, Blepharidopterus
+omnivore = Geocoridae, Phytocoris, Dicyphus, Globiceps, Heterotoma, Cyllecoris, Dryophilocoris
+
+# Grasshoppers and crickets
+eater = Acrididae, Tetrigidae, Tridactylidae, Isophya, Barbitistes, Leptophyes, Phaneroptera, Poecilimon, Polysarcus, Ruspolia
+omnivore = Tettigoniidae, Gryllidae, Rhaphidophoridae, Trigonidiidae, Gryllotalpidae, Oecanthidae
+predator = Saga, Meconema
+parasite = Myrmecophilidae
+
+# Other insects and their kin
+predator = Odonata, Neuroptera, Raphidioptera, Megaloptera, Mantodea, Perlidae, Polycentropodidae, Ecnomidae
+omnivore = Dermaptera, Blattodea, Leptoceridae, Phryganeidae, Odontoceridae
+recycler = Panorpidae, Ephemeridae, Polymitarcyidae, Limnephilidae, Leuctridae, Zygentoma, Entomobryomorpha, Poduromorpha, Trogiidae, Psyllipsocidae
+eater = Boreidae, Baetidae, Psychomyiidae, Archaeognatha, Psocodea
+parasite = Strepsiptera, Pediculidae
+
+# Spiders, mites and other animals with many legs
+predator = Araneae, Scorpiones, Pseudoscorpiones, Chilopoda, Nemastomatidae
+omnivore = Phalangiidae, Sclerosomatidae, Decapoda, Amphipoda, Notostraca, Balanomorpha
+eater = Eriophyidae, Phytoptidae, Idoteidae, Anostraca
+parasite = Ixodida
+recycler = Isopoda, Diplopoda
+
+# Worms, snails, mussels and animals of the sea
+recycler = Crassiclitellata, Arenicolidae
+predator = Haemopidae, Erpobdellidae, Glossiphoniidae, Tricladida
+parasite = Hirudinidae, Trematoda
+eater = Helicidae, Hygromiidae, Geomitridae, Camaenidae, Helicodontidae, Enidae, Clausiliidae, Chondrinidae, Agriolimacidae, Milacidae, Succineidae, Limacidae
+omnivore = Arionidae, Vitrinidae, Gastrodontidae, Oxychilidae, Zonitidae, Limax maximus
+recycler = Discidae, Valloniidae, Cochlicopidae, Lauriidae, Pupillidae, Pomatiidae
+eater = Planorbidae, Lymnaeidae, Physidae, Viviparidae, Bithyniidae, Littorinidae, Neritidae, Tateidae, Plakobranchidae, Cochlostomatidae
+predator = Neogastropoda, Cephalopoda, Asteroidea, Cnidaria, Scyphozoa, Hydrozoa, Anthozoa, Ctenophora, Tentaculata
+eater = Bivalvia
+
+# Fish, amphibians, reptiles and mammals
+predator = Salmonidae, Esocidae, Percidae, Cottidae, Gasterosteidae, Gobiidae, Siluridae, Lotidae, Anguillidae, Centrarchidae, Syngnathidae, Pleuronectidae, Zoarcidae, Leuciscus aspius
+omnivore = Leuciscidae, Cyprinidae, Tincidae, Cobitidae, Nemacheilidae, Gobionidae, Acheilognathidae, Ictaluridae, Oxudercidae
+eater = Xenocyprididae, Chondrostoma nasus, Petromyzontidae
+predator = Amphibia, Squamata
+omnivore = Testudines
+eater = Lagomorpha, Perissodactyla, Artiodactyla, Castoridae, Echimyidae, Arvicola, Chionomys, Microtus, Ondatra, Marmota
+omnivore = Suidae, Muridae, Gliridae, Sciurus, Spermophilus, Clethrionomys, Cricetus, Procyonidae, Ursidae, Vulpes, Nyctereutes, Canis aureus, Canis familiaris, Meles, Martes, Erinaceidae
+predator = Chiroptera, Phocoenidae, Felidae, Phocidae, Mustelidae, Canis lupus, Soricidae, Talpidae
+
+# Fungi by species or genus, where FungalTraits has no entry or another one than the article of the species.
+partner = Phlegmacium, Calonarius, Dissingia, Inosperma, Tuckermanopsis, Glaucomaria, Kuettlingeria, Pseudosolorina
+recycler = Collybiopsis, Britzelmayria, Candolleomyces, Lentoramaria, Maublancomyces, Paragyromitra, Pruinomycena, Etheirodon
+parasite = Hymenoscyphus fraxineus, Epichloe
+
+# Beetles whose larvae live in living roots.
+eater = Echinocerus floralis

@@ -1,4 +1,5 @@
 import type { Kingdom } from "../data/country";
+import type { Tag } from "../tags/tags";
 
 const number = (value: number, digits = 0) =>
   value.toLocaleString("en", { minimumFractionDigits: digits, maximumFractionDigits: digits });
@@ -30,7 +31,7 @@ export const en = {
   photoCredit: (author: string, licence: string) => `Photo © ${author}, some rights reserved (${licence})`,
 
   game: {
-    tabs: { world: "World", finds: "Finds", add: "Add finds" },
+    tabs: { world: "World", finds: "Finds", tags: "Tags", add: "Add finds" },
     main: "Main",
     beside: "Beside the map",
     tree: "Tree of life",
@@ -198,9 +199,13 @@ export const en = {
     sources: "Sources",
     /** What comes from each source. Its name follows. */
     from: {
-      records: "Observations, names and photos",
+      records: "Observations, names, photos and Red List status",
       relatives: "Evolutionary tree",
-      texts: "Texts on groups, shortened",
+      texts: "Texts on groups, shortened, and many tags",
+      plants: "Habitats of plants",
+      fungi: "Roles of fungi",
+      birds: "Roles and habitats of birds",
+      land: "Land around the observations",
       borders: "Borders of countries and states",
     },
     icons: "The logo and the icons of the groups are original woodcuts under CC BY 4.0.",
@@ -262,6 +267,72 @@ export const en = {
     again: "You had found this species before.",
     observations: (count: number) => `${number(count)} new observations.`,
     toSpecies: "Go to card",
+  },
+
+  tags: {
+    title: "Tags",
+    /** The button on the map. */
+    choose: "Light up a tag on the map",
+    chosen: (name: string) => `${name} is lit up on the map. Choose another tag`,
+    shut: "Close the tags",
+    clear: "Put the light out",
+    layers: {
+      role: { title: "Roles", one: "Role", rule: "How a species makes its living. Each has only one." },
+      habitat: { title: "Habitats", one: "Habitat", rule: "Where to look for it. One or two each." },
+      badge: { title: "Badges", one: "Badge", rule: "Something special. Many species have none." },
+    },
+    names: {
+      producer: "Producer", eater: "Plant eater", predator: "Predator", omnivore: "Omnivore", recycler: "Recycler", parasite: "Parasite", partner: "Partner",
+      forest: "Forest", meadow: "Meadow", freshwater: "Fresh water", wetland: "Wetland", coast: "Coast", mountains: "Mountains", rock: "Rock", town: "Town & fields",
+      poisonous: "Poisonous", venomous: "Venomous", pollinator: "Pollinator", nocturnal: "Nocturnal", migratory: "Migratory", carnivorous: "Carnivorous plant", threatened: "Threatened", introduced: "Introduced",
+    } satisfies Record<Tag, string>,
+    meanings: {
+      producer: "Makes its own food from light, water and air. Nearly every food chain starts here.",
+      eater: "Lives mostly on plants: leaves, sap, seeds, nectar or pollen. Those that graze on algae or fungi belong here too.",
+      predator: "Lives mostly on animals that it catches.",
+      omnivore: "Eats both plants and animals.",
+      recycler: "Lives on what is dead: wood, leaves, dung or carcasses. It returns the nutrients to the soil.",
+      parasite: "Takes its food from a living host and gives nothing back. Mistletoe and some other green plants are only half parasites, because they also use light.",
+      partner: "A fungus that lives in a close partnership with a plant or an alga. Both sides feed each other.",
+      forest: "Forests, their edges and clearings.",
+      meadow: "Meadows, pastures, dry heaths and other open grassland.",
+      freshwater: "Rivers, streams, lakes and ponds with their banks.",
+      wetland: "Bogs, fens, marshes and wet heaths.",
+      coast: "Beaches, dunes, mudflats and rocks by the sea, and the sea itself.",
+      mountains: "The high mountains, around and above the tree line.",
+      rock: "Cliffs, scree, quarries and old walls.",
+      town: "Where people shape the land: gardens, parks, villages, fields and hedges.",
+      poisonous: "Harmful to people when eaten or touched.",
+      venomous: "Has a bite or a sting with venom that people feel.",
+      pollinator: "Carries pollen from flower to flower.",
+      nocturnal: "Mostly out and about at night.",
+      migratory: "Travels a long way between regions, with the seasons or once in its life.",
+      carnivorous: "A plant that catches animals to get nutrients.",
+      threatened: "Vulnerable, endangered or critically endangered worldwide on the Red List of the IUCN.",
+      introduced: "Brought to Central Europe by people.",
+    } satisfies Record<Tag, string>,
+    /** What a missing badge does not mean. */
+    cautions: {
+      poisonous: "Never eat a species because this badge is missing. It may only mean that our sources do not mention it.",
+      venomous: "Without this badge, a species may still sting or bite.",
+      threatened: "The IUCN has not assessed most insects and fungi, so their badge can be missing for that reason alone. A species can also be rare here and common elsewhere.",
+    } as Partial<Record<Tag, string>>,
+    unknown: { role: "Role not known yet", habitat: "Habitat not known yet" },
+    /** Where the tags of a species come from, if not from data for the species itself. */
+    typical: (what: string, rank: number, name: string) => `${what}: typical for the ${en.ranks[rank]} ${name}.`,
+    fromRecords: "Habitat: worked out from the places where people recorded it.",
+    clues: "Clues",
+    clueText: "Its tags tell you what to look for.",
+    found: (part: number, whole: number) => `${number(part)} of ${number(whole)} found`,
+    nothing: "none here",
+    onMap: "Light up on the map",
+    known: "Found",
+    missing: "Still to find",
+    missingFirst: "The most recorded ones come first.",
+    more: (left: number) => `Show more (${number(left)} left)`,
+    notFound: "Not found yet",
+    how: "Where the tags come from",
+    sources: "Roles, habitats and badges come from published lists for plants, fungi and birds, and from Wikipedia. Where there is nothing on a species itself, its genus or family counts, but only if its members are alike. Some habitats are worked out from the land around the recorded places, and about one in ten of those may be wrong. The card says so in each case. What is not known has no tag.",
   },
 
   finds: {

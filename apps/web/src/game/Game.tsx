@@ -4,6 +4,8 @@ import { useCountry, type Loaded } from "../data/load";
 import { prepareDefaultPhotos } from "../data/defaultPhoto";
 import { ONLINE } from "../host";
 import { prepareMist } from "../hex/mist";
+import { TagSheet, TagsPage } from "../tags/Tags";
+import type { Tag } from "../tags/tags";
 import { TEXTS, useLanguage } from "../text";
 import { AppContext, useApp } from "../ui/app";
 import { toggleDark, useDark } from "../ui/dark";
@@ -13,6 +15,7 @@ import { RankBar, Trail } from "../ui/RankBar";
 import { Branches } from "../world/Branches";
 import { layoutOf } from "../world/layout";
 import { coloursOf, inkOf } from "../world/light";
+import { TagButton, TagStrip } from "../tags/TagMap";
 import { World } from "../world/World";
 import { BETA } from "../version";
 import { AccountSheet } from "./AccountSheet";
@@ -44,7 +47,7 @@ export function Game() {
 }
 
 /** The last one is only for the practice world. */
-const TABS = ["world", "finds", "add"] as const;
+const TABS = ["world", "finds", "tags", "add"] as const;
 type Tab = (typeof TABS)[number];
 const tabNow = () => TABS.find((tab) => `#${tab}` === location.hash) ?? "world";
 /** From this width on, the finds stand beside the map. The same number is in game.css. */
@@ -61,7 +64,9 @@ type Panel =
   | { kind: "legal" }
   /** `from` is the page of new finds that led to the card. */
   | { kind: "species"; species: number; from?: RevealPanel | undefined }
-  | { kind: "locked"; taxon: number }
+  | { kind: "locked"; taxon: number; from?: RevealPanel | undefined }
+  /** What a tag means, and its species. */
+  | { kind: "tag"; tag: Tag; from?: RevealPanel | undefined }
   /** The info text on an unlocked group, or on all life. */
   | { kind: "group"; taxon: number; from?: RevealPanel | undefined }
   | RevealPanel;
@@ -71,9 +76,9 @@ interface RevealPanel {
   news: NewFind[];
 }
 
-const fromOf = (panel: Panel | null) => (panel?.kind === "species" || panel?.kind === "group" ? panel.from : undefined);
+const fromOf = (panel: Panel | null) => (panel && "from" in panel ? panel.from : undefined);
 
-function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & {
+function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loaded & {
   /** The accounts on the device. */
   stored: readonly Account[];
   language: Language;
@@ -133,8 +138,15 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
     const colours = coloursOf(country, whole, layout);
     return { colours, inkOf: (species: number) => inkOf(colours, species) };
   }, [country, whole, layout]);
-  const app = useMemo(() => ({ country, photos, language, t, dark, ...land }), [country, photos, language, t, dark, land]);
+  const app = useMemo(() => ({ country, photos, tags, language, t, dark, ...land }), [country, photos, tags, language, t, dark, land]);
   const openSpecies = useCallback((species: number) => setPanel({ kind: "species", species }), []);
+  /** The tag whose species are lit up on the map. */
+  const [tag, setTag] = useState<Tag | null>(null);
+  const openTag = useCallback((tag: Tag) => setPanel((panel) => ({ kind: "tag", tag, from: fromOf(panel) })), []);
+  /** The card of a species, or the clues about one that was not found yet. */
+  const openAny = useCallback((one: number) => setPanel((panel) => (
+    unlocked.has(one) ? { kind: "species", species: one, from: fromOf(panel) } : { kind: "locked", taxon: one, from: fromOf(panel) }
+  )), [unlocked]);
   const openGroup = useCallback((taxon: number) => setPanel((panel) => ({ kind: "group", taxon, from: fromOf(panel) })), []);
   const close = useCallback(() => setPanel(null), []);
   /** On a phone the map is a page of its own. */
@@ -247,16 +259,18 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
             </div>
           </div>
           <section className="view" aria-label={t.game.tree}>
-            <Explorer view={whole} layout={layout} focus={focus} unlocked={seen} found={found} sought={sought} onOpen={open} onGo={setFocus} insideOf={insideOf} outsideOf={outsideOf} />
+            <Explorer view={whole} layout={layout} focus={focus} unlocked={seen} found={found} sought={sought} onOpen={open} onGo={setFocus} insideOf={insideOf} outsideOf={outsideOf} tag={tag} onTag={setTag} onSpecies={openAny} />
           </section>
           <div ref={side} className="side">
-            {practising && (
-              <nav aria-label={t.game.beside}>
-                <a href="#finds" aria-current={tab !== "add" ? "page" : undefined} onClick={() => tab !== "add" && toTop(side.current!)}>{t.game.tabs.finds}</a>
-                <a href="#add" aria-current={tab === "add" ? "page" : undefined}>{t.game.tabs.add}</a>
-              </nav>
-            )}
-            {tab !== "add" && <FindList key={listed} game={game} view={whole} focus={listed} order={order} onOrder={setOrder} onOpen={open} />}
+            <nav aria-label={t.game.beside}>
+              {(["finds", "tags", "add"] as const).filter((name) => name !== "add" || practising).map((name) => {
+                // Beside the map, the finds show until something else is asked for.
+                const current = name === (tab === "world" ? "finds" : tab);
+                return <a key={name} href={`#${name}`} aria-current={current ? "page" : undefined} onClick={() => current && toTop(side.current!)}>{t.game.tabs[name]}</a>;
+              })}
+            </nav>
+            {tab === "tags" && <TagsPage game={game} onTag={openTag} />}
+            {(tab === "world" || tab === "finds") && <FindList key={listed} game={game} view={whole} focus={listed} order={order} onOrder={setOrder} onOpen={open} />}
             {/* It stays while hidden, so that a look at the map does not lose what was picked. */}
             {practising && <AddFinds game={game} hidden={tab !== "add"} />}
           </div>
@@ -308,33 +322,60 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
           returns={returns}
           onMap={showOnMap}
           onGroup={openGroup}
+          onTag={openTag}
+          onClose={leaveCard}
+        />
+      )}
+      {panel?.kind === "tag" && (
+        <TagSheet
+          key={panel.tag}
+          tag={panel.tag}
+          game={game}
+          returns={returns}
+          onSpecies={openAny}
+          onMap={() => {
+            setTag(panel.tag);
+            toStart();
+            // As in showOnMap: the way leads to the map, and not back to the new finds.
+            setPanel({ ...panel, from: undefined });
+            toWorld();
+          }}
           onClose={leaveCard}
         />
       )}
       {panel?.kind === "group" && unlocked.has(panel.taxon) && (
         <GroupCard key={panel.taxon} taxon={panel.taxon} game={game} returns={returns} onMap={showOnMap} onGroup={openGroup} onClose={leaveCard} />
       )}
-      {panel?.kind === "locked" && <LockedCard taxon={panel.taxon} game={game} onClose={close} />}
+      {panel?.kind === "locked" && <LockedCard key={panel.taxon} taxon={panel.taxon} game={game} onTag={openTag} onClose={leaveCard} />}
     </AppContext>
   );
 }
 
-/** The map and its branches. It remembers what the pointer is on, so that hovering renders nothing else. */
-function Explorer({ onOpen, ...props }: Omit<ComponentProps<typeof World>, "pointed" | "onPoint">) {
+/**
+ * The map, and below it the button for the tags with the branches beside it. The row of tags takes the place of the
+ * branches while it is open, so that it covers no names. It remembers what the pointer is on, so that hovering renders nothing else.
+ */
+function Explorer({ onOpen, onTag, ...props }: Omit<ComponentProps<typeof World>, "pointed" | "onPoint"> & { onTag: (tag: Tag | null) => void }) {
   const [pointed, setPointed] = useState<number | null>(null);
+  const [choosing, setChoosing] = useState(false);
   const open = useCallback((taxon: number) => {
     setPointed(null);
     onOpen(taxon);
   }, [onOpen]);
   const { country } = useApp();
-  const { view, focus, unlocked, found } = props;
+  const { view, focus, unlocked, found, tag } = props;
   // The level bar changes the group too, and what was lit up is then no branch of it any more. The map is ahead of the
   // rest of the page, and may already have lit up a branch of the new group.
   useLayoutEffect(() => setPointed((lit) => (lit !== null && presentChildren(country, view, focus).includes(lit) ? lit : null)), [focus]);
   return (
     <>
       <World {...props} pointed={pointed} onPoint={setPointed} onOpen={open} />
-      <Branches key={focus} view={view} focus={focus} unlocked={unlocked} found={found} onPoint={setPointed} onOpen={open} />
+      <div className="below">
+        <TagButton {...{ tag, focus, unlocked }} open={choosing} onOpen={setChoosing} onChoose={onTag} />
+        {choosing
+          ? <TagStrip tag={tag} onChoose={onTag} />
+          : <Branches key={focus} view={view} focus={focus} unlocked={unlocked} found={found} onPoint={setPointed} onOpen={open} />}
+      </div>
     </>
   );
 }

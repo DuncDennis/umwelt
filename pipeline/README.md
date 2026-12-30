@@ -25,6 +25,9 @@ cd ..
 .venv/bin/python photos.py    # about 6 minutes
 .venv/bin/python texts.py     # about two hours the first time, then seconds
 .venv/bin/python tree.py      # seconds
+.venv/bin/python tag_sources.py  # about an hour the first time
+.venv/bin/python tag_places.py   # about 5 minutes, loads 3 GB of maps
+.venv/bin/python tags.py         # about a minute
 ```
 
 `extract.py` and `texts.py` keep what they downloaded. Delete `data/region_*.parquet` before you run them on a new export, and `data/wikipedia_*.json` and `data/articles_*.json` for newer texts.
@@ -36,6 +39,7 @@ cd ..
 | `CE.json` | Taxonomy, English and German names, and records per species and area |
 | `CE-photos.json` | One freely licensed photo per species, with its licence and credit |
 | `CE-texts-en.json`, `CE-texts-de.json` | A short text on all life, on what a kingdom is, and on each group from kingdom to genus, with the title of its Wikipedia article |
+| `CE-tags.json` | The role, habitats and badges of each species, and what each rests on |
 
 `tree.py` writes `apps/web/src/world/tree.json`: how the groups on the map are related, down to the families. Run `npm run world -w @umwelt/web` after it.
 
@@ -65,6 +69,24 @@ In `CE.json`, `taxa` is a table stored by column, with parents before children a
 - **Translated texts:** For some groups that players meet often, German Wikipedia has no article of their own. `translated` in `text_choices.json` holds short German versions of the English article for these. Do not add facts that the article does not have.
 - **Relatives:** the tree is the synthetic tree of the Open Tree of Life, which joins about 2,000 published trees and fills gaps with taxonomy. Species are found by name, 9,886 of the 10,150. Ranks and names stay those of iNaturalist. A group that is not a single branch of the tree stands where most of its species are, so reptiles lie beside the birds although birds branch off within them. Below the families the map follows the taxonomy alone, because only a quarter of the animals and a sixth of the fungi are in a published tree themselves.
 
+## Tags
+
+`tags.py` gives each species one role, up to two habitats and any number of badges. Data for the species itself come first. Then comes its group, if the members are alike, and the card names that group. What is still open has no tag, and the card says "not known yet".
+
+| | Itself | Group | Records | Not known |
+| --- | --- | --- | --- | --- |
+| Role | 360 | 9,597 | | 193 (2%) |
+| Habitat | 6,189 | 217 | 1,700 | 2,044 (20%) |
+
+Habitats are known for 95% of the plants, 87% of the fungi and 70% of the animals. 2,600 species have a badge.
+
+- **Roles:** `tags/roles.txt` has a rule for each group of animals and for the plants that are parasites. The closest name wins. Fungi come from FungalTraits by genus, birds from AVONET by species. In insects with different young and adults the tag is for the young, which do most of the eating. Blood suckers are the exception.
+- **Habitats:** `tag_text.py` counts the words for habitats in the English and German Wikipedia article. Plants also have the classes of vegetation that experts found them typical for, and birds the habitat of AVONET. `tags/habitats.txt` has groups that all live in one place, such as dragonflies in fresh water.
+- **Habitats from records:** where there is none of that, a model looks at the land around the records: what covers it within 50 metres, how high it is and how far from the sea. It learned from the species with an article. It decides only when it is at least 65% sure. Against 6,143 species that it had not seen, 93% of its habitats were then mentioned by the article or the experts. Species without an article may be harder.
+- **Badges:** `tags/badges.txt` lists what was read species by species in the articles: poisonous, venomous, pollinator, nocturnal, migratory and carnivorous. Poisonous fungi come from the marks in Wikipedia, birds that migrate from AVONET, and other moths of the night from their articles. Threatened means vulnerable, endangered or critically endangered worldwide on the Red List. Only about 1,640 species have been assessed. Introduced means that iNaturalist lists the species as introduced in the countries of Central Europe, and hardly anywhere as native.
+- **Poisonous** means harmful to people when eaten or touched, and **venomous** a bite or sting with venom that people feel. Both need a source for the species or a group that is known for it. A missing badge never means that something is safe, and the app says so.
+- **Checks:** in a random sample of about 130 species, read by eye, three tags were plainly wrong. They are corrected.
+
 ## Sources
 
 - [iNaturalist open dataset](https://github.com/inaturalist/inaturalist-open-data), export of 27 November 2026
@@ -72,3 +94,10 @@ In `CE.json`, `taxa` is a table stored by column, with parents before children a
 - Introductions of [Wikipedia](https://www.wikipedia.org/) articles, through the iNaturalist API and from Wikipedia itself in December 2026, under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The shortened and translated versions in `CE-texts-*.json` and `text_choices.json` are under the same licence, not under MIT
 - [Open Tree of Life](https://tree.opentreeoflife.org/), synthetic tree 16.1 and taxonomy 3.7.3
 - [Natural Earth](https://www.naturalearthdata.com/) outlines of states and provinces, public domain
+- [EuroVegChecklist](https://doi.org/10.1111/avsc.12257), Mucina et al. 2016, and an Austrian list of species, in the copies of [vegsoup-standards](https://github.com/kardinal-eros/vegsoup-standards)
+- [FungalTraits](https://doi.org/10.1007/s13225-020-00466-2) 1.2, Põlme et al. 2020
+- [AVONET](https://doi.org/10.1111/ele.13898), Tobias et al. 2022, under CC BY 4.0
+- [ESA WorldCover](https://esa-worldcover.org/) 2021, under CC BY 4.0. Contains modified Copernicus Sentinel data (2021) processed by the ESA WorldCover consortium
+- Copernicus DEM GLO-90, produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA, all rights reserved
+- Coastlines of Natural Earth, in the copy of [world-atlas](https://github.com/topojson/world-atlas)
+- Red List status of the IUCN, and where species are native or introduced, through the iNaturalist API

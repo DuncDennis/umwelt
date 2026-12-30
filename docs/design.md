@@ -118,6 +118,15 @@ The pixels of the game are hexagons. Only the photos of species are smooth.
 npm run world -w @umwelt/web
 ```
 
+## Tags
+
+- Each species has one **role**, one or two **habitats** and any number of **badges**. The role says how it makes its living, the habitat where to look for it, and a badge marks something special, such as venom.
+- **On cards** the tags stand below the name. The card of a species that was not found yet shows them as clues.
+- **On the map** the small button below the left corner opens the row of tags to its right, in the place of the branches. A chosen tag lights its species up on a darker map: found ones bright, the others in the colour of the layer. With 12 species or fewer in the open region, each has a picture of its own, which keeps off the names. The button then shows the tag and how many are found.
+- **The page of tags** shows how far the player got with each. A tag opens its explanation, the finds, and the species still to find.
+- **What is not known has no tag.** The card says "not known yet", and the species stays dark on the map. Where a tag is typical for a group, or worked out from records, the card says so. See the [pipeline](../pipeline/README.md#tags).
+- A missing badge never means that a species is safe to eat or to touch. The page of the badge says so.
+
 ## Rarity
 
 Rarity is worked out separately for animals, plants and fungi, in Central Europe and in each country and state. See `packages/game-core/src/rarity.ts`.

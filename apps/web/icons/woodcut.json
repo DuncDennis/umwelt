@@ -187,5 +187,10 @@
     "Hypocreales": { "drawing": "caterpillarfungus", "kingdom": "fungi" },
     "locked": { "drawing": "lock", "kingdom": "locked", "size": 0.62 }
   },
-  "logo": ["Animalia", "Plantae", "Fungi"]
+  "logo": ["Animalia", "Plantae", "Fungi"],
+  "tags": {
+    "role": { "colour": "#3d6f94", "drawings": ["producer", "eater", "predator", "omnivore", "recycler", "parasite", "partner"] },
+    "habitat": { "colour": "#d9b96a", "drawings": ["forest", "meadow", "freshwater", "wetland", "coast", "mountains", "rock", "town"] },
+    "badge": { "colour": "#4a3a56", "drawings": ["poisonous", "venomous", "pollinator", "nocturnal", "migratory", "carnivorous", "threatened", "introduced"] }
+  }
 }

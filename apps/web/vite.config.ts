@@ -4,7 +4,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 /** The files that src/data/load.ts keeps on the device, and a hash of each to tell when it has changed. */
-const DATA = ["CE.json", "CE-photos.json", "CE-world.json"];
+const DATA = ["CE.json", "CE-photos.json", "CE-world.json", "CE-tags.json"];
 const hashOf = (file: string) => createHash("sha256").update(readFileSync(new URL(`public/data/${file}`, import.meta.url))).digest("hex");
 
 export default defineConfig({

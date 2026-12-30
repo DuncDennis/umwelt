@@ -1,0 +1,119 @@
+# The badges that need a judgement, read species by species. The other badges are worked out in tags.py: threatened and
+# introduced from iNaturalist, poisonous fungi from their lists on Wikipedia, migratory birds from AVONET.
+#
+# One line is: badge = names. A plain name is a species whose English or German Wikipedia article says so. A name with *
+# is a group whose members are all alike, and the card then says "typical for the genus ...". A name after "not" is an
+# exception from such a group.
+#
+# poisonous: harmful to people when eaten or touched. Left out: what only harms livestock, pets or fish, what is "barely
+# poisonous" or disputed, what needs large amounts of a normal food (apple seeds, sorrel, garlic), and mix-ups with a
+# poisonous relative, which many articles warn of.
+
+poisonous = Aconitum*, Actaea*, Adonis*, Anemonoides*, Arum*, Bryonia*, Clematis*, Colchicum*, Corydalis*, Cytisus*, Daphne*, Datura*
+poisonous = Delphinium*, Digitalis*, Euonymus*, Euphorbia*, Galanthus*, Helleborus*, Iris*, Jacobaea*, Laburnum*, Leucojum*, Ligustrum*
+poisonous = Narcissus*, Phytolacca*, Polygonatum*, Pulsatilla*, Ranunculus*, Senecio*, Veratrum*, Vinca*
+poisonous = Acer pseudoplatanus, Aesculus hippocastanum, Aethusa cynapium, Agrostemma githago, Ailanthus altissima
+poisonous = Alisma plantago-aquatica, Andromeda polifolia, Aristolochia clematitis, Asarum europaeum, Asclepias syriaca
+poisonous = Asparagus officinalis, Atropa bella-donna, Berberis aquifolium, Berberis vulgaris, Buxus sempervirens
+poisonous = Calla palustris, Caltha palustris, Calystegia sepium, Chaerophyllum temulum, Chamaecytisus supinus
+poisonous = Chelidonium majus, Cicuta virosa, Colutea arborescens, Conium maculatum, Convallaria majalis, Cyclamen purpurascens
+poisonous = Dictamnus albus, Dioscorea communis, Dryopteris filix-mas, Dryopteris cristata, Dryopteris expansa
+poisonous = Equisetum palustre, Eranthis hyemalis, Erysimum cheiranthoides, Erysimum crepidifolium, Erysimum repandum
+poisonous = Eschscholzia californica, Ficaria verna, Frangula alnus, Fritillaria meleagris, Fumaria officinalis
+poisonous = Galega officinalis, Galeopsis bifida, Galeopsis speciosa, Genista germanica, Genista tinctoria
+poisonous = Globularia bisnagarica, Gratiola officinalis, Gypsophila paniculata, Hedera helix, Heliotropium europaeum
+poisonous = Hepatica nobilis, Heracleum mantegazzianum, Heracleum sosnowskyi, Hesperis matronalis, Huperzia selago
+poisonous = Hyacinthus orientalis, Hyoscyamus niger, Ilex aquifolium, Isopyrum thalictroides, Juniperus sabina
+poisonous = Kalmia procumbens, Lactuca perennis, Lactuca virosa, Lamprocapnos spectabilis, Lathyrus aphaca, Lathyrus latifolius
+poisonous = Lathyrus linifolius, Lathyrus niger, Lathyrus vernus, Linum catharticum, Liriodendron tulipifera, Lobelia dortmanna
+poisonous = Lonicera alpigena, Lonicera caprifolium, Lonicera fragrantissima, Lonicera maackii, Lonicera periclymenum
+poisonous = Lonicera tatarica, Lonicera xylosteum, Lupinus angustifolius, Lupinus polyphyllus, Lycopodium clavatum
+poisonous = Maianthemum bifolium, Melampyrum arvense, Mercurialis perennis, Mirabilis jalapa, Nuphar lutea, Nymphaea alba
+poisonous = Oenanthe aquatica, Ornithogalum pyrenaicum, Ornithogalum umbellatum, Pachysandra terminalis, Papaver atlanticum
+poisonous = Papaver somniferum, Paris quadrifolia, Pedicularis sylvatica, Pentaglottis sempervirens, Peucedanum verticillare
+poisonous = Primula auricula, Prunus laurocerasus, Prunus serotina, Prunus virginiana, Pteridium aquilinum
+poisonous = Rhamnus cathartica, Rhamnus pumila, Rhododendron tomentosum, Rhodotypos scandens, Ricinus communis
+poisonous = Robinia pseudoacacia, Ruscus aculeatus, Salsola kali, Sambucus ebulus, Sambucus nigra, Sambucus racemosa
+poisonous = Scilla bifolia, Scilla siberica, Scopolia carniolica, Sedum acre, Silene baccifera, Sium latifolium
+poisonous = Solanum dulcamara, Solanum nigrum, Solanum tuberosum, Spartium junceum, Spinulum annotinum, Styphnolobium japonicum
+poisonous = Symphoricarpos albus, Symphytum officinale, Tanacetum vulgare, Taxus baccata, Thuja occidentalis, Thymelaea passerina
+poisonous = Trollius europaeus, Ulex europaeus, Vincetoxicum hirundinaria, Viscum album, Wisteria sinensis
+poisonous = Xanthium spinosum, Xanthium strumarium
+# Animals: poison in the skin, the blood, the hairs or, in the barbel, the eggs.
+poisonous = Salamandra*, Bombina*, Meloidae*, Paederus*
+poisonous = Bufo bufo, Barbus barbus, Thaumetopoea processionea, Euproctis chrysorrhoea, Dendrolimus pini, Lasiocampa trifolii
+
+# venomous: a bite or a sting with venom that people feel. Nearly all spiders and many wasps have venom for their prey,
+# but their bite does nothing to people, so they are left out.
+venomous = Bombus*, Xylocopa*, Vespa*, Vespula*, Dolichovespula*, Polistes*, Myrmica*, Mutillidae*, Vipera*, Rhynocoris*, Notonecta*
+venomous = Cheiracanthium*, Cyanea*, Rhizostoma*
+venomous = Apis mellifera, Manica rubida, Temnothorax affinis, Chrysaora hysoscella, Aurelia aurita
+venomous = Argyroneta aquatica, Zoropsis spinimana, Amaurobius ferox, Dysdera crocata, Lycosa singoriensis, Steatoda grossa, Micrommata virescens
+venomous = Euscorpius italicus, Scolopendra cingulata, Scutigera coleoptrata
+venomous = Reduvius personatus, Peirates hybridus, Ilyocoris cimicoides, Deraeocoris ruber, Neomys fodiens
+
+# pollinator: groups that live on flowers and carry pollen between them. Cuckoo bees do not collect any.
+pollinator = Andrenidae*, Halictidae*, Colletidae*, Melittidae*, Megachilidae*, Apidae*
+pollinator = not Sphecodes, not Stelis, not Coelioxys, not Nomada, not Melecta, not Epeolus, not Epeoloides, not Thyreus, not Ammobates
+pollinator = Syrphidae*, Bombylius*, Systoechus*
+pollinator = Papilionidae*, Pieridae*, Lycaenidae*, Riodinidae*, Hesperiidae*, Nymphalidae*, not Apatura, not Limenitis populi
+pollinator = Zygaenidae*, Hemaris*, Macroglossum stellatarum, Agrius convolvuli, Autographa gamma
+
+# nocturnal: mostly active at dusk and at night. Moths that fly by day as well are left out.
+nocturnal = Vespertilionidae*, Gliridae*, Erinaceidae*
+nocturnal = Tyto alba, Aegolius funereus, Asio otus, Athene noctua, Bubo bubo, Otus scops, Strix aluco, Strix uralensis
+nocturnal = Caprimulgus europaeus, Burhinus oedicnemus
+nocturnal = Martes foina, Martes martes, Meles meles, Mustela putorius, Neogale vison, Procyon lotor, Nyctereutes procyonoides, Vulpes vulpes, Lynx lynx
+nocturnal = Crocidura leucodon, Crocidura russula, Neomys fodiens, Sorex alpinus, Lepus europaeus, Lepus timidus, Castor fiber
+nocturnal = Cricetus cricetus, Ondatra zibethicus, Myocastor coypus, Apodemus flavicollis, Apodemus sylvaticus, Micromys minutus, Mus musculus, Rattus norvegicus
+nocturnal = Tarentola mauritanica, Bombina variegata, Bufotes viridis, Bufo bufo, Lithobates catesbeianus, Salamandra salamandra, Lissotriton helveticus
+nocturnal = Lissotriton vulgaris, Mesotriton alpestris, Triturus*
+nocturnal = Misgurnus fossilis, Barbatula barbatula, Lota lota, Cottus gobio, Ameiurus melas, Ameiurus nebulosus, Silurus glanis, Lampetra planeri, Platichthys flesus
+nocturnal = Eratigena atrica, Textrix denticulata, Amaurobius fenestralis, Amaurobius ferox, Amaurobius similis, Araneus triguttatus, Larinioides sclopetarius
+nocturnal = Cheiracanthium punctorium, Dysdera crocata, Trachyzelotes pedestris, Agroeca brunnea, Liocranum rupicola, Alopecosa inquilina, Lycosa singoriensis
+nocturnal = Trochosa terricola, Segestria bavarica, Segestria senoculata, Parasteatoda tabulata, Steatoda bipunctata, Steatoda triangulosa, Titanoeca quadriguttata
+nocturnal = Zoropsis spinimana, Mitopus morio, Opilio canestrinii, Euscorpius italicus
+nocturnal = Geophilus flavus, Lithobius forficatus, Lithobius melanops, Scolopendra cingulata, Scutigera coleoptrata, Glomeris marginata, Tachypodoiulus niger
+nocturnal = Lumbricus terrestris, Deroceras reticulatum, Arion ater, Cornu aspersum, Bielzia coerulans, Limacus flavus, Limax maximus, Tandonia rustica
+nocturnal = Blattella germanica, Blatta orientalis, Lepisma saccharinum, Ctenolepisma longicaudatum
+nocturnal = Amara fulva, Anisodactylus binotatus, Brachinus crepitans, Broscus cephalotes, Calathus melanocephalus, Calodromius spilotus
+nocturnal = Carabus auronitens, Carabus cancellatus, Carabus clatratus, Carabus convexus, Carabus coriaceus, Carabus glabratus, Carabus granulatus, Carabus hortensis
+nocturnal = Carabus intricatus, Carabus irregularis, Carabus monilis, Carabus violaceus, Cychrus caraboides, Dromius quadrimaculatus, Limodromus assimilis
+nocturnal = Loricera pilicornis, Nebria brevicollis, Omophron limbatum, Panagaeus cruxmajor, Pterostichus anthracinus, Pterostichus niger, Pterostichus oblongopunctatus, Zabrus tenebrioides
+nocturnal = Acanthocinus griseus, Aegosoma scabricorne, Arhopalus rusticus, Mesosa curculionoides, Morimus funereus, Prionus coriarius, Saperda punctata, Trichoferus pallidus
+nocturnal = Chrysolina haemoptera, Cucujus cinnaberinus, Gasterocercus depressirostris, Hylobius transversovittatus, Liophloeus tessulatus
+nocturnal = Otiorhynchus armadillo, Otiorhynchus crataegi, Otiorhynchus ovatus, Otiorhynchus sulcatus
+nocturnal = Geotrupes stercorarius, Lamprohiza splendidula, Lampyris noctiluca, Phosphaenus hemipterus, Serropalpus barbatus, Nacerdes carniolica, Ptinus fur
+nocturnal = Acrossus rufipes, Amphimallon solstitiale, Oryctes nasicornis, Pentodon idiota, Serica brunnea, Deleaster dichrous, Ocypus ophthalmicus
+nocturnal = Hymenalia rufipes, Pseudocistela ceramboides, Tenebrio molitor, Chelidurella acanthopygia, Forficula auricularia, Forficula smyrnensis, Labidura riparia
+nocturnal = Errhomenus brachypterus, Phytocoris ulmi, Peirates hybridus, Chrysopa perla, Dendroleon pantherinus, Euroleon nostras, Megistopus flavicornis, Myrmeleon formicarius
+nocturnal = Acheta domesticus, Modicogryllus frontalis, Oecanthus pellucens, Tachycines asynamorus, Troglophilus neglectus, Barbitistes serricauda, Meconema meridionale, Meconema thalassinum
+nocturnal = Astacus astacus, Pacifastacus leniusculus, Faxonius limosus, Procambarus clarkii, Cancer pagurus, Crangon crangon, Eriocheir sinensis
+nocturnal = Cylisticus convexus, Ligia oceanica, Porcellio scaber, Porcellio spinicornis
+# Moths. Families whose members nearly all fly at night, without those that also fly by day.
+nocturnal = Noctuidae*, Notodontidae*, Sphingidae*, Catocala*, Saturnia pyri, Antheraea yamamai
+nocturnal = not Hemaris, not Macroglossum, not Acontia lucida, not Agrotis cinerea, not Agrotis fatidica, not Agrotis vestigialis, not Anarta myrtilli
+nocturnal = not Autographa gamma, not Cerapteryx graminis, not Chersotis multangula, not Euxoa culminicola, not Hadena perplexa, not Helicoverpa armigera
+nocturnal = not Heliothis, not Macdunnoughia confusa, not Panemeria tenebrata, not Schinia, not Standfussiana lucernea, not Syngrapha, not Tyta luctuosa, not Xestia ochreago
+# The other moths come from their articles (tags.py), except for these, whose articles mean the caterpillars or one sex.
+nocturnal = not Tyria jacobaeae, not Arctia plantaginis, not Atolmis rubricollis, not Dysauxes ancilla, not Setina irrorella, not Pyrausta despicata
+nocturnal = not Psyche casta, not Megalophanes viciella, not Taleporia tubulosa, not Epirrhoe alternata, not Scotopteryx bipunctaria, not Macrothylacia rubi, not Coscinia cribraria
+
+# migratory: travels a long way between regions, with the seasons or once in its life. Birds come from AVONET.
+migratory = Anguilla anguilla, Salmo trutta, Chondrostoma nasus, Eriocheir sinensis
+migratory = Nyctalus noctula, Nyctalus leisleri, Pipistrellus nathusii, Vespertilio murinus
+migratory = Episyrphus balteatus, Eristalis tenax, Eristalis arbustorum, Eupeodes corollae, Eupeodes luniger, Helophilus trivittatus, Sphaerophoria scripta
+migratory = Syrphus ribesii, Syrphus torvus, Syrphus vitripennis, Volucella zonaria
+migratory = Vanessa atalanta, Vanessa cardui, Issoria lathonia, Colias crocea, Colias hyale, Colias erate, Pontia edusa, Pieris brassicae, Lampides boeticus
+migratory = Acherontia atropos, Agrius convolvuli, Daphnis nerii, Hyles livornica, Macroglossum stellatarum
+migratory = Autographa gamma, Agrotis ipsilon, Chrysodeixis chalcites, Helicoverpa armigera, Heliothis peltigera, Heliothis viriplaca, Mythimna vitellina, Noctua pronuba
+migratory = Peridroma saucia, Phlogophora meticulosa, Pseudaletia unipuncta, Spodoptera exigua, Caradrina gilva, Acontia lucida
+migratory = Orthonama obstipata, Rhodometra sacraria, Grammodes stolida, Eublemma parva, Diasemia reticularis, Euchromius ocellea, Nomophila noctuella, Palpita vitrealis, Plutella xylostella
+migratory = Aeshna mixta, Anax ephippiger, Sympetrum fonscolombii
+
+carnivorous = Droseraceae*, Lentibulariaceae*, Sarraceniaceae*
+
+# introduced: corrections to the lists of iNaturalist.
+introduced = Neogobius melanostomus, Dreissena bugensis, Cameraria ohridella, Rattus norvegicus
+introduced = not Leiobunum blackwalli, not Leiobunum rotundum, not Diplolepis rosae, not Pycnoporellus fulgens, not Xerolenta obvia
+introduced = not Acer tataricum, not Artemisia pontica, not Artemisia austriaca, not Salvia austriaca, not Melica altissima, not Omphalodes verna
