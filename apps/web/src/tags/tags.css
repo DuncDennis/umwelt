@@ -65,6 +65,13 @@
 .tags-sign .role { fill: #3d6f94; }
 .tags-sign .habitat { fill: #d9b96a; }
 .tags-sign .badge { fill: #4a3a56; }
+/* The chosen tag at the top of the list of finds */
+.only { display: flex; align-items: center; gap: 10px; width: fit-content; max-width: 100%; min-height: 48px; margin-top: 10px; padding-left: 10px; border-radius: 9px; background: var(--paper); }
+.only .tag-icon { flex: none; width: 32px; }
+.only + p { margin-top: 10px; }
+.only p { font-size: 15px; line-height: 1.15; }
+.only small { display: block; font-size: 13px; }
+
 .tag-clear { display: grid; flex: none; place-items: center; width: 40px; height: 44px; color: inherit; }
 .tag-clear svg { width: 15px; fill: none; stroke: currentColor; stroke-width: 2.4; }
 

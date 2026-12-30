@@ -346,6 +346,10 @@ export const en = {
     month: (month: string) => new Date(`${month}-01T12:00`).toLocaleDateString("en-GB", { month: "long", year: "numeric" }),
     /** Only the country of these finds is known. */
     noRegion: "Region unknown",
+    /** With a tag chosen, only the finds that have it show. */
+    tagged: (part: number, whole: number) => `${number(part)} of your ${number(whole)} finds`,
+    noneTagged: "None of your finds here",
+    showAll: "Show all finds",
     empty: "Every species you find shows up here, once iNaturalist has confirmed it. The account button at the top adds your username.",
     emptyPractice: "Every species you add shows up here.",
     toAdd: "Add practice finds",

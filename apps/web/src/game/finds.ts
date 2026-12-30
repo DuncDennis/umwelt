@@ -64,6 +64,19 @@ export function newsOf(country: Country, before: readonly SavedFind[], fresh: re
     .sort((a, b) => b.opened.length - a.opened.length);
 }
 
+/** How many of these species are at or below each taxon. */
+export function countsOf(country: Country, species: Iterable<number>): Map<number, number> {
+  const counts = new Map<number, number>();
+  for (const one of species) for (const taxon of lineage(country, one)) counts.set(taxon, (counts.get(taxon) ?? 0) + 1);
+  return counts;
+}
+
+/** What is left of the finds when only these species count. */
+export function findsOf(country: Country, species: readonly number[], found: ReadonlyMap<number, number>, finds: readonly SavedFind[]) {
+  const kept = new Set(species.filter((one) => found.has(one)));
+  return { found: countsOf(country, kept), finds: finds.filter(({ taxon }) => kept.has(country.positionOf.get(taxon)!)) };
+}
+
 /** A branch of a group with the species found in it. */
 export interface Branch {
   taxon: number;

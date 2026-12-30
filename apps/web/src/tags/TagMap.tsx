@@ -14,7 +14,7 @@ import { density, pictureRadius, type Sight } from "../world/Level";
 import { carry, type Stage } from "../world/stage";
 import { nameAt } from "../world/track";
 import type { usePictures } from "../world/usePictures";
-import { TagIcon } from "./Tags";
+import { ClearTag, TagIcon } from "./Tags";
 import { LAYERS, TAGS, layerOf, within, type Tag, type Tags } from "./tags";
 
 /** So few species get a pin each, because their hexagons would be lost on a large map. */
@@ -213,11 +213,7 @@ export function TagLegend({ tag, focus, unlocked, onChoose }: {
         </p>
       )}
       {open && <TagStrip tag={tag} onChoose={onChoose} />}
-      {tag && !open && (
-        <button type="button" className="tag-clear" aria-label={t.tags.clear} title={t.tags.clear} onClick={() => onChoose(null)}>
-          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" /></svg>
-        </button>
-      )}
+      {tag && !open && <ClearTag label={t.tags.clear} onClear={() => onChoose(null)} />}
     </div>
   );
 }

@@ -18,6 +18,15 @@ export function TagIcon({ tag }: { tag: Tag }) {
   return <img className="tag-icon" src={files[`./icons/${tag}.png`]} alt="" width="200" height="227" draggable={false} />;
 }
 
+/** The cross beside the chosen tag. */
+export function ClearTag({ label, onClear }: { label: string; onClear: () => void }) {
+  return (
+    <button type="button" className="tag-clear" aria-label={label} title={label} onClick={onClear}>
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" /></svg>
+    </button>
+  );
+}
+
 /** The tags of a species as buttons with their names. */
 function TagRow({ species, onTag }: { species: number; onTag: (tag: Tag) => void }) {
   const { tags, t } = useApp();

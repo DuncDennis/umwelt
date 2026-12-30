@@ -191,9 +191,10 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
   const [order, setOrder] = useState<Order>("level");
   /** The list of finds can be long. It follows a moment later, so that it does not hold up the start of a zoom. */
   const listed = useDeferredValue(focus);
-  /** On a wide screen the list scrolls by itself, beside the map. In another group it starts at the top again. */
+  const listedTag = useDeferredValue(tag);
+  /** On a wide screen the list scrolls by itself, beside the map. In another group, or with another tag, it starts at the top again. */
   const side = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => void (side.current!.scrollTop = 0), [listed]);
+  useLayoutEffect(() => void (side.current!.scrollTop = 0), [listed, listedTag]);
   /** The group that fills the map after a branch was opened, or null for a branch that shows a card instead. */
   const insideOf = useCallback(
     (branch: number) => (unlocked.has(branch) && whole.species[branch] !== 1 ? settle(country, whole, branch, (inner) => unlocked.has(inner)) : null),
@@ -270,7 +271,7 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
               })}
             </nav>
             {tab === "tags" && <TagsPage game={game} onTag={openTag} />}
-            {(tab === "world" || tab === "finds") && <FindList key={listed} game={game} view={whole} focus={listed} order={order} onOrder={setOrder} onOpen={open} />}
+            {(tab === "world" || tab === "finds") && <FindList key={`${listed} ${listedTag}`} game={game} view={whole} focus={listed} tag={listedTag} onTag={setTag} order={order} onOrder={setOrder} onOpen={open} />}
             {/* It stays while hidden, so that a look at the map does not lose what was picked. */}
             {practising && <AddFinds game={game} hidden={tab !== "add"} />}
           </div>

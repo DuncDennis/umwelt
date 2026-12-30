@@ -3,8 +3,10 @@ import { ROOT, commonName, isSpecies, shortName, tierOf, type AreaView } from ".
 import { Emblem } from "../hex/Emblem";
 import { SpeciesIcon } from "../hex/SpeciesIcon";
 import { areaName } from "../text";
+import { ClearTag, TagIcon } from "../tags/Tags";
+import { within, type Tag } from "../tags/tags";
 import { useApp } from "../ui/app";
-import { ORDERS, branchesOf, markOf, raritiesOf, sitesOf, timesOf, type Order } from "./finds";
+import { ORDERS, branchesOf, findsOf, markOf, raritiesOf, sitesOf, timesOf, type Order } from "./finds";
 import type { Game } from "./useGame";
 
 /** So many species show under each heading at first, so that all branches of a large group are close at hand. */
@@ -12,21 +14,32 @@ const FIRST = 12;
 const STEP = 60;
 
 interface ListProps {
-  game: Game;
+  game: Pick<Game, "found" | "finds">;
   view: AreaView;
   focus: number;
   onOpen: (taxon: number) => void;
 }
 
-/** The species found in the open group, in the order that the buttons at the top choose. */
-export function FindList({ order, onOrder, ...props }: ListProps & { order: Order; onOrder: (order: Order) => void }) {
-  const { t } = useApp();
-  const { game: { found, species, login }, focus } = props;
-  const count = focus === ROOT ? species.size : found.get(focus) ?? 0;
+/** The species found in the open group, in the order that the buttons at the top choose. With a tag, only those that have it. */
+export function FindList({ game, tag, onTag, order, onOrder, ...rest }: Omit<ListProps, "game"> & {
+  game: Game;
+  /** The tag that is lit up on the map, if any. */
+  tag: Tag | null;
+  onTag: (tag: Tag | null) => void;
+  order: Order;
+  onOrder: (order: Order) => void;
+}) {
+  const { country, tags, t } = useApp();
+  const { login } = game;
+  const { focus } = rest;
+  const all = focus === ROOT ? game.species.size : game.found.get(focus) ?? 0;
+  const left = useMemo(() => (tag ? findsOf(country, tags.having(tag), game.found, game.finds) : game), [country, tags, tag, game.found, game.finds]);
+  const count = useMemo(() => (tag ? within(country, tags.having(tag), focus).filter((one) => left.found.has(one)).length : all), [country, tags, tag, focus, left, all]);
+  const props = { ...rest, game: left };
   return (
     <section className="finds" aria-label={t.finds.label}>
       <div className="top">
-        <h2>{count === 0 ? t.finds.nothing : t.finds.count(count)}</h2>
+        <h2>{all === 0 ? t.finds.nothing : t.finds.count(count)}</h2>
         {count > 0 && (
           <div className="orders" role="group" aria-label={t.finds.sortBy}>
             {ORDERS.map((one) => (
@@ -35,8 +48,18 @@ export function FindList({ order, onOrder, ...props }: ListProps & { order: Orde
           </div>
         )}
       </div>
+      {tag && (
+        <div className="only">
+          <TagIcon tag={tag} />
+          <p>
+            <b>{t.tags.names[tag]}</b>
+            <small>{count === 0 ? t.finds.noneTagged : t.finds.tagged(count, all)}</small>
+          </p>
+          <ClearTag label={t.finds.showAll} onClear={() => onTag(null)} />
+        </div>
+      )}
       {!login && count > 0 && <p>{t.finds.onlyPractice}</p>}
-      {count === 0 && (login ? <p>{t.finds.empty}</p> : <p>{t.finds.emptyPractice} <a href="#add">{t.finds.toAdd}</a></p>)}
+      {all === 0 && (login ? <p>{t.finds.empty}</p> : <p>{t.finds.emptyPractice} <a href="#add">{t.finds.toAdd}</a></p>)}
       {order === "level" && <ByLevel {...props} />}
       {order === "rarity" && <ByRarity {...props} />}
       {(order === "time" || order === "place") && <ByObservation key={order} order={order} {...props} />}
