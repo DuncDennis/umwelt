@@ -118,18 +118,14 @@ h1 small { display: block; margin-top: 3px; font: 700 12px / 1 "Averia Sans Libr
 .ranks .stop > * { display: block; width: 100%; height: 100%; }
 /* The line to a stop starts in the middle of the one before it. Empty stops would show it, so there it runs from edge to edge. */
 .ranks li:not(:first-child)::before { content: ""; position: absolute; top: calc(var(--stop) * 0.575 - 1px); right: 50%; width: 100%; height: 2px; background: var(--ink); }
-.ranks li:is(.next, .ahead):not(:first-child)::before { right: calc(50% + var(--stop) / 2); width: calc(100% - var(--stop)); background: var(--soft); }
+.ranks li.ahead:not(:first-child)::before { right: calc(50% + var(--stop) / 2); width: calc(100% - var(--stop)); background: var(--soft); }
 .ranks :is(.passed, .current) { color: var(--ink); }
 .ranks .current { font-weight: 700; }
 .ranks .current .stop { scale: 1.12; }
 .ranks path { fill: none; stroke: var(--soft); stroke-width: 2; }
-/* White alone would hardly show on the light ground, so a dark line lies under it, as around what is selected on the map. */
-.ranks .next svg { overflow: visible; }
-.ranks .next path { stroke: var(--night); stroke-width: 5; }
-.ranks .next path + path { stroke: #fff; stroke-width: 3; }
 /* The map cannot open a species, so the way there is dashed. */
 .ranks li:last-child path { stroke-dasharray: 5 3.8; }
-.ranks li:last-child:not(.passed, .current)::before { background: repeating-linear-gradient(90deg, var(--soft) 0 4px, transparent 4px 7px); }
+.ranks li.ahead:last-child::before { background: repeating-linear-gradient(90deg, var(--soft) 0 4px, transparent 4px 7px); }
 
 /* The way to the current group in small print. The line stays while it is empty, so that the map does not move. */
 .trail { display: flex; flex-wrap: wrap; min-height: 18px; font-size: 13px; line-height: 18px; color: var(--soft); }
