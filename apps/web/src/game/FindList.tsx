@@ -4,7 +4,7 @@ import { Emblem } from "../hex/Emblem";
 import { SpeciesIcon } from "../hex/SpeciesIcon";
 import { areaName } from "../text";
 import { useApp } from "../ui/app";
-import { ORDERS, branchesOf, markOf, sitesOf, timesOf, type Order } from "./finds";
+import { ORDERS, branchesOf, markOf, raritiesOf, sitesOf, timesOf, type Order } from "./finds";
 import type { Game } from "./useGame";
 
 /** So many species show under each heading at first, so that all branches of a large group are close at hand. */
@@ -37,7 +37,9 @@ export function FindList({ order, onOrder, ...props }: ListProps & { order: Orde
       </div>
       {!login && count > 0 && <p>{t.finds.onlyPractice}</p>}
       {count === 0 && (login ? <p>{t.finds.empty}</p> : <p>{t.finds.emptyPractice} <a href="#add">{t.finds.toAdd}</a></p>)}
-      {order === "level" ? <ByLevel {...props} /> : <ByObservation key={order} order={order} {...props} />}
+      {order === "level" && <ByLevel {...props} />}
+      {order === "rarity" && <ByRarity {...props} />}
+      {(order === "time" || order === "place") && <ByObservation key={order} order={order} {...props} />}
     </section>
   );
 }
@@ -80,6 +82,19 @@ function ByObservation({ game: { finds }, view, focus, onOpen, order }: ListProp
     <Sections
       sections={sections}
       heading={(key, content, isPart) => <span>{title(key, isPart)} {content}</span>}
+      tiles={(species) => <Tiles view={view} species={species} first={FIRST} marksIn={focus} onOpen={onOpen} />}
+    />
+  );
+}
+
+/** Ordered by the rarity in Central Europe, the rarest first. */
+function ByRarity({ game: { found }, view, focus, onOpen }: ListProps) {
+  const { country, t } = useApp();
+  const tiers = useMemo(() => raritiesOf(country, view, focus, found), [country, view, focus, found]);
+  return (
+    <Sections
+      sections={tiers.map((tier) => ({ ...tier, parts: [] }))}
+      heading={(tier, content) => <span><span className="tier">{t.tiers[tier]}</span> {content}</span>}
       tiles={(species) => <Tiles view={view} species={species} first={FIRST} marksIn={focus} onOpen={onOpen} />}
     />
   );

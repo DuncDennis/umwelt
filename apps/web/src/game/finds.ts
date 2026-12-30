@@ -1,5 +1,5 @@
-import { RANKS, isTypical, unlock, type Path } from "@umwelt/game-core";
-import { ROOT, countryOf, isSpecies, isState, lineage, oneIn, presentChildren, recordsByRegion, settle, type Area, type AreaView, type Country } from "../data/country";
+import { RANKS, TIERS, isTypical, unlock, type Path, type Tier } from "@umwelt/game-core";
+import { ROOT, countryOf, isSpecies, isState, lineage, oneIn, presentChildren, recordsByRegion, settle, tierOf, typicalOneIn, type Area, type AreaView, type Country } from "../data/country";
 
 /** A photo of an observation. Its author is the player. */
 export interface OwnPhoto {
@@ -89,8 +89,8 @@ export function placesOf(country: Country, finds: readonly Pick<SavedFind, "area
   return visited(country.countries).flatMap((place) => [place, ...states.filter(({ id }) => countryOf(id) === place.id)]);
 }
 
-/** What the list of finds follows: the levels of the tree of life, the dates or the places of the observations. */
-export const ORDERS = ["level", "time", "place"] as const;
+/** What the list of finds follows: the levels of the tree of life, the dates or the places of the observations, or the rarity. */
+export const ORDERS = ["level", "time", "place", "rarity"] as const;
 export type Order = (typeof ORDERS)[number];
 
 /** Species with a common heading in the list of finds. */
@@ -147,6 +147,27 @@ export function sitesOf(country: Country, group: number, finds: readonly SavedFi
     const rest = states.length > 0 ? section(id, vague).map(({ species }) => ({ key: null, species })) : [];
     return section(id).map((site) => ({ ...site, parts: [...states, ...rest] }));
   });
+}
+
+/**
+ * The tiers with species found in a group, the rarest first, and so are the species in each.
+ * Like the tiers, that compares each species with the average record of its own kingdom.
+ */
+export function raritiesOf(country: Country, view: AreaView, group: number, found: ReadonlyMap<number, number>): { key: Tier; species: number[] }[] {
+  const typical = new Map<number, number>();
+  const timesRarer = (species: number) => {
+    const kingdom = lineage(country, species)[0]!;
+    if (!typical.has(kingdom)) typical.set(kingdom, typicalOneIn(country, view, kingdom));
+    return oneIn(country, view, species) / typical.get(kingdom)!;
+  };
+  const species = [...found.keys()]
+    .filter((taxon) => isSpecies(country, taxon) && view.species[taxon]! > 0 && (group === ROOT || lineage(country, taxon).includes(group)))
+    .map((taxon) => ({ taxon, rarer: timesRarer(taxon) }))
+    .sort((a, b) => b.rarer - a.rarer)
+    .map(({ taxon }) => taxon);
+  return [...TIERS].reverse()
+    .map((key) => ({ key, species: species.filter((taxon) => tierOf(view, taxon) === key) }))
+    .filter(({ species }) => species.length > 0);
 }
 
 /**

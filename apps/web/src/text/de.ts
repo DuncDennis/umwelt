@@ -212,7 +212,7 @@ export const de: Texts = {
     nothing: "Noch nichts gefunden",
     count: (count) => `${number(count)} ${count === 1 ? "Art" : "Arten"} gefunden`,
     sortBy: "Sortieren nach",
-    orders: { level: "Ebene", time: "Zeit", place: "Ort" },
+    orders: { level: "Ebene", time: "Zeit", place: "Ort", rarity: "Seltenheit" },
     month: (month) => new Date(`${month}-01T12:00`).toLocaleDateString("de-DE", { month: "long", year: "numeric" }),
     noRegion: "Region unbekannt",
     empty: "Hier erscheint jede Art, die du findest, sobald sie bei iNaturalist bestätigt ist. Mit dem Kontoknopf oben fügst du deinen Benutzernamen hinzu.",
