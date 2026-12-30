@@ -272,6 +272,12 @@ h1 .hex-text { height: 25px; }
   .framed > .sheet-body::before { top: 5px; width: 50px; height: 9px; background: linear-gradient(var(--paper), var(--paper)) center / calc(100% - 8px) 4px no-repeat var(--ink); }
 }
 .sheet-body > :is(p, h3, ul, ol, address, section, .rarity, .branch, form, label) { margin-top: 12px; }
+.info > .sheet-body > h3 { margin-top: 28px; font-size: 20px; }
+.sources { display: grid; gap: 6px; }
+.borders { display: grid; gap: 6px; }
+.borders li { display: grid; grid-template-columns: 48px 5rem minmax(0, 1fr); align-items: center; gap: 10px; line-height: 1.25; }
+.borders :is(.emblem, .species-icon) { width: 48px; }
+.borders b { text-transform: capitalize; }
 .close + h2 { padding-right: 40px; }
 .sheet address { font-style: normal; white-space: pre-line; }
 .install img { display: block; margin-bottom: 12px; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
@@ -540,6 +546,8 @@ button, .game > :is(header, nav), .ranks, .world { -webkit-user-select: none; us
   [data-tab="world"] :is(main, .view, .world) { flex: 1; min-height: 0; }
   [data-tab="world"] :is(header, .place, .branches) { flex: none; }
   [data-tab="world"] .world { width: calc(100% + 32px); aspect-ratio: auto; }
+  /* A finger can then drag the map in every direction, see hands.ts. */
+  [data-tab="world"] .ground { touch-action: none; }
 }
 @media (min-width: 900px) {
   main { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 48px; align-items: start; }

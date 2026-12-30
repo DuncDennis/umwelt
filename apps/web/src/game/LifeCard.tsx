@@ -2,7 +2,6 @@ import { ROOT, commonName, presentChildren, shortName, speciesTotal } from "../d
 import { LIFE_ID, useGroupTexts } from "../data/texts";
 import { HexIcon } from "../hex/HexShape";
 import { useApp } from "../ui/app";
-import { Legend } from "../world/Branches";
 import { Article } from "./GroupCard";
 import { MapButton } from "./MapButton";
 import { Sheet } from "./Sheet";
@@ -26,7 +25,6 @@ export function LifeCard({ game, onMap, onKingdom, onClose }: {
       <div className="ways"><MapButton onClick={() => onMap(ROOT)} /></div>
       {texts === "failed" && <p>{t.group.failed}</p>}
       {texts && texts !== "failed" && texts[LIFE_ID] && <Article text={texts[LIFE_ID]} />}
-      <Legend />
       <h3>{t.life.kingdoms}</h3>
       <p>{t.life.sorted}</p>
       {texts && texts !== "failed" && texts.kingdoms && <Article text={texts.kingdoms} />}

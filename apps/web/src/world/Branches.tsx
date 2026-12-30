@@ -79,21 +79,18 @@ export function Legend() {
     { name: t.world.found, light: 1 },
   ];
   return (
-    <>
-      <h3>{t.world.onMap}</h3>
-      <ul className="legend">
-        {steps.map(({ name, light, striped }) => (
-          <li key={name}>
-            <svg viewBox="-1.1 -1.1 2.2 2.2" aria-hidden="true">
-              <path d={hexPath([cellAt(0, 0)])} fill={lch(light, 0, 0)} />
-              {striped && <path d="M.9 -1.5L-1.2 .6M1.5 -.7L-.6 1.4" clipPath="url(#swatch)" stroke={STRIPES.ink} strokeWidth="0.45" />}
-              <clipPath id="swatch"><path d={hexPath([cellAt(0, 0)])} /></clipPath>
-              <path className="edge" d={hexPath([cellAt(0, 0)])} />
-            </svg>
-            {name}
-          </li>
-        ))}
-      </ul>
-    </>
+    <ul className="legend">
+      {steps.map(({ name, light, striped }) => (
+        <li key={name}>
+          <svg viewBox="-1.1 -1.1 2.2 2.2" aria-hidden="true">
+            <path d={hexPath([cellAt(0, 0)])} fill={lch(light, 0, 0)} />
+            {striped && <path d="M.9 -1.5L-1.2 .6M1.5 -.7L-.6 1.4" clipPath="url(#swatch)" stroke={STRIPES.ink} strokeWidth="0.45" />}
+            <clipPath id="swatch"><path d={hexPath([cellAt(0, 0)])} /></clipPath>
+            <path className="edge" d={hexPath([cellAt(0, 0)])} />
+          </svg>
+          {name}
+        </li>
+      ))}
+    </ul>
   );
 }
