@@ -6,6 +6,7 @@ import {
   KINGDOMS, ROOT, indexCountry, isSpecies, lineage, presentChildren, settle, speciesBelow, viewArea, type CountryFile,
 } from "../data/country";
 import { labOf, type Rgb } from "../hex/color";
+import { glimpseOf, groupsWithin } from "./ahead";
 import { between, covers, drifted, driftOf, frame, keepInside } from "./camera";
 import { STEPS, X, Y, cellAtGrid, cellsWithin } from "./grid";
 import { labelsOf, spotOf, symbolWidth } from "./labels";
@@ -329,4 +330,18 @@ test("a symbol grows with its region, up to a limit", () => {
   expect(widths).toEqual([...widths].sort((a, b) => a - b));
   expect(widths[0]).toBeCloseTo(0.6 * 17);
   expect(widths.at(-1)).toBe(64);
+});
+
+test("a glimpse of a group has the view of its level, so that pictures made ahead have the right size", () => {
+  const unlocked = new Set(speciesBelow(country, view, ROOT).filter((_, i) => i % 40 === 0));
+  const groups = [...groupsWithin(country, view, ROOT, (branch) => (isSpecies(country, branch) ? null : settle(country, view, branch)))];
+  for (const group of groups.filter((_, i) => i % 50 === 0)) {
+    const { regions, single } = sceneOf(country, view, layout, group);
+    const glimpse = glimpseOf(country, view, layout, unlocked, group, 0.9);
+    expect(glimpse.camera).toEqual(frame(regions.flatMap(({ cells }) => cells), 0.9));
+    expect(glimpse.single).toBe(single);
+    expect(glimpse.finds.every((species) => unlocked.has(species))).toBe(true);
+  }
+  // Closer levels come first.
+  expect(groups.slice(0, 3).sort()).toEqual(country.childrenOf(ROOT).map((kingdom) => settle(country, view, kingdom)).sort());
 });

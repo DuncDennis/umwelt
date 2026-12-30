@@ -41,6 +41,12 @@ const PICTURE_FROM = 5;
 /** The light of a new find takes this many milliseconds to spread. */
 const WAVE_MS = 1100;
 
+/** The size of the pictures on a level, from the middle to a corner in pixels of the drawing. 0 if its hexagons are too small for any. */
+export function pictureRadius(single: boolean, camera: Camera, width: number): number {
+  const pixels = width / 2 / camera.reach;
+  return pixels < PICTURE_FROM ? 0 : Math.round(portraitSize(single, pixels) * pixels * density());
+}
+
 export const density = () => Math.min(3, devicePixelRatio || 1);
 
 /** The land of one level, with the open group and what lies around it. */
@@ -79,14 +85,14 @@ export const Level = memo(function Level({ group, sight, view, layout, unlocked,
   }, [group, stage, camera, cover]);
 
   const sketch = useMemo(() => {
-    const pixels = width / 2 / camera.reach;
+    const radius = pictureRadius(scene.single, camera, width);
     const { regions: _, ...land } = scene;
     // Where every region is a species, the frames show how rare each one is.
     const framed = scene.single ? speciesBelow(country, view, group).filter((species) => glow[species] !== OUTSIDE && isNamed(country, unlocked, species)) : [];
     return {
       ...land, camera, cover, glow, patches, dark,
-      radius: Math.round(portraitSize(scene.single, pixels) * pixels * density()),
-      picked: pictured && pixels >= PICTURE_FROM ? pickPictures(layout, glow, camera, height / width) : new Set<number>(),
+      radius,
+      picked: pictured && radius > 0 ? pickPictures(layout, glow, camera, height / width) : new Set<number>(),
       frames: new Map(framed.map((species) => [species, tierOf(view, species)])),
       width: Math.round(width * density()), height: Math.round(height * density()), density: density(),
     };
