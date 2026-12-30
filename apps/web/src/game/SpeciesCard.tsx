@@ -47,7 +47,7 @@ export function SpeciesCard({ species, game, returns, onMap, onGroup, onClose }:
       </div>
       {own.length === 0 && <p>{t.card.notYet}</p>}
       {own.length > 0 && !game.login && <p>{t.card.found(own.length, days[0] ?? null)} {t.card.practiceOnly}</p>}
-      {game.login && own.length > 0 && <ObservationList own={own} title={t.card.observations(own.length)} />}
+      {game.login && own.length > 0 && <ObservationList own={own} author={game.login} title={t.card.observations(own.length)} />}
       <Rarity species={species} finds={own} viewOf={game.viewOf} />
       <h3>{t.card.branch}</h3>
       <Lineage taxon={species} tier={tier} unlocked={game.unlocked} onGroup={onGroup} />

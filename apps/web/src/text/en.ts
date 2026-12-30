@@ -241,7 +241,7 @@ export const en = {
     privacy: [
       { title: "In short", text: "Umwelt has no login, no cookies, no advertising and no statistics on visitors. The operator receives no data from your game." },
       { title: "Opening the site", text: "The site is hosted by GitHub Pages, a service of GitHub, Inc. in the USA. GitHub logs the IP address of every visitor for security. The site cannot be delivered without it. The legal basis is the legitimate interest in running the site safely (Art. 6(1)(f) GDPR)." },
-      { title: "Finds and photos", text: "When you add a username, your browser asks iNaturalist in the USA for its public observations. Photos are loaded from iNaturalist and from its storage at Amazon Web Services, also for practice finds. They receive your IP address, and iNaturalist the username as well. This happens because you asked for these finds (Art. 6(1)(f) GDPR)." },
+      { title: "Finds and photos", text: "When you add a username, your browser asks iNaturalist in the USA for its public observations. Photos are loaded from iNaturalist and from its storage at Amazon Web Services, also for practice finds. Sound recordings are loaded from iNaturalist when you play them. Both services receive your IP address, and iNaturalist the username as well. This happens because you asked for these finds (Art. 6(1)(f) GDPR)." },
       { title: "On your device", text: "Your browser stores the species data of the game, the language, your choice of light or dark, the usernames, a copy of their public observations, links to profile pictures and species photos with the names of the photographers, practice finds and whether you have seen the steps for installing. This is needed for the game and stays on your device. Removing an account deletes its copy, and deleting the site data in the browser deletes everything." },
       { title: "Your rights", text: "You can ask the operator for access, correction, deletion, restriction and data portability, and object to the processing. You can also complain to a data protection authority." },
     ],
@@ -294,6 +294,12 @@ export const en = {
     noDate: "Date hidden",
     noPlace: "Place hidden",
     rough: (place: string) => `${place} (rough place)`,
+    play: "Play",
+    pause: "Pause",
+    position: "Position in the recording",
+    noSound: "The recording could not be played.",
+    soundCredit: (author: string, licence: string | null) =>
+      licence === "CC0" ? "Recording: no rights reserved (CC0)" : `Recording © ${author}, ${licence === null ? "all rights reserved" : `some rights reserved (${licence})`}`,
     showAll: (count: number) => `Show all ${number(count)}`,
     notYet: "You have not found it yet.",
     found: (count: number, first: string | null) => {

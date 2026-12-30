@@ -18,7 +18,7 @@ const PLAYER = { login: "Some_One", icon_url: "https://static.example/1.png" };
 const observation = (id: number, name: string, more: Partial<Observation> = {}): Observation => ({
   id, observed_on: "2019-05-01", updated_at: "2026-12-20T10:00:00+01:00",
   taxon: { id: idOf(name), ancestor_ids: [] }, place_ids: [7207, PLACES.areas["DE-BY"]],
-  place_guess: "Isar, München", obscured: false, photos: [], user: PLAYER, ...more,
+  place_guess: "Isar, München", obscured: false, photos: [], sounds: [], user: PLAYER, ...more,
 });
 const stranger = { id: 999999999, ancestor_ids: [1, THRUSHES, 999999999] };
 
@@ -60,6 +60,14 @@ describe("iNaturalist observations", () => {
       .toEqual([{ url, licence: "CC BY-NC" }, { url, licence: null }]);
     expect(of({ place_guess: "Bayern, DE", obscured: true })).toMatchObject({ place: "Bayern, DE", rough: true });
     expect(of({ place_guess: null })).not.toHaveProperty("place");
+  });
+
+  it("keep the recordings that can be played", () => {
+    const file_url = "https://static.inaturalist.org/sounds/1.m4a?1";
+    const sound = { file_url, license_code: "cc-by-nc", hidden: false };
+    expect(of({ sounds: [sound, { ...sound, license_code: null }, { ...sound, file_url: null }, { ...sound, hidden: true }] })!.sounds)
+      .toEqual([{ url: file_url, licence: "CC BY-NC" }, { url: file_url, licence: null }]);
+    expect(of({ sounds: [{ ...sound, file_url: null }] })).not.toHaveProperty("sounds");
   });
 
   it("know their region, also outside Germany", () => {
@@ -154,7 +162,7 @@ describe("reading a player's records", () => {
 
 describe("the accounts on a device", () => {
   const find = (id: number, taxon: number): SavedFind => ({ taxon, on: null, observation: id, area: "DE" });
-  const records = (finds: SavedFind[]): Records => ({ version: 6, finds, others: [], changed: null, readAt: NOW });
+  const records = (finds: SavedFind[]): Records => ({ version: 7, finds, others: [], changed: null, readAt: NOW });
 
   it("take over the copy of earlier versions, but only what counts", () => {
     const old: OldRecords = {
@@ -166,7 +174,7 @@ describe("the accounts on a device", () => {
     };
     expect(fromOldRecords(country, old)).toEqual({
       login: "some_one", icon: null,
-      records: { version: 6, finds: [find(1, 12716)], others: [4], changed: "2026-12-20T10:00:00Z", readAt: NOW },
+      records: { version: 7, finds: [find(1, 12716)], others: [4], changed: null, readAt: NOW },
     });
   });
 
@@ -175,6 +183,6 @@ describe("the accounts on a device", () => {
     const good = { ...account, records: records([find(1, 12716)]) };
     expect(checked(country, good)).toBe(good);
     expect(checked(country, { ...account, records: records([find(1, 999999999)]) }).records).toBeNull();
-    expect(checked(country, { ...account, records: { ...good.records, version: 7 as 6 } }).records).toBeNull();
+    expect(checked(country, { ...account, records: { ...good.records, version: 6 as 7 } }).records).toBeNull();
   });
 });
