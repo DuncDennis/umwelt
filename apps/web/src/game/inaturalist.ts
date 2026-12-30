@@ -29,15 +29,17 @@ export interface Observation {
   place_guess: string | null;
   obscured: boolean;
   photos: { url: string | null; license_code: string | null }[];
+  /** Some old recordings lie on SoundCloud and have no address. */
+  sounds: { file_url: string | null; license_code: string | null; hidden: boolean }[];
   user: Player;
 }
 
 const PLAYER = "user:(login:!t,icon_url:!t)";
 const FIELDS =
-  `(id:!t,observed_on:!t,updated_at:!t,place_ids:!t,place_guess:!t,obscured:!t,photos:(url:!t,license_code:!t),taxon:(id:!t,ancestor_ids:!t),${PLAYER})`;
+  `(id:!t,observed_on:!t,updated_at:!t,place_ids:!t,place_guess:!t,obscured:!t,photos:(url:!t,license_code:!t),sounds:(file_url:!t,license_code:!t,hidden:!t),taxon:(id:!t,ancestor_ids:!t),${PLAYER})`;
 
 /** Goes up when a copy holds more than before, such as more states. Older copies are then read again. */
-export const RECORDS_VERSION = 6;
+export const RECORDS_VERSION = 7;
 
 /** A copy of a player's records. Reading them again from iNaturalist gives the same. */
 export interface Records {
@@ -125,6 +127,7 @@ export function toSaved(country: Country, one: Observation): SavedFind | null {
   // Subspecies count as their species.
   const taxon = [...one.taxon.ancestor_ids, one.taxon.id].findLast((id) => country.positionOf.has(id));
   if (taxon === undefined || !isSpecies(country, country.positionOf.get(taxon)!)) return null;
+  const sounds = one.sounds.flatMap(({ file_url: url, license_code, hidden }) => (url && !hidden ? { url, licence: licenceName(license_code) } : []));
   const at = (areas: ReadonlyMap<number, string>) => one.place_ids?.flatMap((id) => areas.get(id) ?? [])[0];
   return {
     taxon,
@@ -134,6 +137,7 @@ export function toSaved(country: Country, one: Observation): SavedFind | null {
     ...(one.place_guess && { place: one.place_guess }),
     ...(one.obscured && { rough: true }),
     photos: one.photos.flatMap(({ url, license_code }) => (url ? { url, licence: licenceName(license_code) } : [])),
+    ...(sounds.length > 0 && { sounds }),
   };
 }
 

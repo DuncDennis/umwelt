@@ -9,6 +9,13 @@ export interface OwnPhoto {
   licence: string | null;
 }
 
+/** A sound recording of an observation. Its author is the player. */
+export interface OwnSound {
+  url: string;
+  /** Null when all rights are reserved. */
+  licence: string | null;
+}
+
 /** A find of a species on the map, as it is kept on the device. Everything else about the game is worked out from these. */
 export interface SavedFind {
   /** iNaturalist taxon id of the species. */
@@ -24,6 +31,8 @@ export interface SavedFind {
   /** Set when iNaturalist gives only a rough place, to protect the species or the player. */
   rough?: true;
   photos?: OwnPhoto[];
+  /** Missing when there is none. */
+  sounds?: OwnSound[];
 }
 
 export function pathOf(country: Country, taxon: number): Path {

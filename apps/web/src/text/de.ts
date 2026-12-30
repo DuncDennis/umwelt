@@ -228,7 +228,7 @@ export const de: Texts = {
     privacy: [
       { title: "Kurz gesagt", text: "Umwelt hat keine Anmeldung, keine Cookies, keine Werbung und keine Besucherstatistik. Der Betreiber erhält keine Daten aus deinem Spiel." },
       { title: "Aufruf der Seite", text: "Die Seite liegt bei GitHub Pages, einem Dienst der GitHub, Inc. in den USA. GitHub protokolliert aus Sicherheitsgründen die IP-Adresse aller Besucher. Ohne sie kann die Seite nicht ausgeliefert werden. Rechtsgrundlage ist das berechtigte Interesse am sicheren Betrieb der Seite (Art. 6 Abs. 1 Buchst. f DSGVO)." },
-      { title: "Funde und Fotos", text: "Wenn du einen Benutzernamen hinzufügst, fragt dein Browser bei iNaturalist in den USA nach dessen öffentlichen Beobachtungen. Fotos kommen von iNaturalist und aus dessen Speicher bei Amazon Web Services, auch bei Übungsfunden. Beide erhalten deine IP-Adresse, iNaturalist auch den Benutzernamen. Das geschieht, weil du diese Funde angefordert hast (Art. 6 Abs. 1 Buchst. f DSGVO)." },
+      { title: "Funde und Fotos", text: "Wenn du einen Benutzernamen hinzufügst, fragt dein Browser bei iNaturalist in den USA nach dessen öffentlichen Beobachtungen. Fotos kommen von iNaturalist und aus dessen Speicher bei Amazon Web Services, auch bei Übungsfunden. Tonaufnahmen kommen von iNaturalist, sobald du sie abspielst. Beide Dienste erhalten deine IP-Adresse, iNaturalist auch den Benutzernamen. Das geschieht, weil du diese Funde angefordert hast (Art. 6 Abs. 1 Buchst. f DSGVO)." },
       { title: "Auf deinem Gerät", text: "Dein Browser speichert die Artdaten des Spiels, die Sprache, deine Wahl von hell oder dunkel, die Benutzernamen, eine Kopie ihrer öffentlichen Beobachtungen, Links zu Profilbildern und Artfotos mit den Namen der Fotografen, Übungsfunde und ob du die Schritte zum Installieren schon gesehen hast. Das ist für das Spiel nötig und bleibt auf deinem Gerät. Wenn du ein Konto entfernst, wird seine Kopie gelöscht. Wenn du die Websitedaten im Browser löschst, ist alles weg." },
       { title: "Deine Rechte", text: "Du kannst vom Betreiber Auskunft, Berichtigung, Löschung, Einschränkung und Datenübertragbarkeit verlangen und der Verarbeitung widersprechen. Du kannst dich auch bei einer Datenschutzbehörde beschweren." },
     ],
@@ -278,6 +278,12 @@ export const de: Texts = {
     noDate: "Datum verborgen",
     noPlace: "Ort verborgen",
     rough: (place) => `${place} (ungefährer Ort)`,
+    play: "Abspielen",
+    pause: "Anhalten",
+    position: "Stelle in der Aufnahme",
+    noSound: "Die Aufnahme ließ sich nicht abspielen.",
+    soundCredit: (author, licence) =>
+      licence === "CC0" ? "Aufnahme: keine Rechte vorbehalten (CC0)" : `Aufnahme © ${author}, ${licence === null ? "alle Rechte vorbehalten" : `einige Rechte vorbehalten (${licence})`}`,
     showAll: (count) => `Alle ${number(count)} anzeigen`,
     notYet: "Du hast diese Art noch nicht gefunden.",
     found: (count, first) => {
