@@ -70,7 +70,7 @@ export const Branches = memo(function Branches({ view, focus, unlocked, found, o
   );
 });
 
-/** What the brightness of a hexagon means. It is grey, because it holds for the colours of all kingdoms. */
+/** What the brightness of a hexagon on the map means. It is grey, because it holds for the colours of all kingdoms. */
 export function Legend() {
   const { t } = useApp();
   const steps = [
@@ -79,17 +79,18 @@ export function Legend() {
     { name: t.world.found, light: 1 },
   ];
   return (
-    <ol className="legend">
+    <ul className="legend">
       {steps.map(({ name, light, striped }) => (
         <li key={name}>
-          <svg viewBox="-1 -1 2 2" aria-hidden="true">
+          <svg viewBox="-1.1 -1.1 2.2 2.2" aria-hidden="true">
             <path d={hexPath([cellAt(0, 0)])} fill={lch(light, 0, 0)} />
             {striped && <path d="M.9 -1.5L-1.2 .6M1.5 -.7L-.6 1.4" clipPath="url(#swatch)" stroke={STRIPES.ink} strokeWidth="0.45" />}
             <clipPath id="swatch"><path d={hexPath([cellAt(0, 0)])} /></clipPath>
+            <path className="edge" d={hexPath([cellAt(0, 0)])} />
           </svg>
           {name}
         </li>
       ))}
-    </ol>
+    </ul>
   );
 }

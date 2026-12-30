@@ -9,7 +9,7 @@ import { TEXTS, useLanguage } from "../text";
 import { AppContext, useApp } from "../ui/app";
 import { InfoIcon } from "../ui/InfoIcon";
 import { RankBar, Trail } from "../ui/RankBar";
-import { Branches, Legend } from "../world/Branches";
+import { Branches } from "../world/Branches";
 import { layoutOf } from "../world/layout";
 import { coloursOf, inkOf } from "../world/light";
 import { World } from "../world/World";
@@ -219,7 +219,6 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
           </div>
           <section className="view" aria-label={t.game.tree}>
             <Explorer view={whole} layout={layout} focus={focus} unlocked={seen} found={found} sought={sought} onOpen={open} onGo={setFocus} insideOf={insideOf} outsideOf={outsideOf} />
-            <Legend />
           </section>
           <div className="side">
             {practising && (

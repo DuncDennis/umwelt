@@ -100,7 +100,35 @@ export const en = {
 
   info: {
     title: "About Umwelt",
-    hexagons: "One hexagon is one species. A species you find unlocks every group it belongs to. It also tells you the names of the other species in its genus, but you still have to find those. All other regions stay striped and nameless.",
+    about: "Umwelt is a playful way to discover the species around you, built on your observations on iNaturalist. Every species you find unlocks its branch of the tree of life on a map made of hexagons.",
+    region: "For now, Umwelt covers the animals, plants and fungi of Central Europe: Germany, Austria, Switzerland, Liechtenstein, Luxembourg, Czechia, Poland, Slovakia, Hungary and Slovenia.",
+    name: "An animal's Umwelt is the world as that animal perceives it. The term comes from the biologist Jakob von Uexküll.",
+    login: "Login",
+    noLogin: "You don't need to log in. Observations on iNaturalist are public, so your username is enough. Umwelt only reads them: it never asks for your password and cannot change anything on iNaturalist. This also means that you can look at the world of any other user.",
+    map: "Species map",
+    hierarchy: "Every hexagon is one species. Closely related species form a genus, genera form a family, and so on through order, class and phylum up to the three kingdoms: animals, plants and fungi. Each region you open takes you one level deeper.",
+    unlocking: "At first, everything is locked. A species you find unlocks every group it belongs to. It also tells you the names of the other species in its genus, but you still have to find those. All other regions stay striped, with a lock in place of a name.",
+    counts: "A find counts once the community on iNaturalist has confirmed the species, if you made it in Central Europe and the species is on the map. Old finds count too.",
+    legend: "The brightness of a hexagon shows how far you are:",
+    generated: "A program drew the map. Each kingdom became a continent, with sea around every phylum and class. The more species a group has, the more land it gets. Down to the families, the land is divided along the evolutionary tree of the Open Tree of Life, so that close relatives lie near each other. The shape of the coasts and borders is chance.",
+    levels: "Hierarchy",
+    icon: "The picture in an icon tells the group, and its border tells the level. Each level down to the genus adds one thing to the border, as here on the way to the red fox:",
+    /** One per rank, from the kingdom to the species. */
+    borders: [
+      "plain border",
+      "a point on each corner",
+      "a line joins the points",
+      "a second line",
+      "one point between the corners",
+      "two points between the corners",
+      "photo in the frame of its rarity",
+    ],
+    shared: "Genera, families and small orders have no picture of their own and show that of the closest group above them.",
+    data: "Data",
+    selection: "The species on the map come from the iNaturalist open dataset of 27 November 2026. It holds observations by all users that have a freely licensed photo. Umwelt uses those from Central Europe whose species the community has confirmed (“research grade”).",
+    minimum: (species: number, animals: number, plants: number, fungi: number) =>
+      `A species is on the map if it has at least 35 of these observations. That makes ${number(species)} species: ${number(animals)} animals, ${number(plants)} plants and ${number(fungi)} fungi. About 20,000 others have fewer, and together only about 1% of the observations. The limit keeps out most strays and mistaken identifications, but also some species that are really rare.`,
+    leftOut: "All life that is not an animal, plant or fungus is left out, such as bacteria, slime moulds and brown algae.",
     rarity: "Rarity",
     notNature: "Rarity here means how rarely people report a species on iNaturalist, not necessarily how rare it is in nature.",
     rule: (times: number) =>
@@ -120,12 +148,19 @@ export const en = {
     formula: (bits: number) =>
       `In numbers: surprise = −log₂(share of the observations in the kingdom). The average is the entropy, and a level is ${number(bits)} bits wide.`,
     places: "The frames in your finds, and on the map around the species of a genus, show the rarity in Central Europe. The card of a species adds each country and state where you observed it, worked out in the same way from the observations there. The dot beside each place has the colour of the frame.",
-    rarityData: "The numbers come from the iNaturalist open dataset of 27 November 2026: observations with a freely licensed photo and a confirmed species. Species with fewer than 35 of these in Central Europe are left out. So is all life that is not an animal, plant or fungus, such as bacteria, slime moulds and brown algae.",
     sources: "Sources",
-    data: "Records and photos come from the iNaturalist open dataset, November 2026.",
+    /** What comes from each source. Its name follows. */
+    from: {
+      records: "Observations, names and photos",
+      relatives: "Evolutionary tree",
+      texts: "Texts on groups, shortened",
+      borders: "Borders of countries and states",
+    },
     icons: "The logo and the icons of the groups are original woodcuts under CC BY 4.0.",
     notAffiliated: "Umwelt is not affiliated with iNaturalist.",
-    code: "Source code on GitHub",
+    project: "Privacy and GitHub",
+    open: "The source code is public, and ideas are welcome there.",
+    code: "Umwelt on GitHub",
     version: (version: string, beta: boolean) => `Version ${version}${beta ? ", a beta. Things may still change or go wrong." : "."}`,
   },
 

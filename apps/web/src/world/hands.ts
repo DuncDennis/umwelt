@@ -118,8 +118,9 @@ export function watchHands(target: HTMLElement, grasp: Grasp): () => void {
       return drag(x, y, time);
     }
     if (!slipped(x, y)) return;
-    // Up and down, a single finger scrolls the page. Once it drags the map sideways, it can go anywhere.
-    if (Math.abs(x - down!.x) > Math.abs(y - down!.y) && event.cancelable) {
+    // Up and down, a single finger scrolls the page, unless that has nothing to scroll. The style sheet knows. Once it drags the map, it can go anywhere.
+    const free = getComputedStyle(target).touchAction === "none";
+    if ((free || Math.abs(x - down!.x) > Math.abs(y - down!.y)) && event.cancelable) {
       event.preventDefault();
       take("drag", 0, x, y, time);
     }
