@@ -146,10 +146,12 @@ h1 small { display: block; margin-top: 3px; font: 700 12px / 1 "Averia Sans Libr
 /* The world */
 .world { position: relative; height: 400px; }
 @media (max-width: 899px) { .world { left: 50%; translate: -50%; width: min(100% + 16px, 62svh); height: auto; aspect-ratio: 5 / 6; } }
-.ground { position: absolute; inset: 0; overflow: hidden; isolation: isolate; background: var(--sea); touch-action: pan-y; }
+/* It ends under the line around it. With the same edge, a hairline of water showed beside the round corners wherever that edge lay between two pixels. */
+.ground { position: absolute; inset: 1px; overflow: hidden; isolation: isolate; background: var(--sea); touch-action: pan-y; }
 /* The line around the map lies on top, and its shadow covers the corners outside of it. Cutting the moving layers themselves
-   would cost time in every frame of a zoom. */
-.world::after { content: ""; position: absolute; inset: 0; border: 2px solid var(--rim); border-radius: 12px; box-shadow: 0 0 0 8px var(--ground); clip-path: inset(0); pointer-events: none; }
+   would cost time in every frame of a zoom. The shadow ends a pixel outside, because a cut right at the line
+   takes a part of it away where its edge lies between two pixels. */
+.world::after { content: ""; position: absolute; inset: 0; border: 2px solid var(--rim); border-radius: 12px; box-shadow: 0 0 0 8px var(--ground); clip-path: inset(-1px); pointer-events: none; }
 .ground.pointing { cursor: pointer; }
 .ground.leaving { cursor: zoom-out; }
 /* One layer for each level of the map. They only move and fade, which a phone does without drawing anything again. */
