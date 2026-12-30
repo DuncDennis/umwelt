@@ -41,6 +41,7 @@ export const de: Texts = {
     more: (count) => `${number(count)} weitere`,
     locked: "gesperrt",
     unlocked: "freigeschaltet",
+    onMap: "Auf der Karte",
     lockedRegion: "Gesperrtes Gebiet",
     unknownSpecies: "Unbekannte Art",
     oneSpecies: "eine Art schaltet es frei",

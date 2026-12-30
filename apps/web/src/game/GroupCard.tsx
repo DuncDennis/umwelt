@@ -3,6 +3,7 @@ import { articleUrl, textFor, useGroupTexts, type GroupText } from "../data/text
 import { Emblem } from "../hex/Emblem";
 import { useApp } from "../ui/app";
 import { InfoIcon } from "../ui/InfoIcon";
+import { Legend } from "../world/Branches";
 import { Lineage } from "./Lineage";
 import { MapButton } from "./MapButton";
 import { Sheet } from "./Sheet";
@@ -58,6 +59,7 @@ export function GroupCard({ taxon, game, returns, onMap, onGroup, onClose }: {
         {t.group.reported(speciesTotal(whole, taxon), genusTotal(country, whole, taxon))}{" "}
         {t.group.found(game.found.get(taxon) ?? 0)}
       </p>
+      <Legend />
       <h3>{t.group.what[rank]!.title}</h3>
       <p>{t.group.what[rank]!.text}</p>
       <h3>{t.group.branch}</h3>

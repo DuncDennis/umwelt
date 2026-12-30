@@ -43,6 +43,8 @@ export const en = {
     more: (count: number) => `${number(count)} more`,
     locked: "locked",
     unlocked: "unlocked",
+    /** Above the colour key on the card of a group. */
+    onMap: "On the map",
     lockedRegion: "Locked region",
     unknownSpecies: "Unknown species",
     oneSpecies: "one species unlocks it",
