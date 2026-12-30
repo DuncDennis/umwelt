@@ -29,15 +29,14 @@
   /* Quick taps do not zoom. Two fingers still do. */
   touch-action: manipulation;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --ground: #11190f; --paper: #1e2a1a; --ink: #e8efd2; --soft: #a5b68a; --faint: #3c4e32; --field: #11190f;
-    --hot: #b9ea6a; --on-hot: #18240c; --hot-press: #cdf58a;
-    --block: #3b5a30; --bar: #0a1008; --on-bar-soft: #a5b68a;
-    --sea: oklch(0.215 0.028 180); --rim: #4f6840; --edge: #080d07; --night: #0a1008;
-    --contours: 0.42;
-  }
+/* The script in index.html and ui/dark.ts set the mode. */
+:root[data-mode="dark"] {
+  color-scheme: dark;
+  --ground: #11190f; --paper: #1e2a1a; --ink: #e8efd2; --soft: #a5b68a; --faint: #3c4e32; --field: #11190f;
+  --hot: #b9ea6a; --on-hot: #18240c; --hot-press: #cdf58a;
+  --block: #3b5a30; --bar: #0a1008; --on-bar-soft: #a5b68a;
+  --sea: oklch(0.215 0.028 180); --rim: #4f6840; --edge: #080d07; --night: #0a1008;
+  --contours: 0.42;
 }
 * { box-sizing: border-box; min-width: 0; }
 /* Everything scrolls without a bar, as in an app. The second rule is for Safari before 18.2. */
@@ -94,9 +93,11 @@ small { font-size: 14px; color: var(--soft); }
   }
 }
 .game > header { display: flex; align-items: center; gap: 4px; min-height: 56px; }
-h1 { display: flex; align-items: center; gap: 10px; margin-right: auto; font-size: 30px; line-height: 1; }
-.beta { padding: 4px 11px; background: var(--block); color: var(--on-block); font-size: 12px; font-weight: 700; clip-path: var(--long-7); }
-.game > header button { display: grid; place-items: center; width: 44px; height: 44px; font-weight: 600; }
+/* On the narrowest phones the title and the buttons get a little smaller, so that all of them fit. */
+h1 { margin-right: auto; font-size: clamp(23px, 7.7vw, 30px); line-height: 1; }
+h1 a { display: flex; align-items: center; gap: clamp(6px, 2.4vw, 10px); min-height: 48px; text-decoration: none; }
+h1 small { display: block; margin-top: 3px; font: 700 12px / 1 "Averia Sans Libre", system-ui, sans-serif; }
+.game > header button { display: grid; place-items: center; width: clamp(37px, 11.3vw, 44px); height: 44px; font-weight: 600; }
 .game > header button:last-child { margin-right: -8px; }
 .game > header button > svg { width: 30px; fill: none; stroke: currentColor; stroke-width: 1.8; }
 
@@ -500,15 +501,15 @@ form label { margin-top: 12px; }
 .accounts [role="status"]:empty { display: none; }
 
 /* Touch: what is pressed gives way and springs back. Wide rows only fade, because their ends would move too far. */
-button, .game > nav a, .observations a { transition: scale 260ms cubic-bezier(0.3, 1.7, 0.5, 1), opacity 260ms; }
-:where(button, .game > nav a, .observations a):active { scale: 0.93; transition-duration: 70ms; }
+button, h1 a, .game > nav a, .observations a { transition: scale 260ms cubic-bezier(0.3, 1.7, 0.5, 1), opacity 260ms; }
+:where(button, h1 a, .game > nav a, .observations a):active { scale: 0.93; transition-duration: 70ms; }
 :is(.finds :is(h3, h4) button, .ranks button, .account, .hits button, .branch button, .kingdoms button, .observations a):active { scale: none; opacity: 0.5; }
 button:disabled { scale: none; }
 /* After a tap, an iPhone treats whatever is at that point as hovered. */
 @media (hover: none) { .observations a:hover b { text-decoration: none; } }
 /* Holding a finger on a control does not select its text or open a menu. Texts and links to other sites stay as they are. */
 button, .game > :is(header, nav), .ranks, .world { -webkit-user-select: none; user-select: none; }
-.game > nav a { -webkit-touch-callout: none; }
+:is(.game > nav, h1) a { -webkit-touch-callout: none; }
 
 /* Panels slide in from the edge that they stand on, and out again. */
 /* An iPhone stops at their ends. With `contain` it would bounce past them and show the bare ground. */

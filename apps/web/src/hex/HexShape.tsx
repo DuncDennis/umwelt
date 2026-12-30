@@ -9,13 +9,13 @@ export function HexLock() {
   return <Print src={woodcutOf("locked")} name="hex-lock" />;
 }
 
-/** The address of the icon of a group. A group without a woodcut has that of the closest group above it. A `dark` icon is small and almost black. */
-export function useIcon(taxon: number, fine?: boolean, dark?: boolean): string | undefined {
+/** The address of the icon of a group. A group without a woodcut has that of the closest group above it. A `dark` icon is almost black. */
+export function useIcon(taxon: number, dark?: boolean): string | undefined {
   const { country } = useApp();
   const names = country.file.taxa.name;
   const group = lineage(country, taxon).findLast((above) => woodcutOf(names[above]!));
   if (group === undefined) return undefined;
-  return dark ? darkWoodcutOf(names[group]!) : woodcutOf(names[group]!, fine);
+  return dark ? darkWoodcutOf(names[group]!) : woodcutOf(names[group]!);
 }
 
 /** A woodcut whose rough edge is cut along a hexagon with round corners, with a clean line around it. */
@@ -30,7 +30,7 @@ function Print({ src, name }: { src: string | undefined; name: string }) {
   );
 }
 
-/** The icon of a group. `fine` is for sizes above 60 pixels. */
-export function HexIcon({ taxon, fine }: { taxon: number; fine?: boolean }) {
-  return <Print src={useIcon(taxon, fine)} name="hex-icon" />;
+/** The icon of a group. */
+export function HexIcon({ taxon }: { taxon: number }) {
+  return <Print src={useIcon(taxon)} name="hex-icon" />;
 }

@@ -12,7 +12,7 @@ export interface AppData {
   colours: Colours;
   /** The colour that a species has on the map. */
   inkOf: (species: number) => string;
-  /** The device asks for dark colours. */
+  /** The app is dark, see dark.ts. */
   dark: boolean;
   /** All texts in that language. */
   t: Texts;

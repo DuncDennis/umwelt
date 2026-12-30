@@ -5,15 +5,17 @@ Date: 2026-12-30
 ## Decided
 
 - The app gets the look "Lichen": pale green by day, dark green by night, contour lines on the page, and Averia as the font. It was chosen from four designs and then from six variations of the forest floor.
-- There is a dark mode.
+- There is a dark mode. A button beside the language switches it, and the device keeps the choice.
 - All hexagons have slightly round corners. Stronger ones were tried and not taken, and neither were circles or pebbles in the rank bar.
 - The map and the buttons below it are rectangles with slightly round corners. The map has a thin border.
-- The icons of the groups have one level of detail everywhere, that of the rank bar. Before, large ones on the map were a finer print.
+- All icons are the fine print of their woodcut, also the small ones and the logo. The simpler print from decision 15 is gone. It was tried for all icons first, and the fine one was preferred.
+- "Beta" stands small below the name, which leaves room for the button on a phone.
+- The logo leads back to all life. World pressed again goes out one level, and Finds pressed again scrolls to the top.
 
 ## Starting point, open to change
 
-- The dark mode follows the device. A switch in the app would be possible.
+- Until the button is pressed, the app follows the device. There is no way back to that but deleting the data of the site.
 - The other buttons, such as Level, Time and Place, keep their six sides.
-- The large picture at the top of a card still is the finer print.
+- The app icons have the fine print too, on the light paper of the new look.
 - Locked regions have dots in place of stripes.
 - The title and the names of the kingdoms are set in type. Before, they were made of hexagons.
