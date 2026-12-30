@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { KINGDOMS, indexCountry, type Country, type CountryFile, type PhotoFile } from "./country";
+import { loadKept } from "./kept";
 
 export interface Loaded {
   country: Country;
@@ -8,11 +9,10 @@ export interface Loaded {
   plan: number[];
 }
 
-async function load<T>(file: string): Promise<T> {
-  const response = await fetch(`${import.meta.env.BASE_URL}data/${file}`);
-  if (!response.ok) throw new Error(`${file}: ${response.status}`);
-  return response.json() as Promise<T>;
-}
+/** From vite.config.ts. */
+declare const DATA_HASHES: Record<"CE.json" | "CE-photos.json" | "CE-world.json", string>;
+
+const load = <T>(file: keyof typeof DATA_HASHES) => loadKept<T>(`${import.meta.env.BASE_URL}data/${file}`, DATA_HASHES[file]);
 
 /** The species data, null while it loads, or "failed". */
 export function useCountry(): Loaded | "failed" | null {
