@@ -14,6 +14,7 @@ export const de: Texts = {
   loading: "Das Land steigt aus dem Meer…",
   failed: "Die Artendaten konnten nicht geladen werden. Prüfe deine Verbindung und lade die Seite neu.",
   switchLanguage: "Switch to English",
+  switchMode: (dark) => `Zu ${dark ? "heller" : "dunkler"} Ansicht wechseln`,
   close: "Schließen",
 
   ranks: ["Reich", "Stamm", "Klasse", "Ordnung", "Familie", "Gattung", "Art"],
@@ -32,6 +33,7 @@ export const de: Texts = {
     beside: "Neben der Karte",
     tree: "Baum des Lebens",
     backOut: "Zurück nach außen",
+    home: "Umwelt: zurück zu allem Leben",
   },
 
   world: {
@@ -102,7 +104,7 @@ export const de: Texts = {
     noLogin: "Du musst dich nicht anmelden. Beobachtungen auf iNaturalist sind öffentlich, also genügt dein Benutzername. Umwelt liest sie nur: Es fragt nie nach deinem Passwort und kann auf iNaturalist nichts ändern. Deshalb kannst du dir auch die Welt aller anderen Nutzer ansehen.",
     map: "Artenkarte",
     hierarchy: "Jedes Sechseck ist eine Art. Nah verwandte Arten bilden eine Gattung, Gattungen eine Familie, und so geht es weiter über Ordnung, Klasse und Stamm bis zu den drei Reichen: Tiere, Pflanzen und Pilze. Jedes Gebiet, das du öffnest, führt dich eine Ebene tiefer.",
-    unlocking: "Am Anfang ist alles gesperrt. Eine gefundene Art schaltet alle Gruppen frei, zu denen sie gehört. Sie verrät dir auch die Namen der anderen Arten ihrer Gattung, aber finden musst du diese noch. Alle anderen Gebiete bleiben gestreift und tragen ein Schloss statt eines Namens.",
+    unlocking: "Am Anfang ist alles gesperrt. Eine gefundene Art schaltet alle Gruppen frei, zu denen sie gehört. Sie verrät dir auch die Namen der anderen Arten ihrer Gattung, aber finden musst du diese noch. Alle anderen Gebiete bleiben gepunktet und tragen ein Schloss statt eines Namens.",
     counts: "Ein Fund zählt, sobald die Community auf iNaturalist die Art bestätigt hat, wenn er aus Mitteleuropa stammt und die Art auf der Karte ist. Auch alte Funde zählen.",
     legend: "Die Helligkeit eines Sechsecks zeigt, wie weit du bist:",
     generated: "Ein Programm hat die Karte gezeichnet. Jedes Reich wurde ein Kontinent, mit Meer um jeden Stamm und jede Klasse. Je mehr Arten eine Gruppe hat, desto mehr Land bekommt sie. Bis hinab zu den Familien ist das Land entlang des evolutionären Stammbaums aus dem Open Tree of Life geteilt, sodass nahe Verwandte nah beieinander liegen. Die Form der Küsten und Grenzen ist Zufall.",
@@ -183,7 +185,7 @@ export const de: Texts = {
       { title: "Kurz gesagt", text: "Umwelt hat keine Anmeldung, keine Cookies, keine Werbung und keine Besucherstatistik. Der Betreiber erhält keine Daten aus deinem Spiel." },
       { title: "Aufruf der Seite", text: "Die Seite liegt bei GitHub Pages, einem Dienst der GitHub, Inc. in den USA. GitHub protokolliert aus Sicherheitsgründen die IP-Adresse aller Besucher. Ohne sie kann die Seite nicht ausgeliefert werden. Rechtsgrundlage ist das berechtigte Interesse am sicheren Betrieb der Seite (Art. 6 Abs. 1 Buchst. f DSGVO)." },
       { title: "Funde und Fotos", text: "Wenn du einen Benutzernamen hinzufügst, fragt dein Browser bei iNaturalist in den USA nach dessen öffentlichen Beobachtungen. Fotos kommen von iNaturalist und aus dessen Speicher bei Amazon Web Services, auch bei Übungsfunden. Beide erhalten deine IP-Adresse, iNaturalist auch den Benutzernamen. Das geschieht, weil du diese Funde angefordert hast (Art. 6 Abs. 1 Buchst. f DSGVO)." },
-      { title: "Auf deinem Gerät", text: "Dein Browser speichert die Sprache, die Benutzernamen, eine Kopie ihrer öffentlichen Beobachtungen, Links zu Profilbildern und Artfotos mit den Namen der Fotografen, Übungsfunde und ob du die Schritte zum Installieren schon gesehen hast. Das ist für das Spiel nötig und bleibt auf deinem Gerät. Wenn du ein Konto entfernst, wird seine Kopie gelöscht. Wenn du die Websitedaten im Browser löschst, ist alles weg." },
+      { title: "Auf deinem Gerät", text: "Dein Browser speichert die Sprache, deine Wahl von hell oder dunkel, die Benutzernamen, eine Kopie ihrer öffentlichen Beobachtungen, Links zu Profilbildern und Artfotos mit den Namen der Fotografen, Übungsfunde und ob du die Schritte zum Installieren schon gesehen hast. Das ist für das Spiel nötig und bleibt auf deinem Gerät. Wenn du ein Konto entfernst, wird seine Kopie gelöscht. Wenn du die Websitedaten im Browser löschst, ist alles weg." },
       { title: "Deine Rechte", text: "Du kannst vom Betreiber Auskunft, Berichtigung, Löschung, Einschränkung und Datenübertragbarkeit verlangen und der Verarbeitung widersprechen. Du kannst dich auch bei einer Datenschutzbehörde beschweren." },
     ],
     contact: "Kontakt",

@@ -20,11 +20,11 @@ export interface Ground {
 }
 
 const PLANTS: Ground = { light: 0.66, chroma: 0.13, hue: 138, dusk: 138 };
-/** By kingdom: animals have the colours of fur, plants of leaves, and fungi of russulas and amethyst deceivers. */
+/** By kingdom: animals have the colours of fur, plants of leaves, and fungi of russulas, amethyst deceivers and brown boletes. */
 const GROUNDS: Record<number, Ground> = {
   1: { light: 0.76, chroma: 0.13, hue: 62, dusk: 48 },
   47126: PLANTS,
-  47170: { light: 0.64, chroma: 0.1, hue: 345, dusk: 345 },
+  47170: { light: 0.64, chroma: 0.09, hue: 372, dusk: 385 },
 };
 
 export function groundOf(kingdom: number): Ground {
@@ -39,8 +39,8 @@ export function groundsOf(country: Country): Ground[] {
   return grounds;
 }
 
-/** Diagonal stripes over locked regions, in pixels. Clear black darkens a colour without changing its hue. */
-export const STRIPES = { apart: 17, width: 7, ink: "#0000002e" } as const;
+/** Dots over locked regions, in pixels: how far they are apart, their radius and how much that differs. Clear black darkens a colour without changing its hue. */
+export const SPORES = { apart: 13, size: 2.35, differ: 0.75, ink: "#00000030" } as const;
 
 /**
  * The colour of land in the open group. `lift` and `rich` add lightness and chroma. `dark` goes from 0 for the true colour to 1 for the locked regions of the
@@ -118,7 +118,8 @@ const COUNTRIES: Record<number, readonly Colour[]> = {
   // Fox, honey, squirrel, sand, wheat and bark
   1: [[0.73, 0.145, 50], [0.83, 0.13, 82], [0.66, 0.135, 38], [0.87, 0.08, 84], [0.77, 0.14, 68], [0.62, 0.09, 52]],
   47126: LEAVES,
-  47170: [[0.6, 0.125, 352], [0.74, 0.085, 368], [0.5, 0.095, 330], [0.67, 0.105, 312], [0.82, 0.05, 385], [0.57, 0.11, 374]],
+  // Wine, dusty rose, plum, lilac, cream and chestnut
+  47170: [[0.57, 0.093, 373], [0.73, 0.08, 390], [0.5, 0.075, 362], [0.65, 0.066, 338], [0.81, 0.06, 412], [0.53, 0.085, 405]],
 };
 /** What a family or a genus adds to the colour of the group above it. The steps are small, so a province always looks like a part of its country. */
 const FAMILY: readonly Colour[] = [[-0.022, 0, -2], [0.026, 0, 3], [0.004, 0, 0], [-0.04, 0, 0], [0.044, 0, 0]];

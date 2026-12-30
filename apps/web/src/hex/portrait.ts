@@ -8,7 +8,7 @@ import { mistOf } from "./mist";
 /** The colour of the group reaches this far from the border towards the middle, with 1 for all the way. */
 const GLOW = 0.17;
 /** The clear part follows the hexagon and has round corners. A higher number makes them sharper, and 2 would be a circle. */
-const ROUND = 12;
+const SHARP = 8;
 
 /**
  * The smallest version of a photo that is sharp in a square of this many pixels. A square has 75 pixels to each side, a
@@ -60,10 +60,10 @@ export function clearAt(x: number, y: number, flat: boolean): number {
   let sum = 0;
   for (let axis = 0; axis < 3; axis++) {
     const angle = (Math.PI / 3) * axis + (flat ? Math.PI / 6 : 0);
-    sum += Math.abs((x * Math.cos(angle) + y * Math.sin(angle)) / (Math.sqrt(3) / 2)) ** ROUND;
+    sum += Math.abs((x * Math.cos(angle) + y * Math.sin(angle)) / (Math.sqrt(3) / 2)) ** SHARP;
   }
   // 1 in the middle of each side.
-  const distance = (sum / (1 + 2 * 0.5 ** ROUND)) ** (1 / ROUND);
+  const distance = (sum / (1 + 2 * 0.5 ** SHARP)) ** (1 / SHARP);
   return smooth((1 - distance) / GLOW);
 }
 

@@ -41,7 +41,7 @@ export function GroupCard({ taxon, game, returns, onMap, onGroup, onClose }: {
   const whole = game.viewOf(country.file.country.id);
   return (
     <Sheet label={name} className="group-card" returns={returns} onClose={onClose}>
-      <div className="group-icon"><Emblem taxon={taxon} fine /></div>
+      <div className="group-icon"><Emblem taxon={taxon} large /></div>
       <h2>{shortName(name, language)}</h2>
       <p className="names">
         <span className="rank">{t.ranks[rank]}</span>

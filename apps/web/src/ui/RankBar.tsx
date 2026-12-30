@@ -1,9 +1,7 @@
 import { ROOT, commonName, lineage, presentChildren, shortName, type AreaView } from "../data/country";
+import { hexagonPath } from "../hex/round";
 import { Emblem } from "../hex/Emblem";
 import { useApp } from "./app";
-
-/** The outline of a hexagon that stands on a corner. */
-const HEXAGON = "M20 1.500 38.500 12.250v21.500L20 44.500 1.500 33.750v-21.500Z";
 
 /**
  * Seven stops from kingdom to species, each with the icon of its group in the border of its rank.
@@ -26,7 +24,7 @@ export function RankBar({ taxon, view, onOpen }: { taxon: number; view: AreaView
           <>
             <span className="stop">
               {passed !== undefined && <Emblem taxon={passed} dark={i < current} />}
-              {i === t.ranks.length - 1 && <svg viewBox="0 0 40 46" aria-hidden="true"><path d={HEXAGON} /></svg>}
+              {i === t.ranks.length - 1 && <svg viewBox="0 0 40 46" aria-hidden="true"><path d={hexagonPath(20, 23, 21.5)} /></svg>}
             </span>
             {rank}
           </>

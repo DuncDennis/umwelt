@@ -18,7 +18,7 @@ const { groups, logo } = JSON.parse(readFileSync(new URL("woodcut.json", here), 
 
 const INK = "#1b1420";
 const PAPER = "#f4e8cc";
-const COLOURS = { animals: "#e09a26", plants: "#4f8f45", fungi: "#c04a2c", locked: "#8d78ad" };
+const COLOURS = { animals: "#e09a26", plants: "#4f8f45", fungi: "#c04a2c", locked: "#8f8f8a" };
 /** In place of the colour in the dark prints: close to the ink, but the drawing stays readable. */
 const DARK = "#3a2e44";
 
@@ -29,6 +29,8 @@ const SURFACES = {
 /** How much of a surface is cut into lines, from 0 for plain paper to 1 for ink. */
 const LINES = { body: 0.3, feather: 0.36, coloured: 0.2, leaf: 0.26 };
 
+/** Rows of cells above the middle of a print. */
+const HALF = 27;
 const W = Math.sqrt(3);
 const NEIGHBOURS = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]];
 
@@ -47,7 +49,7 @@ const noise = (x, y, seed) => {
 const fraction = (value) => value - Math.floor(value);
 
 const drawings = new Map();
-/** A drawing for both of its prints. */
+/** A drawing for all of its prints. */
 function read(name, scale) {
   if (!drawings.has(name)) drawings.set(name, trace(name, scale));
   return drawings.get(name);
@@ -96,18 +98,15 @@ function distances(width, height, starts) {
   return far;
 }
 
-/**
- * One hexagon with a print, as cells [q, r, colour] around its middle. `half` is the number of rows above the middle.
- * A `simple` print has a plain ground and fewer lines, for icons of about 40 pixels.
- */
-function print(name, colour, half, { simple = false, size = 0.76, lift = 0 } = {}) {
-  const radius = 1.5 * half + 1.2;
+/** One hexagon with a print, as cells [q, r, colour] around its middle. */
+function print(name, colour, { size = 0.76, lift = 0 } = {}) {
+  const radius = 1.5 * HALF + 1.2;
   const inside = (q, r) => {
     const [x, y] = [Math.abs(W * (q + r / 2)), Math.abs(1.5 * r)];
     return x <= (radius * W) / 2 && y <= radius - x / W;
   };
   const cells = [];
-  for (let r = -half; r <= half; r++) for (let q = -2 * half; q <= 2 * half; q++) if (inside(q, r)) cells.push([q, r]);
+  for (let r = -HALF; r <= HALF; r++) for (let q = -2 * HALF; q <= 2 * HALF; q++) if (inside(q, r)) cells.push([q, r]);
   // The rim: rings of cells from the outside in.
   const ring = new Map();
   let front = cells.filter(([q, r]) => NEIGHBOURS.some(([a, b]) => !inside(q + a, r + b)));
@@ -120,7 +119,7 @@ function print(name, colour, half, { simple = false, size = 0.76, lift = 0 } = {
     }
     front = [...next.values()];
   }
-  const rim = simple ? [INK, PAPER, INK] : [INK, PAPER, PAPER, INK];
+  const rim = [INK, PAPER, PAPER, INK];
   // One unit of the drawing in cells.
   const unit = (radius * size) / 50;
   const art = read(name, 6);
@@ -151,7 +150,6 @@ function print(name, colour, half, { simple = false, size = 0.76, lift = 0 } = {
       // A dark seam around the figure, and rays behind it
       const away = i < 0 ? 99 : art.away[i] / art.scale;
       if (away < 1.35 * dot) return INK;
-      if (simple) return colour;
       const turn = (Math.atan2(Y + 4, -Math.abs(X)) * 19.5) / Math.PI + noise(X / 9 + 50, Y / 9 + 50, 2) * 0.7;
       return fraction(turn) < 0.3 + Math.max(0, Math.hypot(X, Y + 4) - 14) / 130 ? INK : colour;
     }
@@ -161,7 +159,6 @@ function print(name, colour, half, { simple = false, size = 0.76, lift = 0 } = {
     if (kind === "eye") return PAPER;
     if (kind === "light") return PAPER;
     const fill = kind === "coloured" || kind === "leaf" ? colour : PAPER;
-    if (simple) return fill;
     const light = (-X * 0.55 - Y * 0.8) / 60;
     const line = fraction((inner + noise(X / 12 + 50, Y / 12 + 50, 7) * 2) / 4.2);
     return inner > 1.6 * dot && line < LINES[kind] - light * 0.28 ? INK : fill;
@@ -188,19 +185,20 @@ function draw(cells, [left, top, width, height], ground) {
 /**
  * A picture as a PNG with a table of its colours, which takes about a quarter of the space of a full one.
  * A print has four colours, and mixtures of them along the edges. Mixtures that are alike become one.
+ * The table has room for 256. A small picture of fine cells has more mixtures, and `step` then rises until they fit.
  */
-function png({ width, height, pixels }) {
+function png({ width, height, pixels }, step = 17) {
   const mixtures = new Map();
   const places = Array.from({ length: width * height }, (_, i) => {
     const [r, g, b, a] = pixels.subarray(i * 4, i * 4 + 4);
     // Colours come multiplied by their alpha.
     const colour = a === 0 ? [0, 0, 0, 0] : [...[r, g, b].map((v) => Math.min(255, Math.round((v * 255) / a))), a];
-    const key = colour.map((v) => Math.round(v / 17)).join();
+    const key = colour.map((v) => Math.round(v / step)).join();
     const alike = mixtures.get(key) ?? mixtures.set(key, new Map()).get(key);
     alike.set(colour.join(), (alike.get(colour.join()) ?? 0) + 1);
     return key;
   });
-  if (mixtures.size > 256) throw new Error(`${mixtures.size} colours are too many`);
+  if (mixtures.size > 256) return png({ width, height, pixels }, step + 4);
   // The most frequent of the colours that are alike, so that the four of the print stay exact
   const colours = [...mixtures.values()].map((alike) => [...alike].sort((a, b) => b[1] - a[1])[0][0].split(",").map(Number));
   const index = new Map([...mixtures.keys()].map((key, i) => [key, i]));
@@ -232,31 +230,29 @@ if (only.length === 0) rmSync(folder, { recursive: true, force: true });
 mkdirSync(folder, { recursive: true });
 for (const [group, { drawing, kingdom, ...options }] of Object.entries(groups)) {
   if (only.length > 0 && !only.includes(group)) continue;
-  const prints = [["", 27, false, 330, COLOURS[kingdom]], ["-small", 17, true, 144, COLOURS[kingdom]]];
+  const prints = [["", COLOURS[kingdom]]];
   // The level bar shows the groups that were passed in black.
-  if (kingdom !== "locked") prints.push(["-dark", 17, true, 144, DARK]);
-  for (const [suffix, half, simple, width, colour] of prints) {
-    const reach = 1.5 * half + 2.2;
-    const box = [-reach * 0.88, -reach, reach * 1.76, reach * 2];
-    save(new URL(`${group}${suffix}.png`, folder), draw(print(drawing, colour, half, { ...options, simple }), box), width);
-  }
+  if (kingdom !== "locked") prints.push(["-dark", DARK]);
+  const reach = 1.5 * HALF + 2.2;
+  const box = [-reach * 0.88, -reach, reach * 1.76, reach * 2];
+  for (const [suffix, colour] of prints) save(new URL(`${group}${suffix}.png`, folder), draw(print(drawing, colour, options), box), 330);
 }
 
 if (only.length > 0 && !only.includes("logo")) process.exit();
 
 /** The three kingdoms in three hexagons that touch: one above, two below. */
-function emblem(half, simple) {
-  const apart = Math.ceil(1.5 * half + 1.2);
+function emblem() {
+  const apart = Math.ceil(1.5 * HALF + 1.2);
   const places = [[0, 0], [-apart, apart], [0, apart]];
   return logo.flatMap((group, i) => {
     const { drawing, kingdom, ...options } = groups[group];
     const [right, down] = places[i];
-    return print(drawing, COLOURS[kingdom], half, { ...options, simple }).map(([q, r, colour]) => [q + right, r + down, colour]);
+    return print(drawing, COLOURS[kingdom], options).map(([q, r, colour]) => [q + right, r + down, colour]);
   });
 }
 
 /** The light background of the cards, --paper in game.css. */
-const LIGHT = "#eee6fa";
+const LIGHT = "#edf1da";
 const square = (cells, room, ground) => {
   const [xs, ys] = [cells.map(([q, r]) => W * (q + r / 2)), cells.map(([, r]) => 1.5 * r)];
   const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
@@ -264,11 +260,11 @@ const square = (cells, room, ground) => {
   return draw(cells, [(left + right - side) / 2, (top + bottom - side) / 2, side, side], ground);
 };
 const site = new URL("../public/", here);
-const [fine, plain] = [emblem(27, false), emblem(17, true)];
-save(new URL("../../../art/logo.png", here), square(fine, 1.02), 960);
-save(new URL("icon-512.png", site), square(fine, 1.16, LIGHT), 512);
-save(new URL("icon-192.png", site), square(plain, 1.14, LIGHT), 192);
-save(new URL("apple-touch-icon.png", site), square(plain, 1.16, LIGHT), 180);
-save(new URL("icon-maskable-512.png", site), square(fine, 1.5, LIGHT), 512);
-save(new URL("favicon.png", site), square(plain, 1), 128);
+const cells = emblem();
+save(new URL("../../../art/logo.png", here), square(cells, 1.02), 960);
+save(new URL("icon-512.png", site), square(cells, 1.16, LIGHT), 512);
+save(new URL("icon-192.png", site), square(cells, 1.14, LIGHT), 192);
+save(new URL("apple-touch-icon.png", site), square(cells, 1.16, LIGHT), 180);
+save(new URL("icon-maskable-512.png", site), square(cells, 1.5, LIGHT), 512);
+save(new URL("favicon.png", site), square(cells, 1), 256);
 console.log(`${Object.keys(groups).length} woodcuts and the logo`);

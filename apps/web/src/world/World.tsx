@@ -4,6 +4,7 @@ import {
 } from "react";
 import { ROOT, lineage, speciesBelow, type AreaView } from "../data/country";
 import { cellOf as gridAt } from "../hex/grid";
+import { hexagonPath, traceLoop } from "../hex/round";
 import { useApp } from "../ui/app";
 import { frame } from "./camera";
 import { drawRegion } from "./draw";
@@ -276,11 +277,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
     if (!outline) {
       outline = new Path2D();
       for (const loop of outlineOf(new Set(speciesBelow(country, view, pointed).map((species) => layout.cellOf[species]!)))) {
-        for (let i = 0; i < loop.length; i += 2) {
-          if (i === 0) outline.moveTo(loop[0]!, loop[1]!);
-          else outline.lineTo(loop[i]!, loop[i + 1]!);
-        }
-        outline.closePath();
+        traceLoop(outline, loop);
       }
       outlines.current.set(pointed, outline);
     }
@@ -390,7 +387,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
             <canvas ref={overlay} />
             {ring && (
               <svg key={pointed} className="ring" style={ring} viewBox="-20 -20 40 40" aria-hidden="true">
-                <path d="M0-16 13.900-8V8L0 16-13.900 8V-8Z" /><path d="M0-16 13.900-8V8L0 16-13.900 8V-8Z" />
+                <path d={hexagonPath(0, 0, 16)} /><path d={hexagonPath(0, 0, 16)} />
               </svg>
             )}
           </div>

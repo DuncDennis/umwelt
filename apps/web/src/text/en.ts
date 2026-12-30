@@ -14,6 +14,7 @@ export const en = {
   loading: "The land rises from the sea…",
   failed: "The species data did not load. Check your connection and reload the page.",
   switchLanguage: "Auf Deutsch umschalten",
+  switchMode: (dark: boolean) => `Switch to ${dark ? "light" : "dark"} mode`,
   close: "Close",
 
   /** From kingdom to species. */
@@ -34,6 +35,7 @@ export const en = {
     beside: "Beside the map",
     tree: "Tree of life",
     backOut: "Back out",
+    home: "Umwelt: back to all life",
   },
 
   world: {
@@ -107,7 +109,7 @@ export const en = {
     noLogin: "You don't need to log in. Observations on iNaturalist are public, so your username is enough. Umwelt only reads them: it never asks for your password and cannot change anything on iNaturalist. This also means that you can look at the world of any other user.",
     map: "Species map",
     hierarchy: "Every hexagon is one species. Closely related species form a genus, genera form a family, and so on through order, class and phylum up to the three kingdoms: animals, plants and fungi. Each region you open takes you one level deeper.",
-    unlocking: "At first, everything is locked. A species you find unlocks every group it belongs to. It also tells you the names of the other species in its genus, but you still have to find those. All other regions stay striped, with a lock in place of a name.",
+    unlocking: "At first, everything is locked. A species you find unlocks every group it belongs to. It also tells you the names of the other species in its genus, but you still have to find those. All other regions stay dotted, with a lock in place of a name.",
     counts: "A find counts once the community on iNaturalist has confirmed the species, if you made it in Central Europe and the species is on the map. Old finds count too.",
     legend: "The brightness of a hexagon shows how far you are:",
     generated: "A program drew the map. Each kingdom became a continent, with sea around every phylum and class. The more species a group has, the more land it gets. Down to the families, the land is divided along the evolutionary tree of the Open Tree of Life, so that close relatives lie near each other. The shape of the coasts and borders is chance.",
@@ -195,7 +197,7 @@ export const en = {
       { title: "In short", text: "Umwelt has no login, no cookies, no advertising and no statistics on visitors. The operator receives no data from your game." },
       { title: "Opening the site", text: "The site is hosted by GitHub Pages, a service of GitHub, Inc. in the USA. GitHub logs the IP address of every visitor for security. The site cannot be delivered without it. The legal basis is the legitimate interest in running the site safely (Art. 6(1)(f) GDPR)." },
       { title: "Finds and photos", text: "When you add a username, your browser asks iNaturalist in the USA for its public observations. Photos are loaded from iNaturalist and from its storage at Amazon Web Services, also for practice finds. They receive your IP address, and iNaturalist the username as well. This happens because you asked for these finds (Art. 6(1)(f) GDPR)." },
-      { title: "On your device", text: "Your browser stores the language, the usernames, a copy of their public observations, links to profile pictures and species photos with the names of the photographers, practice finds and whether you have seen the steps for installing. This is needed for the game and stays on your device. Removing an account deletes its copy, and deleting the site data in the browser deletes everything." },
+      { title: "On your device", text: "Your browser stores the language, your choice of light or dark, the usernames, a copy of their public observations, links to profile pictures and species photos with the names of the photographers, practice finds and whether you have seen the steps for installing. This is needed for the game and stays on your device. Removing an account deletes its copy, and deleting the site data in the browser deletes everything." },
       { title: "Your rights", text: "You can ask the operator for access, correction, deletion, restriction and data portability, and object to the processing. You can also complain to a data protection authority." },
     ],
     contact: "Contact",

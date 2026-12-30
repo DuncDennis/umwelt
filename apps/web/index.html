@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#d8c9ef" />
+    <meta name="theme-color" content="#cfd9b4" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="icon" href="/favicon.png" type="image/png" />
@@ -11,6 +11,18 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="description" content="Every species you observe on iNaturalist unlocks its branch of the tree of life, drawn as a map of hexagons." />
     <title>Umwelt</title>
+    <script>
+      // Light or dark has to be known before anything is drawn, or the page would flash. The rest is in src/ui/dark.ts.
+      (() => {
+        let saved = null;
+        try {
+          saved = localStorage.getItem("umwelt.mode");
+        } catch {}
+        const dark = saved ? saved === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.mode = dark ? "dark" : "light";
+        if (dark) document.querySelector('meta[name="theme-color"]').content = "#11190f";
+      })();
+    </script>
   </head>
   <body>
     <div class="status-strip" aria-hidden="true"></div>

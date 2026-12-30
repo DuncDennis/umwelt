@@ -4,10 +4,11 @@ import { useCountry, type Loaded } from "../data/load";
 import { prepareDefaultPhotos } from "../data/defaultPhoto";
 import { ONLINE } from "../host";
 import { prepareMist } from "../hex/mist";
-import { HexText } from "../hex/HexShape";
 import { TEXTS, useLanguage } from "../text";
 import { AppContext, useApp } from "../ui/app";
+import { toggleDark, useDark } from "../ui/dark";
 import { InfoIcon } from "../ui/InfoIcon";
+import { ModeIcon } from "../ui/ModeIcon";
 import { RankBar, Trail } from "../ui/RankBar";
 import { Branches } from "../world/Branches";
 import { layoutOf } from "../world/layout";
@@ -49,6 +50,9 @@ const tabNow = () => TABS.find((tab) => `#${tab}` === location.hash) ?? "world";
 /** From this width on, the finds stand beside the map. The same number is in game.css. */
 const isWide = () => matchMedia("(min-width: 900px)").matches;
 
+const toTop = (scroller: Window | Element) =>
+  scroller.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+
 type Panel =
   | { kind: "accounts" }
   | { kind: "info" }
@@ -76,6 +80,7 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
   onLanguage: () => void;
 }) {
   const t = TEXTS[language];
+  const dark = useDark();
   const game = useGame(country, stored);
   const { viewOf, accounts, species, unlocked, found, celebrations, celebrated } = game;
   const [asked, setTab] = useState<Tab>(tabNow);
@@ -126,7 +131,7 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
     const colours = coloursOf(country, whole, layout);
     return { colours, inkOf: (species: number) => inkOf(colours, species) };
   }, [country, whole, layout]);
-  const app = useMemo(() => ({ country, photos, language, t, ...land }), [country, photos, language, t, land]);
+  const app = useMemo(() => ({ country, photos, language, t, dark, ...land }), [country, photos, language, t, dark, land]);
   const openSpecies = useCallback((species: number) => setPanel({ kind: "species", species }), []);
   const openGroup = useCallback((taxon: number) => setPanel((panel) => ({ kind: "group", taxon, from: fromOf(panel) })), []);
   const close = useCallback(() => setPanel(null), []);
@@ -162,6 +167,12 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
     // The finds can be scrolled far down, and the map is at the top.
     scrollTo(0, 0);
   };
+  /** The logo leads back to what the app starts with: the map of all life. */
+  const toStart = () => {
+    setFocus(ROOT);
+    setSought(null);
+    scrollTo(0, 0);
+  };
   /** The list of finds starts anew in every group, but keeps its order. */
   const [order, setOrder] = useState<Order>("level");
   /** The list of finds can be long. It follows a moment later, so that it does not hold up the start of a zoom. */
@@ -176,6 +187,11 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
   );
   const outsideOf = useCallback((group: number) => outOf(country, whole, group), [country, whole]);
   const up = outsideOf(focus);
+  /** Pressing the button of the page that is open: the map goes out one level, and any other page back to its top. */
+  const again = () => {
+    if (tab !== "world") toTop(window);
+    else if (up !== null) setFocus(up);
+  };
   /** Zooms into an unlocked group. A species, or a group with a single one, opens a card instead. */
   const open = useCallback((branch: number) => {
     const inside = insideOf(branch);
@@ -191,9 +207,17 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
     <AppContext value={app}>
       <div className="game" data-tab={tab}>
         <header>
-          <h1><img src={`${import.meta.env.BASE_URL}favicon.png`} alt="" width="42" height="42" /><HexText text="umwelt" rows={17} />{BETA && <span className="beta">Beta</span>}</h1>
+          <h1>
+            <a href="#world" aria-label={t.game.home} onClick={toStart}>
+              <img src={`${import.meta.env.BASE_URL}favicon.png`} alt="" width="42" height="42" />
+              <span>umwelt{BETA && <small>Beta</small>}</span>
+            </a>
+          </h1>
           <button type="button" lang={language === "en" ? "de" : "en"} aria-label={t.switchLanguage} onClick={onLanguage}>
             {language.toUpperCase()}
+          </button>
+          <button type="button" aria-label={t.switchMode(dark)} onClick={toggleDark}>
+            <ModeIcon dark={dark} />
           </button>
           <button type="button" aria-label={t.accounts.button(game.login)} aria-busy={reading} onClick={() => setPanel({ kind: "accounts" })}>
             <Avatar account={game.account} />
@@ -226,7 +250,7 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
           <div ref={side} className="side">
             {practising && (
               <nav aria-label={t.game.beside}>
-                <a href="#finds" aria-current={tab !== "add" ? "page" : undefined}>{t.game.tabs.finds}</a>
+                <a href="#finds" aria-current={tab !== "add" ? "page" : undefined} onClick={() => tab !== "add" && toTop(side.current!)}>{t.game.tabs.finds}</a>
                 <a href="#add" aria-current={tab === "add" ? "page" : undefined}>{t.game.tabs.add}</a>
               </nav>
             )}
@@ -238,7 +262,7 @@ function Play({ country, photos, plan, stored, language, onLanguage }: Loaded & 
 
         <nav aria-label={t.game.main}>
           {TABS.filter((name) => name !== "add" || practising).map((name) => (
-            <a key={name} href={`#${name}`} aria-current={tab === name ? "page" : undefined}>{t.game.tabs[name]}</a>
+            <a key={name} href={`#${name}`} aria-current={tab === name ? "page" : undefined} onClick={() => tab === name && again()}>{t.game.tabs[name]}</a>
           ))}
         </nav>
       </div>

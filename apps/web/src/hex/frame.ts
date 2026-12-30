@@ -1,5 +1,6 @@
 import type { Tier } from "@umwelt/game-core";
 import { lch } from "./color";
+import { rounded } from "./round";
 
 /** The line on both sides of a frame. Without it, silver and diamond fade into the pale page. */
 export const FRAME_EDGE = "#24123a";
@@ -39,11 +40,11 @@ export function cornerAt(radius: number, corner: number, flat: boolean): Point {
 
 /** Adds a hexagon to the path. */
 export function hexagon(context: Context, x: number, y: number, radius: number, flat: boolean) {
-  for (let corner = 0; corner < 6; corner++) {
+  const outline = rounded([0, 1, 2, 3, 4, 5].map((corner): Point => {
     const [dx, dy] = cornerAt(radius, corner, flat);
-    if (corner === 0) context.moveTo(x + dx, y + dy);
-    else context.lineTo(x + dx, y + dy);
-  }
+    return [x + dx, y + dy];
+  }));
+  outline.forEach(([atX, atY], i) => (i === 0 ? context.moveTo(atX, atY) : context.lineTo(atX, atY)));
   context.closePath();
 }
 
@@ -80,7 +81,7 @@ export function drawBar(context: Context, tier: Tier, outer: readonly Point[], i
     const [ix, iy] = inner[side]!;
     const length = Math.hypot(dx, dy);
     const width = Math.abs((ix - from[0]) * dy - (iy - from[1]) * dx) / length;
-    return { facing: Math.atan2(-dx, dy), width, pieces: Math.max(1, Math.round(length / width / REPEAT)) };
+    return { facing: Math.atan2(-dx, dy), width, pieces: Math.max(1, Math.round(length / width / REPEAT)), long: length > 2.6 * width };
   });
   const along = (points: readonly Point[], side: number, share: number) => between(points[side]!, points[(side + 1) % points.length]!, share);
   // The outer slope faces outwards, and the inner one the other way.
@@ -94,7 +95,9 @@ export function drawBar(context: Context, tier: Tier, outer: readonly Point[], i
       context.stroke();
     });
   }
-  sides.forEach(({ width, pieces }, side) => {
+  sides.forEach(({ width, pieces, facing, long }, side) => {
+    // Along a round corner, one glint is enough.
+    if (!long && (tier === "epic" ? Math.abs(Math.sin(facing * 3)) < 0.85 : side % 3 !== 0)) return;
     for (let piece = 0; piece < pieces; piece++) {
       if (tier === "epic") {
         for (const [start, wide, strength] of GLINTS) {
@@ -124,10 +127,10 @@ export function drawBar(context: Context, tier: Tier, outer: readonly Point[], i
 
 /** Draws the frame of a hexagon. `pixel` is the size of a CSS pixel. */
 export function drawFrame(context: Context, tier: Tier, x: number, y: number, radius: number, flat: boolean, pixel: number) {
-  const corners = (size: number) => [0, 1, 2, 3, 4, 5].map((corner): Point => {
+  const corners = (size: number) => rounded([0, 1, 2, 3, 4, 5].map((corner): Point => {
     const [dx, dy] = cornerAt(size, corner, flat);
     return [x + dx, y + dy];
-  });
+  }));
   drawBar(context, tier, corners(radius - pixel / 2), corners(radius * insideFrame(radius / pixel)), pixel);
 }
 

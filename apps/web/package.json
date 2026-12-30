@@ -12,7 +12,8 @@
     "world": "node scripts/world.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/atkinson-hyperlegible-next": "^6.0.0",
+    "@fontsource/averia-sans-libre": "^6.0.0",
+    "@fontsource/averia-serif-libre": "^6.0.0",
     "@umwelt/game-core": "0.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

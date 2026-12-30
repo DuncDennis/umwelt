@@ -1,16 +1,5 @@
-/** A six-sided cell with a point at the top, centred at x, y. Its corners are 1 away from the centre. */
-export interface Cell {
-  q: number;
-  r: number;
-  x: number;
-  y: number;
-}
-
+/** A cell is a hexagon with a point at the top. Its corners are 1 away from its middle. */
 const WIDTH = Math.sqrt(3);
-
-export function cellAt(q: number, r: number): Cell {
-  return { q, r, x: WIDTH * (q + r / 2), y: 1.5 * r };
-}
 
 export const NEIGHBOURS = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]] as const;
 
@@ -38,11 +27,4 @@ export function traceHex(context: CanvasRenderingContext2D | Path2D, x: number, 
     else context.lineTo(x + dx * size, y + dy * size);
   });
   context.closePath();
-}
-
-/** The outline of many cells as the path of an SVG. */
-export function hexPath(cells: readonly Cell[], size = 1): string {
-  return cells
-    .map(({ x, y }) => `M${CORNERS.map(([dx, dy]) => `${(x + dx * size).toFixed(2)} ${(y + dy * size).toFixed(2)}`).join("L")}Z`)
-    .join("");
 }

@@ -7,10 +7,8 @@ import { darkWoodcutOf, woodcutOf } from "./woodcuts";
 const { taxa } = JSON.parse(raw) as CountryFile;
 const groups = taxa.name.filter((_, taxon) => ["kingdom", "phylum", "class"].includes(RANKS[taxa.rank[taxon]!]!));
 
-it.each(["locked", ...groups])("has a woodcut of %s in both sizes", (name) => {
+it.each(["locked", ...groups])("has a woodcut of %s", (name) => {
   expect(woodcutOf(name)).toBeTruthy();
-  expect(woodcutOf(name, true)).toBeTruthy();
-  expect(woodcutOf(name, true)).not.toBe(woodcutOf(name));
 });
 
 it("has a woodcut of every order with at least 8 species", () => {
@@ -23,7 +21,7 @@ it("has a woodcut of every order with at least 8 species", () => {
   });
   const large = [...species].filter(([, count]) => count >= 8).map(([order]) => taxa.name[order]!);
   expect(large.length).toBeGreaterThan(90);
-  expect(large.filter((name) => !woodcutOf(name) || !woodcutOf(name, true))).toEqual([]);
+  expect(large.filter((name) => !woodcutOf(name))).toEqual([]);
 });
 
 it("has a dark print of every woodcut but the lock", () => {
