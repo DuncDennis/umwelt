@@ -202,25 +202,9 @@ export function drawWorld(
   const shown = (cell: number) => speciesAt[cell]! >= 0 && glow[speciesAt[cell]!] !== OUTSIDE;
   /** Lines on the sides that `parts` picks from. It gets the cells on both sides, of which only the first is sure to be land in sight. */
   const outline = (parts: (cell: number, next: number) => boolean, style: string, width: number) => {
-    const segments: Segment[] = [];
-    for (const cell of land) {
-      for (let i = 0; i < 6; i++) {
-        const next = cell + STEPS[i]!;
-        if (!parts(cell, next)) continue;
-        const [a, b] = [CORNERS[i]!, CORNERS[(i + 1) % 6]!];
-        segments.push([X[cell]! + a[0], Y[cell]! + a[1], X[cell]! + b[0], Y[cell]! + b[1]]);
-      }
-    }
     context.beginPath();
-    if (seen >= 2) soften(context, segments);
-    else for (const [ax, ay, bx, by] of segments) {
-      context.moveTo(ax, ay);
-      context.lineTo(bx, by);
-    }
-    context.strokeStyle = style;
-    context.lineWidth = width;
-    context.lineCap = context.lineJoin = "round";
-    context.stroke();
+    traceSides(context, land, parts, seen >= 2);
+    strokeLines(context, style, width);
   };
   /** Each side between two groups once. */
   const border = (group: (cell: number) => number) => (cell: number, next: number) => {
@@ -264,6 +248,42 @@ export function drawWorld(
     const tier = frameOf(speciesAt[cell]!);
     if (tier) drawFrame(context, tier, X[cell]!, Y[cell]!, FRAMED, false, 1 / pixels);
   }
+}
+
+/** Traces the sides of these hexagons that `parts` picks, with round corners if they are large enough for that to show. */
+function traceSides(context: CanvasRenderingContext2D, cells: readonly number[], parts: (cell: number, next: number) => boolean, round: boolean) {
+  const segments: Segment[] = [];
+  for (const cell of cells) {
+    for (let i = 0; i < 6; i++) {
+      const next = cell + STEPS[i]!;
+      if (!parts(cell, next)) continue;
+      const [a, b] = [CORNERS[i]!, CORNERS[(i + 1) % 6]!];
+      segments.push([X[cell]! + a[0], Y[cell]! + a[1], X[cell]! + b[0], Y[cell]! + b[1]]);
+    }
+  }
+  if (round) soften(context, segments);
+  else for (const [ax, ay, bx, by] of segments) {
+    context.moveTo(ax, ay);
+    context.lineTo(bx, by);
+  }
+}
+
+function strokeLines(context: CanvasRenderingContext2D, style: string, width: number) {
+  context.strokeStyle = style;
+  context.lineWidth = width;
+  context.lineCap = context.lineJoin = "round";
+  context.stroke();
+}
+
+/**
+ * The lines around the branches of the open group, over the lights of a tag. These would cover the lines of the map.
+ * They are a little wider here, because the land beside them is dark. `pixels` is that of CSS pixels per unit.
+ */
+export function drawBranchLines(context: CanvasRenderingContext2D, { branch, regions }: Scene, pixels: number) {
+  context.beginPath();
+  // Each side between two branches once
+  traceSides(context, regions.flatMap(({ cells }) => cells), (cell, next) => branch[next] !== branch[cell] && !(branch[next]! >= 0 && next < cell), pixels >= 2);
+  strokeLines(context, INK, Math.max(2.2 / pixels, 1.3 * EDGE));
 }
 
 type Segment = [fromX: number, fromY: number, toX: number, toY: number];

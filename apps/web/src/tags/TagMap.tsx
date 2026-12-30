@@ -5,7 +5,7 @@ import { HexLock } from "../hex/HexShape";
 import { SpeciesIcon } from "../hex/SpeciesIcon";
 import { useApp } from "../ui/app";
 import type { Camera } from "../world/camera";
-import { portraitSize } from "../world/draw";
+import { drawBranchLines, portraitSize } from "../world/draw";
 import { X, Y } from "../world/grid";
 import { hexagonPath } from "../hex/round";
 import { labelsOf, nameBox, type NameBox } from "../world/labels";
@@ -56,7 +56,6 @@ export const TagLight = memo(function TagLight({ tag, group, sight: { scene, cam
   useEffect(() => {
     const target = canvas.current!;
     [target.width, target.height] = [Math.round(width * density()), Math.round(height * density())];
-    if (pinned) return;
     const context = target.getContext("2d")!;
     const scale = target.width / 2 / camera.reach;
     context.setTransform(scale, 0, 0, scale, target.width / 2 - camera.x * scale, target.height / 2 - camera.y * scale);
@@ -66,20 +65,22 @@ export const TagLight = memo(function TagLight({ tag, group, sight: { scene, cam
       context.fillStyle = style;
       context.fill();
     };
-    const known = species.filter((taxon) => unlocked.has(taxon));
+    const lit = pinned ? [] : species;
+    const known = lit.filter((taxon) => unlocked.has(taxon));
     // Tiny hexagons touch each other, or the dark gaps between them would take most of their light.
     const size = scale / density() < 4 ? 1.02 : 0.9;
-    fill(species.filter((taxon) => !unlocked.has(taxon)), WAITING[layerOf(tag)], size);
+    fill(lit.filter((taxon) => !unlocked.has(taxon)), WAITING[layerOf(tag)], size);
     fill(known, FOUND, size);
     const radius = pictured ? pictureRadius(scene.single, camera, width) : 0;
-    if (radius === 0) return;
     context.imageSmoothingQuality = "high";
     const reach = portraitSize(scene.single, scale / density());
-    for (const taxon of known) {
+    for (const taxon of radius === 0 ? [] : known) {
       const picture = pictureOf(taxon, radius);
       const cell = layout.cellOf[taxon]!;
       if (picture) context.drawImage(picture, X[cell]! - reach, Y[cell]! - reach, 2 * reach, 2 * reach);
     }
+    // In a genus each species has a tile of its own.
+    if (!scene.single) drawBranchLines(context, scene, scale / density());
   }, [tag, species, pinned, scene, camera, pictured, layout, unlocked, width, height, pictureOf, loaded]);
   useMoving(canvas, stage, group, camera);
   return <canvas ref={canvas} />;
