@@ -3,9 +3,12 @@ import { hexagonPath } from "../hex/round";
 import { Emblem } from "../hex/Emblem";
 import { useApp } from "./app";
 
+const BORDER = hexagonPath(20, 23, 21.5);
+
 /**
  * Seven stops from kingdom to species, each with the icon of its group in the border of its rank.
- * Passed stops lead back out. The species is only outlined, because it opens a card instead of filling the map.
+ * Passed stops lead back out. Those ahead are empty: the one to choose next has a white border, and the others a grey one.
+ * That of the species is dashed, because it opens a card instead of filling the map.
  */
 export function RankBar({ taxon, view, onOpen }: { taxon: number; view: AreaView; onOpen: (taxon: number) => void }) {
   const { country, language, t } = useApp();
@@ -16,7 +19,7 @@ export function RankBar({ taxon, view, onOpen }: { taxon: number; view: AreaView
     <ol className="ranks" aria-label={t.rankBar.label}>
       {t.ranks.map((rank, i) => {
         const passed = path.find((step) => taxa.rank[step] === i);
-        const state = i === current ? "current" : i < current ? "passed" : "ahead";
+        const state = i === current ? "current" : i < current ? "passed" : i === current + 1 ? "next" : "ahead";
         const opens = passed !== undefined && i < current && presentChildren(country, view, passed).length > 1;
         const name = passed === undefined ? "" : commonName(country, passed, language);
         const title = name ? `${rank}: ${name}` : rank;
@@ -24,7 +27,7 @@ export function RankBar({ taxon, view, onOpen }: { taxon: number; view: AreaView
           <>
             <span className="stop">
               {passed !== undefined && <Emblem taxon={passed} dark={i < current} />}
-              {i === t.ranks.length - 1 && <svg viewBox="0 0 40 46" aria-hidden="true"><path d={hexagonPath(20, 23, 21.5)} /></svg>}
+              {i > current && <svg viewBox="0 0 40 46" aria-hidden="true"><path d={BORDER} />{state === "next" && <path d={BORDER} />}</svg>}
             </span>
             {rank}
           </>
