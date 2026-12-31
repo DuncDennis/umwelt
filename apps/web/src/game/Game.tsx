@@ -5,7 +5,7 @@ import { prepareDefaultPhotos } from "../data/defaultPhoto";
 import { ONLINE } from "../host";
 import { prepareMist } from "../hex/mist";
 import { TagSheet, TagsPage } from "../tags/Tags";
-import type { Tag } from "../tags/tags";
+import { isLocked, type Tag } from "../tags/tags";
 import { TEXTS, useLanguage } from "../text";
 import { AppContext, useApp } from "../ui/app";
 import { toggleDark, useDark } from "../ui/dark";
@@ -65,8 +65,8 @@ type Panel =
   /** `from` is the page of new finds that led to the card. */
   | { kind: "species"; species: number; from?: RevealPanel | undefined }
   | { kind: "locked"; taxon: number; from?: RevealPanel | undefined }
-  /** What a tag means, and its species. */
-  | { kind: "tag"; tag: Tag; from?: RevealPanel | undefined }
+  /** What a tag means, and its species, in one group if it was opened from the page of tags. */
+  | { kind: "tag"; tag: Tag; group?: number | undefined; from?: RevealPanel | undefined }
   /** The info text on an unlocked group, or on all life. */
   | { kind: "group"; taxon: number; from?: RevealPanel | undefined }
   | RevealPanel;
@@ -141,8 +141,10 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
   const app = useMemo(() => ({ country, photos, tags, language, t, dark, ...land }), [country, photos, tags, language, t, dark, land]);
   const openSpecies = useCallback((species: number) => setPanel({ kind: "species", species }), []);
   /** The tag whose species are lit up on the map. */
-  const [tag, setTag] = useState<Tag | null>(null);
-  const openTag = useCallback((tag: Tag) => setPanel((panel) => ({ kind: "tag", tag, from: fromOf(panel) })), []);
+  const [chosen, setTag] = useState<Tag | null>(null);
+  // Another account may have no find with it.
+  const tag = chosen && !isLocked(tags, chosen, unlocked) ? chosen : null;
+  const openTag = useCallback((tag: Tag, group?: number) => setPanel((panel) => ({ kind: "tag", tag, group, from: fromOf(panel) })), []);
   /** The card of a species, or the clues about one that was not found yet. */
   const openAny = useCallback((one: number) => setPanel((panel) => (
     unlocked.has(one) ? { kind: "species", species: one, from: fromOf(panel) } : { kind: "locked", taxon: one, from: fromOf(panel) }
@@ -260,7 +262,7 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
             </div>
           </div>
           <section className="view" aria-label={t.game.tree}>
-            <Explorer view={whole} layout={layout} focus={focus} unlocked={seen} found={found} sought={sought} onOpen={open} onGo={setFocus} insideOf={insideOf} outsideOf={outsideOf} tag={tag} onTag={setTag} onSpecies={openAny} />
+            <Explorer view={whole} layout={layout} focus={focus} unlocked={seen} found={found} sought={sought} onOpen={open} onGo={setFocus} insideOf={insideOf} outsideOf={outsideOf} tag={tag} onTag={setTag} />
           </section>
           <div ref={side} className="side">
             <nav aria-label={t.game.beside}>
@@ -270,7 +272,7 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
                 return <a key={name} href={`#${name}`} aria-current={current ? "page" : undefined} onClick={() => current && toTop(side.current!)}>{t.game.tabs[name]}</a>;
               })}
             </nav>
-            {tab === "tags" && <TagsPage game={game} onTag={openTag} />}
+            {tab === "tags" && <TagsPage game={game} focus={listed} onTag={openTag} />}
             {(tab === "world" || tab === "finds") && <FindList key={`${listed} ${listedTag}`} game={game} view={whole} focus={listed} tag={listedTag} onTag={setTag} order={order} onOrder={setOrder} onOpen={open} />}
             {/* It stays while hidden, so that a look at the map does not lose what was picked. */}
             {practising && <AddFinds game={game} hidden={tab !== "add"} />}
@@ -331,12 +333,15 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
         <TagSheet
           key={panel.tag}
           tag={panel.tag}
+          group={panel.group}
           game={game}
           returns={returns}
           onSpecies={openAny}
           onMap={() => {
             setTag(panel.tag);
-            toStart();
+            // From the page of an open group, the map stays there.
+            if (panel.group === undefined || panel.group === ROOT) toStart();
+            else scrollTo(0, 0);
             // As in showOnMap: the way leads to the map, and not back to the new finds.
             setPanel({ ...panel, from: undefined });
             toWorld();

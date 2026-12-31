@@ -326,6 +326,8 @@ export const en = {
     clueText: "Its tags tell you what to look for.",
     found: (part: number, whole: number) => `${number(part)} of ${number(whole)} found`,
     nothing: "none here",
+    locked: "none found yet",
+    findFirst: "Find a species with it to light it up on the map.",
     onMap: "Light up on the map",
     known: "Found",
     missing: "Still to find",
