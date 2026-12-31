@@ -5,8 +5,8 @@ Date: 2026-12-30
 ## Decided
 
 - Every species gets tags in three layers: role, habitat and badge. There are no challenges with them for now.
-- The legend of the tags lies on the lower edge of the map, not among the branches of the open group. Its button stands at the left and opens the row to its right. The name of the chosen tag stands beside the button, whether the row is open or not, and the tag is marked in the row.
-- The row stays where it is when a tag is tapped, and nothing covers the names on the map.
+- The legend of the tags lies on the lower edge of the map, not among the branches of the open group. Its button stands at the left and opens a row for each layer above it. The name of the chosen tag stands beside the button, whether the rows are open or not, and the tag is marked in its row.
+- The rows stay open and in place when a tag is tapped, so that one tag after another can be tried. All tags fit without scrolling. A single row to scroll through, a button for each layer and a full list were tried as well, and a player chose the three rows. The closed legend covers no names on the map.
 - A chosen tag also filters the list of finds. A label above the list says so and removes the tag, on the map as well.
 - A chosen tag only lights up hexagons, however few they are. Enlarged pictures of the species were tried and removed.
 - Only a tag with at least one find can be chosen on the map. The others are grey with a padlock. A tag that the open group does not have is grey without one.
