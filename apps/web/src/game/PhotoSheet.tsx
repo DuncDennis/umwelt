@@ -3,7 +3,8 @@ import { commonName } from "../data/country";
 import { sizedUrl } from "../data/photos";
 import { ONLINE } from "../host";
 import { useApp } from "../ui/app";
-import { PhotoCredit, useMainPhoto } from "./Gallery";
+import { useMainPhoto } from "./Gallery";
+import { PhotoCredit } from "./PhotoCredit";
 import { Sheet } from "./Sheet";
 
 /** A tap enlarges the photo this many times, and two fingers up to the most. */
