@@ -302,7 +302,7 @@ h1 small { display: block; margin-top: 3px; font: 700 12px / 1 "Averia Sans Libr
     content: ""; position: absolute; z-index: 1; top: 8px; left: 50%; translate: -50%; width: 44px; height: 5px; background: var(--faint);
     clip-path: var(--long-3);
   }
-  .reveal > .sheet-body::before { background: var(--night-dim); }
+  .sheet-body:has(> .handle)::before { content: none; }
   /* On a photo it is light with a dark rim. */
   .framed > .sheet-body::before { top: 5px; width: 50px; height: 9px; background: linear-gradient(var(--paper), var(--paper)) center / calc(100% - 8px) 4px no-repeat var(--ink); }
 }
@@ -331,6 +331,10 @@ h1 small { display: block; margin-top: 3px; font: 700 12px / 1 "Averia Sans Libr
 .install ol li::before { content: counter(step); display: grid; place-items: center; height: 32px; margin-top: -4px; background: var(--block); color: var(--on-block); font-weight: 700; clip-path: var(--hexagon); }
 .close { position: absolute; z-index: 1; top: 12px; right: 12px; display: grid; place-items: center; width: 44px; height: 44px; }
 .close svg { width: 22px; }
+/* The handle as a button, for a mouse and a screen reader as well */
+.handle { top: 0; right: auto; left: 50%; translate: -50%; width: 96px; }
+.handle::before { content: ""; position: absolute; top: 8px; width: 44px; height: 5px; background: var(--night-soft); clip-path: var(--long-3); transition: width 150ms; }
+@media (hover: hover) { .handle:hover::before { width: 64px; background: var(--on-night); } }
 .portrait { width: min(250px, 62vw); margin: 0 auto 14px; }
 .sheet-body > .zoomed { display: block; width: 100%; max-height: 66dvh; margin-top: 12px; border-radius: 10px; background: var(--ground); overflow: auto; overscroll-behavior: contain; cursor: zoom-in; touch-action: pan-x pan-y; }
 .zoomed.near { cursor: zoom-out; }
@@ -467,7 +471,7 @@ h1 small { display: block; margin-top: 3px; font: 700 12px / 1 "Averia Sans Libr
 /* On a dark ground, a frame of night sky needs a light line around it. */
 :is(.new-tabs, .to-news, .branches) canvas { filter: drop-shadow(0 0 1px var(--night-soft)); }
 /* One hexagon per new species. Those not opened yet only show their colour and the frame for their rarity. */
-.reveal .count { margin: 0 44px 0 0; min-height: 24px; font-weight: 600; }
+.reveal .count { margin: 0; min-height: 24px; font-weight: 600; }
 .new-tabs { position: relative; display: flex; gap: 4px; margin: 6px -20px 4px; padding: 4px 20px 6px; overflow-x: auto; }
 .new-tabs button { flex: none; display: grid; place-items: center; width: 56px; height: 62px; padding: 3px 3px 6px; border-bottom: 4px solid transparent; font-weight: 700; color: var(--night-soft); }
 .new-tabs button { position: relative; }

@@ -32,11 +32,13 @@ export async function closeSheet(inside: Element, elsewhere = false) {
 let replacing = false;
 
 /** A panel over the game. Escape, the close button and a tap outside close it, and so does pulling it down with a finger. */
-export function Sheet({ label, className = "", frame, returns, onClose, children }: {
+export function Sheet({ label, className = "", frame, handle, returns, onClose, children }: {
   label: string;
   className?: string;
   /** A frame for the rarity of what the panel shows. */
   frame?: Tier;
+  /** Whether the handle at the upper edge is the close button, in place of a cross. */
+  handle?: boolean;
   /** Whether the panel opened from the new finds. Closing it leads back to them. */
   returns?: boolean | undefined;
   onClose: () => void;
@@ -77,8 +79,8 @@ export function Sheet({ label, className = "", frame, returns, onClose, children
       onClick={(event) => event.target === dialog.current && void closeSheet(dialog.current)}
     >
       <div className="sheet-body">
-        <button type="button" className="close" aria-label={t.close} onClick={(event) => void closeSheet(event.currentTarget)}>
-          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 4 12 12M16 4 4 16" stroke="currentColor" strokeWidth="2.500" /></svg>
+        <button type="button" className={handle ? "close handle" : "close"} aria-label={t.close} onClick={(event) => void closeSheet(event.currentTarget)}>
+          {!handle && <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 4 12 12M16 4 4 16" stroke="currentColor" strokeWidth="2.500" /></svg>}
         </button>
         {children}
       </div>

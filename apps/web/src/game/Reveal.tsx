@@ -96,7 +96,7 @@ export function Reveal({ news, covered, game, onSpecies, onClose, ...ways }: Way
   const panelProps = (tab: number) => (tabs === 1 ? {} : { role: "tabpanel", id: `find-${tab}`, "aria-labelledby": `new-${tab}` });
 
   return (
-    <Sheet label={tabs === 1 ? t.reveal.label(nameOf(news[0]!.taxon)) : t.reveal.count(count)} className="reveal" onClose={onClose}>
+    <Sheet label={tabs === 1 ? t.reveal.label(nameOf(news[0]!.taxon)) : t.reveal.count(count)} className="reveal" handle onClose={onClose}>
       <p className="count">{t.reveal.count(count)}</p>
       {tabs > 1 && (
         <div ref={strip} className="new-tabs" role="tablist" aria-label={t.reveal.count(count)}>
