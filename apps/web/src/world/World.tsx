@@ -5,7 +5,7 @@ import {
 import { ROOT, lineage, speciesBelow, type AreaView } from "../data/country";
 import { cellOf as gridAt } from "../hex/grid";
 import { hexagonPath, traceLoop } from "../hex/round";
-import { TagLight, TagPins } from "../tags/TagMap";
+import { TagLight } from "../tags/TagMap";
 import type { Tag } from "../tags/tags";
 import { useApp } from "../ui/app";
 import { glimpseOf, groupsWithin, isPictured } from "./ahead";
@@ -51,8 +51,6 @@ interface Props {
   outsideOf: (group: number) => number | null;
   /** The tag whose species are lit up on a darker map, if any. */
   tag: Tag | null;
-  /** Shows the card of a species, found or not. */
-  onSpecies: (species: number) => void;
   /** The legend, which lies on the lower edge of the map. */
   children: ReactNode;
 }
@@ -74,7 +72,7 @@ const AHEAD = { finger: 30, mouse: 120 };
 const PICTURES_AHEAD = 400;
 
 /** The tree of life as a world. Every hexagon of land is one species, and every group is one region. */
-export function World({ view, layout, focus, unlocked, found, pointed, onPoint, sought, onOpen, onGo, insideOf, outsideOf, tag, onSpecies, children }: Props) {
+export function World({ view, layout, focus, unlocked, found, pointed, onPoint, sought, onOpen, onGo, insideOf, outsideOf, tag, children }: Props) {
   const { country, colours: { grounds, tints } } = useApp();
   const ground = useRef<HTMLDivElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
@@ -437,7 +435,6 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
           </div>
           {mounted.map((group) => <Lettering key={group} {...{ group, layout, unlocked, width, height }} stage={layers} sight={sightOf(group)} />)}
         </div>
-        {tag && mounted.map((group) => <TagPins key={`${tag} ${group}`} {...{ tag, group, layout, unlocked, width, height, onSpecies }} foot={FOOT} stage={layers} sight={sightOf(group)} />)}
       </div>
       {pointed !== null && by && (
         <Signpost key={by} ref={by === "mouse" ? signpost : null} taxon={pointed} tag={tag} view={view} unlocked={unlocked} found={found} fixed={by !== "mouse"} hint={by === "finger"} />

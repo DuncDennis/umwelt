@@ -262,7 +262,7 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
             </div>
           </div>
           <section className="view" aria-label={t.game.tree}>
-            <Explorer view={whole} layout={layout} focus={focus} unlocked={seen} found={found} sought={sought} onOpen={open} onGo={setFocus} insideOf={insideOf} outsideOf={outsideOf} tag={tag} onTag={setTag} onSpecies={openAny} />
+            <Explorer view={whole} layout={layout} focus={focus} unlocked={seen} found={found} sought={sought} onOpen={open} onGo={setFocus} insideOf={insideOf} outsideOf={outsideOf} tag={tag} onTag={setTag} />
           </section>
           <div ref={side} className="side">
             <nav aria-label={t.game.beside}>
