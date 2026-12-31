@@ -1,3 +1,4 @@
+import { ROOT, type AreaView, type Country } from "../data/country";
 import type { Get } from "./places";
 
 const API = "https://api.inaturalist.org/v2/observations";
@@ -22,6 +23,10 @@ export interface Goal {
   taxa: readonly number[];
   /** The species on the picture. */
   picture: number;
+  /** Where to find the species in the data of the game, if that does not have one of `taxa`: it knows no tribes and no complexes. */
+  listed?: readonly number[];
+  /** Species in there that do not count after all. */
+  except?: readonly number[];
 }
 
 /** A challenge that counts only finds from one place, whatever their date. */
@@ -32,6 +37,8 @@ export interface Challenge {
   parts: readonly { id: PartId; goals: readonly Goal[] }[];
   /** The corners of the place, in order. */
   border: readonly Spot[];
+  /** The regions that the place lies in. What is recorded most in them stands first in the lists of species. */
+  regions: readonly string[];
   /** Names that lead here without asking iNaturalist, which does not know most villages. In lower case. */
   names: readonly string[];
 }
@@ -53,13 +60,14 @@ const VIENNA_FOREST: Challenge = {
     { id: "onTrees", goals: [
       { id: "mistletoe", taxa: [57512, 59813], picture: 57512 },
       // The complex around the common ivy, which is what many finds are identified to.
-      { id: "ivy", taxa: [1719371, 55882], picture: 55882 },
+      { id: "ivy", taxa: [1719371, 55882], picture: 55882, listed: [55882, 1413571] },
       { id: "sunburst", taxa: [55576], picture: 55576 },
-      { id: "gall", taxa: [205775], picture: 489618 },
+      // The tribe of the oak gall wasps. One of them lives on chestnuts, and two others of the family on brambles and ground ivy.
+      { id: "gall", taxa: [205775], picture: 489618, listed: [55594], except: [357839, 471095, 61941] },
     ] },
     { id: "deadWood", goals: [
       { id: "bracket", taxa: [47380, 57519], picture: 127510 },
-      { id: "woodFungus", taxa: [54573, 1138427, 55267], picture: 54573 },
+      { id: "woodFungus", taxa: [54573, 1138427, 55267], picture: 54573, listed: [54573, 50813, 55267] },
     ] },
     { id: "birds", goals: [
       { id: "woodpecker", taxa: [17599], picture: 17871 },
@@ -74,6 +82,7 @@ const VIENNA_FOREST: Challenge = {
     [48.075, 16.316], [48.06, 16.317], [48.009, 16.265], [48.0, 16.223], [47.959, 16.217], [47.937, 16.226], [47.922, 16.208], [47.933, 16.109],
     [47.972, 16.059], [47.974, 16.03], [48.005, 16.0], [48.027, 15.791],
   ],
+  regions: ["AT-9", "AT-3"],
   names: [
     "vienna forest", "vienna woods", "wienerwald", "vienna", "wien", "klosterneuburg", "kahlenberg", "leopoldsberg", "hermannskogel", "purkersdorf",
     "gablitz", "mauerbach", "pressbaum", "tullnerbach", "wolfsgraben", "breitenfurt", "kaltenleutgeben", "perchtoldsdorf", "mödling", "moedling",
@@ -125,25 +134,59 @@ export interface LocalFind {
   /** Latitude and longitude with a comma between them. */
   location: string | null;
   taxon: { id: number; ancestor_ids: number[] } | null;
+  /** "research" once the community has confirmed it. */
+  quality_grade: string;
 }
 
-/** The latest find for each goal that is met. */
-export function metBy(challenge: Challenge, finds: readonly LocalFind[]): Map<GoalId, LocalFind> {
+/** The two levels of a goal: a find is on iNaturalist, and the community has confirmed it. */
+export const isConfirmed = ({ quality_grade }: LocalFind) => quality_grade === "research";
+
+/** Whether a find says more than another one: a confirmed one does, and else the later one. */
+const isBetter = (find: LocalFind, than: LocalFind | undefined) =>
+  !than || (isConfirmed(find) === isConfirmed(than) ? find.id > than.id : isConfirmed(find));
+
+export interface Progress {
+  /** The best find for each goal that has one. */
+  met: ReadonlyMap<GoalId, LocalFind>;
+  /** The best find for each taxon with one, by iNaturalist's id. A subspecies also stands for its species. */
+  byTaxon: ReadonlyMap<number, LocalFind>;
+  confirmed: number;
+  waiting: number;
+}
+
+export function progressOf(challenge: Challenge, finds: readonly LocalFind[]): Progress {
   const met = new Map<GoalId, LocalFind>();
+  const byTaxon = new Map<number, LocalFind>();
   for (const find of finds) {
     const [lat, lon] = (find.location ?? "").split(",").map(Number);
     if (!find.taxon || lat === undefined || lon === undefined || !isInside([lat, lon], challenge.border)) continue;
     const branch = new Set([...find.taxon.ancestor_ids, find.taxon.id]);
-    for (const { id, taxa } of goalsOf(challenge)) {
-      if ((met.get(id)?.id ?? 0) < find.id && taxa.some((taxon) => branch.has(taxon))) met.set(id, find);
+    for (const { id, taxa, except } of goalsOf(challenge)) {
+      if (!taxa.some((taxon) => branch.has(taxon)) || except?.some((taxon) => branch.has(taxon))) continue;
+      if (isBetter(find, met.get(id))) met.set(id, find);
+      for (const taxon of branch) if (isBetter(find, byTaxon.get(taxon))) byTaxon.set(taxon, find);
     }
   }
-  return met;
+  const confirmed = [...met.values()].filter(isConfirmed).length;
+  return { met, byTaxon, confirmed, waiting: met.size - confirmed };
+}
+
+/** The species on the map that count for a goal, those recorded most around the challenge first. `views` are those of its regions. */
+export function speciesOf(country: Country, { taxa, listed = taxa, except = [] }: Goal, views: readonly AreaView[]): number[] {
+  const { id, parent } = country.file.taxa;
+  const isIn = (taxon: number) => {
+    for (let at = taxon; at !== ROOT; at = parent[at]!) if (listed.includes(id[at]!)) return true;
+    return false;
+  };
+  const records = (taxon: number) => views.reduce((sum, view) => sum + view.records[taxon]!, 0);
+  const all: number[] = [];
+  for (let taxon = country.firstSpecies; taxon < country.size; taxon++) if (!except.includes(id[taxon]!) && isIn(taxon)) all.push(taxon);
+  return all.sort((a, b) => records(b) - records(a));
 }
 
 /**
- * Asks iNaturalist for a player's finds that count. Unlike on the map, those that nobody has confirmed yet do too, because
- * a challenge can be done in a day and a confirmation takes longer. They need a date, a place and a photo or sound, and to be wild.
+ * Asks iNaturalist for a player's finds that count, confirmed or not. Those that are not yet reach the first level of a goal.
+ * They need a date, a place and a photo or sound, and to be wild.
  */
 export async function readLocalFinds(challenge: Challenge, login: string, get: Get): Promise<LocalFind[]> {
   const lats = challenge.border.map(([lat]) => lat);
@@ -153,7 +196,7 @@ export async function readLocalFinds(challenge: Challenge, login: string, get: G
     const query = new URLSearchParams({
       user_id: login, quality_grade: "research,needs_id", taxon_id: goalsOf(challenge).flatMap(({ taxa }) => taxa).join(","),
       swlat: String(Math.min(...lats)), nelat: String(Math.max(...lats)), swlng: String(Math.min(...lons)), nelng: String(Math.max(...lons)),
-      order_by: "id", order: "desc", per_page: String(PER_PAGE), fields: "(id:!t,location:!t,taxon:(id:!t,ancestor_ids:!t))",
+      order_by: "id", order: "desc", per_page: String(PER_PAGE), fields: "(id:!t,location:!t,quality_grade:!t,taxon:(id:!t,ancestor_ids:!t))",
       ...(finds.length > 0 && { id_below: String(finds.at(-1)!.id) }),
     });
     const response = await get(`${API}?${query}`);

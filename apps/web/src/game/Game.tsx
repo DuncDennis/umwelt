@@ -29,6 +29,7 @@ import { InstallSheet } from "./InstallSheet";
 import { Legal } from "./Legal";
 import { LifeCard } from "./LifeCard";
 import { LockedCard } from "./LockedCard";
+import { PhotoSheet } from "./PhotoSheet";
 import { Reveal } from "./Reveal";
 import { SpeciesCard } from "./SpeciesCard";
 import { loadAccounts, sameLogin, type Account } from "./accounts";
@@ -63,6 +64,8 @@ type Panel =
   /** How to put the app on the home screen. */
   | { kind: "install" }
   | { kind: "legal" }
+  /** The large photo of a species, whether it was found or not. */
+  | { kind: "photo"; species: number }
   /** `from` is the page of new finds that led to the card. */
   | { kind: "species"; species: number; from?: RevealPanel | undefined }
   | { kind: "locked"; taxon: number; from?: RevealPanel | undefined }
@@ -274,7 +277,7 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
               })}
             </nav>
             {tab === "tags" && <TagsPage game={game} focus={listed} onTag={openTag} />}
-            {tab === "challenges" && <ChallengesPage game={game} onAccounts={() => setPanel({ kind: "accounts" })} />}
+            {tab === "challenges" && <ChallengesPage game={game} onAccounts={() => setPanel({ kind: "accounts" })} onPhoto={(species) => setPanel({ kind: "photo", species })} />}
             {(tab === "world" || tab === "finds") && <FindList key={`${listed} ${listedTag}`} game={game} view={whole} focus={listed} tag={listedTag} onTag={setTag} order={order} onOrder={setOrder} onOpen={open} />}
             {/* It stays while hidden, so that a look at the map does not lose what was picked. */}
             {practising && <AddFinds game={game} hidden={tab !== "add"} />}
@@ -301,6 +304,7 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
           }}
         />
       )}
+      {panel?.kind === "photo" && <PhotoSheet species={panel.species} onClose={close} />}
       {panel?.kind === "legal" && <Legal onClose={close} />}
       {finds && (
         <Reveal

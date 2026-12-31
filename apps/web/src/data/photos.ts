@@ -25,8 +25,8 @@ export function mayAdapt({ licence }: Credit): boolean {
   return licence !== null && !licence.includes("ND");
 }
 
-/** A square with 75 pixels to each side, or the whole photo with up to 240 or 500. */
-export type PhotoSize = "square" | "small" | "medium";
+/** A square with 75 pixels to each side, or the whole photo with up to 240, 500 or 1024. */
+export type PhotoSize = "square" | "small" | "medium" | "large";
 
 /** The address of the same photo in another size. */
 export function sizedUrl(square: string, size: PhotoSize): string {

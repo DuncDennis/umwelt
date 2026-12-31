@@ -9,20 +9,35 @@
 .challenge { margin-top: 10px; padding: 18px 16px; border-radius: 12px; background: var(--paper); }
 .game .challenge .quiet { background: var(--ground); }
 .challenge h3 { font-size: 23px; }
-.challenge > :is(p, .gauge) { margin-top: 8px; }
+.challenge > :is(p, .gauge, .levels-key) { margin-top: 8px; }
 .challenge .score { font-size: 18px; }
-.challenge .gauge { display: block; width: 100%; height: 10px; }
+.challenge .gauge { position: relative; display: block; width: 100%; height: 10px; }
+.challenge .gauge i { position: absolute; inset: 0 auto 0 0; background: #2f7d32; }
+.challenge .gauge .waiting { background: #e3b23c; }
 .challenge .ways { font-size: 15px; }
 .challenge h4 { margin: 20px 0 0; padding-top: 10px; border-top: 2px solid var(--ink); font-size: 18px; }
-.challenge section li { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 76px; padding: 6px 0; line-height: 1.3; }
-.challenge section li + li { border-top: 1px solid var(--faint); }
-.challenge .picture { position: relative; }
+.challenge section > ul > li { padding: 6px 0; line-height: 1.3; }
+.challenge section > ul > li + li { border-top: 1px solid var(--faint); }
+.goal { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 76px; }
+.goal button { display: block; width: 100%; }
+.challenge .picture { position: relative; display: block; }
 .challenge .picture small { font-size: 11px; line-height: 1.1; text-align: center; }
-.challenge li p { font-size: 15px; color: var(--soft); }
-.challenge li a { display: flex; align-items: center; min-height: 44px; margin: -8px 0; font-size: 15px; }
-.tick { position: absolute; right: 0; bottom: 0; width: 24px; }
-.tick circle { fill: #2f7d32; }
-.tick path { fill: none; stroke: #fff; stroke-width: 2.8; }
+.goal p { font-size: 15px; color: var(--soft); }
+.goal a { display: flex; align-items: center; min-height: 44px; margin: -6px 0; font-size: 15px; }
+.level-sign { width: 24px; }
+.picture .level-sign { position: absolute; right: 0; bottom: 0; }
+.level-sign circle { fill: #2f7d32; }
+.level-sign path { fill: none; stroke: #fff; stroke-width: 2.8; }
+.level-sign.waiting circle { fill: #e3b23c; }
+.level-sign.waiting path { stroke: #1b1420; stroke-linecap: round; }
+.levels-key { display: grid; gap: 6px; font-size: 15px; line-height: 1.3; }
+.levels-key li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; }
+.unfold { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding-left: 84px; font-size: 15px; font-weight: 600; }
+.unfold svg { width: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; transition: rotate 200ms; }
+.unfold[aria-expanded="true"] svg { rotate: 180deg; }
+.challenge .tiles { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); margin: 6px 0 12px; }
+.challenge .tiles button { align-content: start; hyphens: auto; }
+.challenge .tiles + .quiet { width: 100%; margin-bottom: 10px; }
 .tips { display: grid; gap: 8px; margin-top: 8px; font-size: 15px; }
 
 @media (max-width: 899px) {
