@@ -23,7 +23,7 @@ The state of a game is a function of the player's public iNaturalist records and
 
 - **The whole history counts,** however old a record is.
 - **On the device** are only the language, the choice of light or dark and the saved accounts, each with its username, the address of the profile picture and a copy of the records. The copies make later visits fast and can be deleted without loss.
-- **The game never uses the location of the player,** and does not guess it. Only the places of the observations count: rarity uses the region in which each find was made. If iNaturalist tells only the country, the find has no rarity for a region.
+- **The world never depends on the location of the player.** Only the page of local challenges asks for it, see below. Everywhere else only the places of the observations count: rarity uses the region in which each find was made. If iNaturalist tells only the country, the find has no rarity for a region.
 - **Progress can shrink** when a record is deleted or gets another name. It then matches iNaturalist again.
 - **Anyone can open anyone's world,** because the records are public.
 
@@ -127,6 +127,16 @@ npm run world -w @umwelt/web
 - **The page of tags** shows how far the player got with each in the open group, with the same rank bar and name above it as the finds. A tag opens its explanation, the finds, and the species still to find, all for that group. Where the tags come from is on the info page.
 - **What is not known has no tag.** The card says "not known yet", and the species stays dark on the map. Where a tag is typical for a group, or worked out from records, the card says so. See the [pipeline](../pipeline/README.md#tags).
 - A missing badge never means that a species is safe to eat or to touch. The page of the badge says so.
+
+## Local challenges
+
+- **A challenge belongs to a place, not to a date.** Finds from any day count if they were made there. The first one is in the Vienna Forest: 8 of 12 goals, chosen so that they can be met on one day in winter.
+- **The page of challenges** asks for a place: the location of the device after a press on the button, or a typed name. It then lists the challenges within 50 kilometres. If the location was allowed before, it is used at once.
+- **The location stays on the device.** It is rounded to about a kilometre and compared with the borders of the challenges there. Typed names go to the place search of iNaturalist, unless a challenge lists them itself, because that search does not know most villages.
+- **A goal is a species or a whole group,** such as any oak. A find counts as soon as it is on iNaturalist, unlike on the map. A challenge can be done in a day, and a confirmation takes longer. The progress is read from iNaturalist whenever the page opens and is not stored.
+- **Every goal shows a photo and a hint,** also before it is found, so that the player knows what to look for.
+
+`apps/web/src/challenges/challenges.ts` holds the challenges with their borders and taxa, and the texts are under `challenges` in `apps/web/src/text`.
 
 ## Rarity
 
