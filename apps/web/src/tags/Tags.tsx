@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ComponentProps } from "react";
 import { ROOT, commonName, shortName, tierOf } from "../data/country";
 import { Sheet, closeSheet } from "../game/Sheet";
 import type { Game } from "../game/useGame";
@@ -36,22 +36,27 @@ export function ClearTag({ label, onClear }: { label: string; onClear: () => voi
   );
 }
 
-/** The tags of a species as buttons with their names. */
-function TagRow({ species, onTag }: { species: number; onTag: (tag: Tag) => void }) {
+/** The tags of a species as buttons with their names. Those in `fresh` are marked as new. */
+function TagRow({ species, fresh = [], onTag }: { species: number; fresh?: readonly Tag[] | undefined; onTag: (tag: Tag) => void }) {
   const { tags, t } = useApp();
   const own = tags.of(species);
   /** What is not known is said, so that a gap does not look like a mistake. */
   const gap = (layer: "role" | "habitat") => tags.basis(species, layer) === null && <li className="gap">{t.tags.unknown[layer]}</li>;
   const row = (layer: Layer) => own.filter((tag) => layerOf(tag) === layer).map((tag) => (
     <li key={tag}>
-      <button type="button" onClick={() => onTag(tag)}><TagIcon tag={tag} /><span>{t.tags.names[tag]}</span></button>
+      <button type="button" onClick={() => onTag(tag)}><TagIcon tag={tag} /><span>{t.tags.names[tag]}</span>{fresh.includes(tag) && <b className="new">{t.reveal.new}</b>}</button>
     </li>
   ));
   return <ul className="tag-row">{row("role")}{gap("role")}{row("habitat")}{gap("habitat")}{row("badge")}</ul>;
 }
 
-/** What the card of a species says about its tags, and what they rest on if not on data for the species itself. */
-export function SpeciesTags({ species, onTag }: { species: number; onTag: (tag: Tag) => void }) {
+/** The tags on the card of a species. */
+export function SpeciesTags(props: ComponentProps<typeof TagRow>) {
+  return <section className="species-tags"><TagRow {...props} /></section>;
+}
+
+/** What the tags of a species rest on, if not on data for the species itself. */
+export function TagNotes({ species }: { species: number }) {
   const { country, tags, language, t } = useApp();
   const typical = (what: string, group: number) =>
     t.tags.typical(what, country.file.taxa.rank[group]!, shortName(commonName(country, group, language), language));
@@ -68,12 +73,7 @@ export function SpeciesTags({ species, onTag }: { species: number; onTag: (tag: 
       return group === null ? [] : [typical(t.tags.names[tag], group)];
     }),
   ];
-  return (
-    <section className="species-tags">
-      <TagRow species={species} onTag={onTag} />
-      {notes.length > 0 && <p>{notes.join(" ")}</p>}
-    </section>
-  );
+  return notes.length > 0 && <p className="tag-notes">{notes.join(" ")}</p>;
 }
 
 /** What the card of a species that was not found yet gives away. */

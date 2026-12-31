@@ -2,10 +2,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { unlock } from "@umwelt/game-core";
 import { viewsOf, type Country } from "../data/country";
 import { turn } from "../data/pace";
+import type { Tags } from "../tags/tags";
 import { ONLINE } from "../host";
 import { checked, dropAccount, fromOldRecords, sameLogin, storeAccount, type Account, type OldRecords } from "./accounts";
 import { countsOf, everyFind, newsOf, pathOf, type NewFind, type SavedFind } from "./finds";
 import { UnknownPlayer, newFinds, readRecords } from "./inaturalist";
+
+/** A pretend find. A real one has an observation id, and its account remembers which of those the player has not looked at. */
+interface PracticeFind extends SavedFind {
+  unseen?: true;
+}
 
 /** What the player chose on this device. What is unlocked is not in here, because it follows from the finds. */
 interface Save {
@@ -13,7 +19,7 @@ interface Save {
   /** The username of the open account, or empty in the practice world. */
   login: string;
   /** Pretend finds for trying the game without a username. */
-  practice: SavedFind[];
+  practice: PracticeFind[];
   /** The day on which every species was unlocked in the practice world. Missing while only the pretend finds count. */
   everything?: string;
 }
@@ -45,7 +51,7 @@ function load(key: string): unknown {
 
 /** Version 1 kept a start date and mixed practice with real finds. Only the choices are worth keeping. */
 function readSave(country: Country): Save {
-  const saved = load(SAVE_KEY) as { version?: number; login?: string; practice?: SavedFind[]; everything?: string } | null;
+  const saved = load(SAVE_KEY) as { version?: number; login?: string; practice?: PracticeFind[]; everything?: string } | null;
   if (![1, 2, 3].includes(saved?.version ?? 0)) return { version: 3, login: "", practice: [] };
   const { login = "", practice = [], everything } = saved!;
   return { version: 3, login, practice: practice.filter(({ taxon }) => country.positionOf.has(taxon)), ...(everything && { everything }) };
@@ -60,11 +66,12 @@ function firstAccounts(country: Country, stored: readonly Account[], login: stri
   return [...accounts, known ? fromOldRecords(country, old) : { login, icon: null, records: null }];
 }
 
-export function useGame(country: Country, stored: readonly Account[]) {
+export function useGame(country: Country, tags: Tags, stored: readonly Account[]) {
   const [save, setSave] = useState(() => readSave(country));
   const [accounts, setAccounts] = useState(() => firstAccounts(country, stored, save.login));
   const [sync, setSync] = useState<Sync>({ state: "idle" });
-  const [celebrations, setCelebrations] = useState<NewFind[]>([]);
+  /** Whether new finds came in whose page has not been shown yet. */
+  const [arrived, setArrived] = useState(false);
   const { login, practice, everything } = save;
   const account = accounts.find((one) => one.login === login) ?? null;
 
@@ -89,12 +96,6 @@ export function useGame(country: Country, stored: readonly Account[]) {
 
   const pathsOf = useCallback(
     (finds: readonly SavedFind[]) => finds.map(({ taxon }) => pathOf(country, country.positionOf.get(taxon)!)),
-    [country],
-  );
-
-  /** Shows new finds on top of the ones before them. Those from iNaturalist and those from practice both come through here. */
-  const celebrate = useCallback(
-    (before: readonly SavedFind[], fresh: readonly SavedFind[]) => setCelebrations(newsOf(country, before, fresh)),
     [country],
   );
 
@@ -133,10 +134,11 @@ export function useGame(country: Country, stored: readonly Account[]) {
       const fresh = old?.records ? newFinds(old.records.finds, records.finds) : [];
       const isOpen = !old || old.login === opened.current;
       const next: Account = { login: player.login, icon: player.icon_url, records, syncedAt: Date.now() };
-      if (!isOpen) {
-        const unseen = latest.current.find((one) => one.login === old.login)?.unseen ?? [];
-        next.unseen = [...new Set([...unseen, ...fresh.map(({ observation }) => observation!)])];
-      }
+      // The player may have looked at some during the visit.
+      const now = old && latest.current.find((one) => one.login === old.login);
+      const unseen = new Set([...(now?.unseen ?? []), ...fresh.map(({ observation }) => observation!)]);
+      if (unseen.size > 0) next.unseen = records.finds.flatMap(({ observation }) => (unseen.has(observation!) ? observation! : []));
+      if (!isOpen && (now?.arrived || fresh.length > 0)) next.arrived = true;
       visited.current.set(next.login, Date.now());
       // Most visits bring nothing new. The same list then saves working out the whole game again.
       if (old?.records && JSON.stringify(old.records.finds) === JSON.stringify(records.finds)) records.finds = old.records.finds;
@@ -145,13 +147,13 @@ export function useGame(country: Country, stored: readonly Account[]) {
       setSync({ state: "idle" });
       if (old && old.login !== next.login) void dropAccount(old.login);
       void storeAccount(next);
-      if (isOpen && fresh.length > 0) celebrate(records.finds.filter((find) => !fresh.includes(find)), fresh);
+      if (isOpen && fresh.length > 0) setArrived(true);
     } catch (error) {
       if (abort.signal.aborted) return;
       visit.current = null;
       setSync({ state: error instanceof UnknownPlayer ? "unknown" : "failed", login: asked });
     }
-  }, [country, celebrate]);
+  }, [country]);
 
   const isDue = useCallback((login: string) => Date.now() - (visited.current.get(login) ?? -Infinity) > REFRESH_MS, []);
   // Opening the app or an account, or coming back to it, looks for new finds.
@@ -177,19 +179,14 @@ export function useGame(country: Country, stored: readonly Account[]) {
     // A visit to an account on the device goes on. One that would add an account ends, because it would open that one instead.
     const visiting = visit.current?.login;
     if (visiting === undefined || !latest.current.some((one) => sameLogin(one.login, visiting))) stop();
-    // What was not shown yet belongs to the world that closes.
-    setCelebrations([]);
     setSave((save) => ({ ...save, login }));
     const account = latest.current.find((one) => one.login === login);
-    if (!account?.records || !account.unseen?.length) return;
-    const unseen = new Set(account.unseen);
-    const isNew = ({ observation }: SavedFind) => unseen.has(observation!);
-    const { finds } = account.records;
-    celebrate(finds.filter((find) => !isNew(find)), finds.filter(isNew));
-    const shown: Account = { ...account, unseen: [] };
+    setArrived(account?.arrived ?? false);
+    if (!account?.arrived) return;
+    const { arrived: _, ...shown } = account;
     setAccounts((accounts) => accounts.map((one) => (one.login === login ? shown : one)));
     void storeAccount(shown);
-  }, [stop, celebrate]);
+  }, [stop]);
 
   /** Deletes all that the device holds about a player. */
   const remove = useCallback((gone: string) => {
@@ -209,16 +206,40 @@ export function useGame(country: Country, stored: readonly Account[]) {
     return [...practice, ...everyFind(country, everything).filter(({ taxon }) => !picked.has(taxon))];
   }, [country, practice, everything]);
   const practise = useCallback((fresh: SavedFind[]) => {
-    celebrate(pretended, fresh);
-    setSave((save) => ({ ...save, practice: [...save.practice, ...fresh] }));
-  }, [pretended, celebrate]);
+    setSave((save) => ({ ...save, practice: [...save.practice, ...fresh.map((find) => ({ ...find, unseen: true as const }))] }));
+    setArrived(true);
+  }, []);
   /** Unlocks every species in the practice world, or leaves only the finds that were picked. There is no celebration, because it would list them all. */
   const unlockAll = useCallback((all: boolean) => setSave(({ everything: _, ...save }) => (all ? { ...save, everything: today() } : save)), []);
   const forgetPractice = useCallback(() => setSave(({ login }) => ({ version: 3, login, practice: [] })), []);
 
-  const celebrated = useCallback(() => setCelebrations([]), []);
+  const finds: readonly PracticeFind[] = login ? account?.records?.finds ?? NONE : pretended;
+  const waitingFor = account?.unseen;
+  /** The new finds at which the player has not looked yet, and what they brought. Those from iNaturalist and those from practice both come through here. */
+  const news = useMemo(() => {
+    const ids = new Set(waitingFor);
+    const isNew = ({ observation, unseen }: PracticeFind) => unseen ?? (observation !== undefined && ids.has(observation));
+    const fresh = finds.filter(isNew);
+    return fresh.length === 0 ? NOTHING_NEW : newsOf(country, tags, finds.filter((find) => !isNew(find)), fresh);
+  }, [country, tags, finds, waitingFor]);
+  const announced = useCallback(() => setArrived(false), []);
+  /** The player has looked at these new finds. */
+  const see = useCallback((shown: readonly SavedFind[]) => {
+    if (!login) {
+      const taxa = new Set(shown.map(({ taxon }) => taxon));
+      const isSeen = ({ unseen, taxon }: PracticeFind) => unseen && taxa.has(taxon);
+      return setSave((save) => (save.practice.some(isSeen)
+        ? { ...save, practice: save.practice.map((find) => (isSeen(find) ? (({ unseen: _, ...seen }) => seen)(find) : find)) }
+        : save));
+    }
+    const ids = new Set(shown.map(({ observation }) => observation));
+    const account = latest.current.find((one) => one.login === login);
+    if (!account?.unseen?.some((id) => ids.has(id))) return;
+    const next: Account = { ...account, unseen: account.unseen.filter((id) => !ids.has(id)) };
+    setAccounts((accounts) => accounts.map((one) => (one.login === login ? next : one)));
+    void storeAccount(next);
+  }, [login]);
 
-  const finds = login ? account?.records?.finds ?? NONE : pretended;
   const world = useMemo(() => unlock(pathsOf(finds)), [pathsOf, finds]);
 
   const unlocked = useMemo(
@@ -228,12 +249,13 @@ export function useGame(country: Country, stored: readonly Account[]) {
   const found = useMemo(() => countsOf(country, [...world.species].map((id) => country.positionOf.get(id)!)), [country, world]);
 
   return {
-    login, account, accounts, practice, allUnlocked: everything !== undefined, finds, sync, celebrations,
-    read, open, remove, practise, unlockAll, forgetPractice, celebrated,
+    login, account, accounts, practice, allUnlocked: everything !== undefined, finds, sync, news, arrived: arrived && news.length > 0,
+    read, open, remove, practise, unlockAll, forgetPractice, announced, see,
     viewOf, species: world.species, unlocked, found,
   };
 }
 
 const NONE: SavedFind[] = [];
+const NOTHING_NEW: NewFind[] = [];
 
 export type Game = ReturnType<typeof useGame>;

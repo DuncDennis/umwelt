@@ -1,4 +1,5 @@
 import { RANKS, TIERS, isTypical, unlock, type Path, type Tier } from "@umwelt/game-core";
+import type { Tag, Tags } from "../tags/tags";
 import { ROOT, countryOf, isSpecies, isState, lineage, oneIn, presentChildren, recordsByRegion, settle, tierOf, typicalOneIn, type Area, type AreaView, type Country } from "../data/country";
 
 /** A photo of an observation. Its author is the player. */
@@ -50,17 +51,25 @@ export interface NewFind {
   finds: SavedFind[];
   /** Taxon ids that it unlocked, from the kingdom down. Empty when the species was known. */
   opened: number[];
+  /** Tags of which it is the first find. */
+  tags: Tag[];
 }
 
 /** What new finds unlock on top of the ones before them. The species that unlock most come first, and known ones last. */
-export function newsOf(country: Country, before: readonly SavedFind[], fresh: readonly SavedFind[]): NewFind[] {
+export function newsOf(country: Country, tags: Tags, before: readonly SavedFind[], fresh: readonly SavedFind[]): NewFind[] {
   const findsOf = new Map<number, SavedFind[]>();
   for (const find of fresh) findsOf.set(find.taxon, [...(findsOf.get(find.taxon) ?? []), find]);
   const species = [...findsOf].map(([id, finds]) => ({ taxon: country.positionOf.get(id)!, finds }));
   const known = [...new Set(before.map(({ taxon }) => taxon))].map((id) => country.positionOf.get(id)!);
   const { opened } = unlock([...known, ...species.map(({ taxon }) => taxon)].map((taxon) => pathOf(country, taxon)));
+  const tagged = new Set(known.flatMap(tags.of));
+  const firstWith = (taxon: number) => {
+    const first = tags.of(taxon).filter((tag) => !tagged.has(tag));
+    for (const tag of first) tagged.add(tag);
+    return first;
+  };
   return species
-    .map((one, i) => ({ ...one, opened: opened[known.length + i]! }))
+    .map((one, i) => ({ ...one, opened: opened[known.length + i]!, tags: firstWith(one.taxon) }))
     .sort((a, b) => b.opened.length - a.opened.length);
 }
 

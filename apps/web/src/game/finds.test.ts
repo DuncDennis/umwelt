@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 import { KINGDOMS, ROOT, indexCountry, speciesPerTier, tierOf, typicalOneIn, viewsOf } from "../data/country";
 import { branchesOf, countsOf, everyFind, findsOf, isTypicalIn, markOf, newsOf, pathOf, placesOf, raritiesOf, sitesOf, somewhere, timesOf } from "./finds";
 import raw from "../../public/data/CE.json?raw";
+import tagged from "../../public/data/CE-tags.json?raw";
+import { indexTags, type TagFile } from "../tags/tags";
 
 const country = indexCountry(JSON.parse(raw), KINGDOMS);
 const viewOf = viewsOf(country);
+const tags = indexTags(country, JSON.parse(tagged) as TagFile);
 const { taxa } = country.file;
 const named = (name: string) => taxa.name.indexOf(name);
 
@@ -38,7 +41,7 @@ describe("new finds", () => {
   const names = (ids: number[]) => ids.map((id) => taxa.name[country.positionOf.get(id)!]);
 
   it("tell for each species what it unlocks, the most first", () => {
-    const news = newsOf(country, [find("Turdus merula", 1)], [
+    const news = newsOf(country, tags, [find("Turdus merula", 1)], [
       find("Turdus merula", 2), find("Turdus philomelos", 3), find("Quercus robur", 4), find("Turdus philomelos", 5),
     ]);
     expect(news.map(({ taxon }) => taxa.name[taxon])).toEqual(["Quercus robur", "Turdus philomelos", "Turdus merula"]);
@@ -49,10 +52,20 @@ describe("new finds", () => {
   });
 
   it("unlock a shared group only once", () => {
-    const news = newsOf(country, [], [find("Parus major", 1), find("Cyanistes caeruleus", 2)]);
+    const news = newsOf(country, tags, [], [find("Parus major", 1), find("Cyanistes caeruleus", 2)]);
     expect(names(news[0]!.opened)).toContain("Paridae");
     expect(names(news[1]!.opened)).toEqual(["Cyanistes", "Cyanistes caeruleus"]);
-    expect(newsOf(country, [], [])).toEqual([]);
+    expect(newsOf(country, tags, [], [])).toEqual([]);
+  });
+
+  it("tell which tags a species is the first find of", () => {
+    const first = newsOf(country, tags, [find("Turdus merula", 1)], [find("Vipera berus", 2), find("Vipera berus", 3)]);
+    expect(first[0]!.tags).toContain("venomous");
+    for (const tag of tags.of(named("Turdus merula"))) expect(first[0]!.tags).not.toContain(tag);
+    expect(newsOf(country, tags, [find("Vipera berus", 1)], [find("Vipera berus", 2)])[0]!.tags).toEqual([]);
+    // Of two species that arrive together, the first one unlocks what they share.
+    const both = newsOf(country, tags, [], [find("Parus major", 1), find("Cyanistes caeruleus", 2)]);
+    expect(both.flatMap(({ tags }) => tags)).toHaveLength(new Set(both.flatMap(({ tags }) => tags)).size);
   });
 });
 

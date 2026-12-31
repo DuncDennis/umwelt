@@ -29,6 +29,7 @@ import { InstallSheet } from "./InstallSheet";
 import { Legal } from "./Legal";
 import { LifeCard } from "./LifeCard";
 import { LockedCard } from "./LockedCard";
+import { NewsCount } from "./News";
 import { PhotoSheet } from "./PhotoSheet";
 import { Reveal } from "./Reveal";
 import { SpeciesCard } from "./SpeciesCard";
@@ -80,7 +81,8 @@ interface RevealPanel {
   news: NewFind[];
 }
 
-const fromOf = (panel: Panel | null) => (panel && "from" in panel ? panel.from : undefined);
+/** The page of new finds, if it is open or a card was opened from there. */
+const fromOf = (panel: Panel | null) => (panel?.kind === "reveal" ? panel : panel && "from" in panel ? panel.from : undefined);
 
 function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loaded & {
   /** The accounts on the device. */
@@ -90,8 +92,8 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
 }) {
   const t = TEXTS[language];
   const dark = useDark();
-  const game = useGame(country, stored);
-  const { viewOf, accounts, species, unlocked, found, celebrations, celebrated } = game;
+  const game = useGame(country, tags, stored);
+  const { viewOf, accounts, species, unlocked, found, news, arrived, announced } = game;
   const [asked, setTab] = useState<Tab>(tabNow);
   const practising = !game.login;
   const everySpecies = practising && game.allUnlocked;
@@ -108,18 +110,20 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
   const [panel, setPanel] = useState<Panel | null>(() => (ONLINE && wantsSteps() ? { kind: "install" } : welcome()));
   // The world keeps the old light until the celebration is over, and then spreads the new one.
   const [seen, setSeen] = useState(unlocked);
-  const revealing = panel?.kind === "reveal" || fromOf(panel) !== undefined || celebrations.length > 0;
+  const finds = fromOf(panel);
+  const revealing = finds !== undefined || arrived;
   useEffect(() => {
     if (!revealing) setSeen(unlocked);
   }, [revealing, unlocked]);
 
   // A visit to iNaturalist may end while the player reads a card. The celebration waits until that is closed.
   useEffect(() => {
-    if (celebrations.length === 0 || (panel && panel.kind !== "accounts")) return;
-    setFocus(ROOT);
-    setPanel({ kind: "reveal", news: celebrations });
-    celebrated();
-  }, [celebrations, panel, celebrated]);
+    if (!arrived || (panel && panel.kind !== "accounts")) return;
+    setPanel({ kind: "reveal", news });
+    announced();
+  }, [arrived, news, panel, announced]);
+  /** Opens the new finds again that the player has not looked at. */
+  const openNews = useCallback(() => setPanel({ kind: "reveal", news }), [news]);
 
   useEffect(() => void prepareMist(), []);
 
@@ -159,21 +163,9 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
   const toWorld = () => {
     if (tab !== "world" && !isWide()) location.hash = "#world";
   };
-  /** The end of the celebration. The new light spreads on the map. */
-  const endReveal = () => {
-    setPanel(null);
-    toWorld();
-  };
-  /** The new finds stay open below a card that was opened from them. */
-  const finds = panel?.kind === "reveal" ? panel : fromOf(panel);
-  const returns = finds && finds.news.length > 1;
-  /** Closes a card. With several new finds, one that was opened from there leads back to them. */
-  const leaveCard = () => {
-    const from = fromOf(panel);
-    if (!from) close();
-    else if (returns) setPanel(from);
-    else endReveal();
-  };
+  /** The new finds stay open below a card that was opened from them, and closing it leads back to them. */
+  const returns = finds !== undefined;
+  const leaveCard = () => setPanel(finds ?? null);
   /** What a card asked to light up on the map. It is a new object each time, so that asking again lights it up again. */
   const [sought, setSought] = useState<{ taxon: number } | null>(null);
   /** Leads from a card to the map. A group fills it. One hexagon cannot, so a species lights up in the closest group with others. */
@@ -182,7 +174,7 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
     setFocus(alone ? outOf(country, whole, taxon) ?? ROOT : settle(country, whole, taxon, (inner) => unlocked.has(inner)));
     setSought(alone ? { taxon } : null);
     // The card closes to show the map, and not the new finds that led to it.
-    setPanel((panel) => (fromOf(panel) ? { ...panel!, from: undefined } as Panel : panel));
+    setPanel((panel) => (panel && "from" in panel ? { ...panel, from: undefined } : panel));
     toWorld();
     // The finds can be scrolled far down, and the map is at the top.
     scrollTo(0, 0);
@@ -273,12 +265,12 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
               {(["finds", "tags", "challenges", "add"] as const).filter((name) => name !== "add" || practising).map((name) => {
                 // Beside the map, the finds show until something else is asked for.
                 const current = name === (tab === "world" ? "finds" : tab);
-                return <a key={name} href={`#${name}`} aria-current={current ? "page" : undefined} onClick={() => current && toTop(side.current!)}>{t.game.tabs[name]}</a>;
+                return <a key={name} href={`#${name}`} aria-current={current ? "page" : undefined} onClick={() => current && toTop(side.current!)}>{t.game.tabs[name]}{name === "finds" && <NewsCount news={news} />}</a>;
               })}
             </nav>
             {tab === "tags" && <TagsPage game={game} focus={listed} onTag={openTag} />}
             {tab === "challenges" && <ChallengesPage game={game} onAccounts={() => setPanel({ kind: "accounts" })} onPhoto={(species) => setPanel({ kind: "photo", species })} />}
-            {(tab === "world" || tab === "finds") && <FindList key={`${listed} ${listedTag}`} game={game} view={whole} focus={listed} tag={listedTag} onTag={setTag} order={order} onOrder={setOrder} onOpen={open} />}
+            {(tab === "world" || tab === "finds") && <FindList key={`${listed} ${listedTag}`} game={game} view={whole} focus={listed} tag={listedTag} onTag={setTag} order={order} onOrder={setOrder} onOpen={open} onNews={openNews} />}
             {/* It stays while hidden, so that a look at the map does not lose what was picked. */}
             {practising && <AddFinds game={game} hidden={tab !== "add"} />}
           </div>
@@ -286,7 +278,9 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
 
         <nav aria-label={t.game.main}>
           {TABS.filter((name) => name !== "add" || practising).map((name) => (
-            <a key={name} href={`#${name}`} aria-current={tab === name ? "page" : undefined} onClick={() => tab === name && again()}>{t.game.tabs[name]}</a>
+            <a key={name} href={`#${name}`} aria-current={tab === name ? "page" : undefined} onClick={() => tab === name && again()}>
+              <span>{t.game.tabs[name]}{name === "finds" && <NewsCount news={news} />}</span>
+            </a>
           ))}
         </nav>
       </div>
@@ -310,9 +304,12 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
         <Reveal
           news={finds.news}
           covered={panel !== finds}
-          viewOf={viewOf}
-          onSpecies={(species) => setPanel({ kind: "species", species, from: finds })}
-          onClose={endReveal}
+          game={game}
+          onSpecies={openAny}
+          onMap={showOnMap}
+          onGroup={openGroup}
+          onTag={openTag}
+          onClose={close}
         />
       )}
       {panel?.kind === "group" && panel.taxon === ROOT && (

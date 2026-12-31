@@ -11,8 +11,10 @@ export interface Account {
   records: Records | null;
   /** When iNaturalist last answered in full, in milliseconds. Copies of earlier versions do not have it. */
   syncedAt?: number;
-  /** Observation ids of new finds that came in while another world was open. They are shown when this one opens. */
+  /** Observation ids of new finds at which the player has not looked yet. */
   unseen?: number[];
+  /** Set if some of them came in while another world was open. Their page then shows when this one opens. */
+  arrived?: true;
 }
 
 const DAY_MS = 24 * 3_600_000;

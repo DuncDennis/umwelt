@@ -68,7 +68,6 @@ function shapes(): Record<string, string> {
     ...Object.fromEntries([3, 6, 7, 9, 12, 14].map((cut) => [`--long-${cut}`, long(cut)])),
     "--sheet-cut": polygon([...sheet, ...mirror(sheet), [[0, 1], [0, 1]], [[0, 0], [0, 1]]]),
     "--panel-cut": polygon(mirrored(sheet)),
-    "--card-cut": polygon(mirrored(cutCorner(20, 11.5, soft * 0.8))),
   };
 }
 

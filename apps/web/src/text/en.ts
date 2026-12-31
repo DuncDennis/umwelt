@@ -263,12 +263,15 @@ export const en = {
     new: "new",
     count: (count: number) => `${number(count)} new ${count === 1 ? "find" : "finds"}`,
     others: (count: number) => `${number(count)} more species`,
-    unlocked: (groups: number) =>
-      groups === 0 ? "A new species for you." : `A new species for you. It unlocks ${number(groups)} ${groups === 1 ? "group" : "groups"}.`,
-    groups: "Unlocked groups",
+    unlocked: (groups: number, tags: number) => {
+      const brings = [groups > 0 && `${number(groups)} ${groups === 1 ? "group" : "groups"}`, tags > 0 && `${number(tags)} ${tags === 1 ? "tag" : "tags"}`].filter(Boolean);
+      return brings.length === 0 ? "A new species for you." : `New species, unlocks ${brings.join(", ")}.`;
+    },
+    groups: "Unlocked groups and tags",
     again: "You had found this species before.",
     observations: (count: number) => `${number(count)} new observations.`,
-    toSpecies: "Go to card",
+    /** On the page with all finds. */
+    waiting: "You have not looked at them yet",
   },
 
   tags: {
