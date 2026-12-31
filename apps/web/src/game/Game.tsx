@@ -1,5 +1,6 @@
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { ROOT, commonName, lineage, outOf, presentChildren, settle, shortName, speciesTotal, type Language } from "../data/country";
+import { ChallengesPage } from "../challenges/Challenges";
 import { useCountry, type Loaded } from "../data/load";
 import { prepareDefaultPhotos } from "../data/defaultPhoto";
 import { ONLINE } from "../host";
@@ -47,7 +48,7 @@ export function Game() {
 }
 
 /** The last one is only for the practice world. */
-const TABS = ["world", "finds", "tags", "add"] as const;
+const TABS = ["world", "finds", "tags", "challenges", "add"] as const;
 type Tab = (typeof TABS)[number];
 const tabNow = () => TABS.find((tab) => `#${tab}` === location.hash) ?? "world";
 /** From this width on, the finds stand beside the map. The same number is in game.css. */
@@ -266,13 +267,14 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
           </section>
           <div ref={side} className="side">
             <nav aria-label={t.game.beside}>
-              {(["finds", "tags", "add"] as const).filter((name) => name !== "add" || practising).map((name) => {
+              {(["finds", "tags", "challenges", "add"] as const).filter((name) => name !== "add" || practising).map((name) => {
                 // Beside the map, the finds show until something else is asked for.
                 const current = name === (tab === "world" ? "finds" : tab);
                 return <a key={name} href={`#${name}`} aria-current={current ? "page" : undefined} onClick={() => current && toTop(side.current!)}>{t.game.tabs[name]}</a>;
               })}
             </nav>
             {tab === "tags" && <TagsPage game={game} focus={listed} onTag={openTag} />}
+            {tab === "challenges" && <ChallengesPage game={game} onAccounts={() => setPanel({ kind: "accounts" })} />}
             {(tab === "world" || tab === "finds") && <FindList key={`${listed} ${listedTag}`} game={game} view={whole} focus={listed} tag={listedTag} onTag={setTag} order={order} onOrder={setOrder} onOpen={open} />}
             {/* It stays while hidden, so that a look at the map does not lose what was picked. */}
             {practising && <AddFinds game={game} hidden={tab !== "add"} />}

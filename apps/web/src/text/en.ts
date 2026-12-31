@@ -1,3 +1,4 @@
+import type { ChallengeId, GoalId, PartId } from "../challenges/challenges";
 import type { Kingdom } from "../data/country";
 import type { Tag } from "../tags/tags";
 
@@ -31,7 +32,7 @@ export const en = {
   photoCredit: (author: string, licence: string) => `Photo © ${author}, some rights reserved (${licence})`,
 
   game: {
-    tabs: { world: "World", finds: "Finds", tags: "Tags", add: "Add finds" },
+    tabs: { world: "World", finds: "Finds", tags: "Tags", challenges: "Challenges", add: "Add finds" },
     main: "Main",
     beside: "Beside the map",
     tree: "Tree of life",
@@ -247,7 +248,8 @@ export const en = {
       { title: "In short", text: "Umwelt has no login, no cookies, no advertising and no statistics on visitors. The operator receives no data from your game." },
       { title: "Opening the site", text: "The site is hosted by GitHub Pages, a service of GitHub, Inc. in the USA. GitHub logs the IP address of every visitor for security. The site cannot be delivered without it. The legal basis is the legitimate interest in running the site safely (Art. 6(1)(f) GDPR)." },
       { title: "Finds and photos", text: "When you add a username, your browser asks iNaturalist in the USA for its public observations. Photos are loaded from iNaturalist and from its storage at Amazon Web Services, also for practice finds. Sound recordings are loaded from iNaturalist when you play them. Both services receive your IP address, and iNaturalist the username as well. This happens because you asked for these finds (Art. 6(1)(f) GDPR)." },
-      { title: "On your device", text: "Your browser stores the species data of the game, the language, your choice of light or dark, the usernames, a copy of their public observations, links to profile pictures and species photos with the names of the photographers, practice finds and whether you have seen the steps for installing. This is needed for the game and stays on your device. Removing an account deletes its copy, and deleting the site data in the browser deletes everything." },
+      { title: "Location", text: "Umwelt asks your device for its location only when you want to see local challenges, and only if you allow it. The location is compared on your device with the places of the challenges and is not sent to anyone. If you enter a place instead, your browser asks iNaturalist for that name, unless Umwelt knows it already. For the progress, it asks iNaturalist for your public observations in the area of the challenge." },
+      { title: "On your device", text: "Your browser stores the species data of the game, the language, your choice of light or dark, the usernames, a copy of their public observations, links to profile pictures and species photos with the names of the photographers, practice finds, the last place you chose for local challenges, rounded to about one kilometre if it is your location, and whether you have seen the steps for installing. This is needed for the game and stays on your device. Removing an account deletes its copy, and deleting the site data in the browser deletes everything." },
       { title: "Your rights", text: "You can ask the operator for access, correction, deletion, restriction and data portability, and object to the processing. You can also complain to a data protection authority." },
     ],
     contact: "Contact",
@@ -336,6 +338,62 @@ export const en = {
     notFound: "Not found yet",
     how: "Where the tags come from",
     sources: "Roles, habitats and badges come from published lists for plants, fungi and birds, and from Wikipedia. Where there is nothing on a species itself, its genus or family counts, but only if its members are alike. Some habitats are worked out from the land around the recorded places, and about one in ten of those may be wrong. The card says so in each case. What is not known has no tag.",
+  },
+
+  challenges: {
+    title: "Local challenges",
+    howTo: "Some challenges belong to one place. Tell Umwelt where you are to see those nearby.",
+    locate: "Use my location",
+    locating: "Looking for your location…",
+    type: "Or enter a place",
+    hint: "Town, district or region",
+    search: "Search",
+    searching: "Asking iNaturalist about this place…",
+    noLocation: "Your device did not tell its location. Allow it for this page in the settings of the browser, or enter a place.",
+    failed: "iNaturalist did not answer. Check your connection and try again.",
+    noPlace: "No place with this name. Try a larger one close by, such as the district.",
+    nearYou: "Near you",
+    near: (place: string) => `Near ${place}`,
+    none: "There is no challenge near this place yet. The first one is in the Vienna Forest.",
+    inside: "Inside the area of the challenge",
+    away: (km: number) => `About ${number(km)} km away`,
+    score: (met: number, all: number, needed: number) => `${number(met)} of ${number(all)} found${met < needed ? `, ${number(needed)} are enough` : ""}`,
+    done: "Challenge done!",
+    look: "Look for new finds",
+    reading: "Asking iNaturalist…",
+    readFailed: "iNaturalist did not answer. Check your connection.",
+    noAccount: "Your finds tick off the list by themselves once Umwelt knows your iNaturalist username.",
+    yourFind: "Found: see your observation",
+    tipsTitle: "Good to know",
+    counts: (needed: number, all: number) =>
+      `Any ${number(needed)} of the ${number(all)} are enough. A find counts as soon as it is on iNaturalist with this name, a photo or sound, and its place. Nobody has to confirm it first. Finds you made here earlier count too.`,
+    list: {
+      viennaForest: {
+        title: "Winter in the Vienna Forest",
+        about: "The leaves are down, and the forest shows what they hide: bark, buds, mistletoe, fungi and birds. One day is enough.",
+        tips: [
+          "Photograph the bark, a bud and a fallen leaf of a tree, all in one observation. Bark alone is hard to identify.",
+          "For birds, a sound recording counts as well as a photo.",
+          "Do not eat anything from this list. Mistletoe and ivy are poisonous.",
+          "It gets dark early in winter. Turn back in time and stay on the paths.",
+        ],
+      },
+    } satisfies Record<ChallengeId, { title: string; about: string; tips: string[] }>,
+    parts: { trees: "Trees", onTrees: "Living on trees", deadWood: "On dead wood", birds: "Birds" } satisfies Record<PartId, string>,
+    goals: {
+      beech: { name: "Beech", hint: "Smooth grey bark and long, pointed buds." },
+      hornbeam: { name: "Hornbeam", hint: "A grey trunk that ripples like muscles." },
+      oak: { name: "Any oak", hint: "Deeply furrowed bark, and lobed leaves on the ground." },
+      conifer: { name: "Any conifer", hint: "Fir, spruce, pine, larch or yew. A larch has no needles now, but cones." },
+      mistletoe: { name: "Mistletoe", hint: "Green balls high in the crown. The kind on oaks is bare in winter and has yellow berries." },
+      ivy: { name: "Ivy", hint: "Evergreen, climbing up trunks and walls." },
+      sunburst: { name: "Common sunburst lichen", hint: "Yellow to orange patches on bark in the light." },
+      gall: { name: "Oak gall", hint: "A hard, knobbly growth on an oak twig, or a ball on a fallen leaf. A tiny wasp made it." },
+      bracket: { name: "Bracket fungus", hint: "A shelf on a trunk or log, such as hoof fungus or turkey tail." },
+      woodFungus: { name: "Splitgill, jelly ear or candlesnuff", hint: "A small furry fan, a brown rubbery ear, or black antlers with white tips." },
+      woodpecker: { name: "Any woodpecker", hint: "Listen for a sharp “kick” or tapping, then look up the trunk." },
+      smallBird: { name: "Nuthatch, tit or robin", hint: "Tits and nuthatches roam the forest in mixed flocks now." },
+    } satisfies Record<GoalId, { name: string; hint: string }>,
   },
 
   finds: {

@@ -267,6 +267,8 @@ h1 small { display: block; margin-top: 3px; font: 700 12px / 1 "Averia Sans Libr
 }
 .game > nav a { flex: 0 1 180px; display: grid; place-items: center; min-height: 48px; font-weight: 600; text-decoration: none; color: var(--on-bar-soft); }
 .game > nav [aria-current] { color: var(--on-bar); text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 7px; }
+/* In the practice world there are five pages. */
+@media (max-width: 599px) { .game > nav:has(a:nth-child(5)) { gap: 2px; padding-inline: 6px; font-size: clamp(13px, 3.9vw, 16px); } }
 .game > nav a:focus-visible { outline-color: var(--on-bar); }
 
 /* Panels */
@@ -574,7 +576,7 @@ button, .game > :is(header, nav), .ranks, .world { -webkit-user-select: none; us
 .add-finds > :is(.primary, .quiet) { width: 100%; margin-top: 16px; }
 
 /* Finds and adding, beside the map on a wide screen */
-.side > nav { display: none; gap: 24px; margin-bottom: 18px; border-bottom: 2px solid var(--faint); }
+.side > nav { display: none; flex-wrap: wrap; gap: 0 20px; margin-bottom: 18px; border-bottom: 2px solid var(--faint); }
 .side > nav a { padding: 8px 0; margin-bottom: -2px; font-weight: 600; text-decoration: none; color: var(--soft); }
 .side > nav [aria-current] { color: var(--ink); border-bottom: 4px solid var(--hot); }
 
