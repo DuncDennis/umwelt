@@ -36,18 +36,22 @@ const middleOf = (points: Point[]): Point => ({
 /**
  * One photo on the whole screen. It grows out of the picture that was tapped. Two fingers, two quick taps, a click and the
  * wheel enlarge it, and then a finger moves it. A whole photo follows the finger, and swiped away in any direction it
- * shrinks back into the picture on the card.
+ * shrinks back to where it came from.
  */
 export function FullPhoto({ photo, name, from, onClose }: {
   photo: OnlinePhoto;
   name: string;
-  /** The picture on the card. */
-  from: HTMLImageElement;
+  /** What was tapped: the picture on a card, or the icon of the species, which shows a hexagon of it. */
+  from: HTMLElement;
   onClose: () => void;
 }) {
   const { t } = useApp();
   const dialog = useRef<HTMLDialogElement>(null);
   const image = useRef<HTMLImageElement>(null);
+  const isIcon = !(from instanceof HTMLImageElement);
+  /** The size of the file, or null until it is known. */
+  const size = useRef(from instanceof HTMLImageElement ? { width: from.naturalWidth, height: from.naturalHeight } : null);
+  const [failed, setFailed] = useState(false);
   const place = useRef(REST);
   const leaving = useRef(false);
   /** Until this moment it opens, and the second of two quick taps on the card does not close it again. */
@@ -65,18 +69,19 @@ export function FullPhoto({ photo, name, from, onClose }: {
   const [src, setSrc] = useState(() => sizedUrl(photo.url, "medium"));
 
   const screen = () => ({ width: dialog.current!.clientWidth, height: dialog.current!.clientHeight });
-  const whole = () => fitted({ width: from.naturalWidth, height: from.naturalHeight }, screen());
+  const whole = () => fitted(size.current ?? screen(), screen());
   /** A point of the page, counted from the middle of the screen. */
   const pointOf = ({ clientX, clientY }: { clientX: number; clientY: number }): Point => {
     const { width, height } = screen();
     return { x: clientX - width / 2, y: clientY - height / 2 };
   };
 
-  /** Moves the photo to a place within `ms`. `dark` is how much of the ground shows. */
-  const show = (to: Place, ms = 0, dark = 1) => {
+  /** Moves the photo to a place within `ms`. `dark` is how much of the ground shows, and `seen` how much of the photo. */
+  const show = (to: Place, ms = 0, dark = 1, seen = 1) => {
     place.current = to;
     const time = isCalm() ? 0 : ms;
-    image.current!.style.transition = time > 0 ? `transform ${time}ms ${EASE}` : "none";
+    image.current!.style.transition = time > 0 ? `transform ${time}ms ${EASE}, opacity ${time}ms` : "none";
+    image.current!.style.opacity = String(seen);
     image.current!.style.transform = `translate(${to.x.toFixed(2)}px, ${to.y.toFixed(2)}px) scale(${to.scale.toFixed(4)})`;
     dialog.current!.style.setProperty("--fade", `${time}ms`);
     dialog.current!.style.setProperty("--dark", dark.toFixed(3));
@@ -87,15 +92,23 @@ export function FullPhoto({ photo, name, from, onClose }: {
   /** Enlarges around a point, or shows the whole photo again. */
   const toggle = (at: Point) => settle(place.current.scale > 1 ? REST : resized(REST, CLOSER, at));
 
-  /** The place at which the photo covers the picture on the card. */
+  /** The place at which the photo covers the picture on the card, or the icon. */
   const onCard = (): Place => {
     const { left, top, width, height } = from.getBoundingClientRect();
-    return { ...pointOf({ clientX: left + width / 2, clientY: top + height / 2 }), scale: width / whole().width };
+    return { ...pointOf({ clientX: left + width / 2, clientY: top + height / 2 }), scale: Math.max(width / whole().width, height / whole().height) };
+  };
+  /** Lets the photo grow out of what was tapped. One from an icon has other edges than that, so it also fades in. */
+  const enter = (dark: number) => {
+    show(onCard(), 0, dark, isIcon ? 0 : 1);
+    // The browser has to know this place before the way to the next one starts.
+    void image.current!.getBoundingClientRect();
+    show(REST, OPEN_MS);
+    opening.current = performance.now() + OPEN_MS;
   };
   const leave = () => {
     if (leaving.current) return;
     leaving.current = true;
-    show(onCard(), BACK_MS, 0);
+    show(onCard(), BACK_MS, 0, isIcon ? 0 : 1);
     setTimeout(() => dialog.current?.close(), isCalm() ? 0 : BACK_MS);
   };
 
@@ -107,12 +120,8 @@ export function FullPhoto({ photo, name, from, onClose }: {
       panel.focus({ preventScroll: true });
     }
     // There is one photo, and not a second one on the card below it.
-    from.style.visibility = "hidden";
-    show(onCard(), 0, 0);
-    // The browser has to know this place before the way to the next one starts.
-    void image.current!.getBoundingClientRect();
-    show(REST, OPEN_MS);
-    opening.current = performance.now() + OPEN_MS;
+    if (!isIcon) from.style.visibility = "hidden";
+    enter(0);
 
     // Safari on a Mac reports two fingers on the trackpad this way. On an iPhone it does so on top of the touches.
     let before = 1;
@@ -269,9 +278,21 @@ export function FullPhoto({ photo, name, from, onClose }: {
           settle(resized(place.current, by, pointOf({ clientX, clientY })), 0);
         }}
       >
-        <img ref={image} src={src} alt={name} />
+        <img
+          ref={image}
+          src={src}
+          alt={failed ? "" : name}
+          onLoad={({ currentTarget: { naturalWidth: width, naturalHeight: height } }) => {
+            setFailed(false);
+            if (size.current || leaving.current) return;
+            // From an icon, the ground comes first and the photo as soon as it is there.
+            size.current = { width, height };
+            enter(1);
+          }}
+          onError={() => setFailed(true)}
+        />
       </div>
-      {!near && <p><PhotoCredit photo={photo} /></p>}
+      {!near && <p>{failed ? t.noPhoto : <PhotoCredit photo={photo} />}</p>}
       <button type="button" className="close" aria-label={t.close} onClick={leave}>
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 4 12 12M16 4 4 16" stroke="currentColor" strokeWidth="2.500" /></svg>
       </button>

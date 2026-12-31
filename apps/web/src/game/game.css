@@ -338,10 +338,6 @@ h1 small { display: block; margin-top: 3px; font: 700 12px / 1 "Averia Sans Libr
 .handle::before { content: ""; position: absolute; top: 8px; width: 44px; height: 5px; background: var(--night-soft); clip-path: var(--long-3); transition: width 150ms; }
 @media (hover: hover) { .handle:hover::before { width: 64px; background: var(--on-night); } }
 .portrait { width: min(250px, 62vw); margin: 0 auto 14px; }
-.sheet-body > .zoomed { display: block; width: 100%; max-height: 66dvh; margin-top: 12px; border-radius: 10px; background: var(--ground); overflow: auto; overscroll-behavior: contain; cursor: zoom-in; }
-.zoomed.near { cursor: zoom-out; }
-.zoomed:active { scale: none; }
-.zoomed img { display: block; width: 100%; max-width: none; height: auto; }
 .species-story > .gallery { container-type: inline-size; position: relative; margin: -22px -20px 8px; }
 .gallery ul { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; }
 .gallery li { flex: none; width: 100%; scroll-snap-align: start; scroll-snap-stop: always; }

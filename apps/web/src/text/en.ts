@@ -378,7 +378,6 @@ export const en = {
     /** Short, for below a picture. */
     day: (day: string) => new Date(`${day}T12:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }),
     enlarge: (name: string) => `Enlarge the photo: ${name}`,
-    smaller: (name: string) => `Show the whole photo: ${name}`,
     species: (count: number) => `${number(count)} species count`,
     allSpecies: (count: number) => `Show all ${number(count)}`,
     tipsTitle: "Good to know",

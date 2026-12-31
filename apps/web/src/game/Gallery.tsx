@@ -17,10 +17,10 @@ interface Slide {
   photo: OnlinePhoto;
 }
 
-/** The default photo of a species on iNaturalist, or the one from the photo file where that cannot be asked for. */
-export function useMainPhoto(species: number): OnlinePhoto | null {
+/** The default photo of a species on iNaturalist, or the one from the photo file where that cannot be asked for. Null if there is none, and undefined until that is known. */
+export function useMainPhoto(species: number): OnlinePhoto | null | undefined {
   const { country, photos } = useApp();
-  const [main, setMain] = useState<OnlinePhoto | null>(null);
+  const [main, setMain] = useState<OnlinePhoto | null>();
   useEffect(() => {
     let current = true;
     const stored = (): OnlinePhoto | null => {
