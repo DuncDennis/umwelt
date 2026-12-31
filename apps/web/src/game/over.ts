@@ -30,23 +30,22 @@ const NOWHERE = { translate: "0px 0px", scale: "1" };
 const isCalm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
- * A panel that opened from the new finds is the top card of their stack, only larger. It grows out of that card and shrinks
- * back into it, so there is one thing on the screen and never two. The stack stays open below, but cannot be seen meanwhile.
- * `returns` tells whether the stack comes back when the panel closes.
+ * A panel that opened from the new finds grows out of the top card of their stack and shrinks back into it, so there is one
+ * thing on the screen and never two. The stack stays open below, but cannot be seen meanwhile.
  */
 export class Over {
   private readonly stack = document.querySelector<HTMLElement>("dialog.reveal")!;
 
-  constructor(private readonly panel: HTMLElement, readonly returns: boolean) {}
+  constructor(private readonly panel: HTMLElement) {}
 
   private get card() {
     return this.stack.querySelector<HTMLElement>("[data-top]")!;
   }
 
-  /** The words on the cards come and go while the panel hides them, so that no two texts lie on each other. The photo stays. */
+  /** The words on the cards come and go while the panel hides them, so that no two texts lie on each other. */
   private readonly words: Animation[] = [];
   private fadeWords(steps: Keyframe[], duration: number) {
-    for (const words of this.stack.querySelectorAll(".story > :not(.portrait), .primary")) this.words.push(words.animate(steps, { duration, fill: "backwards" }));
+    for (const words of this.stack.querySelectorAll(".face > *")) this.words.push(words.animate(steps, { duration, fill: "backwards" }));
   }
 
   /** Starts anew from the plain layout, whatever was moving. */
@@ -74,7 +73,6 @@ export class Over {
 
   /** While a finger pulls the panel down, it gets smaller, and the stack shows without its top card. */
   pull(way: number) {
-    if (!this.returns) return this.stack.style.setProperty("--pulled", this.panel.style.getPropertyValue("--pulled"));
     const share = Math.min(1, way / PULL_PX);
     this.panel.style.scale = String(1 - (1 - this.card.offsetWidth / this.panel.offsetWidth) * share);
     this.stack.style.opacity = String(share);
@@ -86,7 +84,7 @@ export class Over {
     const { scale } = this.panel.style;
     const { opacity } = this.stack.style;
     this.pull(0);
-    if (!this.returns || isCalm()) return;
+    if (isCalm()) return;
     const timing = { duration: SETTLE_MS, easing: EASE };
     this.panel.animate([{ scale }, { scale: "1" }], timing);
     this.stack.animate([{ opacity }, { opacity: 0 }], timing);
@@ -106,10 +104,5 @@ export class Over {
     this.panel.animate([{ opacity: 1 }, { opacity: 1, offset: 0.35 }, { opacity: 0 }], { duration: SHRINK_MS * 0.8, fill: "forwards" });
     this.fadeWords([{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1 }], SHRINK_MS * 1.2);
     await way.finished.catch(() => {});
-  }
-
-  /** The panel closes, and the new finds with it. */
-  end() {
-    this.stack.classList.add("leaving");
   }
 }

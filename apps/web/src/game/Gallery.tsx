@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { commonName } from "../data/country";
 import { defaultPhoto } from "../data/defaultPhoto";
 import { creditText, mayAdapt, photoCredit, photoUrl, sizedUrl, type OnlinePhoto } from "../data/photos";
@@ -34,12 +34,23 @@ export function useMainPhoto(species: number): OnlinePhoto | null {
 }
 
 /** Photos of a species to swipe through: the default one of iNaturalist first, then the player's own. */
-export function Gallery({ species, own, game }: { species: number; own: readonly SavedFind[]; game: Game }) {
+export function Gallery({ species, own, game, veil, onPhoto }: {
+  species: number;
+  own: readonly SavedFind[];
+  game: Game;
+  /** Lies on the first photo. */
+  veil?: ReactNode;
+  /** The first photo shows, or will not come. */
+  onPhoto?: (() => void) | undefined;
+}) {
   const { country, inkOf, language, t } = useApp();
   const strip = useRef<HTMLUListElement>(null);
   const [at, setAt] = useState(0);
   const main = useMainPhoto(species);
   const name = commonName(country, species, language);
+  useEffect(() => {
+    if (!ONLINE) onPhoto?.();
+  }, []);
 
   const slides: Slide[] = own.flatMap((find) =>
     (find.photos ?? []).map(({ url, licence }) => ({
@@ -63,7 +74,8 @@ export function Gallery({ species, own, game }: { species: number; own: readonly
         <li>
           <div className="stage">
             {!ONLINE && (own.length > 0 ? <SpeciesIcon species={species} label={name} /> : <DarkHex taxon={species} />)}
-            {ONLINE && main && <img className={lookOf(main)} src={sizedUrl(main.url, "medium")} alt={name} />}
+            {ONLINE && main && <img className={lookOf(main)} src={sizedUrl(main.url, "medium")} alt={name} onLoad={onPhoto} onError={onPhoto} />}
+            {veil}
           </div>
           <p><b>{t.card.defaultPhoto}</b>{main && <PhotoCredit photo={main} />}</p>
         </li>

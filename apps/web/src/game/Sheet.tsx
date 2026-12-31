@@ -8,20 +8,19 @@ import { swipeDown } from "./swipeDown";
 /** The panels that opened from the new finds. */
 const overs = new WeakMap<Element, Over>();
 
-/** Slides the panel around an element out of sight and then closes it. One from the new finds shrinks back into them, unless the way leads `elsewhere`. */
+/** Slides the panel around an element out of sight and then closes it. One that opened from the new finds shrinks back into them, unless the way leads `elsewhere`. */
 export async function closeSheet(inside: Element, elsewhere = false) {
   const dialog = inside.closest("dialog");
   if (!dialog || dialog.classList.contains("returning")) return;
   const over = overs.get(dialog);
-  if (over?.returns && !elsewhere) {
+  if (over && !elsewhere) {
     dialog.classList.add("returning");
     await over.back();
     if (dialog.isConnected) dialog.close();
     return;
   }
   // The new finds go at once if the way leads elsewhere, and their dark ground with them.
-  if (elsewhere) dialog.classList.remove("over");
-  else over?.end();
+  dialog.classList.remove("over");
   dialog.classList.add("leaving");
   // Without motion there is nothing to wait for. An animation that is cut short must not keep the panel open.
   await Promise.allSettled(dialog.getAnimations().map(({ finished }) => finished));
@@ -38,7 +37,7 @@ export function Sheet({ label, className = "", frame, returns, onClose, children
   className?: string;
   /** A frame for the rarity of what the panel shows. */
   frame?: Tier;
-  /** Set if the panel opened from the new finds: whether closing it leads back to them. */
+  /** Whether the panel opened from the new finds. Closing it leads back to them. */
   returns?: boolean | undefined;
   onClose: () => void;
   children: ReactNode;
@@ -47,7 +46,7 @@ export function Sheet({ label, className = "", frame, returns, onClose, children
   const dialog = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const panel = dialog.current!;
-    const over = returns === undefined ? undefined : new Over(panel, returns);
+    const over = returns ? new Over(panel) : undefined;
     if (over) overs.set(panel, over);
     if (!panel.open) {
       panel.classList.toggle("still", replacing || over !== undefined);

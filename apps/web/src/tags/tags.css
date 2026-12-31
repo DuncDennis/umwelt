@@ -13,7 +13,8 @@
 
 /* On the cards */
 .species-tags { margin-top: 14px; }
-.species-tags p { margin-top: 8px; color: var(--soft); font-size: 14px; }
+.part > .species-tags { margin-top: 11px; }
+.tag-notes, .species-tags p { margin-top: 8px; color: var(--soft); font-size: 14px; }
 .tag-row { display: flex; flex-wrap: wrap; gap: 10px 4px; margin: 0 -6px; }
 .species-tags > p + .tag-row { margin-top: 12px; }
 .tag-row li { flex: 0 0 72px; }

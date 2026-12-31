@@ -99,6 +99,24 @@ function paletteOf(ink: string): Rgb[] {
   return palettes.get(ink)!;
 }
 
+/** The mist takes this many milliseconds to dissolve. */
+const OPEN_MS = 1200;
+
+/** Dissolves the mist: draws every moment on the way from 0 to 1. Returns how to stop that. */
+export function dissolve(draw: (open: number) => void): () => void {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    draw(1);
+    return () => {};
+  }
+  const start = performance.now();
+  let next = requestAnimationFrame(function thin(now) {
+    const open = Math.min(1, Math.max(0, (now - start) / OPEN_MS));
+    draw(open);
+    if (open < 1) next = requestAnimationFrame(thin);
+  });
+  return () => cancelAnimationFrame(next);
+}
+
 let sheet: { canvas: HTMLCanvasElement; image: ImageData } | null = null;
 
 /** The mist in front of a photo as a small picture, which the next call draws over. `seed` picks its part of the clouds. */

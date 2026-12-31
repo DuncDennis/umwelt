@@ -16,7 +16,7 @@
   /* The line around the gem of a rarity. */
   --edge: #1c2916;
   /* The page of new finds is dark by day too. */
-  --night: #111a0e; --on-night: #fff; --night-soft: #b3c795; --night-dim: #75895d; --night-line: #3b4f30; --night-card: #1d2b18; --night-hot: #b9ea6a;
+  --night: #111a0e; --on-night: #fff; --night-soft: #b3c795; --night-dim: #75895d; --night-hot: #b9ea6a;
   --contours: 0.5;
   --title: "Averia Serif Libre", "Averia Sans Libre", serif;
   font-family: "Averia Sans Libre", system-ui, sans-serif;
@@ -223,6 +223,19 @@ h1 small { display: block; margin-top: 3px; font: 700 12px / 1 "Averia Sans Libr
 .legend .edge { fill: none; stroke: var(--soft); stroke-width: 0.09; }
 @keyframes appear { from { opacity: 0; } }
 
+/* The new finds that wait for a look. Like their page it is dark, and the pictures are still behind their mist. */
+.to-news { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 72px; margin: 8px 0 14px; padding: 6px 26px 6px 20px; background: var(--night); color: var(--on-night); line-height: 1.2; clip-path: var(--long-14); }
+.to-news .misty { display: flex; flex: none; }
+.to-news .species-icon { width: 54px; }
+.to-news .species-icon + .species-icon { margin-left: -20px; }
+.to-news .species-icon small { display: none; }
+.to-news small { display: block; margin-top: 2px; color: var(--night-soft); }
+.to-news svg { flex: none; width: 18px; margin-left: auto; fill: none; stroke: currentColor; stroke-width: 2.4; }
+.news-count { display: inline-grid; place-items: center; min-width: 24px; height: 18px; margin-left: 5px; padding: 0 7px; background: var(--hot); color: var(--on-hot); font-size: 12px; line-height: 1; vertical-align: 2px; clip-path: var(--long-6); }
+/* In the bar at the lower edge there is no room beside the name. */
+.game > nav a > span { position: relative; }
+.game > nav .news-count { position: absolute; left: calc(100% - 9px); top: -9px; }
+
 .finds .top + p { margin-top: 8px; }
 .finds .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
 /* One of these is always chosen. */
@@ -293,7 +306,7 @@ h1 small { display: block; margin-top: 3px; font: 700 12px / 1 "Averia Sans Libr
   /* On a photo it is light with a dark rim. */
   .framed > .sheet-body::before { top: 5px; width: 50px; height: 9px; background: linear-gradient(var(--paper), var(--paper)) center / calc(100% - 8px) 4px no-repeat var(--ink); }
 }
-.sheet-body > :is(p, h3, ul, ol, address, section, .rarity, .branch, form, label) { margin-top: 12px; }
+.sheet-body > :is(p, h3, ul, ol, address, section, .rarity, .branch, form, label), .part > :is(p, h3, ul, .rarity) { margin-top: 12px; }
 .info > .sheet-body > h3 { margin-top: 28px; font-size: 20px; }
 .faq { margin-top: 6px; }
 .faq details { border-bottom: 1px solid var(--faint); padding-bottom: 1px; }
@@ -323,7 +336,7 @@ h1 small { display: block; margin-top: 3px; font: 700 12px / 1 "Averia Sans Libr
 .zoomed.near { cursor: zoom-out; }
 .zoomed:active { scale: none; }
 .zoomed img { display: block; width: 100%; max-width: none; height: auto; }
-.sheet-body > .gallery { position: relative; margin: -22px -20px 14px; }
+.species-story > .gallery { container-type: inline-size; position: relative; margin: -22px -20px 8px; }
 .gallery ul { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; }
 .gallery li { flex: none; width: 100%; scroll-snap-align: start; scroll-snap-stop: always; }
 .gallery .stage { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; background: var(--land); }
@@ -335,13 +348,21 @@ h1 small { display: block; margin-top: 3px; font: 700 12px / 1 "Averia Sans Libr
 }
 .gallery .stage .whole { max-width: calc(100% - 20px); max-height: calc(100% - 20px); outline: 1px solid var(--ink); }
 .gallery :is(.species-icon, .dark-hex) { width: 75%; }
-.gallery p { display: grid; padding: 8px 140px 0 20px; font-size: 14px; line-height: 1.3; }
+/* The credit takes up to two lines and comes with the photo. Its place is kept, so that nothing moves. */
+.gallery p { min-height: 37px; padding: 6px 20px 0; font-size: 12px; line-height: 1.3; }
+.gallery p b { margin-right: 6px; }
+/* In the stack of new finds the photo is lower, so that what the find unlocked can be seen with it. */
+.deck { --photo: 23.5dvh; }
+@media (max-height: 760px) { .deck { --photo: 18dvh; } .deck .tag-row .tag-icon { width: 44px; } }
+.deck .stage { aspect-ratio: auto; height: min(75cqw, var(--photo)); }
 .gallery p a { color: var(--soft); }
 .gallery ul:focus-visible { outline-offset: -3px; }
-.gallery + h2 { padding-top: 4px; }
+.gallery + .part { padding-top: 4px; }
 /* 38 pixels is the width of a hexagon as tall as the area for a finger. */
-.sheet-body:has(.gallery) .close { width: 38px; margin-right: 3px; background: var(--paper); clip-path: var(--hexagon); }
-.turn { position: absolute; right: 12px; bottom: 0; display: flex; align-items: center; font-size: 14px; font-weight: 600; }
+.sheet-body:has(> .species-story) .close { width: 38px; margin-right: 3px; background: var(--paper); clip-path: var(--hexagon); }
+/* It lies on the lower edge of the photo. */
+.turn { position: absolute; right: 12px; top: calc(75cqw - 50px); padding: 0 6px; background: var(--paper); clip-path: var(--long-12); display: flex; align-items: center; font-size: 14px; font-weight: 600; }
+.deck .turn { top: calc(min(75cqw, var(--photo)) - 50px); }
 .turn button { display: grid; place-items: center; width: 40px; height: 44px; }
 .turn button:disabled { color: var(--faint); cursor: default; }
 .turn svg { width: 22px; }
@@ -366,7 +387,32 @@ h1 small { display: block; margin-top: 3px; font: 700 12px / 1 "Averia Sans Libr
 .recording span { font-variant-numeric: tabular-nums; }
 .recording :is(p, a) { grid-column: 1 / -1; }
 .recording a { display: block; min-height: 0; padding: 0; color: var(--soft); text-decoration: underline; }
+.part > .brings { margin-top: 3px; font-size: 15px; font-weight: 600; line-height: 1.3; }
+.mist { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* The levels above a species in two columns, the kingdom first. */
+.found-levels { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0 12px; margin-top: 10px; }
+.found-levels button { position: relative; display: grid; grid-template: auto auto / 38px minmax(0, 1fr); column-gap: 9px; align-content: center; width: 100%; min-height: 46px; font-size: 15px; font-weight: 600; line-height: 1.12; hyphens: auto; }
+.found-levels .emblem { grid-row: 1 / 3; align-self: center; width: 38px; }
+.found-levels small { grid-area: 1 / 2; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 400; line-height: 1.25; text-transform: capitalize; }
+.found-levels button > span { grid-area: 2 / 2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.new { padding: 0 8px 1px; background: var(--hot); clip-path: var(--long-6); font-size: 12px; font-weight: 700; line-height: 1.35; text-transform: none; color: var(--on-hot); }
+.tag-row button { position: relative; }
+.tag-row .new { position: absolute; top: -5px; right: 0; }
+/* The parts of a new find come one after the other. Until its turn comes, a level is an empty hexagon with its rank. */
+.found-levels button::before { content: ""; position: absolute; left: 12px; top: calc(50% - 8px); width: 14px; height: 16px; clip-path: var(--hexagon); background: var(--faint); transition: opacity 260ms; }
+.found-levels .shown > button::before { opacity: 0; }
+.part, .found-levels :is(.emblem, .new, button > span), .part .tag-row li { transition: opacity 260ms, scale 340ms cubic-bezier(0.3, 1.7, 0.5, 1), translate 260ms ease-out; }
+.found-levels .new { transition-delay: 140ms; }
+.part:not(.shown), .found-levels li:not(.shown) :is(.emblem, .new, button > span) { opacity: 0; }
+.found-levels li:not(.shown) button > span { translate: -8px; }
+.found-levels li:not(.shown) :is(.emblem, .new), .part:not(.shown) .tag-row li { scale: 0.4; }
+.part .tag-row li:nth-child(2) { transition-delay: 60ms; }
+.part .tag-row li:nth-child(3) { transition-delay: 120ms; }
+.part .tag-row li:nth-child(n + 4) { transition-delay: 180ms; }
+
 .names { display: flex; flex-wrap: wrap; gap: 0 12px; color: var(--soft); margin-top: 4px !important; }
+.part > .names { margin-top: 1px !important; }
 
 .ways { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 12px; font-size: 14px; }
 .to-map { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 6px 20px 6px 16px; }
@@ -392,8 +438,6 @@ h1 small { display: block; margin-top: 3px; font: 700 12px / 1 "Averia Sans Libr
 .branch .lit { color: var(--ink); font-weight: 600; }
 .branch .sign { display: grid; place-items: center; }
 .branch .emblem { width: 36px; margin: auto; }
-.branch .species-icon { width: 40px; }
-.branch .species-icon small { display: none; }
 .branch small { text-transform: capitalize; font-weight: 400; }
 
 .branch button { font-weight: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--faint); }
@@ -420,77 +464,43 @@ h1 small { display: block; margin-top: 3px; font: 700 12px / 1 "Averia Sans Libr
 .reveal > .sheet-body { isolation: isolate; flex: 1; min-width: 0; display: flex; flex-direction: column; padding-bottom: max(12px, env(safe-area-inset-bottom) - 12px); }
 .reveal > .sheet-body > :not(.deck) { flex: none; }
 .reveal::backdrop { background: color-mix(in srgb, var(--night) 90%, transparent); }
-.reveal .portrait { width: min(190px, 42vw); }
-.reveal small { color: var(--night-soft); }
-/* On the dark page, the night sky of the highest rarity needs a light line around it. */
-.reveal .dot .edge { fill: var(--night-soft); }
-.reveal .dot .none { fill: var(--night-line); }
 /* On a dark ground, a frame of night sky needs a light line around it. */
-:is(.reveal .portrait, .new-tabs, .branches) canvas { filter: drop-shadow(0 0 1px var(--night-soft)); }
+:is(.new-tabs, .to-news, .branches) canvas { filter: drop-shadow(0 0 1px var(--night-soft)); }
 /* One hexagon per new species. Those not opened yet only show their colour and the frame for their rarity. */
 .reveal .count { margin: 0 44px 0 0; min-height: 24px; font-weight: 600; }
-.new-tabs { position: relative; display: flex; gap: 4px; margin: 10px -20px 8px; padding: 4px 20px 8px; overflow-x: auto; }
+.new-tabs { position: relative; display: flex; gap: 4px; margin: 6px -20px 4px; padding: 4px 20px 6px; overflow-x: auto; }
 .new-tabs button { flex: none; display: grid; place-items: center; width: 56px; height: 62px; padding: 3px 3px 6px; border-bottom: 4px solid transparent; font-weight: 700; color: var(--night-soft); }
-.new-tabs button, .reveal .portrait { position: relative; }
+.new-tabs button { position: relative; }
 /* The number of observations sits on the upper right corner of a hexagon, a quarter of the way in. */
 .times {
   position: absolute; top: 2px; right: 3px; display: grid; place-items: center; min-width: 24px; height: 20px; padding: 0 7px;
   background: var(--hot); clip-path: var(--long-6);
   font-size: 13px; font-weight: 700; line-height: 1; color: var(--on-hot);
 }
-.portrait .times { top: 1%; right: 13%; min-width: 46px; height: 40px; clip-path: var(--long-12); font-size: 22px; }
 .new-tabs .species-icon small { display: none; }
 .new-tabs [aria-selected="true"] { border-color: var(--night-hot); color: var(--on-night); }
 .new-tabs button:focus-visible { outline-color: var(--on-night); outline-offset: -2px; }
-.others ul:not(.unlocked) > li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid var(--night-line); }
-.others i { color: var(--night-soft); }
-.others :is(.unlocked, b) { flex: none; align-self: center; }
+.others ul:not(.unlocked) > li { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid var(--faint); }
+.others li > button { min-height: 44px; padding: 7px 0; line-height: 1.25; }
+.others i { color: var(--soft); }
+.others :is(.unlocked, .new) { flex: none; align-self: center; }
 .unlocked { display: flex; gap: 2px; margin-left: auto; }
-.unlocked li { width: 30px; }
-/* The levels of a find, from the kingdom down. Until its turn comes, a level is a small dark hexagon with its rank. */
-.found-levels { margin: 8px 0 14px; }
-.found-levels li { position: relative; display: grid; grid-template: auto auto / 36px minmax(0, 1fr) auto; column-gap: 12px; align-content: center; min-height: 42px; font-weight: 600; line-height: 1.15; hyphens: auto; }
-.found-levels :is(.emblem, b) { grid-row: 1 / 3; align-self: center; }
-.found-levels .emblem { grid-column: 1; width: 36px; }
-.found-levels b { grid-column: 3; }
-.found-levels span { grid-area: 2 / 2; }
-.found-levels li::before { content: ""; position: absolute; left: 12px; top: calc(50% - 7px); width: 12px; height: 14px; clip-path: var(--hexagon); background: var(--night-line); transition: opacity 260ms; }
-.found-levels small { grid-area: 1 / 2; font-size: 13px; font-weight: 400; text-transform: capitalize; color: var(--night-dim); transition: color 260ms; }
-.found-levels b, .others b { padding: 1px 10px 2px; background: var(--hot); clip-path: var(--long-6); font-size: 13px; line-height: 1.35; color: var(--on-hot); }
-.story > div:not(.portrait), .found-levels li > :not(small) { transition: opacity 260ms, scale 340ms cubic-bezier(0.3, 1.7, 0.5, 1), translate 260ms ease-out; }
-.found-levels li > b { transition-delay: 140ms; }
-.story > div:not(.portrait, .shown), .found-levels li:not(.shown) > :not(small) { opacity: 0; }
-.found-levels li:not(.shown) > span { translate: -8px; }
-.found-levels li:not(.shown) > :is(.emblem, b) { scale: 0.4; }
-.found-levels .shown::before { opacity: 0; }
-.found-levels .shown > small { color: var(--night-soft); }
-
+.unlocked li { display: grid; align-items: center; width: 30px; }
 /* New finds are a stack of cards, and the lower edges of those below look out. Where each of them lies is in useDeck.ts. */
 .deck { isolation: isolate; position: relative; z-index: 2; flex: 0 1 auto; min-height: 0; padding-top: 6px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .deck:has(.find-card + .find-card) { margin-bottom: 18px; cursor: grab; }
 .deck:active { cursor: grabbing; }
 .deck, .find-card { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
 .story:focus-visible { outline: none; }
-.find-card {
-  --light: var(--night-dim); --shade: var(--night-line); --glow: var(--night-line); grid-area: 1 / 1; position: relative; min-height: 0; padding: 2px; will-change: transform;
-  background: linear-gradient(135deg, var(--light), var(--shade) 40%, var(--light) 60%, var(--shade));
-}
-.find-card, .face { clip-path: var(--card-cut); }
-.face { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-height: 0; padding: 0 14px 14px; background: linear-gradient(oklch(from var(--glow) 0.4 calc(c * 0.7) h), var(--night-card) 280px); }
-/* The text fades out above the button. */
-.story { min-height: 0; padding: 14px 0 22px; overflow: hidden auto; overscroll-behavior-y: none; mask-image: linear-gradient(#000 calc(100% - 22px), transparent); }
-/* On a low screen the name stands beside the photo, so that all levels fit below. */
-@media (max-height: 760px) {
-  .story { display: grid; grid-template-columns: 112px minmax(0, 1fr); column-gap: 14px; align-items: center; align-content: start; }
-  .story > .portrait { width: auto; margin: 0; }
-  .story > :nth-child(n + 3) { grid-column: 1 / 3; }
-  .story h2 { font-size: 21px; }
-}
-.face.others { grid-template-rows: auto minmax(0, 1fr); padding-top: 18px; }
+.find-card { grid-area: 1 / 1; position: relative; min-height: 0; background: var(--paper); color: var(--ink); clip-path: var(--panel-cut); will-change: transform; }
+/* The frame lies on top, as on the card of a species that opens by itself. The content ends below it and scrolls inside. */
+.face { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); min-height: 0; border: 8px solid transparent; }
+/* The text fades out above the lower edge, which shows that more follows. */
+.story { min-height: 0; padding: 22px 20px 24px; overflow: hidden auto; overscroll-behavior-y: none; mask-image: linear-gradient(#000 calc(100% - 20px), transparent); }
+.face.others { grid-template-rows: auto minmax(0, 1fr); padding: 16px 16px 8px; }
 /* A long list scrolls inside its card, so that it does not make the others longer. */
 .others ul:not(.unlocked) { contain: size; margin-top: 12px; overflow: hidden auto; overscroll-behavior-y: none; }
-.shade { position: absolute; inset: 0; background: var(--night); opacity: 0; pointer-events: none; }
-.reveal .typical { background: var(--night-line); }
+.shade { position: absolute; z-index: 3; inset: 0; background: var(--night); opacity: 0; pointer-events: none; }
 
 label { display: block; font-weight: 600; }
 /* A clipped border would be missing at the points, so the line is a second shape behind the field. */

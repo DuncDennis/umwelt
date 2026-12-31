@@ -33,8 +33,8 @@ function softOutline(width: number, height: number, inset: number, soft: number,
   });
 }
 
-/** The frame of a rarity around a panel. On a phone its lower side lies below the screen, because the panel stands on the edge. */
-export function CardFrame({ tier }: { tier: Tier }) {
+/** The frame of a rarity around a panel. On a phone its lower side lies below the screen, because the panel stands on the edge. Around a card of the stack it is always `whole`. */
+export function CardFrame({ tier, whole = false }: { tier: Tier; whole?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => keepPainted(canvas.current!, () => {
     if (!canvas.current) return;
@@ -45,10 +45,10 @@ export function CardFrame({ tier }: { tier: Tier }) {
     canvas.current.height = Math.round(height * pixels);
     const context = canvas.current.getContext("2d")!;
     context.scale(pixels, pixels);
-    const wide = matchMedia("(min-width: 900px)").matches;
+    const wide = whole || matchMedia("(min-width: 900px)").matches;
     const bottom = height + (wide ? 0 : 2 * WIDTH);
     // Inside, the bends are a little shorter, so that the frame is equally wide there.
     drawBar(context, tier, softOutline(width, bottom, 0.5, SOFT, wide), softOutline(width, bottom, WIDTH, SOFT - 1.5, wide), 1);
-  }), [tier]);
+  }), [tier, whole]);
   return <canvas ref={canvas} className="card-frame" aria-hidden="true" />;
 }

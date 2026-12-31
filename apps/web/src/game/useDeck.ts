@@ -60,6 +60,9 @@ function scrolls(from: Element, card: Element, down: number): boolean {
   return false;
 }
 
+/** The slider of a sound recording moves by itself, and not the card. */
+const isSlider = (target: EventTarget | null) => (target as Element).closest("input") !== null;
+
 const isCalm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const moveTo = ({ x, y }: Way, scale = 1, turn = 0) => `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) rotate(${turn.toFixed(4)}rad) scale(${scale.toFixed(4)})`;
 
@@ -119,6 +122,8 @@ export function useDeck(open: number, onOpen: (card: number) => void) {
       const way = card.animate([{ transform: from[i]! }, { transform: aside }], { duration: outMs, easing: "cubic-bezier(0.3, 0.5, 0.6, 1)", fill: "forwards" });
       way.onfinish = () => {
         leaving.current.delete(card);
+        // The page may have closed in the meantime.
+        if (!stack.current) return;
         card.style.zIndex = String(1000 - placeOf(cardsOf().indexOf(card), top.current, cardsOf().length));
         // It ends where the card belongs by then.
         card.animate([{ transform: aside }, {}], { duration: BACK_MS, easing: "cubic-bezier(0.5, 0, 0.2, 1)" });
@@ -207,6 +212,7 @@ export function useDeck(open: number, onOpen: (card: number) => void) {
       event.stopPropagation();
       if (grip?.moves) drop(event.timeStamp, true);
       grip = null;
+      if (isSlider(event.target)) return;
       const [finger] = event.touches;
       if (finger && event.touches.length === 1) grab(finger.clientX, finger.clientY, event.timeStamp);
     };
@@ -233,9 +239,9 @@ export function useDeck(open: number, onOpen: (card: number) => void) {
       grip = null;
     };
 
-    const onPointerDown = ({ pointerType, button, clientX, clientY, timeStamp }: PointerEvent) => {
+    const onPointerDown = ({ target, pointerType, button, clientX, clientY, timeStamp }: PointerEvent) => {
       dragged = false;
-      if (pointerType !== "touch" && button === 0 && deck.children.length > 1) grab(clientX, clientY, timeStamp);
+      if (pointerType !== "touch" && !isSlider(target) && button === 0 && deck.children.length > 1) grab(clientX, clientY, timeStamp);
     };
     const onPointerMove = ({ pointerType, pointerId, clientX, clientY, timeStamp }: PointerEvent) => {
       if (pointerType === "touch" || !grip) return;
@@ -254,14 +260,17 @@ export function useDeck(open: number, onOpen: (card: number) => void) {
     };
     const onClick = (event: MouseEvent) => {
       // The end of a drag is no click.
-      if (dragged) return event.stopPropagation();
+      if (dragged) {
+        event.preventDefault();
+        return event.stopPropagation();
+      }
       const card = cardsOf().findIndex((child) => child.contains(event.target as Node));
       if (card >= 0 && card !== top.current) go(card);
     };
     // A swipe on a trackpad goes on for a while after the fingers are off it. It sends one card.
     let wheeled = 0;
     const onWheel = (event: WheelEvent) => {
-      if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
+      if (Math.abs(event.deltaX) <= Math.abs(event.deltaY) || deck.children.length < 2) return;
       event.preventDefault();
       if (event.timeStamp - wheeled > QUIET_MS) send({ x: -Math.sign(event.deltaX), y: 0 }, 1.6);
       wheeled = event.timeStamp;
@@ -274,6 +283,8 @@ export function useDeck(open: number, onOpen: (card: number) => void) {
     deck.addEventListener("pointermove", onPointerMove, { signal });
     deck.addEventListener("pointerup", onPointerUp, { signal });
     deck.addEventListener("pointercancel", onPointerUp, { signal });
+    // Otherwise the mouse would take a photo or a link along, and not the card.
+    deck.addEventListener("dragstart", (event) => event.preventDefault(), { signal });
     deck.addEventListener("click", onClick, { signal, capture: true });
     deck.addEventListener("wheel", onWheel, { signal, passive: false });
     return () => {

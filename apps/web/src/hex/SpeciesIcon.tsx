@@ -3,12 +3,11 @@ import { useEffect, useRef, useState } from "react";
 import type { Pixels } from "../host";
 import { useApp } from "../ui/app";
 import { drawFrame, insideFrame } from "./frame";
+import { dissolve } from "./mist";
 import { drawPortrait, photoOf } from "./portrait";
 import { inTurn } from "./turns";
 
 export const density = () => Math.min(3, devicePixelRatio || 1);
-/** The mist takes this many milliseconds to dissolve. */
-const OPEN_MS = 1200;
 
 /** The width of each canvas on the page, or 0 while it is hidden. To ask the canvas itself, the browser would lay out the page again for each icon. */
 const widths = new WeakMap<HTMLCanvasElement, number>();
@@ -65,13 +64,11 @@ function whenNear(element: Element, then: () => void): () => void {
  * The icon of a species: its photo in a hexagon, with the colour that the species has on the map around it, and a frame
  * for its rarity if one is given. `open` goes from 0 for a photo behind mist to 1 for a clear one.
  */
-export function SpeciesIcon({ species, label, frame, open = 1, onLift }: {
+export function SpeciesIcon({ species, label, frame, open = 1 }: {
   species: number;
   label?: string;
   frame?: Tier;
   open?: number;
-  /** The mist begins to dissolve. */
-  onLift?: () => void;
 }) {
   const { country, photos, inkOf, t } = useApp();
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -137,19 +134,10 @@ export function SpeciesIcon({ species, label, frame, open = 1, onLift }: {
   useEffect(() => {
     const from = shown.current;
     if (from === goal) return;
-    onLift?.();
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      shown.current = goal;
-      return draw.current();
-    }
-    const start = performance.now();
-    let next = requestAnimationFrame(function grow(now) {
-      const share = Math.min(1, Math.max(0, (now - start) / OPEN_MS));
+    return dissolve((share) => {
       shown.current = from + (goal - from) * share;
       draw.current();
-      if (share < 1) next = requestAnimationFrame(grow);
     });
-    return () => cancelAnimationFrame(next);
   }, [goal]);
 
   return (

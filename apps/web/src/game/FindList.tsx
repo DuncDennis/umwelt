@@ -7,6 +7,7 @@ import { ClearTag, TagIcon } from "../tags/Tags";
 import { within, type Tag } from "../tags/tags";
 import { useApp } from "../ui/app";
 import { ORDERS, branchesOf, findsOf, markOf, raritiesOf, sitesOf, timesOf, type Order } from "./finds";
+import { NewsButton } from "./News";
 import type { Game } from "./useGame";
 
 /** So many species show under each heading at first, so that all branches of a large group are close at hand. */
@@ -21,13 +22,15 @@ interface ListProps {
 }
 
 /** The species found in the open group, in the order that the buttons at the top choose. With a tag, only those that have it. */
-export function FindList({ game, tag, onTag, order, onOrder, ...rest }: Omit<ListProps, "game"> & {
+export function FindList({ game, tag, onTag, order, onOrder, onNews, ...rest }: Omit<ListProps, "game"> & {
   game: Game;
   /** The tag that is lit up on the map, if any. */
   tag: Tag | null;
   onTag: (tag: Tag | null) => void;
   order: Order;
   onOrder: (order: Order) => void;
+  /** Opens the new finds at which the player has not looked yet. */
+  onNews: () => void;
 }) {
   const { country, tags, t } = useApp();
   const { login } = game;
@@ -38,6 +41,7 @@ export function FindList({ game, tag, onTag, order, onOrder, ...rest }: Omit<Lis
   const props = { ...rest, game: left };
   return (
     <section className="finds" aria-label={t.finds.label}>
+      {game.news.length > 0 && <NewsButton news={game.news} view={rest.view} onOpen={onNews} />}
       <div className="top">
         <h2>{all === 0 ? t.finds.nothing : t.finds.count(count)}</h2>
         {count > 0 && (

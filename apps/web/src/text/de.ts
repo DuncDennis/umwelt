@@ -248,12 +248,14 @@ export const de: Texts = {
     new: "neu",
     count: (count) => `${number(count)} ${count === 1 ? "neuer Fund" : "neue Funde"}`,
     others: (count) => `${number(count)} weitere ${count === 1 ? "Art" : "Arten"}`,
-    unlocked: (groups) =>
-      groups === 0 ? "Eine neue Art für dich." : `Eine neue Art für dich. Sie schaltet ${number(groups)} ${groups === 1 ? "Gruppe" : "Gruppen"} frei.`,
-    groups: "Freigeschaltete Gruppen",
+    unlocked: (groups, tags) => {
+      const brings = [groups > 0 && `${number(groups)} ${groups === 1 ? "Gruppe" : "Gruppen"}`, tags > 0 && `${number(tags)} ${tags === 1 ? "Merkmal" : "Merkmale"}`].filter(Boolean);
+      return brings.length === 0 ? "Eine neue Art für dich." : `Neue Art, dazu ${brings.join(", ")}.`;
+    },
+    groups: "Freigeschaltete Gruppen und Merkmale",
     again: "Diese Art hattest du schon gefunden.",
     observations: (count) => `${number(count)} neue Beobachtungen.`,
-    toSpecies: "Zum Steckbrief",
+    waiting: "Du hast sie noch nicht angesehen",
   },
 
   tags: {
