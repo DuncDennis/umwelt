@@ -20,7 +20,7 @@ export interface Ways {
   onTag: (tag: Tag) => void;
 }
 
-/** One species in the frame of its rarity in Central Europe. */
+/** One species, found and mostly also confirmed, in the frame of its rarity in Central Europe. */
 export function SpeciesCard({ species, game, returns, onClose, ...ways }: Ways & {
   species: number;
   game: Game;
@@ -85,7 +85,7 @@ export function SpeciesStory({ species, game, news, step = Infinity, veil, onPho
       <div className={from(Infinity)}>
         <TagNotes species={species} />
         <div className="ways">
-          <MapButton onClick={() => onMap(species)} />
+          {game.unlocked.has(species) && <MapButton onClick={() => onMap(species)} />}
           <SpeciesLink id={id} />
         </div>
         {own.length === 0 && <p>{t.card.notYet}</p>}

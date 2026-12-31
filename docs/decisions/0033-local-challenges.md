@@ -8,6 +8,7 @@ Date: 2026-12-31
 - A challenge depends only on the place, not on the date.
 - The first challenge is in the Vienna Forest and can be done on one day in December.
 - A goal has two levels: found, and confirmed by the community. Only the second one gives the tick.
+- Only finds with a suggested species count and show. Their species card opens from the page, also before they are confirmed.
 - Photos can be enlarged, and a goal that is a group lists the species that count.
 
 ## Starting point, open to change

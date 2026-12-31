@@ -1,8 +1,11 @@
-import { ROOT, type AreaView, type Country } from "../data/country";
+import { ROOT, isSpecies, type AreaView, type Country } from "../data/country";
 import type { Get } from "./places";
 
 const API = "https://api.inaturalist.org/v2/observations";
 const PER_PAGE = 200;
+const NAMED = "(id:!t,name:!t,rank_level:!t,ancestor_ids:!t)";
+const FIELDS =
+  `(id:!t,location:!t,quality_grade:!t,observed_on:!t,photos:(url:!t),user:(login:!t),taxon:${NAMED},identifications:(current:!t,user:(login:!t),taxon:${NAMED}))`;
 /** Someone who finds more than this in one place has met every goal long ago. */
 const PAGES = 5;
 
@@ -129,11 +132,26 @@ export const challengesNear = (spot: Spot): { challenge: Challenge; km: number }
     .filter(({ km }) => km <= NEAR_KM)
     .sort((a, b) => a.km - b.km);
 
+/** A taxon as iNaturalist describes it. */
+export interface Named {
+  id: number;
+  /** The scientific name. */
+  name: string;
+  /** Small for narrow groups: 10 is a species, 20 a genus. */
+  rank_level: number;
+  ancestor_ids: number[];
+}
+
+/** An observation of the player, as iNaturalist sends it. */
 export interface LocalFind {
   id: number;
   /** Latitude and longitude with a comma between them. */
   location: string | null;
-  taxon: { id: number; ancestor_ids: number[] } | null;
+  /** What the identifications have in common. If they disagree on the species, that is only a group. */
+  taxon: Named | null;
+  user: { login: string };
+  /** What the player and others suggest. One that was replaced or withdrawn is not `current`. */
+  identifications: { current: boolean; user: { login: string }; taxon: Named | null }[];
   /** The day of the observation, such as 2026-12-31. */
   observed_on: string | null;
   /** Empty for a sound recording. The addresses are those of the small squares. */
@@ -142,40 +160,76 @@ export interface LocalFind {
   quality_grade: string;
 }
 
-/** The two levels of a goal: a find is on iNaturalist, and the community has confirmed it. */
-export const isConfirmed = ({ quality_grade }: LocalFind) => quality_grade === "research";
+const SPECIES = 10;
+const isSpeciesName = (taxon: Named | null) => taxon !== null && taxon.rank_level <= SPECIES;
+
+/**
+ * The species of a find, or null while nobody has suggested one. Usually the observation has it. While the suggestions
+ * disagree, it is the player's own, and else the latest. One outside the group that they have in common is outvoted.
+ */
+export function suggestedSpecies({ taxon, user, identifications }: LocalFind): Named | null {
+  if (!taxon || isSpeciesName(taxon)) return taxon;
+  const suggested = identifications.filter((one) => one.current && isSpeciesName(one.taxon) && one.taxon!.ancestor_ids.includes(taxon.id));
+  return (suggested.find((one) => one.user.login === user.login) ?? suggested.at(-1))?.taxon ?? null;
+}
+
+/** A find that counts for a challenge. */
+export interface Found {
+  id: number;
+  /** A species, or something within one, such as a subspecies. */
+  taxon: Named;
+  observed_on: string | null;
+  /** The address of the small square of its first photo. A sound recording has none. */
+  photo: string | null;
+  /** The two levels of a goal: a find is on iNaturalist, and the community has confirmed the species. */
+  confirmed: boolean;
+}
 
 /** Whether a find says more than another one: a confirmed one does, and else the later one. */
-const isBetter = (find: LocalFind, than: LocalFind | undefined) =>
-  !than || (isConfirmed(find) === isConfirmed(than) ? find.id > than.id : isConfirmed(find));
+const isBetter = (find: Found, than: Found | undefined) => !than || (find.confirmed === than.confirmed ? find.id > than.id : find.confirmed);
+
+const branchOf = ({ id, ancestor_ids }: Named) => [...ancestor_ids, id];
+
+/** The species on the map that a find is of, or null if it is not on the map. */
+export function speciesOnMap(country: Country, { taxon }: Found): number | null {
+  const position = branchOf(taxon).flatMap((id) => country.positionOf.get(id) ?? []).at(-1);
+  return position !== undefined && isSpecies(country, position) ? position : null;
+}
 
 export interface Progress {
   /** The best find for each goal that has one. */
-  met: ReadonlyMap<GoalId, LocalFind>;
+  met: ReadonlyMap<GoalId, Found>;
   /** All finds for each of these goals, the latest first. */
-  finds: ReadonlyMap<GoalId, readonly LocalFind[]>;
+  finds: ReadonlyMap<GoalId, readonly Found[]>;
   /** The best find for each taxon with one, by iNaturalist's id. A subspecies also stands for its species. */
-  byTaxon: ReadonlyMap<number, LocalFind>;
+  byTaxon: ReadonlyMap<number, Found>;
   confirmed: number;
   waiting: number;
 }
 
+/** What the finds of a player reach. Those without a suggested species are left out. */
 export function progressOf(challenge: Challenge, finds: readonly LocalFind[]): Progress {
-  const met = new Map<GoalId, LocalFind>();
-  const all = new Map<GoalId, LocalFind[]>();
-  const byTaxon = new Map<number, LocalFind>();
-  for (const find of [...finds].sort((a, b) => b.id - a.id)) {
-    const [lat, lon] = (find.location ?? "").split(",").map(Number);
-    if (!find.taxon || lat === undefined || lon === undefined || !isInside([lat, lon], challenge.border)) continue;
-    const branch = new Set([...find.taxon.ancestor_ids, find.taxon.id]);
+  const met = new Map<GoalId, Found>();
+  const all = new Map<GoalId, Found[]>();
+  const byTaxon = new Map<number, Found>();
+  for (const one of [...finds].sort((a, b) => b.id - a.id)) {
+    const [lat, lon] = (one.location ?? "").split(",").map(Number);
+    const taxon = suggestedSpecies(one);
+    if (!taxon || lat === undefined || lon === undefined || !isInside([lat, lon], challenge.border)) continue;
+    const find: Found = {
+      id: one.id, taxon, observed_on: one.observed_on, photo: one.photos.find(({ url }) => url)?.url ?? null,
+      // The community can also agree that a find cannot be told apart further than its genus.
+      confirmed: one.quality_grade === "research" && isSpeciesName(one.taxon),
+    };
+    const branch = branchOf(taxon);
     for (const { id, taxa, except } of goalsOf(challenge)) {
-      if (!taxa.some((taxon) => branch.has(taxon)) || except?.some((taxon) => branch.has(taxon))) continue;
+      if (!taxa.some((taxon) => branch.includes(taxon)) || except?.some((taxon) => branch.includes(taxon))) continue;
       if (isBetter(find, met.get(id))) met.set(id, find);
       all.set(id, [...(all.get(id) ?? []), find]);
       for (const taxon of branch) if (isBetter(find, byTaxon.get(taxon))) byTaxon.set(taxon, find);
     }
   }
-  const confirmed = [...met.values()].filter(isConfirmed).length;
+  const confirmed = [...met.values()].filter((find) => find.confirmed).length;
   return { met, finds: all, byTaxon, confirmed, waiting: met.size - confirmed };
 }
 
@@ -204,7 +258,7 @@ export async function readLocalFinds(challenge: Challenge, login: string, get: G
     const query = new URLSearchParams({
       user_id: login, quality_grade: "research,needs_id", taxon_id: goalsOf(challenge).flatMap(({ taxa }) => taxa).join(","),
       swlat: String(Math.min(...lats)), nelat: String(Math.max(...lats)), swlng: String(Math.min(...lons)), nelng: String(Math.max(...lons)),
-      order_by: "id", order: "desc", per_page: String(PER_PAGE), fields: "(id:!t,location:!t,quality_grade:!t,observed_on:!t,photos:(url:!t),taxon:(id:!t,ancestor_ids:!t))",
+      order_by: "id", order: "desc", per_page: String(PER_PAGE), fields: FIELDS,
       ...(finds.length > 0 && { id_below: String(finds.at(-1)!.id) }),
     });
     const response = await get(`${API}?${query}`);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import raw from "../../public/data/CE.json?raw";
 import { indexCountry, isSpecies, viewArea, type CountryFile } from "../data/country";
-import { CHALLENGES, NEAR_KM, challengesNear, distanceTo, goalsOf, isInside, progressOf, readLocalFinds, speciesOf, type LocalFind, type Spot } from "./challenges";
+import { CHALLENGES, NEAR_KM, challengesNear, distanceTo, goalsOf, isInside, progressOf, readLocalFinds, speciesOf, speciesOnMap, suggestedSpecies, type LocalFind, type Named, type Spot } from "./challenges";
 import { knownPlace, roughly, searchPlaces } from "./places";
 
 const country = indexCountry(JSON.parse(raw) as CountryFile);
@@ -10,8 +10,15 @@ const KAHLENBERG: Spot = [48.2745, 16.3344];
 const CATHEDRAL: Spot = [48.2085, 16.373];
 const MUNICH: Spot = [48.137, 11.575];
 
+const named = (id: number, ancestor_ids: number[] = [], rank_level = 10): Named => ({ id, name: `Taxon ${id}`, rank_level, ancestor_ids });
 const find = (id: number, taxon: number, ancestors: number[] = [], at: Spot = KAHLENBERG, quality_grade = "needs_id"): LocalFind =>
-  ({ id, quality_grade, observed_on: "2026-12-31", photos: [], location: at.join(","), taxon: { id: taxon, ancestor_ids: ancestors } });
+  ({ id, quality_grade, observed_on: "2026-12-31", photos: [], location: at.join(","), taxon: named(taxon, ancestors), user: { login: "me" }, identifications: [] });
+/** An oak without an agreed species, and what was suggested for it. */
+const oak = (id: number, suggestions: [string, Named, boolean?][], quality_grade = "needs_id"): LocalFind => ({
+  ...find(id, 47851, [], KAHLENBERG, quality_grade), taxon: named(47851, [], 20),
+  identifications: suggestions.map(([login, taxon, current = true]) => ({ current, user: { login }, taxon })),
+});
+const [TURKEY, SESSILE] = [named(135408, [47851]), named(200942, [47851])];
 const answer = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
 describe.each(CHALLENGES)("the challenge $id", (challenge) => {
@@ -81,7 +88,7 @@ describe("places", () => {
 
 describe("finds", () => {
   it("count for a group as well as for a species, and only once per goal", () => {
-    const { met, confirmed, waiting } = progressOf(forest, [find(1, 56133, [47851]), find(3, 47851), find(2, 54227)]);
+    const { met, confirmed, waiting } = progressOf(forest, [find(1, 56133, [47851]), find(3, 200942, [47851]), find(2, 54227)]);
     expect([confirmed, waiting]).toEqual([0, 2]);
     expect([...met].map(([goal, { id }]) => [goal, id])).toEqual([["oak", 3], ["beech", 2]]);
   });
@@ -95,10 +102,30 @@ describe("finds", () => {
     expect([byTaxon.get(200942)!.id, byTaxon.get(135408)!.id]).toEqual([9, 5]);
   });
   it("are all listed for their goal, the latest first", () => {
-    const { finds } = progressOf(forest, [find(1, 200942, [47851], KAHLENBERG, "research"), find(3, 47851), find(2, 54227), find(4, 47851, [], CATHEDRAL)]);
+    const { finds } = progressOf(forest, [find(1, 200942, [47851], KAHLENBERG, "research"), find(3, 135408, [47851]), find(2, 54227), find(4, 135408, [47851], CATHEDRAL)]);
     expect(finds.get("oak")!.map(({ id }) => id)).toEqual([3, 1]);
     expect(finds.get("beech")!.map(({ id }) => id)).toEqual([2]);
     expect(finds.has("ivy")).toBe(false);
+  });
+  it("with only the name of a group neither show nor count", () => {
+    const { met, finds } = progressOf(forest, [oak(1, []), oak(2, [["me", named(47851, [], 20)]]), oak(3, [["me", TURKEY, false]]), oak(4, [], "research")]);
+    expect([met.size, finds.size]).toEqual([0, 0]);
+  });
+  it("stand under a suggested species while the suggestions disagree, the player's own first", () => {
+    expect(suggestedSpecies(oak(1, [["me", TURKEY], ["other", SESSILE]]))!.id).toBe(TURKEY.id);
+    expect(suggestedSpecies(oak(1, [["me", named(47851, [], 20)], ["one", TURKEY], ["other", SESSILE]]))!.id).toBe(SESSILE.id);
+    // The others agree on an oak, so a beech is out.
+    expect(suggestedSpecies(oak(1, [["me", named(54227, [49203])]]))).toBeNull();
+    expect(progressOf(forest, [oak(1, [["me", TURKEY]])]).waiting).toBe(1);
+  });
+  it("are not confirmed as a species if the community only agrees on the genus", () => {
+    expect(progressOf(forest, [oak(1, [["me", TURKEY]], "research")])).toMatchObject({ confirmed: 0, waiting: 1 });
+  });
+  it("lead to a species on the map, a subspecies to its species, and a rare species to none", () => {
+    const [found] = progressOf(forest, [find(1, 999999999, [47851, 135408])]).finds.get("oak")!;
+    expect(speciesOnMap(country, found!)).toBe(country.positionOf.get(135408));
+    const [rare] = progressOf(forest, [find(1, 999999999, [47851])]).finds.get("oak")!;
+    expect(speciesOnMap(country, rare!)).toBeNull();
   });
   it("of a gall on a chestnut are no oak galls", () => expect(progressOf(forest, [find(1, 357839, [205775])]).met.size).toBe(0));
   it("are asked for page by page, confirmed or not", async () => {

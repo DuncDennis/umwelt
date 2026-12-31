@@ -269,7 +269,7 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
               })}
             </nav>
             {tab === "tags" && <TagsPage game={game} focus={listed} onTag={openTag} />}
-            {tab === "challenges" && <ChallengesPage game={game} onAccounts={() => setPanel({ kind: "accounts" })} onPhoto={(species, icon) => setPanel({ kind: "photo", species, icon })} />}
+            {tab === "challenges" && <ChallengesPage game={game} onAccounts={() => setPanel({ kind: "accounts" })} onPhoto={(species, icon) => setPanel({ kind: "photo", species, icon })} onSpecies={openSpecies} />}
             {(tab === "world" || tab === "finds") && <FindList key={`${listed} ${listedTag}`} game={game} view={whole} focus={listed} tag={listedTag} onTag={setTag} order={order} onOrder={setOrder} onOpen={open} onNews={openNews} />}
             {/* It stays while hidden, so that a look at the map does not lose what was picked. */}
             {practising && <AddFinds game={game} hidden={tab !== "add"} />}
@@ -327,7 +327,8 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
           game={game}
           returns={returns}
           onMap={showOnMap}
-          onGroup={openGroup}
+          // A find that waits for a confirmation has a card before its groups are unlocked.
+          onGroup={(taxon) => (unlocked.has(taxon) ? openGroup(taxon) : setPanel({ kind: "locked", taxon, from: fromOf(panel) }))}
           onTag={openTag}
           onClose={leaveCard}
         />

@@ -357,12 +357,13 @@ export const de: Texts = {
     yourFinds: (count) => (count === 1 ? "Dein Fund" : `Deine ${number(count)} Funde`),
     day: (day) => new Date(`${day}T12:00`).toLocaleDateString("de-DE", { day: "numeric", month: "numeric", year: "numeric" }),
     enlarge: (name) => `Foto vergrößern: ${name}`,
+    toCard: (name) => `Karte öffnen: ${name}`,
     species: (count) => `${number(count)} Arten zählen`,
     allSpecies: (count) => `Alle ${number(count)} zeigen`,
     tipsTitle: "Gut zu wissen",
     rules: [
-      "Ein Fund erreicht die erste Stufe, sobald er mit einem passenden Namen, einem Foto oder Ton und seinem Ort auf iNaturalist steht. Den Haken bekommt er, wenn andere ihn bestätigt haben. Das kann Tage dauern.",
-      "Nenne die Art, wenn du kannst, also Zerreiche und nicht nur Eiche. Funde, die nur den Namen einer Gruppe haben, werden kaum je bestätigt.",
+      "Ein Fund erreicht die erste Stufe, sobald er mit Foto oder Ton, seinem Ort und einer passenden Art auf iNaturalist steht, die du oder jemand anderes vorgeschlagen hat. Den Haken bekommt er, wenn andere ihn bestätigt haben. Das kann Tage dauern.",
+      "Nenne die Art, also Zerreiche und nicht nur Eiche. Ein Fund, der nur den Namen einer Gruppe hat, erscheint hier erst, wenn jemand eine Art vorschlägt.",
       "Die Listen zeigen die Arten, die auf der Karte sind. Die in Wien und Niederösterreich am häufigsten gemeldeten stehen vorn. Seltenere aus derselben Gruppe zählen auch.",
       "Auch frühere Funde von hier zählen.",
     ],
@@ -432,7 +433,7 @@ export const de: Texts = {
     soundCredit: (author, licence) =>
       licence === "CC0" ? "Aufnahme: keine Rechte vorbehalten (CC0)" : `Aufnahme © ${author}, ${licence === null ? "alle Rechte vorbehalten" : `einige Rechte vorbehalten (${licence})`}`,
     showAll: (count) => `Alle ${number(count)} anzeigen`,
-    notYet: "Du hast diese Art noch nicht gefunden.",
+    notYet: "Du hast diese Art gefunden, aber sie ist noch nicht auf deiner Karte. Dafür müssen andere auf iNaturalist die Art bestätigen.",
     found: (count, first) => {
       const often = count === 1 ? "Einmal" : `${number(count)}-mal`;
       return first === null ? `${often} gefunden.` : `${often} gefunden, zuerst am ${date(first)}.`;

@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { commonName, shortName } from "../data/country";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { commonName } from "../data/country";
 import { sizedUrl } from "../data/photos";
 import { turn } from "../data/pace";
 import type { Game } from "../game/useGame";
 import { SpeciesIcon } from "../hex/SpeciesIcon";
 import { ONLINE } from "../host";
+import type { Texts } from "../text";
 import { useApp } from "../ui/app";
-import { challengesNear, goalsOf, isConfirmed, progressOf, readLocalFinds, speciesOf, type Challenge, type Goal, type LocalFind, type Progress } from "./challenges";
+import { challengesNear, goalsOf, progressOf, readLocalFinds, speciesOf, speciesOnMap, type Challenge, type Found, type Goal, type LocalFind, type Progress } from "./challenges";
 import { keepPlace, keptPlace, knownPlace, locate, mayLocate, searchPlaces, type Place } from "./places";
 import "./challenges.css";
 
@@ -23,10 +24,16 @@ const FIRST_OWN = 6;
 /** Opens the photo of a species from its icon. */
 type OpenPhoto = (species: number, icon: HTMLElement) => void;
 
+interface Opens {
+  onPhoto: OpenPhoto;
+  /** Opens the card of a species that the player has found, confirmed or not. */
+  onSpecies: (species: number) => void;
+}
+
 type Search = { state: "idle" | "locating" | "searching" | "noLocation" | "failed" | "nothing" } | { state: "hits"; hits: Place[] };
 
 /** The page that finds out where the player is and shows the challenges there. */
-export function ChallengesPage({ game, onAccounts, onPhoto }: { game: Game; onAccounts: () => void; onPhoto: OpenPhoto }) {
+export function ChallengesPage({ game, onAccounts, ...opens }: { game: Game; onAccounts: () => void } & Opens) {
   const { t } = useApp();
   const [place, setPlace] = useState(keptPlace);
   const [search, setSearch] = useState<Search>({ state: "idle" });
@@ -112,7 +119,7 @@ export function ChallengesPage({ game, onAccounts, onPhoto }: { game: Game; onAc
           <h3 className="near">{place.name === null ? t.challenges.nearYou : t.challenges.near(place.name)}</h3>
           {near.length === 0 && <p>{t.challenges.none}</p>}
           {near.map(({ challenge, km }) => (
-            <ChallengeCard key={`${challenge.id} ${game.login}`} challenge={challenge} km={place.challenge === challenge.id ? null : km} game={game} onAccounts={onAccounts} onPhoto={onPhoto} />
+            <ChallengeCard key={`${challenge.id} ${game.login}`} challenge={challenge} km={place.challenge === challenge.id ? null : km} game={game} onAccounts={onAccounts} {...opens} />
           ))}
         </>
       )}
@@ -155,7 +162,7 @@ function useProgress(challenge: Challenge, login: string) {
 }
 
 /** `km` is the distance to the place, or null if it is not known. */
-function ChallengeCard({ challenge, km, game, onAccounts, onPhoto }: { challenge: Challenge; km: number | null; game: Game; onAccounts: () => void; onPhoto: OpenPhoto }) {
+function ChallengeCard({ challenge, km, game, onAccounts, ...opens }: { challenge: Challenge; km: number | null; game: Game; onAccounts: () => void } & Opens) {
   const { t } = useApp();
   const { state, read, progress } = useProgress(challenge, game.login);
   const { confirmed, waiting } = progress;
@@ -188,7 +195,7 @@ function ChallengeCard({ challenge, km, game, onAccounts, onPhoto }: { challenge
       {challenge.parts.map(({ id, goals }) => (
         <section key={id}>
           <h4>{t.challenges.parts[id]}</h4>
-          <ul>{goals.map((goal) => <GoalRow key={goal.id} {...{ challenge, goal, game, progress, onPhoto }} />)}</ul>
+          <ul>{goals.map((goal) => <GoalRow key={goal.id} {...{ challenge, goal, game, progress }} {...opens} />)}</ul>
         </section>
       ))}
       <h4>{t.challenges.tipsTitle}</h4>
@@ -207,52 +214,65 @@ function LevelSign({ confirmed }: { confirmed: boolean }) {
   );
 }
 
+const levelText = (t: Texts, { confirmed }: Found) => (confirmed ? t.challenges.isConfirmed : t.challenges.isWaiting);
+
 /** The picture of a species with the level of the player's find. A tap opens it on the whole screen. */
-function PhotoButton({ species, find, label, onPhoto, children }: { species: number; find: LocalFind | undefined; label: string; onPhoto: OpenPhoto; children?: ReactNode }) {
+function PhotoButton({ species, find, label, onPhoto }: { species: number; find: Found | undefined; label: string; onPhoto: OpenPhoto }) {
   const { t } = useApp();
-  const level = find && (isConfirmed(find) ? t.challenges.isConfirmed : t.challenges.isWaiting);
   return (
-    <button type="button" aria-label={[t.challenges.enlarge(label), level].filter(Boolean).join(", ")} onClick={({ currentTarget }) => onPhoto(species, currentTarget.querySelector<HTMLElement>(".species-icon")!)}>
-      <span className="picture"><SpeciesIcon species={species} />{find && <LevelSign confirmed={isConfirmed(find)} />}</span>
-      {children}
+    <button type="button" aria-label={[t.challenges.enlarge(label), ...(find ? [levelText(t, find)] : [])].join(", ")} onClick={({ currentTarget }) => onPhoto(species, currentTarget.querySelector<HTMLElement>(".species-icon")!)}>
+      <span className="picture"><SpeciesIcon species={species} />{find && <LevelSign confirmed={find.confirmed} />}</span>
     </button>
   );
 }
 
-/** All finds of the player for a goal. Each one leads to its page on iNaturalist. */
-function OwnFinds({ finds }: { finds: readonly LocalFind[] }) {
+/** All finds of the player for a goal, by species. The name leads to the card of the species, and each find to its page on iNaturalist. */
+function OwnFinds({ finds, onSpecies }: { finds: readonly Found[]; onSpecies: (species: number) => void }) {
   const { country, language, t } = useApp();
   const [whole, setWhole] = useState(false);
   if (finds.length === 0) return null;
+  const groups = new Map<number, { species: number | null; name: string; finds: Found[] }>();
+  for (const find of whole ? finds : finds.slice(0, FIRST_OWN)) {
+    const species = speciesOnMap(country, find);
+    const key = species ?? -find.taxon.id;
+    if (!groups.has(key)) groups.set(key, { species, name: species === null ? find.taxon.name : commonName(country, species, language), finds: [] });
+    groups.get(key)!.finds.push(find);
+  }
   return (
     <div className="own-finds">
       <h5>{t.challenges.yourFinds(finds.length)}</h5>
-      <ul className="tiles">
-        {(whole ? finds : finds.slice(0, FIRST_OWN)).map((find) => {
-          // The game does not know every group and every rare species. The closest group above has a name in any case.
-          const taxon = [...find.taxon!.ancestor_ids, find.taxon!.id].flatMap((id) => country.positionOf.get(id) ?? []).at(-1);
-          const photo = find.photos.find(({ url }) => url)?.url;
-          return (
-            <li key={find.id}>
-              <a href={`https://www.inaturalist.org/observations/${find.id}`} target="_blank" rel="noreferrer">
-                <span className="picture">
-                  {photo ? <img src={sizedUrl(photo, "small")} alt="" loading="lazy" decoding="async" /> : <i><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8v4M6.500 5v10M10 7v6M13.500 3v14M17 8v4" /></svg></i>}
-                  <LevelSign confirmed={isConfirmed(find)} />
-                </span>
-                {taxon !== undefined && <b>{shortName(commonName(country, taxon, language), language)}</b>}
-                <small>{find.observed_on ? t.challenges.day(find.observed_on) : t.card.noDate}</small>
-                <span className="hidden">{isConfirmed(find) ? t.challenges.isConfirmed : t.challenges.isWaiting}</span>
-              </a>
-            </li>
-          );
-        })}
-      </ul>
+      {[...groups].map(([key, { species, name, finds }]) => (
+        <div key={key} className="own-species">
+          {species === null ? <p className="to-card">{name}</p> : (
+            <button type="button" className="to-card" aria-label={t.challenges.toCard(name)} onClick={() => onSpecies(species)}>
+              <b>{name}</b>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7.500 4 6 6-6 6" /></svg>
+            </button>
+          )}
+          <ul className="tiles">
+            {finds.map((find) => {
+              const day = find.observed_on ? t.challenges.day(find.observed_on) : t.card.noDate;
+              return (
+                <li key={find.id}>
+                  <a href={`https://www.inaturalist.org/observations/${find.id}`} target="_blank" rel="noreferrer" aria-label={[name, day, levelText(t, find)].join(", ")}>
+                    <span className="picture">
+                      {find.photo ? <img src={sizedUrl(find.photo, "small")} alt="" loading="lazy" decoding="async" /> : <i><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8v4M6.500 5v10M10 7v6M13.500 3v14M17 8v4" /></svg></i>}
+                      <LevelSign confirmed={find.confirmed} />
+                    </span>
+                    <small>{day}</small>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
       {finds.length > FIRST_OWN && !whole && <button type="button" className="quiet" onClick={() => setWhole(true)}>{t.challenges.allSpecies(finds.length)}</button>}
     </div>
   );
 }
 
-function GoalRow({ challenge, goal, game, progress, onPhoto }: { challenge: Challenge; goal: Goal; game: Game; progress: Progress; onPhoto: OpenPhoto }) {
+function GoalRow({ challenge, goal, game, progress, onPhoto, onSpecies }: { challenge: Challenge; goal: Goal; game: Game; progress: Progress } & Opens) {
   const { country, language, t } = useApp();
   const [open, setOpen] = useState(false);
   const [whole, setWhole] = useState(false);
@@ -268,7 +288,7 @@ function GoalRow({ challenge, goal, game, progress, onPhoto }: { challenge: Chal
           <p>{hint}</p>
         </div>
       </div>
-      <OwnFinds finds={progress.finds.get(goal.id) ?? []} />
+      <OwnFinds finds={progress.finds.get(goal.id) ?? []} onSpecies={onSpecies} />
       {species.length > 1 && (
         <button type="button" className="unfold" aria-expanded={open} onClick={() => setOpen(!open)}>
           {t.challenges.species(species.length)}
@@ -278,11 +298,16 @@ function GoalRow({ challenge, goal, game, progress, onPhoto }: { challenge: Chal
       {open && (
         <>
           <ul className="tiles">
-            {(whole ? species : species.slice(0, FIRST)).map((one) => (
-              <li key={one}>
-                <PhotoButton species={one} find={progress.byTaxon.get(country.file.taxa.id[one]!)} label={commonName(country, one, language)} onPhoto={onPhoto}>{commonName(country, one, language)}</PhotoButton>
-              </li>
-            ))}
+            {(whole ? species : species.slice(0, FIRST)).map((one) => {
+              const name = commonName(country, one, language);
+              const find = progress.byTaxon.get(country.file.taxa.id[one]!);
+              return (
+                <li key={one}>
+                  <PhotoButton species={one} find={find} label={name} onPhoto={onPhoto} />
+                  {find ? <button type="button" className="known" aria-label={t.challenges.toCard(name)} onClick={() => onSpecies(one)}>{name}</button> : <span>{name}</span>}
+                </li>
+              );
+            })}
           </ul>
           {species.length > FIRST && !whole && <button type="button" className="quiet" onClick={() => setWhole(true)}>{t.challenges.allSpecies(species.length)}</button>}
         </>
