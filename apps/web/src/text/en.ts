@@ -371,6 +371,9 @@ export const en = {
     noAccount: "Your finds tick off the list by themselves once Umwelt knows your iNaturalist username.",
     isWaiting: "Found, waits for confirmation",
     isConfirmed: "Found and confirmed",
+    yourFinds: (count: number) => (count === 1 ? "Your find" : `Your ${number(count)} finds`),
+    /** Short, for below a picture. */
+    day: (day: string) => new Date(`${day}T12:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }),
     enlarge: (name: string) => `Enlarge the photo: ${name}`,
     smaller: (name: string) => `Show the whole photo: ${name}`,
     species: (count: number) => `${number(count)} species count`,

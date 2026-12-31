@@ -11,7 +11,7 @@ const CATHEDRAL: Spot = [48.2085, 16.373];
 const MUNICH: Spot = [48.137, 11.575];
 
 const find = (id: number, taxon: number, ancestors: number[] = [], at: Spot = KAHLENBERG, quality_grade = "needs_id"): LocalFind =>
-  ({ id, quality_grade, location: at.join(","), taxon: { id: taxon, ancestor_ids: ancestors } });
+  ({ id, quality_grade, observed_on: "2026-12-31", photos: [], location: at.join(","), taxon: { id: taxon, ancestor_ids: ancestors } });
 const answer = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
 describe.each(CHALLENGES)("the challenge $id", (challenge) => {
@@ -93,6 +93,12 @@ describe("finds", () => {
     expect([confirmed, waiting]).toEqual([1, 1]);
     expect(met.get("oak")!.id).toBe(5);
     expect([byTaxon.get(200942)!.id, byTaxon.get(135408)!.id]).toEqual([9, 5]);
+  });
+  it("are all listed for their goal, the latest first", () => {
+    const { finds } = progressOf(forest, [find(1, 200942, [47851], KAHLENBERG, "research"), find(3, 47851), find(2, 54227), find(4, 47851, [], CATHEDRAL)]);
+    expect(finds.get("oak")!.map(({ id }) => id)).toEqual([3, 1]);
+    expect(finds.get("beech")!.map(({ id }) => id)).toEqual([2]);
+    expect(finds.has("ivy")).toBe(false);
   });
   it("of a gall on a chestnut are no oak galls", () => expect(progressOf(forest, [find(1, 357839, [205775])]).met.size).toBe(0));
   it("are asked for page by page, confirmed or not", async () => {

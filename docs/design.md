@@ -135,6 +135,7 @@ npm run world -w @umwelt/web
 - **The location stays on the device.** It is rounded to about a kilometre and compared with the borders of the challenges there. Typed names go to the place search of iNaturalist, unless a challenge lists them itself, because that search does not know most villages.
 - **A goal is a species or a whole group,** such as any oak. It has two levels. A find reaches the first one as soon as it is on iNaturalist, because a challenge can be done in a day. The tick, and the challenge itself, need finds that the community has confirmed. The progress is read from iNaturalist whenever the page opens and is not stored.
 - **Every goal shows a photo and a hint,** also before it is found, so that the player knows what to look for. A tap opens the photo, and another tap or two fingers enlarge it.
+- **A goal shows all finds of the player that count for it,** the last uploaded first, each with its own photo, date and level. A tap opens the observation on iNaturalist.
 - **A goal that is a group lists its species,** each with a photo and the level of the player's find. They are those on the map, the ones recorded most in the regions of the challenge first. Rarer species of the group count without being listed.
 
 `apps/web/src/challenges/challenges.ts` holds the challenges with their borders and taxa, and the texts are under `challenges` in `apps/web/src/text`.

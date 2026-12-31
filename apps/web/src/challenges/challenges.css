@@ -23,7 +23,17 @@
 .challenge .picture { position: relative; display: block; }
 .challenge .picture small { font-size: 11px; line-height: 1.1; text-align: center; }
 .goal p { font-size: 15px; color: var(--soft); }
-.goal a { display: flex; align-items: center; min-height: 44px; margin: -6px 0; font-size: 15px; }
+.own-finds { margin: 4px 0 6px; padding: 10px 12px 12px; border-radius: 10px; background: var(--ground); }
+.own-finds h5 { margin: 0; font-size: 15px; }
+.challenge .own-finds .tiles { margin: 8px 0 0; }
+.own-finds a { display: grid; justify-items: center; gap: 2px; font-size: 13px; line-height: 1.2; text-align: center; text-decoration: none; hyphens: auto; }
+.own-finds .picture { width: 100%; margin-bottom: 3px; }
+.own-finds :is(img, i) { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: var(--faint); clip-path: var(--hexagon-flat); }
+.own-finds i { display: grid; place-items: center; }
+.own-finds i svg { width: 40%; fill: none; stroke: var(--soft); stroke-width: 1.8; }
+.own-finds small { font-size: 12px; }
+@media (hover: hover) { .own-finds a:hover b { text-decoration: underline; } }
+.game .challenge .own-finds .quiet { margin: 10px 0 0; background: var(--paper); }
 .level-sign { width: 24px; }
 .picture .level-sign { position: absolute; right: 0; bottom: 0; }
 .level-sign circle { fill: #2f7d32; }
