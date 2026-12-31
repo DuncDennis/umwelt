@@ -8,6 +8,8 @@ Date: 2026-12-30
 - The legend of the tags lies on the lower edge of the map, not among the branches of the open group. Its button stands at the left and opens the row to its right. The name of the chosen tag stands beside the button, whether the row is open or not, and the tag is marked in the row.
 - The row stays where it is when a tag is tapped, and nothing covers the names on the map.
 - A chosen tag also filters the list of finds. A label above the list says so and removes the tag, on the map as well.
+- Only a tag with at least one find can be chosen on the map. The others are grey with a padlock. A tag that the open group does not have is grey without one.
+- The page of tags follows the open group, like the finds.
 - Data for the species itself come first. Its genus or family counts only if the members are alike, and the card says so. Without either, the card says "not known yet", and the species stays dark on the map.
 - Poisonous and venomous need a source for the species or for a group that is known for it. The explanation says that a missing badge does not mean safe.
 

@@ -309,6 +309,8 @@ export const de: Texts = {
     clueText: "Die Merkmale verraten, wonach du suchen musst.",
     found: (part, whole) => `${number(part)} von ${number(whole)} gefunden`,
     nothing: "hier keine",
+    locked: "noch kein Fund",
+    findFirst: "Finde eine Art damit, um es auf der Karte aufleuchten zu lassen.",
     onMap: "Auf der Karte aufleuchten lassen",
     known: "Gefunden",
     missing: "Noch zu finden",

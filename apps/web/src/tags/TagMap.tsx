@@ -14,13 +14,15 @@ import { density, pictureRadius, type Sight } from "../world/Level";
 import { carry, type Stage } from "../world/stage";
 import { nameAt } from "../world/track";
 import type { usePictures } from "../world/usePictures";
-import { ClearTag, TagIcon } from "./Tags";
-import { LAYERS, TAGS, layerOf, within, type Tag, type Tags } from "./tags";
+import { ClearTag, TagIcon, TagLock } from "./Tags";
+import { LAYERS, TAGS, layerOf, progressOf, within, type Progress, type Tag, type Tags } from "./tags";
 
 /** So few species get a pin each, because their hexagons would be lost on a large map. */
 const PINS = 12;
 /** From this many pixels on, from the middle to a corner, a hexagon is large enough to be found and hit without a pin. */
 const LARGE = 13;
+/** So long does the legend tell why a tag cannot be chosen, in milliseconds. */
+const WHY_MS = 2500;
 /** The width of a pin in pixels. */
 const PIN = 44;
 /** The light of a find, and that of species still to find in the colour of each layer. */
@@ -189,7 +191,8 @@ function TagsSign() {
 
 /**
  * The legend on the lower edge of the map. Its button opens the row of tags to the right and closes it again. Beside it
- * stands the chosen tag with how many of its species in the open group are found, whether the row is open or not.
+ * stands the chosen tag with how many of its species in the open group are found, whether the row is open or not. A tap
+ * on a grey tag tells for a moment why it cannot be chosen.
  */
 export function TagLegend({ tag, focus, unlocked, onChoose }: {
   tag: Tag | null;
@@ -199,7 +202,15 @@ export function TagLegend({ tag, focus, unlocked, onChoose }: {
 }) {
   const { country, tags, t } = useApp();
   const [open, setOpen] = useState(false);
-  const here = useMemo(() => (tag ? within(country, tags.having(tag), focus) : []), [country, tags, tag, focus]);
+  const progress = useMemo(() => tag && progressOf(country, tags, tag, focus, unlocked), [country, tags, tag, focus, unlocked]);
+  const [refused, setRefused] = useState<Progress | null>(null);
+  useEffect(() => {
+    if (!refused) return;
+    const over = setTimeout(() => setRefused(null), WHY_MS);
+    return () => clearTimeout(over);
+  }, [refused]);
+  useLayoutEffect(() => setRefused(null), [tag, focus, open]);
+  const said = refused ?? progress;
   const label = open ? t.tags.shut : tag ? t.tags.chosen(t.tags.names[tag]) : t.tags.choose;
   return (
     <div className="tag-legend">
@@ -208,20 +219,27 @@ export function TagLegend({ tag, focus, unlocked, onChoose }: {
         <svg className="arrow" viewBox="0 0 10 20" aria-hidden="true"><path d="m2.500 5 5 5-5 5" /></svg>
       </button>
       {(tag || open) && (
-        <p>
-          <b>{tag ? t.tags.names[tag] : t.tags.none}</b>
-          {tag && <small>{here.length === 0 ? t.tags.nothing : t.outOf(here.filter((one) => unlocked.has(one)).length, here.length)}</small>}
+        <p role="status">
+          <b>{said ? t.tags.names[said.tag] : t.tags.none}</b>
+          {said && <small>{said.locked ? t.tags.locked : said.all === 0 ? t.tags.nothing : t.outOf(said.known, said.all)}</small>}
         </p>
       )}
-      {open && <TagStrip tag={tag} onChoose={onChoose} />}
+      {open && <TagStrip {...{ tag, focus, unlocked, onChoose }} onRefuse={setRefused} />}
       {tag && !open && <ClearTag label={t.tags.clear} onClear={() => onChoose(null)} />}
     </div>
   );
 }
 
-/** The row of all tags. */
-function TagStrip({ tag, onChoose }: { tag: Tag | null; onChoose: (tag: Tag | null) => void }) {
-  const { t } = useApp();
+/** The row of all tags. Those without a find, and those that the open group does not have, are grey and cannot be chosen. */
+function TagStrip({ tag, focus, unlocked, onChoose, onRefuse }: {
+  tag: Tag | null;
+  focus: number;
+  unlocked: ReadonlySet<number>;
+  onChoose: (tag: Tag | null) => void;
+  onRefuse: (progress: Progress) => void;
+}) {
+  const { country, tags, t } = useApp();
+  const row = useMemo(() => TAGS.map((one) => progressOf(country, tags, one, focus, unlocked)), [country, tags, focus, unlocked]);
   const strip = useRef<HTMLUListElement>(null);
   // The row opens where the chosen tag is. After that it stays still, because a row that moves under the finger confuses.
   useLayoutEffect(() => {
@@ -230,13 +248,25 @@ function TagStrip({ tag, onChoose }: { tag: Tag | null; onChoose: (tag: Tag | nu
   }, []);
   return (
     <ul ref={strip} className="tag-strip" aria-label={t.tags.title}>
-      {TAGS.map((one) => (
-        <li key={one} className={LAYERS[layerOf(one)][0] === one ? "first" : undefined}>
-          <button type="button" aria-label={t.tags.names[one]} title={t.tags.names[one]} aria-pressed={one === tag} onClick={() => onChoose(one === tag ? null : one)}>
-            <TagIcon tag={one} />
-          </button>
-        </li>
-      ))}
+      {row.map((progress) => {
+        const { tag: one, all, locked } = progress;
+        const chosen = one === tag;
+        const name = t.tags.names[one];
+        const label = locked ? `${name}, ${t.tags.locked}` : all === 0 ? `${name}, ${t.tags.nothing}` : name;
+        // The chosen tag stays on in a group without it, and can be put out there.
+        const grey = !chosen && (locked || all === 0);
+        return (
+          <li key={one} className={LAYERS[layerOf(one)][0] === one ? "first" : undefined}>
+            <button
+              type="button" aria-label={label} title={label} aria-pressed={chosen} aria-disabled={grey}
+              onClick={() => (grey ? onRefuse(progress) : onChoose(chosen ? null : one))}
+            >
+              <TagIcon tag={one} />
+              {locked && <TagLock />}
+            </button>
+          </li>
+        );
+      })}
     </ul>
   );
 }

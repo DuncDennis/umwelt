@@ -99,6 +99,8 @@ export function Info({ whole, onInstall, onLegal, onClose }: {
       </ul>
       <p><small>{t.info.formula(BITS_PER_TIER)}</small></p>
       <p>{t.info.places}</p>
+      <h3>{t.tags.how}</h3>
+      <p>{t.tags.sources}</p>
       <h3>{t.info.sources}</h3>
       <ul className="sources">
         {SOURCES.map(([what, name, address]) => (

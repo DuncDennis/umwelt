@@ -1,9 +1,9 @@
 import { expect, test } from "vitest";
 import raw from "../../public/data/CE.json?raw";
 import tagged from "../../public/data/CE-tags.json?raw";
-import { KINGDOMS, indexCountry, isSpecies, type CountryFile } from "../data/country";
+import { KINGDOMS, ROOT, indexCountry, isSpecies, type CountryFile } from "../data/country";
 import { settlePins } from "./TagMap";
-import { ITSELF, LAYERS, RECORDS, TAGS, indexTags, layerOf, type TagFile } from "./tags";
+import { ITSELF, LAYERS, RECORDS, TAGS, indexTags, layerOf, progressOf, type TagFile } from "./tags";
 
 const country = indexCountry(JSON.parse(raw) as CountryFile, KINGDOMS);
 const file = JSON.parse(tagged) as TagFile;
@@ -14,6 +14,17 @@ const named = (name: string) => tags.of(country.file.taxa.name.lastIndexOf(name)
 test("the file has a place for every species", () => {
   expect([...file.tags].sort()).toEqual([...TAGS].sort());
   for (const column of [file.of, file.role, file.habitat]) expect(column.length).toBe(species.length);
+});
+
+test("a tag stays locked until a species with it is found, and counts within the open group", () => {
+  const at = (name: string) => country.file.taxa.name.indexOf(name);
+  const found = new Set([at("Vipera berus")]);
+  const all = progressOf(country, tags, "venomous", ROOT, found);
+  expect(all).toMatchObject({ known: 1, locked: false });
+  expect(progressOf(country, tags, "venomous", ROOT, new Set())).toEqual({ ...all, known: 0, locked: true });
+  // Plants have no venom. The tag is not locked there, because the adder was found.
+  expect(progressOf(country, tags, "venomous", at("Plantae"), found)).toMatchObject({ all: 0, known: 0, locked: false });
+  expect(progressOf(country, tags, "venomous", at("Arthropoda"), found).all).toBeLessThan(all.all);
 });
 
 test("a species has one role and one or two habitats at most, and they rest on something", () => {

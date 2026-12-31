@@ -1,5 +1,16 @@
 .tag-icon { display: block; width: 100%; height: auto; }
 
+/* A tag without a find is grey and has a padlock. One that the open group does not have is only grey. */
+.tag-lock { position: absolute; right: -1px; bottom: 1px; width: 17px; }
+.tag-lock circle { fill: #39423a; }
+.tag-lock path { fill: none; stroke: #f3f1e4; stroke-width: 1.7; }
+.tag-lock rect { fill: #f3f1e4; }
+:is(.tag-strip [aria-disabled="true"], .tag-grid .grey) .tag-icon { filter: grayscale(1) brightness(0.8); opacity: 0.4; }
+:is(.tag-strip [aria-disabled="true"], .tag-grid .grey) .tag-icon:has(+ .tag-lock) { filter: grayscale(1) brightness(0.62); opacity: 0.75; }
+.tag-strip [aria-disabled="true"] { cursor: default; }
+.needs-find { display: flex; align-items: center; gap: 8px; color: var(--soft); font-weight: 600; }
+.needs-find .tag-lock { position: static; flex: none; width: 24px; }
+
 /* On the cards */
 .species-tags { margin-top: 14px; }
 .species-tags p { margin-top: 8px; color: var(--soft); font-size: 14px; }
@@ -25,10 +36,10 @@
 .tags-page { padding-top: 8px; }
 .tags-page > section + section { margin-top: 26px; }
 .tags-page h2 + p { color: var(--soft); }
-.tags-page .how p { color: var(--soft); font-size: 14px; }
 .tag-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 16px 6px; margin-top: 12px; }
 .tag-grid button { display: grid; justify-items: center; align-content: start; gap: 4px; width: 100%; height: 100%; font-size: 14px; line-height: 1.15; text-align: center; hyphens: auto; }
-.tag-grid .tag-icon { width: 62px; }
+.tag-grid .sign { position: relative; width: 62px; }
+.tag-grid .grey { color: var(--soft); }
 .tag-grid small { font-size: 12px; color: var(--soft); }
 .gauge { width: 60px; height: 6px; background: var(--faint); clip-path: var(--long-3); }
 .gauge i { display: block; height: 100%; background: var(--hot); }
@@ -88,12 +99,12 @@
   .tag-strip .tag-icon { width: 27px; }
 }
 /* The chosen tag stands on a light tile of its own and has a tick. The others step back. */
-.tag-strip:has([aria-pressed="true"]) [aria-pressed="false"] .tag-icon { opacity: 0.55; }
+.tag-strip:has([aria-pressed="true"]) [aria-pressed="false"][aria-disabled="false"] .tag-icon { opacity: 0.75; }
 .tag-strip [aria-pressed="true"] { background: #fff8e6; border-radius: 9px; }
 .tag-strip [aria-pressed="true"]::after {
   content: ""; position: absolute; right: 1px; top: 1px; width: 17px; height: 17px; border-radius: 50%;
   background: #2f7d32 url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="m5 10.500 3.500 3.500 6.500-8" fill="none" stroke="white" stroke-width="2.800"/></svg>');
 }
 @media (max-width: 899px) {
-  [data-tab="tags"] :is(.view, .place) { display: none; }
+  [data-tab="tags"] .view { display: none; }
 }

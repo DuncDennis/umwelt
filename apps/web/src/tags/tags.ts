@@ -73,3 +73,20 @@ export function indexTags(country: Country, file: TagFile): Tags {
 /** The species of a list that belong to a group. */
 export const within = (country: Country, species: readonly number[], group: number) =>
   group === ROOT ? species : species.filter((taxon) => lineage(country, taxon).includes(group));
+
+/** How far the player got with a tag in a group. */
+export interface Progress {
+  tag: Tag;
+  /** Species with the tag in the group, and how many of them are found. */
+  all: number;
+  known: number;
+  /** Nothing with the tag was found anywhere yet, so the map cannot light it up. */
+  locked: boolean;
+}
+
+export function progressOf(country: Country, tags: Tags, tag: Tag, group: number, unlocked: ReadonlySet<number>): Progress {
+  const here = within(country, tags.having(tag), group);
+  return { tag, all: here.length, known: here.filter((one) => unlocked.has(one)).length, locked: isLocked(tags, tag, unlocked) };
+}
+
+export const isLocked = (tags: Tags, tag: Tag, unlocked: ReadonlySet<number>) => !tags.having(tag).some((one) => unlocked.has(one));

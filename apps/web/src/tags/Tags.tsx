@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react";
-import { commonName, shortName, tierOf } from "../data/country";
+import { ROOT, commonName, shortName, tierOf } from "../data/country";
 import { Sheet, closeSheet } from "../game/Sheet";
 import type { Game } from "../game/useGame";
 import { HexLock } from "../hex/HexShape";
 import { SpeciesIcon } from "../hex/SpeciesIcon";
 import { useApp } from "../ui/app";
-import { LAYERS, RECORDS, layerOf, type Layer, type Tag } from "./tags";
+import { LAYERS, RECORDS, TAGS, isLocked, layerOf, progressOf, within, type Layer, type Tag } from "./tags";
 import "./tags.css";
 
 const files = import.meta.glob<string>("./icons/*.png", { eager: true, import: "default", query: "?url&no-inline" });
@@ -16,6 +16,15 @@ const STEP = 60;
 
 export function TagIcon({ tag }: { tag: Tag }) {
   return <img className="tag-icon" src={files[`./icons/${tag}.png`]} alt="" width="200" height="227" draggable={false} />;
+}
+
+/** The padlock at the side of a tag of which nothing was found yet. */
+export function TagLock() {
+  return (
+    <svg className="tag-lock" viewBox="0 0 20 20" aria-hidden="true">
+      <circle cx="10" cy="10" r="10" /><path d="M7.200 9V7a2.800 2.800 0 0 1 5.600 0v2" /><rect x="5.500" y="9" width="9" height="6.500" rx="1.200" />
+    </svg>
+  );
 }
 
 /** The cross beside the chosen tag. */
@@ -80,9 +89,11 @@ export function Clues({ species, onTag }: { species: number; onTag: (tag: Tag) =
   );
 }
 
-/** One tag: what it means, and its species. Those not found yet show their other tags as clues. */
-export function TagSheet({ tag, game, returns, onMap, onSpecies, onClose }: {
+/** One tag: what it means, and its species in a group. Those not found yet show their other tags as clues. */
+export function TagSheet({ tag, group, game, returns, onMap, onSpecies, onClose }: {
   tag: Tag;
+  /** The group whose species count. Without one, all do. */
+  group?: number | undefined;
   game: Game;
   /** See Sheet. */
   returns?: boolean | undefined;
@@ -94,28 +105,30 @@ export function TagSheet({ tag, game, returns, onMap, onSpecies, onClose }: {
   const layer = layerOf(tag);
   const whole = game.viewOf(country.file.country.id);
   const { known, missing } = useMemo(() => {
-    const all = [...tags.having(tag)].sort((a, b) => whole.records[b]! - whole.records[a]!);
+    const all = [...within(country, tags.having(tag), group ?? ROOT)].sort((a, b) => whole.records[b]! - whole.records[a]!);
     return { known: all.filter((one) => game.unlocked.has(one)), missing: all.filter((one) => !game.unlocked.has(one)) };
-  }, [tags, tag, whole, game.unlocked]);
+  }, [country, tags, tag, group, whole, game.unlocked]);
   const caution = t.tags.cautions[tag];
   return (
     <Sheet label={t.tags.names[tag]} className="tag-card" returns={returns} onClose={onClose}>
       <div className="tag-head">
         <TagIcon tag={tag} />
         <div>
-          <small>{t.tags.layers[layer].one}</small>
+          <small>{t.tags.layers[layer].one}{group !== undefined && ` · ${shortName(commonName(country, group, language), language)}`}</small>
           <h2>{t.tags.names[tag]}</h2>
           <p>{t.tags.found(known.length, known.length + missing.length)}</p>
         </div>
       </div>
       <p>{t.tags.meanings[tag]}</p>
       {caution && <p className="caution">{caution}</p>}
-      <div className="ways">
-        <button type="button" className="quiet" onClick={(event) => {
-          onMap();
-          void closeSheet(event.currentTarget, true);
-        }}>{t.tags.onMap}</button>
-      </div>
+      {isLocked(tags, tag, game.unlocked) ? <p className="needs-find"><TagLock />{t.tags.findFirst}</p> : (
+        <div className="ways">
+          <button type="button" className="quiet" onClick={(event) => {
+            onMap();
+            void closeSheet(event.currentTarget, true);
+          }}>{t.tags.onMap}</button>
+        </div>
+      )}
       {known.length > 0 && <h3>{t.tags.known}</h3>}
       <Tiles species={known}>
         {(species) => (
@@ -152,9 +165,13 @@ function Tiles({ species, children }: { species: readonly number[]; children: (s
   );
 }
 
-/** The page with the progress of every tag. */
-export function TagsPage({ game, onTag }: { game: Game; onTag: (tag: Tag) => void }) {
-  const { tags, t } = useApp();
+/** The page with the progress of every tag in the open group. */
+export function TagsPage({ game, focus, onTag }: { game: Game; focus: number; onTag: (tag: Tag, group: number) => void }) {
+  const { country, tags, t } = useApp();
+  const progress = useMemo(
+    () => new Map(TAGS.map((tag) => [tag, progressOf(country, tags, tag, focus, game.unlocked)])),
+    [country, tags, focus, game.unlocked],
+  );
   return (
     <section className="tags-page" aria-label={t.tags.title}>
       {(Object.keys(LAYERS) as Layer[]).map((layer) => (
@@ -163,15 +180,15 @@ export function TagsPage({ game, onTag }: { game: Game; onTag: (tag: Tag) => voi
           <p>{t.tags.layers[layer].rule}</p>
           <ul className="tag-grid">
             {LAYERS[layer].map((tag) => {
-              const all = tags.having(tag);
-              const known = all.filter((one) => game.unlocked.has(one)).length;
+              const { all, known, locked } = progress.get(tag)!;
               return (
                 <li key={tag}>
-                  <button type="button" onClick={() => onTag(tag)}>
-                    <TagIcon tag={tag} />
-                    <b>{t.tags.names[tag]}</b>
-                    <small>{t.outOf(known, all.length)}</small>
-                    <span className="gauge" aria-hidden="true"><i style={{ width: `${known === 0 ? 0 : Math.max(4, (known / all.length) * 100)}%` }} /></span>
+                  {/* The page is about the open group. A tag that is not in it shows all its species. */}
+                  <button type="button" className={locked || all === 0 ? "grey" : undefined} onClick={() => onTag(tag, all === 0 ? ROOT : focus)}>
+                    <span className="sign"><TagIcon tag={tag} />{locked && <TagLock />}</span>
+                    <b>{t.tags.names[tag]}{locked && <span className="hidden">, {t.tags.locked}</span>}</b>
+                    <small>{all === 0 ? t.tags.nothing : t.outOf(known, all)}</small>
+                    {all > 0 && <span className="gauge" aria-hidden="true"><i style={{ width: `${known === 0 ? 0 : Math.max(4, (known / all) * 100)}%` }} /></span>}
                   </button>
                 </li>
               );
@@ -179,10 +196,6 @@ export function TagsPage({ game, onTag }: { game: Game; onTag: (tag: Tag) => voi
           </ul>
         </section>
       ))}
-      <section className="how">
-        <h3>{t.tags.how}</h3>
-        <p>{t.tags.sources}</p>
-      </section>
     </section>
   );
 }
