@@ -20,10 +20,13 @@ const FIRST = 12;
 /** So many of the player's own finds do. */
 const FIRST_OWN = 6;
 
+/** Opens the photo of a species from its icon. */
+type OpenPhoto = (species: number, icon: HTMLElement) => void;
+
 type Search = { state: "idle" | "locating" | "searching" | "noLocation" | "failed" | "nothing" } | { state: "hits"; hits: Place[] };
 
 /** The page that finds out where the player is and shows the challenges there. */
-export function ChallengesPage({ game, onAccounts, onPhoto }: { game: Game; onAccounts: () => void; onPhoto: (species: number) => void }) {
+export function ChallengesPage({ game, onAccounts, onPhoto }: { game: Game; onAccounts: () => void; onPhoto: OpenPhoto }) {
   const { t } = useApp();
   const [place, setPlace] = useState(keptPlace);
   const [search, setSearch] = useState<Search>({ state: "idle" });
@@ -152,7 +155,7 @@ function useProgress(challenge: Challenge, login: string) {
 }
 
 /** `km` is the distance to the place, or null if it is not known. */
-function ChallengeCard({ challenge, km, game, onAccounts, onPhoto }: { challenge: Challenge; km: number | null; game: Game; onAccounts: () => void; onPhoto: (species: number) => void }) {
+function ChallengeCard({ challenge, km, game, onAccounts, onPhoto }: { challenge: Challenge; km: number | null; game: Game; onAccounts: () => void; onPhoto: OpenPhoto }) {
   const { t } = useApp();
   const { state, read, progress } = useProgress(challenge, game.login);
   const { confirmed, waiting } = progress;
@@ -204,12 +207,12 @@ function LevelSign({ confirmed }: { confirmed: boolean }) {
   );
 }
 
-/** The picture of a species with the level of the player's find. A tap enlarges it. */
-function PhotoButton({ species, find, label, onPhoto, children }: { species: number; find: LocalFind | undefined; label: string; onPhoto: (species: number) => void; children?: ReactNode }) {
+/** The picture of a species with the level of the player's find. A tap opens it on the whole screen. */
+function PhotoButton({ species, find, label, onPhoto, children }: { species: number; find: LocalFind | undefined; label: string; onPhoto: OpenPhoto; children?: ReactNode }) {
   const { t } = useApp();
   const level = find && (isConfirmed(find) ? t.challenges.isConfirmed : t.challenges.isWaiting);
   return (
-    <button type="button" aria-label={[t.challenges.enlarge(label), level].filter(Boolean).join(", ")} onClick={() => onPhoto(species)}>
+    <button type="button" aria-label={[t.challenges.enlarge(label), level].filter(Boolean).join(", ")} onClick={({ currentTarget }) => onPhoto(species, currentTarget.querySelector<HTMLElement>(".species-icon")!)}>
       <span className="picture"><SpeciesIcon species={species} />{find && <LevelSign confirmed={isConfirmed(find)} />}</span>
       {children}
     </button>
@@ -249,7 +252,7 @@ function OwnFinds({ finds }: { finds: readonly LocalFind[] }) {
   );
 }
 
-function GoalRow({ challenge, goal, game, progress, onPhoto }: { challenge: Challenge; goal: Goal; game: Game; progress: Progress; onPhoto: (species: number) => void }) {
+function GoalRow({ challenge, goal, game, progress, onPhoto }: { challenge: Challenge; goal: Goal; game: Game; progress: Progress; onPhoto: OpenPhoto }) {
   const { country, language, t } = useApp();
   const [open, setOpen] = useState(false);
   const [whole, setWhole] = useState(false);

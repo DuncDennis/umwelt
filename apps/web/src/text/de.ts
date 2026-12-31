@@ -357,7 +357,6 @@ export const de: Texts = {
     yourFinds: (count) => (count === 1 ? "Dein Fund" : `Deine ${number(count)} Funde`),
     day: (day) => new Date(`${day}T12:00`).toLocaleDateString("de-DE", { day: "numeric", month: "numeric", year: "numeric" }),
     enlarge: (name) => `Foto vergrößern: ${name}`,
-    smaller: (name) => `Ganzes Foto zeigen: ${name}`,
     species: (count) => `${number(count)} Arten zählen`,
     allSpecies: (count) => `Alle ${number(count)} zeigen`,
     tipsTitle: "Gut zu wissen",
