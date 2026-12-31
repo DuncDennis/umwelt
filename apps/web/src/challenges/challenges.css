@@ -25,15 +25,20 @@
 .goal p { font-size: 15px; color: var(--soft); }
 .own-finds { margin: 4px 0 6px; padding: 10px 12px 12px; border-radius: 10px; background: var(--ground); }
 .own-finds h5 { margin: 0; font-size: 15px; }
-.challenge .own-finds .tiles { margin: 8px 0 0; }
+.challenge .own-finds .tiles { margin: 0; }
+.own-species + .own-species { margin-top: 6px; }
+.to-card { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 44px; font-size: 16px; line-height: 1.2; }
+.to-card b { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--faint); }
+.to-card svg { flex: none; width: 15px; fill: none; stroke: currentColor; stroke-width: 2.4; }
+.own-finds p.to-card { font-style: italic; }
 .own-finds a { display: grid; justify-items: center; gap: 2px; font-size: 13px; line-height: 1.2; text-align: center; text-decoration: none; hyphens: auto; }
 .own-finds .picture { width: 100%; margin-bottom: 3px; }
 .own-finds :is(img, i) { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: var(--faint); clip-path: var(--hexagon-flat); }
 .own-finds i { display: grid; place-items: center; }
 .own-finds i svg { width: 40%; fill: none; stroke: var(--soft); stroke-width: 1.8; }
 .own-finds small { font-size: 12px; }
-@media (hover: hover) { .own-finds a:hover b { text-decoration: underline; } }
-.game .challenge .own-finds .quiet { margin: 10px 0 0; background: var(--paper); }
+@media (hover: hover) { :is(.to-card:hover b, .tiles .known:hover) { text-decoration-color: currentColor; } }
+.game .challenge .own-finds .quiet { width: 100%; margin: 10px 0 0; background: var(--paper); }
 .level-sign { width: 24px; }
 .picture .level-sign { position: absolute; right: 0; bottom: 0; }
 .level-sign circle { fill: #2f7d32; }
@@ -47,6 +52,8 @@
 .unfold[aria-expanded="true"] svg { rotate: 180deg; }
 .challenge .tiles { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); margin: 6px 0 12px; }
 .challenge .tiles button { align-content: start; hyphens: auto; }
+.challenge .tiles li > span { display: block; margin-top: 4px; font-size: 14px; font-weight: 600; line-height: 1.2; text-align: center; hyphens: auto; }
+.challenge .tiles .known { min-height: 36px; padding-top: 4px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--soft); }
 .challenge .tiles + .quiet { width: 100%; margin-bottom: 10px; }
 .tips { display: grid; gap: 8px; margin-top: 8px; font-size: 15px; }
 

@@ -378,12 +378,13 @@ export const en = {
     /** Short, for below a picture. */
     day: (day: string) => new Date(`${day}T12:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }),
     enlarge: (name: string) => `Enlarge the photo: ${name}`,
+    toCard: (name: string) => `Open the card: ${name}`,
     species: (count: number) => `${number(count)} species count`,
     allSpecies: (count: number) => `Show all ${number(count)}`,
     tipsTitle: "Good to know",
     rules: [
-      "A find reaches the first level as soon as it is on iNaturalist with a matching name, a photo or sound, and its place. It gets the tick once others have confirmed it. That can take days.",
-      "Name the species if you can, such as Turkey oak and not just oak. Finds with only the name of a group are hardly ever confirmed.",
+      "A find reaches the first level as soon as it is on iNaturalist with a photo or sound, its place, and a matching species that you or someone else suggested. It gets the tick once others have confirmed it. That can take days.",
+      "Name the species, such as Turkey oak and not just oak. A find with only the name of a group shows up here once someone suggests a species.",
       "The lists show the species that are on the map, those recorded most in Vienna and Lower Austria first. Rarer ones of the same group count too.",
       "Finds you made here earlier count as well.",
     ],
@@ -457,7 +458,7 @@ export const en = {
     soundCredit: (author: string, licence: string | null) =>
       licence === "CC0" ? "Recording: no rights reserved (CC0)" : `Recording © ${author}, ${licence === null ? "all rights reserved" : `some rights reserved (${licence})`}`,
     showAll: (count: number) => `Show all ${number(count)}`,
-    notYet: "You have not found it yet.",
+    notYet: "You have found it, but it is not on your map yet. For that, others on iNaturalist have to confirm the species.",
     found: (count: number, first: string | null) => {
       const often = count === 1 ? "once" : `${number(count)} times`;
       return first === null ? `Found ${often}.` : `Found ${often}, first on ${date(first)}.`;
