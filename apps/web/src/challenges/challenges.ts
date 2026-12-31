@@ -134,6 +134,10 @@ export interface LocalFind {
   /** Latitude and longitude with a comma between them. */
   location: string | null;
   taxon: { id: number; ancestor_ids: number[] } | null;
+  /** The day of the observation, such as 2026-12-31. */
+  observed_on: string | null;
+  /** Empty for a sound recording. The addresses are those of the small squares. */
+  photos: { url: string | null }[];
   /** "research" once the community has confirmed it. */
   quality_grade: string;
 }
@@ -148,6 +152,8 @@ const isBetter = (find: LocalFind, than: LocalFind | undefined) =>
 export interface Progress {
   /** The best find for each goal that has one. */
   met: ReadonlyMap<GoalId, LocalFind>;
+  /** All finds for each of these goals, the latest first. */
+  finds: ReadonlyMap<GoalId, readonly LocalFind[]>;
   /** The best find for each taxon with one, by iNaturalist's id. A subspecies also stands for its species. */
   byTaxon: ReadonlyMap<number, LocalFind>;
   confirmed: number;
@@ -156,19 +162,21 @@ export interface Progress {
 
 export function progressOf(challenge: Challenge, finds: readonly LocalFind[]): Progress {
   const met = new Map<GoalId, LocalFind>();
+  const all = new Map<GoalId, LocalFind[]>();
   const byTaxon = new Map<number, LocalFind>();
-  for (const find of finds) {
+  for (const find of [...finds].sort((a, b) => b.id - a.id)) {
     const [lat, lon] = (find.location ?? "").split(",").map(Number);
     if (!find.taxon || lat === undefined || lon === undefined || !isInside([lat, lon], challenge.border)) continue;
     const branch = new Set([...find.taxon.ancestor_ids, find.taxon.id]);
     for (const { id, taxa, except } of goalsOf(challenge)) {
       if (!taxa.some((taxon) => branch.has(taxon)) || except?.some((taxon) => branch.has(taxon))) continue;
       if (isBetter(find, met.get(id))) met.set(id, find);
+      all.set(id, [...(all.get(id) ?? []), find]);
       for (const taxon of branch) if (isBetter(find, byTaxon.get(taxon))) byTaxon.set(taxon, find);
     }
   }
   const confirmed = [...met.values()].filter(isConfirmed).length;
-  return { met, byTaxon, confirmed, waiting: met.size - confirmed };
+  return { met, finds: all, byTaxon, confirmed, waiting: met.size - confirmed };
 }
 
 /** The species on the map that count for a goal, those recorded most around the challenge first. `views` are those of its regions. */
@@ -196,7 +204,7 @@ export async function readLocalFinds(challenge: Challenge, login: string, get: G
     const query = new URLSearchParams({
       user_id: login, quality_grade: "research,needs_id", taxon_id: goalsOf(challenge).flatMap(({ taxa }) => taxa).join(","),
       swlat: String(Math.min(...lats)), nelat: String(Math.max(...lats)), swlng: String(Math.min(...lons)), nelng: String(Math.max(...lons)),
-      order_by: "id", order: "desc", per_page: String(PER_PAGE), fields: "(id:!t,location:!t,quality_grade:!t,taxon:(id:!t,ancestor_ids:!t))",
+      order_by: "id", order: "desc", per_page: String(PER_PAGE), fields: "(id:!t,location:!t,quality_grade:!t,observed_on:!t,photos:(url:!t),taxon:(id:!t,ancestor_ids:!t))",
       ...(finds.length > 0 && { id_below: String(finds.at(-1)!.id) }),
     });
     const response = await get(`${API}?${query}`);

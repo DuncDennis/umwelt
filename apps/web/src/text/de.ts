@@ -352,6 +352,8 @@ export const de: Texts = {
     noAccount: "Deine Funde haken sich von selbst ab, sobald Umwelt deinen Benutzernamen bei iNaturalist kennt.",
     isWaiting: "Gefunden, noch unbestätigt",
     isConfirmed: "Gefunden und bestätigt",
+    yourFinds: (count) => (count === 1 ? "Dein Fund" : `Deine ${number(count)} Funde`),
+    day: (day) => new Date(`${day}T12:00`).toLocaleDateString("de-DE", { day: "numeric", month: "numeric", year: "numeric" }),
     enlarge: (name) => `Foto vergrößern: ${name}`,
     smaller: (name) => `Ganzes Foto zeigen: ${name}`,
     species: (count) => `${number(count)} Arten zählen`,

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { commonName } from "../data/country";
+import { commonName, shortName } from "../data/country";
+import { sizedUrl } from "../data/photos";
 import { turn } from "../data/pace";
 import type { Game } from "../game/useGame";
 import { SpeciesIcon } from "../hex/SpeciesIcon";
@@ -16,6 +17,8 @@ const get = async (url: string) => {
 
 /** So many species of a goal show at first. */
 const FIRST = 12;
+/** So many of the player's own finds do. */
+const FIRST_OWN = 6;
 
 type Search = { state: "idle" | "locating" | "searching" | "noLocation" | "failed" | "nothing" } | { state: "hits"; hits: Place[] };
 
@@ -213,6 +216,39 @@ function PhotoButton({ species, find, label, onPhoto, children }: { species: num
   );
 }
 
+/** All finds of the player for a goal. Each one leads to its page on iNaturalist. */
+function OwnFinds({ finds }: { finds: readonly LocalFind[] }) {
+  const { country, language, t } = useApp();
+  const [whole, setWhole] = useState(false);
+  if (finds.length === 0) return null;
+  return (
+    <div className="own-finds">
+      <h5>{t.challenges.yourFinds(finds.length)}</h5>
+      <ul className="tiles">
+        {(whole ? finds : finds.slice(0, FIRST_OWN)).map((find) => {
+          // The game does not know every group and every rare species. The closest group above has a name in any case.
+          const taxon = [...find.taxon!.ancestor_ids, find.taxon!.id].flatMap((id) => country.positionOf.get(id) ?? []).at(-1);
+          const photo = find.photos.find(({ url }) => url)?.url;
+          return (
+            <li key={find.id}>
+              <a href={`https://www.inaturalist.org/observations/${find.id}`} target="_blank" rel="noreferrer">
+                <span className="picture">
+                  {photo ? <img src={sizedUrl(photo, "small")} alt="" loading="lazy" decoding="async" /> : <i><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8v4M6.500 5v10M10 7v6M13.500 3v14M17 8v4" /></svg></i>}
+                  <LevelSign confirmed={isConfirmed(find)} />
+                </span>
+                {taxon !== undefined && <b>{shortName(commonName(country, taxon, language), language)}</b>}
+                <small>{find.observed_on ? t.challenges.day(find.observed_on) : t.card.noDate}</small>
+                <span className="hidden">{isConfirmed(find) ? t.challenges.isConfirmed : t.challenges.isWaiting}</span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+      {finds.length > FIRST_OWN && !whole && <button type="button" className="quiet" onClick={() => setWhole(true)}>{t.challenges.allSpecies(finds.length)}</button>}
+    </div>
+  );
+}
+
 function GoalRow({ challenge, goal, game, progress, onPhoto }: { challenge: Challenge; goal: Goal; game: Game; progress: Progress; onPhoto: (species: number) => void }) {
   const { country, language, t } = useApp();
   const [open, setOpen] = useState(false);
@@ -227,9 +263,9 @@ function GoalRow({ challenge, goal, game, progress, onPhoto }: { challenge: Chal
         <div>
           <b>{name}</b>
           <p>{hint}</p>
-          {find && <a href={`https://www.inaturalist.org/observations/${find.id}`} target="_blank" rel="noreferrer">{isConfirmed(find) ? t.challenges.isConfirmed : t.challenges.isWaiting}</a>}
         </div>
       </div>
+      <OwnFinds finds={progress.finds.get(goal.id) ?? []} />
       {species.length > 1 && (
         <button type="button" className="unfold" aria-expanded={open} onClick={() => setOpen(!open)}>
           {t.challenges.species(species.length)}
