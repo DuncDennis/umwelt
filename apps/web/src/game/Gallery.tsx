@@ -15,26 +15,31 @@ interface Slide {
   photo: OnlinePhoto;
 }
 
-/** Photos of a species to swipe through: the default one of iNaturalist first, then the player's own. */
-export function Gallery({ species, own, game }: { species: number; own: readonly SavedFind[]; game: Game }) {
-  const { country, photos, inkOf, language, t } = useApp();
-  const strip = useRef<HTMLUListElement>(null);
-  const [at, setAt] = useState(0);
+/** The default photo of a species on iNaturalist, or the one from the photo file where that cannot be asked for. */
+export function useMainPhoto(species: number): OnlinePhoto | null {
+  const { country, photos } = useApp();
   const [main, setMain] = useState<OnlinePhoto | null>(null);
-  const id = country.file.taxa.id[species]!;
-  const name = commonName(country, species, language);
-
   useEffect(() => {
     let current = true;
     const stored = (): OnlinePhoto | null => {
       const [url, credit] = [photoUrl(country, photos, species, "square"), photoCredit(country, photos, species)];
       return url && credit ? { url, ...credit } : null;
     };
-    defaultPhoto(id).catch(() => null).then((photo) => current && setMain(photo ?? stored()));
+    defaultPhoto(country.file.taxa.id[species]!).catch(() => null).then((photo) => current && setMain(photo ?? stored()));
     return () => {
       current = false;
     };
-  }, [country, photos, species, id]);
+  }, [country, photos, species]);
+  return main;
+}
+
+/** Photos of a species to swipe through: the default one of iNaturalist first, then the player's own. */
+export function Gallery({ species, own, game }: { species: number; own: readonly SavedFind[]; game: Game }) {
+  const { country, inkOf, language, t } = useApp();
+  const strip = useRef<HTMLUListElement>(null);
+  const [at, setAt] = useState(0);
+  const main = useMainPhoto(species);
+  const name = commonName(country, species, language);
 
   const slides: Slide[] = own.flatMap((find) =>
     (find.photos ?? []).map(({ url, licence }) => ({
@@ -87,7 +92,7 @@ export function Gallery({ species, own, game }: { species: number; own: readonly
 /** The edges of a photo fade into the colour that the species has on the map. A photo that may not be changed lies on that colour as it is. */
 const lookOf = (photo: OnlinePhoto) => (mayAdapt(photo) ? "fading" : "whole");
 
-function PhotoCredit({ photo }: { photo: OnlinePhoto }) {
+export function PhotoCredit({ photo }: { photo: OnlinePhoto }) {
   const { t } = useApp();
   return <a href={photo.source} target="_blank" rel="noreferrer">{creditText(t, photo)}</a>;
 }

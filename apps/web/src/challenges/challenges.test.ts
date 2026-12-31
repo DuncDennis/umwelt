@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import raw from "../../public/data/CE.json?raw";
-import { indexCountry, isSpecies, type CountryFile } from "../data/country";
-import { CHALLENGES, NEAR_KM, challengesNear, distanceTo, goalsOf, isInside, metBy, readLocalFinds, type LocalFind, type Spot } from "./challenges";
+import { indexCountry, isSpecies, viewArea, type CountryFile } from "../data/country";
+import { CHALLENGES, NEAR_KM, challengesNear, distanceTo, goalsOf, isInside, progressOf, readLocalFinds, speciesOf, type LocalFind, type Spot } from "./challenges";
 import { knownPlace, roughly, searchPlaces } from "./places";
 
 const country = indexCountry(JSON.parse(raw) as CountryFile);
@@ -10,8 +10,8 @@ const KAHLENBERG: Spot = [48.2745, 16.3344];
 const CATHEDRAL: Spot = [48.2085, 16.373];
 const MUNICH: Spot = [48.137, 11.575];
 
-const find = (id: number, taxon: number, ancestors: number[] = [], at: Spot = KAHLENBERG): LocalFind =>
-  ({ id, location: at.join(","), taxon: { id: taxon, ancestor_ids: ancestors } });
+const find = (id: number, taxon: number, ancestors: number[] = [], at: Spot = KAHLENBERG, quality_grade = "needs_id"): LocalFind =>
+  ({ id, quality_grade, location: at.join(","), taxon: { id: taxon, ancestor_ids: ancestors } });
 const answer = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
 describe.each(CHALLENGES)("the challenge $id", (challenge) => {
@@ -23,6 +23,27 @@ describe.each(CHALLENGES)("the challenge $id", (challenge) => {
   });
   it("has names in lower case, as they are compared", () => {
     for (const name of challenge.names) expect(knownPlace(name.toUpperCase())?.challenge).toBe(challenge.id);
+  });
+});
+
+describe("the species of a goal", () => {
+  const views = forest.regions.map((id) => viewArea(country, id));
+  const names = (goal: string) => speciesOf(country, goalsOf(forest).find(({ id }) => id === goal)!, views).map((taxon) => country.file.taxa.name[taxon]);
+  it("are found for every goal and hold the one on the picture", () => {
+    for (const goal of goalsOf(forest)) expect(speciesOf(country, goal, views)).toContain(country.positionOf.get(goal.picture)!);
+    expect(names("beech")).toEqual(["Fagus sylvatica"]);
+    expect(names("mistletoe").sort()).toEqual(["Loranthus europaeus", "Viscum album"]);
+    expect(names("oak")).toHaveLength(6);
+  });
+  it("leave out gall wasps of other plants", () => {
+    expect(names("gall")).toContain("Cynips quercusfolii");
+    for (const other of ["Dryocosmus kuriphilus", "Diastrophus rubi", "Liposthenes glechomae"]) expect(names("gall")).not.toContain(other);
+  });
+  it("start with the ones recorded most around the place", () => {
+    const records = (name: string) => views.reduce((sum, view) => sum + view.records[country.file.taxa.name.indexOf(name)]!, 0);
+    const counts = names("woodpecker").map((name) => records(name!));
+    expect(counts).toEqual([...counts].sort((a, b) => b - a));
+    expect(counts[0]).toBeGreaterThan(0);
   });
 });
 
@@ -60,12 +81,20 @@ describe("places", () => {
 
 describe("finds", () => {
   it("count for a group as well as for a species, and only once per goal", () => {
-    const met = metBy(forest, [find(1, 56133, [47851]), find(3, 47851), find(2, 54227)]);
+    const { met, confirmed, waiting } = progressOf(forest, [find(1, 56133, [47851]), find(3, 47851), find(2, 54227)]);
+    expect([confirmed, waiting]).toEqual([0, 2]);
     expect([...met].map(([goal, { id }]) => [goal, id])).toEqual([["oak", 3], ["beech", 2]]);
   });
   it("do not count from elsewhere, without a place or without a name", () => {
-    expect(metBy(forest, [find(1, 54227, [], CATHEDRAL), { ...find(2, 54227), location: null }, { ...find(3, 54227), taxon: null }]).size).toBe(0);
+    expect(progressOf(forest, [find(1, 54227, [], CATHEDRAL), { ...find(2, 54227), location: null }, { ...find(3, 54227), taxon: null }]).met.size).toBe(0);
   });
+  it("reach the second level once confirmed, and a later one that waits does not take it back", () => {
+    const { met, byTaxon, confirmed, waiting } = progressOf(forest, [find(9, 200942, [47851]), find(5, 135408, [47851], KAHLENBERG, "research"), find(6, 54227)]);
+    expect([confirmed, waiting]).toEqual([1, 1]);
+    expect(met.get("oak")!.id).toBe(5);
+    expect([byTaxon.get(200942)!.id, byTaxon.get(135408)!.id]).toEqual([9, 5]);
+  });
+  it("of a gall on a chestnut are no oak galls", () => expect(progressOf(forest, [find(1, 357839, [205775])]).met.size).toBe(0));
   it("are asked for page by page, confirmed or not", async () => {
     const asked: URLSearchParams[] = [];
     const finds = await readLocalFinds(forest, "someone", async (url) => {

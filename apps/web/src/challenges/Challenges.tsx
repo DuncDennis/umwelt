@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { commonName } from "../data/country";
 import { turn } from "../data/pace";
 import type { Game } from "../game/useGame";
 import { SpeciesIcon } from "../hex/SpeciesIcon";
 import { ONLINE } from "../host";
 import { useApp } from "../ui/app";
-import { challengesNear, goalsOf, metBy, readLocalFinds, type Challenge, type GoalId, type LocalFind } from "./challenges";
+import { challengesNear, goalsOf, isConfirmed, progressOf, readLocalFinds, speciesOf, type Challenge, type Goal, type LocalFind, type Progress } from "./challenges";
 import { keepPlace, keptPlace, knownPlace, locate, mayLocate, searchPlaces, type Place } from "./places";
 import "./challenges.css";
 
@@ -13,10 +14,13 @@ const get = async (url: string) => {
   return fetch(url, { cache: "no-store" });
 };
 
+/** So many species of a goal show at first. */
+const FIRST = 12;
+
 type Search = { state: "idle" | "locating" | "searching" | "noLocation" | "failed" | "nothing" } | { state: "hits"; hits: Place[] };
 
 /** The page that finds out where the player is and shows the challenges there. */
-export function ChallengesPage({ game, onAccounts }: { game: Game; onAccounts: () => void }) {
+export function ChallengesPage({ game, onAccounts, onPhoto }: { game: Game; onAccounts: () => void; onPhoto: (species: number) => void }) {
   const { t } = useApp();
   const [place, setPlace] = useState(keptPlace);
   const [search, setSearch] = useState<Search>({ state: "idle" });
@@ -102,7 +106,7 @@ export function ChallengesPage({ game, onAccounts }: { game: Game; onAccounts: (
           <h3 className="near">{place.name === null ? t.challenges.nearYou : t.challenges.near(place.name)}</h3>
           {near.length === 0 && <p>{t.challenges.none}</p>}
           {near.map(({ challenge, km }) => (
-            <ChallengeCard key={`${challenge.id} ${game.login}`} challenge={challenge} km={place.challenge === challenge.id ? null : km} login={game.login} onAccounts={onAccounts} />
+            <ChallengeCard key={`${challenge.id} ${game.login}`} challenge={challenge} km={place.challenge === challenge.id ? null : km} game={game} onAccounts={onAccounts} onPhoto={onPhoto} />
           ))}
         </>
       )}
@@ -110,26 +114,26 @@ export function ChallengesPage({ game, onAccounts }: { game: Game; onAccounts: (
   );
 }
 
-type Progress = { state: "reading" | "failed" | "read"; met: ReadonlyMap<GoalId, LocalFind> };
-const NOTHING: ReadonlyMap<GoalId, LocalFind> = new Map();
+type Reading = { state: "reading" | "failed" | "read"; finds: readonly LocalFind[] };
+const NOTHING: readonly LocalFind[] = [];
 /** What was read last, so that coming back to the page does not start with an empty list. */
-const known = new Map<string, ReadonlyMap<GoalId, LocalFind>>();
+const known = new Map<string, readonly LocalFind[]>();
 
 /** The finds of a player that count for a challenge. They are read when the page opens and when the player comes back to the app. */
 function useProgress(challenge: Challenge, login: string) {
   const key = `${challenge.id} ${login}`;
-  const [progress, setProgress] = useState<Progress>({ state: "read", met: known.get(key) ?? NOTHING });
+  const [{ state, finds }, setReading] = useState<Reading>({ state: "read", finds: known.get(key) ?? NOTHING });
   const latest = useRef(0);
   const read = useCallback(async () => {
     if (!ONLINE || !login) return;
     const mine = ++latest.current;
-    setProgress(({ met }) => ({ state: "reading", met }));
+    setReading(({ finds }) => ({ state: "reading", finds }));
     try {
-      const met = metBy(challenge, await readLocalFinds(challenge, login, get));
-      known.set(key, met);
-      if (mine === latest.current) setProgress({ state: "read", met });
+      const finds = await readLocalFinds(challenge, login, get);
+      known.set(key, finds);
+      if (mine === latest.current) setReading({ state: "read", finds });
     } catch {
-      if (mine === latest.current) setProgress(({ met }) => ({ state: "failed", met }));
+      if (mine === latest.current) setReading(({ finds }) => ({ state: "failed", finds }));
     }
   }, [challenge, login, key]);
   useEffect(() => {
@@ -141,24 +145,30 @@ function useProgress(challenge: Challenge, login: string) {
       document.removeEventListener("visibilitychange", again);
     };
   }, [read]);
-  return { ...progress, read };
+  return { state, read, progress: useMemo(() => progressOf(challenge, finds), [challenge, finds]) };
 }
 
 /** `km` is the distance to the place, or null if it is not known. */
-function ChallengeCard({ challenge, km, login, onAccounts }: { challenge: Challenge; km: number | null; login: string; onAccounts: () => void }) {
-  const { country, t } = useApp();
-  const { state, met, read } = useProgress(challenge, login);
+function ChallengeCard({ challenge, km, game, onAccounts, onPhoto }: { challenge: Challenge; km: number | null; game: Game; onAccounts: () => void; onPhoto: (species: number) => void }) {
+  const { t } = useApp();
+  const { state, read, progress } = useProgress(challenge, game.login);
+  const { confirmed, waiting } = progress;
+  const { needed } = challenge;
   const text = t.challenges.list[challenge.id];
   const all = goalsOf(challenge).length;
-  const done = met.size >= challenge.needed;
+  const share = (count: number) => `${(Math.min(count, needed) / needed) * 100}%`;
   return (
     <article className="challenge">
       <h3>{text.title}</h3>
       {km !== null && <small>{km === 0 ? t.challenges.inside : t.challenges.away(Math.max(1, Math.round(km)))}</small>}
       <p>{text.about}</p>
-      <p className="score"><b>{t.challenges.score(met.size, all, challenge.needed)}</b>{done && <> · {t.challenges.done}</>}</p>
-      <span className="gauge" aria-hidden="true"><i style={{ width: `${Math.min(1, met.size / challenge.needed) * 100}%` }} /></span>
-      {login ? (
+      <p className="score"><b>{confirmed >= needed ? t.challenges.done : confirmed + waiting >= needed ? t.challenges.allFound : t.challenges.enough(needed, all)}</b></p>
+      <span className="gauge" aria-hidden="true"><i className="waiting" style={{ width: share(confirmed + waiting) }} /><i style={{ width: share(confirmed) }} /></span>
+      <ul className="levels-key">
+        <li><LevelSign confirmed={false} /><span><b>{t.challenges.waiting(waiting)}</b> {t.challenges.waitingMeans}</span></li>
+        <li><LevelSign confirmed /><span><b>{t.challenges.confirmed(confirmed)}</b> {t.challenges.confirmedMeans}</span></li>
+      </ul>
+      {game.login ? (
         <div className="ways">
           <button type="button" className="quiet" disabled={state === "reading"} onClick={() => void read()}>{state === "reading" ? t.challenges.reading : t.challenges.look}</button>
           <span role="status">{state === "failed" && t.challenges.readFailed}</span>
@@ -172,30 +182,72 @@ function ChallengeCard({ challenge, km, login, onAccounts }: { challenge: Challe
       {challenge.parts.map(({ id, goals }) => (
         <section key={id}>
           <h4>{t.challenges.parts[id]}</h4>
-          <ul>
-            {goals.map((goal) => {
-              const find = met.get(goal.id);
-              const { name, hint } = t.challenges.goals[goal.id];
-              return (
-                <li key={goal.id} className={find ? "met" : undefined}>
-                  <span className="picture">
-                    <SpeciesIcon species={country.positionOf.get(goal.picture)!} />
-                    {find && <svg className="tick" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" /><path d="m5 10.500 3.500 3.500 6.500-8" /></svg>}
-                  </span>
-                  <div>
-                    <b>{name}</b>
-                    {find
-                      ? <a href={`https://www.inaturalist.org/observations/${find.id}`} target="_blank" rel="noreferrer">{t.challenges.yourFind}</a>
-                      : <p>{hint}</p>}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+          <ul>{goals.map((goal) => <GoalRow key={goal.id} {...{ challenge, goal, game, progress, onPhoto }} />)}</ul>
         </section>
       ))}
       <h4>{t.challenges.tipsTitle}</h4>
-      <ul className="tips">{[...text.tips, t.challenges.counts(challenge.needed, all)].map((tip) => <li key={tip}>{tip}</li>)}</ul>
+      <ul className="tips">{[...text.tips, ...t.challenges.rules].map((tip) => <li key={tip}>{tip}</li>)}</ul>
     </article>
+  );
+}
+
+/** The sign of a level in the corner of a picture: three dots for a find that waits, and a tick for a confirmed one. */
+function LevelSign({ confirmed }: { confirmed: boolean }) {
+  return (
+    <svg className={confirmed ? "level-sign" : "level-sign waiting"} viewBox="0 0 20 20" aria-hidden="true">
+      <circle cx="10" cy="10" r="10" />
+      {confirmed ? <path d="m5 10.500 3.500 3.500 6.500-8" /> : <path d="M5.500 10h.01M10 10h.01M14.500 10h.01" />}
+    </svg>
+  );
+}
+
+/** The picture of a species with the level of the player's find. A tap enlarges it. */
+function PhotoButton({ species, find, label, onPhoto, children }: { species: number; find: LocalFind | undefined; label: string; onPhoto: (species: number) => void; children?: ReactNode }) {
+  const { t } = useApp();
+  const level = find && (isConfirmed(find) ? t.challenges.isConfirmed : t.challenges.isWaiting);
+  return (
+    <button type="button" aria-label={[t.challenges.enlarge(label), level].filter(Boolean).join(", ")} onClick={() => onPhoto(species)}>
+      <span className="picture"><SpeciesIcon species={species} />{find && <LevelSign confirmed={isConfirmed(find)} />}</span>
+      {children}
+    </button>
+  );
+}
+
+function GoalRow({ challenge, goal, game, progress, onPhoto }: { challenge: Challenge; goal: Goal; game: Game; progress: Progress; onPhoto: (species: number) => void }) {
+  const { country, language, t } = useApp();
+  const [open, setOpen] = useState(false);
+  const [whole, setWhole] = useState(false);
+  const species = useMemo(() => speciesOf(country, goal, challenge.regions.map(game.viewOf)), [country, goal, challenge, game.viewOf]);
+  const find = progress.met.get(goal.id);
+  const { name, hint } = t.challenges.goals[goal.id];
+  return (
+    <li>
+      <div className="goal">
+        <PhotoButton species={country.positionOf.get(goal.picture)!} find={find} label={name} onPhoto={onPhoto} />
+        <div>
+          <b>{name}</b>
+          <p>{hint}</p>
+          {find && <a href={`https://www.inaturalist.org/observations/${find.id}`} target="_blank" rel="noreferrer">{isConfirmed(find) ? t.challenges.isConfirmed : t.challenges.isWaiting}</a>}
+        </div>
+      </div>
+      {species.length > 1 && (
+        <button type="button" className="unfold" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {t.challenges.species(species.length)}
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 7 6 6 6-6" /></svg>
+        </button>
+      )}
+      {open && (
+        <>
+          <ul className="tiles">
+            {(whole ? species : species.slice(0, FIRST)).map((one) => (
+              <li key={one}>
+                <PhotoButton species={one} find={progress.byTaxon.get(country.file.taxa.id[one]!)} label={commonName(country, one, language)} onPhoto={onPhoto}>{commonName(country, one, language)}</PhotoButton>
+              </li>
+            ))}
+          </ul>
+          {species.length > FIRST && !whole && <button type="button" className="quiet" onClick={() => setWhole(true)}>{t.challenges.allSpecies(species.length)}</button>}
+        </>
+      )}
+    </li>
   );
 }
