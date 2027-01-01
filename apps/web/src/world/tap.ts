@@ -19,7 +19,8 @@ export interface Tap {
   /** When it happened, which can be earlier than when a busy device gets to it. */
   time: number;
   region: number | null;
-  action: ReturnType<typeof tapOn>;
+  /** "beside" is a tap that only closed the legend. */
+  action: ReturnType<typeof tapOn> | "beside";
 }
 
 /** Whether a tap is the second half of a quick pair. */

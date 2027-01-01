@@ -7,7 +7,7 @@ import { jumpToTop } from "../ui/scroll";
 import { Badge, NOT_STARTED, isSolved } from "./Badge";
 import { Builder, EMPTY, draftOf, iconOfDraft, placeOf, type Draft } from "./Builder";
 import { ChallengeMap, type Wish } from "./ChallengeMap";
-import { Detail, Lock, Share, useLink, type Opens } from "./Detail";
+import { Deed, Detail, Lock, Share, useLink, type Opens } from "./Detail";
 import { isLocal, progressOf, say, type Challenge, type Progress, type Spot } from "./challenges";
 import { idOf, readLink, type ChallengeFile } from "./format";
 import { isCovered, isIn, kmTo, sitesOf, type Box, type Mapped } from "./land";
@@ -432,11 +432,11 @@ function Actions({ challenge, isKept, onKeep, onDrop, onChange }: { challenge: C
   return (
     <div className="actions">
       {challenge.secret && <p className="note"><Lock />{isKept ? t.challenges.secretHint : t.challenges.fromLink}</p>}
-      <div className="ways">
-        {challenge.secret && !isKept && <button type="button" className="primary" onClick={onKeep}>{t.challenges.keep}</button>}
-        <Share link={link} title={title} label={t.challenges.share} className={challenge.secret && !isKept ? "quiet" : "primary"} />
-        <button type="button" className="quiet" onClick={onChange}>{t.challenges.change}</button>
-        {isKept && !asking && <button type="button" className="quiet" onClick={() => setAsking(true)}>{t.challenges.remove}</button>}
+      <div className="deeds">
+        {challenge.secret && !isKept && <button type="button" className="main" onClick={onKeep}><Deed icon="keep">{t.challenges.keep}</Deed></button>}
+        <Share deed link={link} title={title} label={t.challenges.share} className={challenge.secret && !isKept ? "" : "main"} />
+        <button type="button" onClick={onChange}><Deed icon="change">{t.challenges.change}</Deed></button>
+        {isKept && <button type="button" aria-expanded={asking} onClick={() => setAsking(!asking)}><Deed icon="remove">{t.challenges.remove}</Deed></button>}
       </div>
       {asking && (
         <div className="ways" role="alert">

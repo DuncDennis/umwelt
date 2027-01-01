@@ -1,4 +1,4 @@
-import { memo, useState } from "react";
+import { memo, useEffect, useRef, useState, type PointerEvent } from "react";
 import { commonName, isSpecies, presentChildren, shortName, tierOf, type AreaView } from "../data/country";
 import { lch } from "../hex/color";
 import { Emblem } from "../hex/Emblem";
@@ -9,6 +9,10 @@ import { useApp } from "../ui/app";
 import { SPORES, isNamed } from "./light";
 
 const FIRST = 20;
+/** A finger that rests on a button for this many milliseconds lights its branch up. Until then it may be about to swipe the row. */
+const REST = 200;
+/** A finger that moves this many pixels does not rest. */
+const STIR = 4;
 
 /** The branches of a group that have a name, as buttons, so that small ones can be reached as easily as large ones. The others are only counted. */
 export const Branches = memo(function Branches({ view, focus, unlocked, found, onPoint, onOpen }: {
@@ -22,6 +26,26 @@ export const Branches = memo(function Branches({ view, focus, unlocked, found, o
 }) {
   const { country, language, t } = useApp();
   const [all, setAll] = useState(false);
+  /** The finger on a button, where it went down, and the timer that waits for it to rest. */
+  const finger = useRef<{ x: number; y: number; timer: number } | null>(null);
+  const lift = () => {
+    clearTimeout(finger.current?.timer);
+    finger.current = null;
+  };
+  useEffect(() => lift, []);
+  const enter = (event: PointerEvent, taxon: number) => {
+    lift();
+    if (event.pointerType !== "touch") return onPoint(taxon);
+    finger.current = { x: event.clientX, y: event.clientY, timer: window.setTimeout(() => onPoint(taxon), REST) };
+  };
+  const leave = () => {
+    lift();
+    onPoint(null);
+  };
+  const move = ({ pointerType, clientX, clientY }: PointerEvent) => {
+    const down = finger.current;
+    if (pointerType === "touch" && down && Math.hypot(clientX - down.x, clientY - down.y) > STIR) leave();
+  };
   const children = presentChildren(country, view, focus);
   // The species that were found come first, before those of which only the name is known.
   const named = children
@@ -39,8 +63,9 @@ export const Branches = memo(function Branches({ view, focus, unlocked, found, o
             <button
               type="button"
               className={known ? "known" : undefined}
-              onPointerEnter={() => onPoint(taxon)}
-              onPointerLeave={() => onPoint(null)}
+              onPointerEnter={(event) => enter(event, taxon)}
+              onPointerMove={move}
+              onPointerLeave={leave}
               onFocus={() => onPoint(taxon)}
               onBlur={() => onPoint(null)}
               onClick={() => onOpen(taxon)}

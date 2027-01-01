@@ -7,8 +7,10 @@ import { ClearTag, TagIcon } from "../tags/Tags";
 import { within, type Tag } from "../tags/tags";
 import { useApp } from "../ui/app";
 import { ORDERS, branchesOf, findsOf, markOf, raritiesOf, sitesOf, timesOf, type Order } from "./finds";
+import { SyncStatus } from "./AccountSheet";
 import { NewsButton } from "./News";
 import type { Game } from "./useGame";
+import { StepIcon } from "./Welcome";
 
 /** So many species show under each heading at first, so that all branches of a large group are close at hand. */
 const FIRST = 12;
@@ -82,12 +84,26 @@ export function FindList({ game, tag, onTag, order, onOrder, onNews, ...rest }: 
       <div key={order} className="found-list">
         {game.news.length > 0 && <NewsButton news={game.news} view={rest.view} onOpen={onNews} />}
         {!login && count > 0 && <p>{t.finds.onlyPractice}</p>}
-        {all === 0 && (login ? <p>{t.finds.empty}</p> : <p>{t.finds.emptyPractice} <a href="#add">{t.finds.toAdd}</a></p>)}
+        {all === 0 && (login ? <FirstFind game={game} /> : <p>{t.finds.emptyPractice} <a href="#add">{t.finds.toAdd}</a></p>)}
         {order === "level" && <ByLevel {...props} />}
         {order === "rarity" && <ByRarity {...props} />}
         {(order === "time" || order === "place") && <ByObservation order={order} {...props} />}
       </div>
     </section>
+  );
+}
+
+/** What an account without any finds shows instead: how to get the first one. Before its records were read, nobody knows whether it has any. */
+function FirstFind({ game }: { game: Game }) {
+  const { t } = useApp();
+  const { title, steps, posted } = t.finds.first;
+  if (!game.account?.records) return <SyncStatus game={game} />;
+  return (
+    <div className="first-find">
+      <p>{title}</p>
+      <ol>{steps.map((step, i) => <li key={step}><StepIcon step={i} />{step}</li>)}</ol>
+      <p><small>{posted}</small></p>
+    </div>
   );
 }
 
