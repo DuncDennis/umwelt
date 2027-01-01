@@ -24,7 +24,7 @@ import { BETA } from "../version";
 import { AccountSheet } from "./AccountSheet";
 import { AddFinds } from "./AddFinds";
 import { Avatar } from "./Avatar";
-import { FindList } from "./FindList";
+import { FindList, TagLabel } from "./FindList";
 import { GroupButton, GroupCard } from "./GroupCard";
 import { Info } from "./Info";
 import { InstallSheet } from "./InstallSheet";
@@ -33,6 +33,7 @@ import { LifeCard } from "./LifeCard";
 import { LockedCard } from "./LockedCard";
 import { NewsCount } from "./News";
 import { Reveal } from "./Reveal";
+import { SortMenu } from "./SortMenu";
 import { SpeciesCard } from "./SpeciesCard";
 import { SpeciesPhoto } from "./SpeciesPhoto";
 import { loadAccounts, sameLogin, type Account } from "./accounts";
@@ -207,6 +208,7 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
   );
   const outsideOf = useCallback((group: number) => outOf(country, whole, group), [country, whole]);
   const up = outsideOf(focus);
+  const foundHere = focus === ROOT ? species.size : found.get(focus) ?? 0;
   /** Pressing the button of the page that is open: the map goes out one level, and any other page back to its top. */
   const again = () => {
     if (tab !== "world") glideToTop(side.current!);
@@ -251,17 +253,21 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
           <div className="place">
             <RankBar taxon={focus} view={whole} onOpen={setFocus} />
             <Trail taxon={focus} />
+            {tag && tab === "finds" && <TagLabel {...{ game, focus, tag }} onClear={() => setTag(null)} />}
             <div className="here">
               {up !== null && (
                 <button type="button" className="back" aria-label={t.game.backOut} onClick={() => setFocus(up)}>
                   <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12.500 4-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2.800" /></svg>
                 </button>
               )}
-              <h2>{shortName(commonName(country, focus, language), language)}</h2>
-              <GroupButton taxon={focus} onOpen={() => openGroup(focus)} />
-              <p>
-                {t.speciesOutOf(focus === ROOT ? species.size : found.get(focus) ?? 0, speciesTotal(whole, focus))}
-              </p>
+              <div className="heading">
+                <div className="name">
+                  <h2>{shortName(commonName(country, focus, language), language)}</h2>
+                  <GroupButton taxon={focus} onOpen={() => openGroup(focus)} />
+                  <p>{t.speciesOutOf(foundHere, speciesTotal(whole, focus))}</p>
+                </div>
+                {tab === "finds" && foundHere > 0 && <SortMenu order={order} onOrder={setOrder} />}
+              </div>
             </div>
           </div>
           <section className="view" aria-label={t.game.tree}>

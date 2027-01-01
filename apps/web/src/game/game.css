@@ -137,12 +137,22 @@ h1 small { display: block; margin-top: 3px; font: 700 12px / 1 "Averia Sans Libr
 .here { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .here button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-left: -12px; }
 .here .back svg { width: 24px; }
+/* These boxes only matter on a phone, see below. */
+.here :is(.heading, .name) { display: contents; }
 /* Close to the name, although the area for a finger is larger than the icon. */
 .here .about { margin: 0 -8px 0 -11px; }
 .about svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; }
-@media (max-width: 899px) { .here h2 { font-size: 23px; } }
-.here h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.here h2 { text-wrap: wrap; overflow-wrap: anywhere; }
 .here p { flex: none; margin-left: auto; font-size: 14px; font-weight: 600; }
+/* Names of groups can be long and always show in full, so on a phone they get the whole width and the number of species goes below. */
+@media (max-width: 899px) {
+  .here h2 { font-size: 23px; }
+  .place .here { margin-bottom: 6px; }
+  .place .heading { flex: 1; display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; column-gap: 4px; }
+  .place .name { display: grid; grid-template-columns: minmax(0, auto) auto minmax(0, 1fr); align-items: center; }
+  .place .about { margin: -8px -8px -8px -3px; }
+  .place .name p { grid-column: 1 / 4; margin: 0; font-size: 13px; line-height: 18px; white-space: nowrap; color: var(--soft); }
+}
 
 /* The world */
 .world { position: relative; height: 400px; }
@@ -241,6 +251,26 @@ h1 small { display: block; margin-top: 3px; font: 700 12px / 1 "Averia Sans Libr
 .finds .head { padding-bottom: 8px; }
 .found-list > p { margin-top: 2px; }
 .finds .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
+/* On a phone one button beside the name of the group sorts the finds, so that their list gets more room. */
+.sort-menu { display: none; }
+@media (max-width: 899px) {
+  .finds .head { display: none; }
+  /* Where a name does not fit beside it, the button goes down to the line with the number. The margin is the height of that line, and only counts there. */
+  .sort-menu { display: block; position: relative; margin: -18px 0 0 auto; }
+}
+.sort-menu svg { flex: none; width: 21px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.here .sort-menu > button { display: flex; align-items: center; gap: 6px; width: auto; margin: 0; padding: 0 12px 0 14px; background: var(--paper); font-size: 15px; font-weight: 600; clip-path: var(--long-12); }
+.here .sort-menu > button:focus-visible { outline: none; box-shadow: inset 0 0 0 4px var(--hot); }
+@media (max-width: 350px) { .sort-menu > button > svg:first-child { display: none; } }
+.sort-menu .arrow { width: 15px; stroke-width: 2.4; transition: rotate 200ms; }
+.sort-menu [aria-expanded="true"] .arrow { rotate: 180deg; }
+.sort-menu .beside { position: fixed; z-index: 4; inset: 0; }
+.sort-menu ul { position: absolute; z-index: 5; right: 0; top: calc(100% + 6px); width: 238px; padding: 6px; border-radius: 14px; background: var(--paper); box-shadow: 0 0 0 1px var(--rim), 0 10px 30px #0006; transform-origin: 85% 0; animation: unfold 180ms cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+@keyframes unfold { from { scale: 0.85; opacity: 0; } }
+.here .sort-menu li button { display: flex; align-items: center; gap: 12px; width: 100%; height: 52px; margin: 0; padding: 0 12px; border-radius: 10px; line-height: 1.2; }
+.sort-menu li small { display: block; font-size: 13px; }
+.sort-menu li [aria-pressed="true"] { background: var(--block); color: var(--on-block); }
+.sort-menu li [aria-pressed="true"] small { color: var(--on-block-soft); }
 /* One of these is always chosen. */
 .orders { display: flex; gap: 2px; }
 .orders button {
@@ -613,8 +643,7 @@ button, .game > :is(header, nav), .ranks, .world { -webkit-user-select: none; us
 .side > nav [aria-current] { color: var(--ink); border-bottom: 4px solid var(--hot); }
 
 @media (max-width: 899px) {
-  [data-tab="world"] .side, :is([data-tab="finds"], [data-tab="add"]) .view, [data-tab="add"] .place, .finds h2 { display: none; }
-  .orders { flex: 1; }
+  [data-tab="world"] .side, :is([data-tab="finds"], [data-tab="add"]) .view, [data-tab="add"] .place { display: none; }
   .add-finds { padding-top: 12px; }
 }
 /* On a phone or an upright tablet the page itself does not scroll. The map gets the height that everything else leaves. On the
