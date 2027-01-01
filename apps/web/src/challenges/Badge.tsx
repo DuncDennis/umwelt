@@ -1,4 +1,5 @@
 import cuts from "../../icons/woodcut.json";
+import { lineage, type Country } from "../data/country";
 import { woodcutOf } from "../hex/woodcuts";
 
 const tagIcons = import.meta.glob<string>("../tags/icons/*.png", { eager: true, import: "default", query: "?url&no-inline" });
@@ -9,6 +10,12 @@ const FALLBACK = "tree";
 /** The address of a drawing for a challenge: that of a group, such as "beech", or of a tag, such as "forest". Any other name gives a tree. */
 export const iconOf = (name: string): string =>
   tagIcons[`../tags/icons/${name}.png`] ?? woodcutOf(byDrawing.get(name) ?? "") ?? woodcutOf(byDrawing.get(FALLBACK)!)!;
+
+/** The names of all drawings: first the tags, then the groups. */
+export const DRAWINGS: readonly string[] = [...Object.keys(tagIcons).map((path) => path.slice("../tags/icons/".length, -".png".length)), ...byDrawing.keys()];
+/** The drawing of a group, or that of the closest group above it that has one. */
+export const drawingOf = (country: Country, taxon: number): string =>
+  lineage(country, taxon).flatMap((step) => (cuts.groups as Record<string, { drawing: string }>)[country.file.taxa.name[step]!]?.drawing ?? []).at(-1) ?? FALLBACK;
 
 /** How far the player is with a challenge. */
 export interface Standing {

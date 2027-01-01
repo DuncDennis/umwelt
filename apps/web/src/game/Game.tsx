@@ -1,6 +1,7 @@
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { ROOT, commonName, lineage, outOf, presentChildren, settle, shortName, speciesTotal, type Language } from "../data/country";
 import { ChallengesPage } from "../challenges/Challenges";
+import { readLink } from "../challenges/format";
 import { useCountry, type Loaded } from "../data/load";
 import { prepareDefaultPhotos } from "../data/defaultPhoto";
 import { ONLINE } from "../host";
@@ -49,10 +50,13 @@ export function Game() {
   return <Play {...data} stored={stored} language={language} onLanguage={toggleLanguage} />;
 }
 
+const isLinked = () => readLink(location.hash) !== null;
+
 /** The last one is only for the practice world. */
 const TABS = ["world", "finds", "tags", "challenges", "add"] as const;
 type Tab = (typeof TABS)[number];
-const tabNow = () => TABS.find((tab) => `#${tab}` === location.hash) ?? "world";
+/** A link to a challenge leads to their page, which reads the rest of it. */
+const tabNow = () => (isLinked() ? "challenges" : TABS.find((tab) => `#${tab}` === location.hash) ?? "world");
 /** From this width on, the finds stand beside the map. The same number is in game.css. */
 const isWide = () => matchMedia("(min-width: 900px)").matches;
 
@@ -107,7 +111,8 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
   // Without any finds, the question for a username comes first.
   const welcome = (): Panel | null => (ONLINE && accounts.length === 0 && game.practice.length === 0 && !game.allUnlocked ? { kind: "accounts" } : null);
   // On a phone the steps for installing come before it, because on an iPhone the app does not see what the browser stored.
-  const [panel, setPanel] = useState<Panel | null>(() => (ONLINE && wantsSteps() ? { kind: "install" } : welcome()));
+  // Whoever follows a link to a challenge sees that first.
+  const [panel, setPanel] = useState<Panel | null>(() => (isLinked() ? null : ONLINE && wantsSteps() ? { kind: "install" } : welcome()));
   // The world keeps the old light until the celebration is over, and then spreads the new one.
   const [seen, setSeen] = useState(unlocked);
   const finds = fromOf(panel);

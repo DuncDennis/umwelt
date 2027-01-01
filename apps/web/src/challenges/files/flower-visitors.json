@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "title": {
+    "en": "Flower visitors",
+    "de": "Blütenbesucher"
+  },
+  "about": {
+    "en": "Wait at a flower and see who comes. Bees, flies, beetles and butterflies carry pollen from one to the next.",
+    "de": "Warte an einer Blüte und sieh, wer kommt. Bienen, Fliegen, Käfer und Schmetterlinge tragen Pollen von einer zur nächsten."
+  },
+  "icon": "pollinator",
+  "levels": [
+    { "species": 3 },
+    { "species": 15 },
+    { "species": 40 }
+  ],
+  "goals": [
+    {
+      "tags": [
+        "pollinator"
+      ]
+    }
+  ]
+}

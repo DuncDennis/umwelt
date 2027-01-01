@@ -1,0 +1,37 @@
+{
+  "format": 1,
+  "title": {
+    "en": "The full team",
+    "de": "Das ganze Team"
+  },
+  "about": {
+    "en": "All seven roles in the same habitat. Forest, meadow and town each make a team.",
+    "de": "Alle sieben Rollen im selben Lebensraum. Wald, Wiese und Stadt ergeben je ein Team."
+  },
+  "icon": "forest",
+  "levels": [
+    { "goals": 1 },
+    { "goals": 2 },
+    { "goals": 3 }
+  ],
+  "goals": [
+    {
+      "tags": [
+        "forest"
+      ],
+      "each": "role"
+    },
+    {
+      "tags": [
+        "meadow"
+      ],
+      "each": "role"
+    },
+    {
+      "tags": [
+        "town"
+      ],
+      "each": "role"
+    }
+  ]
+}

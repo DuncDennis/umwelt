@@ -31,9 +31,22 @@ export interface SavedFind {
   place?: string;
   /** Set when iNaturalist gives only a rough place, to protect the species or the player. */
   rough?: true;
+  /** The public coordinates, for challenges that belong to a place. Practice finds have none. */
+  spot?: readonly [lat: number, lon: number];
   photos?: OwnPhoto[];
   /** Missing when there is none. */
   sounds?: OwnSound[];
+}
+
+/** A find of a species that is not on the map. It only counts for challenges. */
+export interface OtherFind extends Pick<SavedFind, "taxon" | "on" | "area" | "spot"> {
+  observation: number;
+  /** The scientific name. */
+  name: string;
+  /** The ids of the groups that the species is in. */
+  groups: readonly number[];
+  /** The small square of its first photo. */
+  photo?: string;
 }
 
 export function pathOf(country: Country, taxon: number): Path {

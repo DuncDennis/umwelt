@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "title": {
+    "en": "Six habitats",
+    "de": "Sechs Lebensräume"
+  },
+  "about": {
+    "en": "Find something in each of six habitats, from the forest to the rocks. A species can count for two of them.",
+    "de": "Finde etwas in jedem von sechs Lebensräumen, vom Wald bis zum Fels. Eine Art kann für zwei davon zählen."
+  },
+  "icon": "meadow",
+  "levels": [
+    { "species": 1 },
+    { "species": 3 },
+    { "species": 10 }
+  ],
+  "goals": [
+    {
+      "tags": [
+        "forest"
+      ]
+    },
+    {
+      "tags": [
+        "meadow"
+      ]
+    },
+    {
+      "tags": [
+        "freshwater"
+      ]
+    },
+    {
+      "tags": [
+        "wetland"
+      ]
+    },
+    {
+      "tags": [
+        "rock"
+      ]
+    },
+    {
+      "tags": [
+        "town"
+      ]
+    }
+  ]
+}

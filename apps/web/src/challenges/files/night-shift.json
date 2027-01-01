@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "title": {
+    "en": "Night shift",
+    "de": "Nachtschicht"
+  },
+  "about": {
+    "en": "Much of nature gets going only when people go in. A lamp on the balcony or a wall after rain is enough to start.",
+    "de": "Vieles in der Natur wird erst munter, wenn die Menschen hineingehen. Eine Lampe am Balkon oder eine Mauer nach dem Regen genügt für den Anfang."
+  },
+  "icon": "nocturnal",
+  "levels": [
+    { "species": 5 },
+    { "species": 20 },
+    { "species": 75 }
+  ],
+  "goals": [
+    {
+      "tags": [
+        "nocturnal"
+      ]
+    }
+  ]
+}

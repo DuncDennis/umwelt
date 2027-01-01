@@ -1,7 +1,7 @@
 import { isSpecies, type Country } from "../data/country";
 import { licenceName } from "../data/photos";
 import PLACES from "../data/place-ids.json";
-import type { SavedFind } from "./finds";
+import type { OtherFind, SavedFind } from "./finds";
 
 const API = "https://api.inaturalist.org/v2/observations";
 const PER_PAGE = 200;
@@ -24,7 +24,9 @@ export interface Observation {
   id: number;
   observed_on: string | null;
   updated_at: string;
-  taxon: { id: number; ancestor_ids: number[] };
+  taxon: { id: number; name: string; ancestor_ids: number[] };
+  /** Latitude and longitude with a comma between them. Null when it is private. */
+  location: string | null;
   place_ids: number[] | null;
   place_guess: string | null;
   obscured: boolean;
@@ -36,18 +38,18 @@ export interface Observation {
 
 const PLAYER = "user:(login:!t,icon_url:!t)";
 const FIELDS =
-  `(id:!t,observed_on:!t,updated_at:!t,place_ids:!t,place_guess:!t,obscured:!t,photos:(url:!t,license_code:!t),sounds:(file_url:!t,license_code:!t,hidden:!t),taxon:(id:!t,ancestor_ids:!t),${PLAYER})`;
+  `(id:!t,observed_on:!t,updated_at:!t,location:!t,place_ids:!t,place_guess:!t,obscured:!t,photos:(url:!t,license_code:!t),sounds:(file_url:!t,license_code:!t,hidden:!t),taxon:(id:!t,name:!t,ancestor_ids:!t),${PLAYER})`;
 
-/** Goes up when a copy holds more than before, such as more states. Older copies are then read again. */
-export const RECORDS_VERSION = 7;
+/** Goes up when a copy holds more than before, such as the coordinates. Older copies are then read again. */
+export const RECORDS_VERSION = 8;
 
 /** A copy of a player's records. Reading them again from iNaturalist gives the same. */
 export interface Records {
   version: typeof RECORDS_VERSION;
   /** The finds of species on the map, in the order of their upload. */
   finds: SavedFind[];
-  /** Ids of the observations of other species. They are only needed to notice when something was deleted. */
-  others: number[];
+  /** The finds of other species. Challenges count them, and they help to notice when something was deleted. */
+  others: OtherFind[];
   /** The latest change that is included, on the clock of iNaturalist. */
   changed: string | null;
   /** When everything was last read, in milliseconds. */
@@ -96,21 +98,20 @@ export async function readRecords(country: Country, login: string, old: Records 
     }
   };
 
-  /** Null stands for a species that is not on the map. */
-  const collect = (into: Map<number, SavedFind | null>, observations: Observation[], changed: string | null) => {
+  const collect = (into: Map<number, SavedFind | OtherFind>, observations: Observation[], changed: string | null) => {
     for (const one of observations) {
-      into.set(one.id, toSaved(country, one));
+      into.set(one.id, toSaved(country, one) ?? toOther(one));
       if (changed === null || Date.parse(one.updated_at) > Date.parse(changed)) changed = one.updated_at;
     }
-    const all = [...into].sort(([a], [b]) => a - b);
-    return { finds: all.flatMap(([, find]) => find ?? []), others: all.flatMap(([id, find]) => (find ? [] : id)), changed };
+    const all = [...into].sort(([a], [b]) => a - b).map(([, find]) => find);
+    return { finds: all.filter((find): find is SavedFind => !("groups" in find)), others: all.filter((find) => "groups" in find), changed };
   };
 
   if (old?.changed && now() - old.readAt < REREAD_MS) {
     // Changes may reach the search a little late, so the last hour is asked for again.
     const since = new Date(Date.parse(old.changed) - HOUR_MS).toISOString();
     const news = await readAll({ updated_since: since }, false);
-    const before = new Map<number, SavedFind | null>([...old.finds.map((find) => [find.observation!, find] as const), ...old.others.map((id) => [id, null] as const)]);
+    const before = new Map<number, SavedFind | OtherFind>([...old.finds, ...old.others].map((find) => [find.observation!, find]));
     const next = collect(before, news, old.changed);
     const { total_results, results } = await request({ per_page: "1", fields: `(id:!t,${PLAYER})` });
     if (total_results === next.finds.length + next.others.length && results[0]) return { player: results[0].user, records: { ...old, ...next } };
@@ -122,20 +123,38 @@ export async function readRecords(country: Country, login: string, old: Records 
   return { player, records: { version: RECORDS_VERSION, readAt, ...collect(new Map(), all, null) } };
 }
 
+/** The region of an observation, or the country if the state is not known. */
+export function areaOf({ place_ids }: Pick<Observation, "place_ids">): string | null {
+  const at = (areas: ReadonlyMap<number, string>) => place_ids?.flatMap((id) => areas.get(id) ?? [])[0];
+  return at(REGION_AT) ?? at(COUNTRY_AT) ?? null;
+}
+
+export function spotOf({ location }: Pick<Observation, "location">): readonly [number, number] | null {
+  const [lat, lon] = (location ?? "").split(",").map(Number);
+  return location && Number.isFinite(lat) && Number.isFinite(lon) ? [lat!, lon!] : null;
+}
+
+const toOther = (one: Observation): OtherFind => {
+  const [spot, photo] = [spotOf(one), one.photos.find(({ url }) => url)?.url];
+  const { id, name, ancestor_ids } = one.taxon;
+  return { taxon: id, name, groups: ancestor_ids.filter((group) => group !== id), on: one.observed_on, observation: one.id, area: areaOf(one), ...(spot && { spot }), ...(photo && { photo }) };
+};
+
 /** Null for a species that is not on the map. */
 export function toSaved(country: Country, one: Observation): SavedFind | null {
   // Subspecies count as their species.
   const taxon = [...one.taxon.ancestor_ids, one.taxon.id].findLast((id) => country.positionOf.has(id));
   if (taxon === undefined || !isSpecies(country, country.positionOf.get(taxon)!)) return null;
   const sounds = one.sounds.flatMap(({ file_url: url, license_code, hidden }) => (url && !hidden ? { url, licence: licenceName(license_code) } : []));
-  const at = (areas: ReadonlyMap<number, string>) => one.place_ids?.flatMap((id) => areas.get(id) ?? [])[0];
+  const spot = spotOf(one);
   return {
     taxon,
     on: one.observed_on,
     observation: one.id,
-    area: at(REGION_AT) ?? at(COUNTRY_AT) ?? null,
+    area: areaOf(one),
     ...(one.place_guess && { place: one.place_guess }),
     ...(one.obscured && { rough: true }),
+    ...(spot && { spot }),
     photos: one.photos.flatMap(({ url, license_code }) => (url ? { url, licence: licenceName(license_code) } : [])),
     ...(sounds.length > 0 && { sounds }),
   };

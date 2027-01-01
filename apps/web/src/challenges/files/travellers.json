@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "title": {
+    "en": "Travellers",
+    "de": "Reisende"
+  },
+  "about": {
+    "en": "They come and go with the seasons, some of them across whole continents.",
+    "de": "Sie kommen und gehen mit den Jahreszeiten, manche über ganze Kontinente."
+  },
+  "icon": "migratory",
+  "levels": [
+    { "species": 3 },
+    { "species": 12 },
+    { "species": 40 }
+  ],
+  "goals": [
+    {
+      "tags": [
+        "migratory"
+      ]
+    }
+  ]
+}

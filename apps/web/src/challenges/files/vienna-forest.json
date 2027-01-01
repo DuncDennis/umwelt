@@ -1,0 +1,305 @@
+{
+  "format": 1,
+  "title": {
+    "en": "Winter in the Vienna Forest",
+    "de": "Winter im Wienerwald"
+  },
+  "about": {
+    "en": "The leaves are down, and the forest shows what they hide: bark, buds, mistletoe, fungi and birds. One day is enough.",
+    "de": "Das Laub ist gefallen, und der Wald zeigt, was es sonst verdeckt: Rinde, Knospen, Misteln, Pilze und Vögel. Ein Tag genügt."
+  },
+  "tips": {
+    "en": [
+      "Photograph the bark, a bud and a fallen leaf of a tree, all in one observation. Bark alone is hard to identify.",
+      "For birds, a sound recording counts as well as a photo.",
+      "Do not eat anything from this list. Mistletoe and ivy are poisonous.",
+      "It gets dark early in winter. Turn back in time and stay on the paths."
+    ],
+    "de": [
+      "Fotografiere von einem Baum die Rinde, eine Knospe und ein Blatt vom Boden, alles in einer Beobachtung. Rinde allein ist schwer zu bestimmen.",
+      "Bei Vögeln zählt eine Tonaufnahme genauso wie ein Foto.",
+      "Iss nichts von dieser Liste. Misteln und Efeu sind giftig.",
+      "Im Winter wird es früh dunkel. Kehre rechtzeitig um und bleib auf den Wegen."
+    ]
+  },
+  "icon": "beech",
+  "border": [
+    [48.054, 15.786],
+    [48.077, 15.851],
+    [48.123, 15.876],
+    [48.137, 15.9],
+    [48.166, 15.877],
+    [48.188, 15.878],
+    [48.256, 15.92],
+    [48.278, 15.946],
+    [48.298, 16.009],
+    [48.301, 16.108],
+    [48.331, 16.203],
+    [48.36, 16.248],
+    [48.361, 16.274],
+    [48.351, 16.3],
+    [48.268, 16.377],
+    [48.246, 16.371],
+    [48.234, 16.332],
+    [48.22, 16.332],
+    [48.215, 16.314],
+    [48.198, 16.303],
+    [48.197, 16.282],
+    [48.149, 16.292],
+    [48.126, 16.275],
+    [48.087, 16.295],
+    [48.075, 16.316],
+    [48.06, 16.317],
+    [48.009, 16.265],
+    [48, 16.223],
+    [47.959, 16.217],
+    [47.937, 16.226],
+    [47.922, 16.208],
+    [47.933, 16.109],
+    [47.972, 16.059],
+    [47.974, 16.03],
+    [48.005, 16],
+    [48.027, 15.791]
+  ],
+  "names": [
+    "vienna forest",
+    "vienna woods",
+    "wienerwald",
+    "vienna",
+    "wien",
+    "klosterneuburg",
+    "kahlenberg",
+    "leopoldsberg",
+    "hermannskogel",
+    "purkersdorf",
+    "gablitz",
+    "mauerbach",
+    "pressbaum",
+    "tullnerbach",
+    "wolfsgraben",
+    "breitenfurt",
+    "kaltenleutgeben",
+    "perchtoldsdorf",
+    "mödling",
+    "moedling",
+    "hinterbrühl",
+    "gaaden",
+    "heiligenkreuz",
+    "alland",
+    "baden",
+    "bad vöslau",
+    "altenmarkt",
+    "klausen-leopoldsdorf",
+    "neulengbach",
+    "eichgraben",
+    "altlengbach",
+    "sankt andrä-wördern",
+    "lainz",
+    "lainzer tiergarten",
+    "neuwaldegg",
+    "hütteldorf",
+    "neuwald",
+    "schöpfl"
+  ],
+  "levels": [
+    { "goals": 8 }
+  ],
+  "goals": [
+    {
+      "part": {
+        "en": "Trees",
+        "de": "Bäume"
+      },
+      "name": {
+        "en": "Beech",
+        "de": "Rotbuche"
+      },
+      "hint": {
+        "en": "Smooth grey bark and long, pointed buds.",
+        "de": "Glatte graue Rinde und lange, spitze Knospen."
+      },
+      "taxa": [54227],
+      "picture": 54227
+    },
+    {
+      "part": {
+        "en": "Trees",
+        "de": "Bäume"
+      },
+      "name": {
+        "en": "Hornbeam",
+        "de": "Hainbuche"
+      },
+      "hint": {
+        "en": "A grey trunk that ripples like muscles.",
+        "de": "Ein grauer Stamm mit Wülsten wie Muskeln."
+      },
+      "taxa": [55801],
+      "picture": 55801
+    },
+    {
+      "part": {
+        "en": "Trees",
+        "de": "Bäume"
+      },
+      "name": {
+        "en": "Any oak",
+        "de": "Eine Eiche"
+      },
+      "hint": {
+        "en": "Deeply furrowed bark, and lobed leaves on the ground.",
+        "de": "Tief gefurchte Rinde und gebuchtete Blätter am Boden."
+      },
+      "taxa": [47851],
+      "picture": 200942
+    },
+    {
+      "part": {
+        "en": "Trees",
+        "de": "Bäume"
+      },
+      "name": {
+        "en": "Any conifer",
+        "de": "Ein Nadelbaum"
+      },
+      "hint": {
+        "en": "Fir, spruce, pine, larch or yew. A larch has no needles now, but cones.",
+        "de": "Tanne, Fichte, Kiefer, Lärche oder Eibe. Die Lärche hat jetzt keine Nadeln, aber Zapfen."
+      },
+      "taxa": [136329],
+      "picture": 136319
+    },
+    {
+      "part": {
+        "en": "Living on trees",
+        "de": "Leben auf Bäumen"
+      },
+      "name": {
+        "en": "Mistletoe",
+        "de": "Mistel"
+      },
+      "hint": {
+        "en": "Green balls high in the crown. The kind on oaks is bare in winter and has yellow berries.",
+        "de": "Grüne Kugeln hoch in der Krone. Die Art auf Eichen ist im Winter kahl und hat gelbe Beeren."
+      },
+      "taxa": [57512, 59813],
+      "picture": 57512
+    },
+    {
+      "part": {
+        "en": "Living on trees",
+        "de": "Leben auf Bäumen"
+      },
+      "name": {
+        "en": "Ivy",
+        "de": "Efeu"
+      },
+      "hint": {
+        "en": "Evergreen, climbing up trunks and walls.",
+        "de": "Immergrün, klettert an Stämmen und Mauern hoch."
+      },
+      "taxa": [1719371, 55882],
+      "picture": 55882,
+      "shown": [55882, 1413571]
+    },
+    {
+      "part": {
+        "en": "Living on trees",
+        "de": "Leben auf Bäumen"
+      },
+      "name": {
+        "en": "Common sunburst lichen",
+        "de": "Gewöhnliche Gelbflechte"
+      },
+      "hint": {
+        "en": "Yellow to orange patches on bark in the light.",
+        "de": "Gelbe bis orange Flecken auf Rinde im Licht."
+      },
+      "taxa": [55576],
+      "picture": 55576
+    },
+    {
+      "part": {
+        "en": "Living on trees",
+        "de": "Leben auf Bäumen"
+      },
+      "name": {
+        "en": "Oak gall",
+        "de": "Eichengalle"
+      },
+      "hint": {
+        "en": "A hard, knobbly growth on an oak twig, or a ball on a fallen leaf. A tiny wasp made it.",
+        "de": "Eine harte, knubbelige Wucherung am Eichenzweig oder eine Kugel an einem Blatt am Boden. Eine winzige Wespe hat sie verursacht."
+      },
+      "taxa": [205775],
+      "not": [357839, 471095, 61941],
+      "picture": 489618,
+      "shown": [55594]
+    },
+    {
+      "part": {
+        "en": "On dead wood",
+        "de": "Auf totem Holz"
+      },
+      "name": {
+        "en": "Bracket fungus",
+        "de": "Porling"
+      },
+      "hint": {
+        "en": "A shelf on a trunk or log, such as hoof fungus or turkey tail.",
+        "de": "Eine Konsole an Stamm oder Ast, etwa Zunderschwamm oder Schmetterlingstramete."
+      },
+      "taxa": [47380, 57519],
+      "picture": 127510
+    },
+    {
+      "part": {
+        "en": "On dead wood",
+        "de": "Auf totem Holz"
+      },
+      "name": {
+        "en": "Splitgill, jelly ear or candlesnuff",
+        "de": "Spaltblättling, Judasohr oder Geweihförmige Holzkeule"
+      },
+      "hint": {
+        "en": "A small furry fan, a brown rubbery ear, or black antlers with white tips.",
+        "de": "Ein kleiner pelziger Fächer, ein braunes Ohr wie aus Gummi oder schwarze Geweihe mit weißen Spitzen."
+      },
+      "taxa": [54573, 1138427, 55267],
+      "picture": 54573,
+      "shown": [54573, 50813, 55267]
+    },
+    {
+      "part": {
+        "en": "Birds",
+        "de": "Vögel"
+      },
+      "name": {
+        "en": "Any woodpecker",
+        "de": "Ein Specht"
+      },
+      "hint": {
+        "en": "Listen for a sharp “kick” or tapping, then look up the trunk.",
+        "de": "Achte auf ein scharfes „kick“ oder Klopfen und schau dann den Stamm hinauf."
+      },
+      "taxa": [17599],
+      "picture": 17871
+    },
+    {
+      "part": {
+        "en": "Birds",
+        "de": "Vögel"
+      },
+      "name": {
+        "en": "Nuthatch, tit or robin",
+        "de": "Kleiber, Meise oder Rotkehlchen"
+      },
+      "hint": {
+        "en": "Tits and nuthatches roam the forest in mixed flocks now.",
+        "de": "Meisen und Kleiber ziehen jetzt in gemischten Trupps durch den Wald."
+      },
+      "taxa": [14824, 13547, 7264, 13094],
+      "picture": 14824
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "format": 1,
+  "title": {
+    "en": "The food web",
+    "de": "Das Nahrungsnetz"
+  },
+  "about": {
+    "en": "Some make food from light, others eat, hunt or clean up. Find species for all seven roles.",
+    "de": "Die einen machen aus Licht Nahrung, andere fressen, jagen oder räumen auf. Finde Arten für alle sieben Rollen."
+  },
+  "icon": "predator",
+  "levels": [
+    { "species": 1 },
+    { "species": 3 },
+    { "species": 10 }
+  ],
+  "goals": [
+    {
+      "tags": [
+        "producer"
+      ]
+    },
+    {
+      "tags": [
+        "eater"
+      ]
+    },
+    {
+      "tags": [
+        "predator"
+      ]
+    },
+    {
+      "tags": [
+        "omnivore"
+      ]
+    },
+    {
+      "tags": [
+        "recycler"
+      ]
+    },
+    {
+      "tags": [
+        "parasite"
+      ]
+    },
+    {
+      "tags": [
+        "partner"
+      ]
+    }
+  ]
+}
