@@ -60,17 +60,16 @@
 .symbols > div > * { position: absolute; left: 0; top: 0; translate: -50% -50%; }
 .symbols .symbol > * { animation: come-apart 200ms cubic-bezier(0.2, 0.9, 0.3, 1); }
 .symbols .badge { width: 46px; }
-.symbols .count { width: 36px; font-size: 17px; }
+.symbols .cluster { width: 36px; font-size: 17px; }
 .symbols .pointed, .symbols .chosen { z-index: 1; }
 .symbols :is(.pointed, .chosen) > * { filter: drop-shadow(0 0 2px #fff8e6) drop-shadow(0 0 4px #fff8e6); }
-.symbols .name > b { width: max-content; max-width: 96px; color: #fff; font-size: 13px; line-height: 14px; text-align: center; text-shadow: 0 0 3px #131c10, 0 0 3px #131c10, 0 0 5px #131c10; animation: fade-in 180ms; }
+.symbols .name > b { width: max-content; max-width: 96px; color: #fff; font-size: 13px; line-height: 14px; text-align: center; text-shadow: 0 0 3px #131c10, 0 0 3px #131c10, 0 0 5px #131c10; animation: appear 180ms; }
 .symbols .name > .top { translate: -50% 0; }
 .symbols .name > .bottom { translate: -50% -100%; }
 .symbols .state > b { font-size: 12px; font-weight: 400; opacity: 0.85; }
 @keyframes come-apart { from { scale: 0.5; opacity: 0; } }
-@keyframes fade-in { from { opacity: 0; } }
-.count { display: grid; place-items: center; aspect-ratio: 1; border: 2.5px solid #131c10; border-radius: 50%; background: #f8faee; color: #131c10; font-weight: 700; line-height: 1; }
-.count.solved { background: #2f7d32; color: #fff; }
+.cluster { display: grid; place-items: center; aspect-ratio: 1; border: 2.5px solid #131c10; border-radius: 50%; background: #f8faee; color: #131c10; font-weight: 700; line-height: 1; }
+.cluster.solved { background: #2f7d32; color: #fff; }
 /* The spot of the player */
 .symbols > .spot { z-index: 1; width: 16px; height: 16px; margin: -8px; border: 3px solid #fff; border-radius: 50%; background: #1d6fd1; box-shadow: 0 0 0 1.5px #131c10; }
 .locate { position: absolute; right: 10px; bottom: 10px; z-index: 1; display: grid; place-items: center; width: 44px; height: 50px; background: var(--paper); clip-path: var(--hexagon); }
