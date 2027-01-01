@@ -262,7 +262,7 @@ h1 small { display: block; margin-top: 3px; font: 700 12px / 1 "Averia Sans Libr
 .first-find > p { margin-top: 2px; }
 .first-find ol { display: grid; gap: 14px; margin: 14px 0 18px; }
 .first-find li { display: flex; align-items: center; gap: 14px; line-height: 1.35; }
-.first-find li svg { flex: none; width: 48px; }
+.first-find li svg { flex: none; width: 38px; }
 .finds .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
 /* On a phone one button beside the name of the group sorts the finds, so that their list gets more room. */
 .sort-menu { display: none; }
@@ -387,9 +387,8 @@ h1 small { display: block; margin-top: 3px; font: 700 12px / 1 "Averia Sans Libr
 .welcome h2 { font-size: 29px; }
 .welcome ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .welcome ol li { font-size: 14px; line-height: 1.25; }
-.welcome ol svg { display: block; width: 54px; margin: 0 auto 7px; }
-:is(.welcome, .first-find) ol path { fill: none; stroke: var(--on-block); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-:is(.welcome, .first-find) ol .ground-hex { fill: var(--block); stroke: none; }
+.welcome ol svg { display: block; width: 42px; margin: 0 auto 7px; }
+.step-icon { fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
 .welcome form { text-align: left; }
 .welcome .row { flex-direction: column; align-items: stretch; }
 .welcome .later { width: 100%; min-height: 44px; margin-top: 6px; font-weight: 600; text-align: center; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--soft); }

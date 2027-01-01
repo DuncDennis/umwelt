@@ -13,7 +13,7 @@ const STEPS = [
 ];
 
 export function StepIcon({ step }: { step: number }) {
-  return <svg viewBox="0 0 20 20" aria-hidden="true"><path className="ground-hex" d={hexagonPath(10, 10, 9.8)} /><path d={STEPS[step]} /></svg>;
+  return <svg className="step-icon" viewBox="3 3 14 14" aria-hidden="true"><path d={STEPS[step]} /></svg>;
 }
 
 /** What a new player sees first: how the game works in three steps, and the question for the username. Whoever closes it is in the practice world. */
