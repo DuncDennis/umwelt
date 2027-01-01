@@ -469,6 +469,7 @@ export const de: Texts = {
     count: (count) => `${number(count)} ${count === 1 ? "Art" : "Arten"} gefunden`,
     sortBy: "Sortieren nach",
     orders: { level: "Ebene", time: "Zeit", place: "Ort", rarity: "Seltenheit" },
+    aboutOrders: { level: "Wie im Baum des Lebens", time: "Zuletzt gefunden zuerst", place: "Nach Land und Region", rarity: "Seltenste zuerst" },
     month: (month) => new Date(`${month}-01T12:00`).toLocaleDateString("de-DE", { month: "long", year: "numeric" }),
     noRegion: "Region unbekannt",
     tagged: (part, whole) => `${number(part)} deiner ${number(whole)} Funde`,

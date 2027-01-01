@@ -496,6 +496,7 @@ export const en = {
     count: (count: number) => `${number(count)} species found`,
     sortBy: "Sort by",
     orders: { level: "Level", time: "Time", place: "Place", rarity: "Rarity" },
+    aboutOrders: { level: "As in the tree of life", time: "Last found first", place: "By country and state", rarity: "Rarest first" },
     /** From 2026-12. */
     month: (month: string) => new Date(`${month}-01T12:00`).toLocaleDateString("en-GB", { month: "long", year: "numeric" }),
     /** Only the country of these finds is known. */
