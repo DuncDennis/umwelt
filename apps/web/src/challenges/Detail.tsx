@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { commonName } from "../data/country";
 import { sizedUrl } from "../data/photos";
+import { MapButton } from "../game/MapButton";
+import { Sheet } from "../game/Sheet";
 import type { Game } from "../game/useGame";
 import { SpeciesIcon } from "../hex/SpeciesIcon";
 import { home } from "../host";
@@ -8,10 +10,11 @@ import { TagIcon } from "../tags/Tags";
 import type { Tag } from "../tags/tags";
 import type { Texts } from "../text";
 import { useApp } from "../ui/app";
-import { Badge } from "./Badge";
+import { isSolved } from "./Badge";
 import { bestOf, needsOf, pictureOf, say, speciesFor, speciesOf, type Challenge, type Found, type Goal, type Progress, type Reached } from "./challenges";
 import { pack, privateLink, publicLink } from "./format";
 import type { Site } from "./land";
+import { Stage } from "./Stage";
 import { nameOfGoal, needsText, placeText } from "./words";
 
 /** So many species of a goal show at first, and so many of the player's own finds. Then more with each press. */
@@ -27,16 +30,19 @@ export interface Opens {
   onSpecies: (species: number) => void;
 }
 
-/** A challenge with all that belongs to it. `site` and `km` are null for one that holds everywhere, or if the player's place is not known. */
-export function Detail({ challenge, site, km, progress, game, state, onRefresh, onAccounts, children, ...opens }: {
+/** The card of a challenge with all that belongs to it, in a frame that turns green with the badge. `site` and `km` are null for one that holds everywhere, or if the player's place is not known. */
+export function ChallengeCard({ challenge, site, km, progress, game, state, onMap, onRefresh, onAccounts, onClose, children, ...opens }: {
   challenge: Challenge;
   site: Site | null;
   km: number | null;
   progress: Progress;
   game: Game;
   state: "reading" | "failed" | "read";
+  /** Shows its area on the map. */
+  onMap: () => void;
   onRefresh: () => void;
   onAccounts: () => void;
+  onClose: () => void;
   /** What can be done with the challenge. */
   children: ReactNode;
 } & Opens) {
@@ -46,19 +52,16 @@ export function Detail({ challenge, site, km, progress, game, state, onRefresh, 
   const news = level === levels ? t.challenges.done : levelFound > level ? t.challenges.allFound : level > 0 ? t.challenges.reached(level) : null;
   const tips = challenge.tips?.[language] ?? challenge.tips?.en ?? challenge.tips?.de ?? [];
   const next = needsOf(challenge, level).species;
+  const title = say(challenge.title, language);
   return (
-    <article className="challenge">
-      <div className="title">
-        <Badge icon={challenge.icon} standing={progress} />
-        <div>
-          <h3>{say(challenge.title, language)}</h3>
-          <p className="chips">
-            <span>{challenge.secret && <Lock />}{challenge.secret ? t.challenges.secret : t.challenges.shared}</span>
-            <span>{site ? placeText(country, language, site) : t.challenges.anywhere}</span>
-            {km !== null && <span>{km === 0 ? t.challenges.here : t.challenges.away(Math.max(1, Math.round(km)))}</span>}
-          </p>
-        </div>
-      </div>
+    <Sheet label={title} className="challenge" frame={isSolved(progress) ? "earned" : "open"} onClose={onClose}>
+      <Stage icon={challenge.icon} standing={progress} site={site} />
+      <h2>{title}</h2>
+      <p className="chips">
+        <span>{challenge.secret && <Lock />}{challenge.secret ? t.challenges.secret : t.challenges.shared}</span>
+        <span>{site ? placeText(country, language, site) : t.challenges.anywhere}</span>
+        {km !== null && <span>{km === 0 ? t.challenges.here : t.challenges.away(Math.max(1, Math.round(km)))}</span>}
+      </p>
       {challenge.about && <p>{say(challenge.about, language)}</p>}
       {challenge.by && <small>{t.challenges.by(challenge.by)}</small>}
       {news && <p className="score"><b>{news}</b></p>}
@@ -75,6 +78,7 @@ export function Detail({ challenge, site, km, progress, game, state, onRefresh, 
         ))}
       </ol>
       {children}
+      {site && <div className="ways"><MapButton onClick={onMap} /></div>}
       {game.login || game.finds.length > 0 ? (
         <ul className="levels-key">
           <li><LevelSign confirmed={false} /><span>{t.challenges.waiting}</span></li>
@@ -94,13 +98,13 @@ export function Detail({ challenge, site, km, progress, game, state, onRefresh, 
       )}
       {partsOf(challenge.goals).map(({ part, goals }, i) => (
         <section key={i}>
-          {part && <h4>{say(part, language)}</h4>}
+          {part && <h3>{say(part, language)}</h3>}
           <ul>{goals.map(({ goal, index }) => <GoalRow key={index} {...{ goal, need: next, areas, game }} reached={progress.goals[index]!} {...opens} />)}</ul>
         </section>
       ))}
-      <h4>{t.challenges.tipsTitle}</h4>
+      <h3>{t.challenges.tipsTitle}</h3>
       <ul className="tips">{[...tips, ...t.challenges.rules].map((tip) => <li key={tip}>{tip}</li>)}</ul>
-    </article>
+    </Sheet>
   );
 }
 
@@ -157,7 +161,7 @@ function OwnFinds({ finds, onSpecies }: { finds: readonly Found[]; onSpecies: (s
   }
   return (
     <div className="own-finds">
-      <h5>{t.challenges.yourFinds(finds.length)}</h5>
+      <h4>{t.challenges.yourFinds(finds.length)}</h4>
       {[...groups].map(([key, { species, name, finds }]) => (
         <div key={key} className="own-species">
           {species === null ? <p className="to-card">{name}</p> : (

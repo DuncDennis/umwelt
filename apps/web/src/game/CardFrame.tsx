@@ -1,6 +1,5 @@
-import type { Tier } from "@umwelt/game-core";
 import { useEffect, useRef } from "react";
-import { drawBar, type Point } from "../hex/frame";
+import { drawBar, type Metal, type Point } from "../hex/frame";
 import { bent } from "../hex/round";
 import { SOFT } from "../hex/shapes";
 import { density, keepPainted } from "../hex/SpeciesIcon";
@@ -33,8 +32,8 @@ function softOutline(width: number, height: number, inset: number, soft: number,
   });
 }
 
-/** The frame of a rarity around a panel. On a phone its lower side lies below the screen, because the panel stands on the edge. Around a card of the stack it is always `whole`. */
-export function CardFrame({ tier, whole = false }: { tier: Tier; whole?: boolean }) {
+/** The frame of a rarity or a challenge around a panel. On a phone its lower side lies below the screen, because the panel stands on the edge. Around a card of the stack it is always `whole`. */
+export function CardFrame({ tier, whole = false }: { tier: Metal; whole?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => keepPainted(canvas.current!, () => {
     if (!canvas.current) return;
