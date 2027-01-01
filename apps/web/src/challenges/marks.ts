@@ -41,7 +41,8 @@ export function spotOf({ points }: Area, regions?: ReadonlySet<number>): Point {
   const own = regions && points.some(({ region }) => regions.has(region)) ? points.filter(({ region }) => regions.has(region)) : points;
   const [x, y] = [own.reduce((sum, point) => sum + point.x, 0) / own.length, own.reduce((sum, point) => sum + point.y, 0) / own.length];
   const room = roomIn(own);
-  const most = Math.max(...room);
+  // Central Europe has more points than an iPhone takes as arguments of Math.max.
+  const most = room.reduce((most, far) => Math.max(most, far), 0);
   let [best, closest] = [{ x, y }, Infinity];
   own.forEach((point, i) => {
     const far = Math.hypot(point.x - x, point.y - y);
