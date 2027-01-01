@@ -137,14 +137,22 @@ h1 small { display: block; margin-top: 3px; font: 700 12px / 1 "Averia Sans Libr
 .here { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .here button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-left: -12px; }
 .here .back svg { width: 24px; }
-/* These boxes only matter on the page of finds on a phone, see .sort-menu. */
+/* These boxes only matter on a phone, see below. */
 .here :is(.heading, .name) { display: contents; }
 /* Close to the name, although the area for a finger is larger than the icon. */
 .here .about { margin: 0 -8px 0 -11px; }
 .about svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; }
-@media (max-width: 899px) { .here h2 { font-size: 23px; } }
-.here h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.here h2 { text-wrap: wrap; overflow-wrap: anywhere; }
 .here p { flex: none; margin-left: auto; font-size: 14px; font-weight: 600; }
+/* Names of groups can be long and always show in full, so on a phone they get the whole width and the number of species goes below. */
+@media (max-width: 899px) {
+  .here h2 { font-size: 23px; }
+  .place .here { margin-bottom: 6px; }
+  .place .heading { flex: 1; display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; column-gap: 4px; }
+  .place .name { display: grid; grid-template-columns: minmax(0, auto) auto minmax(0, 1fr); align-items: center; }
+  .place .about { margin: -8px -8px -8px -3px; }
+  .place .name p { grid-column: 1 / 4; margin: 0; font-size: 13px; line-height: 18px; white-space: nowrap; color: var(--soft); }
+}
 
 /* The world */
 .world { position: relative; height: 400px; }
@@ -243,18 +251,11 @@ h1 small { display: block; margin-top: 3px; font: 700 12px / 1 "Averia Sans Libr
 .finds .head { padding-bottom: 8px; }
 .found-list > p { margin-top: 2px; }
 .finds .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
-/* On a phone one button beside the name of the group sorts the finds, so that their list gets more room. The number of species goes below the name. */
+/* On a phone one button beside the name of the group sorts the finds, so that their list gets more room. */
 .sort-menu { display: none; }
 @media (max-width: 899px) {
   .finds .head { display: none; }
-  /* The names of some groups are long. Where one does not fit beside the button, that goes down to the line with the number, and the name gets the whole width. */
-  [data-tab="finds"] .here { margin-bottom: 6px; }
-  [data-tab="finds"] .here .heading { flex: 1; display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; column-gap: 4px; }
-  [data-tab="finds"] .here .name { display: grid; grid-template-columns: minmax(0, auto) auto minmax(0, 1fr); align-items: center; }
-  [data-tab="finds"] .here h2 { overflow: visible; line-height: 1.15; white-space: normal; text-wrap: wrap; overflow-wrap: anywhere; }
-  [data-tab="finds"] .here .about { margin: -8px -8px -8px -3px; }
-  [data-tab="finds"] .here p { grid-column: 1 / 4; margin: 0; font-size: 13px; line-height: 18px; white-space: nowrap; color: var(--soft); }
-  /* The margin is the height of the line with the number. It only counts where the button has a line of its own. */
+  /* Where a name does not fit beside it, the button goes down to the line with the number. The margin is the height of that line, and only counts there. */
   .sort-menu { display: block; position: relative; margin: -18px 0 0 auto; }
 }
 .sort-menu svg { flex: none; width: 21px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
