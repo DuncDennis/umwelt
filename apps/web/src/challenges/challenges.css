@@ -35,7 +35,7 @@
 .lead { margin: 14px 0 0; font-size: 15px; color: var(--soft); }
 
 /* Challenges as cards */
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 12px; margin-top: 12px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(134px, 1fr)); gap: 12px; margin-top: 12px; }
 .cards button { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; height: 100%; padding: 16px 10px 14px; border-radius: 14px; background: var(--paper); line-height: 1.25; text-align: center; }
 .cards .badge { flex: none; width: 92px; margin-bottom: 6px; }
 .cards b { font-family: var(--title); font-size: 18px; line-height: 1.15; hyphens: auto; }
@@ -118,8 +118,8 @@
 .steps li:not(:last-child)::before { content: ""; position: absolute; left: 12.5px; top: 26px; bottom: 0; width: 3px; background: var(--faint); }
 .steps .reached:not(:last-child)::before { background: #2f7d32; }
 .steps :is(.reached, .next) { color: var(--ink); }
-.steps i { display: grid; place-items: center; width: 28px; height: 28px; border: 2.500px solid var(--faint); border-radius: 50%; font-size: 14px; font-style: normal; font-weight: 700; line-height: 1; }
-.steps .next i { border-color: var(--ink); }
+.steps li > span > i { display: grid; place-items: center; width: 28px; height: 28px; border: 2.500px solid var(--faint); border-radius: 50%; font-size: 14px; font-style: normal; font-weight: 700; line-height: 1; }
+.steps .next > span > i { border-color: var(--ink); }
 .steps .level-sign { display: block; width: 28px; }
 .steps .gauge { margin-top: 7px; }
 .steps li > div { padding-top: 3px; }
@@ -188,6 +188,8 @@
 /* The form for a challenge of one's own */
 .builder { margin-top: 2px; padding: 18px 16px; border-radius: 12px; background: var(--paper); }
 .builder > label { margin-top: 14px; }
+.builder > .last { margin-top: 20px; padding-top: 12px; border-top: 2px solid var(--ink); font-family: var(--title); font-size: 18px; font-weight: 700; }
+.builder .last textarea { font-family: "Averia Sans Libre", system-ui, sans-serif; font-size: 17px; }
 .builder .field input { width: 100%; }
 .builder textarea { display: block; width: 100%; margin-top: 6px; padding: 10px 14px; border: 2px solid var(--ink); border-radius: 12px; background: var(--field); color: inherit; font: inherit; font-weight: 400; resize: vertical; }
 .builder textarea:focus { border-color: var(--hot); outline: none; }

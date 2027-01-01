@@ -129,7 +129,36 @@ export function Builder({ draft, game, view, finder, onDraft, onSave, onCancel }
       )}
 
       <label>{b.name}<span className="field"><input value={title} maxLength={MOST.title} placeholder={b.nameHint} onChange={(event) => change({ title: event.target.value })} autoComplete="off" /></span></label>
-      <label>{b.about}<textarea value={about} maxLength={MOST.about} rows={3} placeholder={b.aboutHint} onChange={(event) => change({ about: event.target.value })} /></label>
+      <h4>{b.where}</h4>
+      <div className="switch" role="group" aria-label={b.where}>
+        {places.map((one) => <button key={one} type="button" aria-pressed={where === one} onClick={() => change({ where: one })}>{b.places[one]}</button>)}
+      </div>
+      {where === "region" && (
+        <label>{b.region}
+          <span className="field">
+            <select value={regions.join(" ")} onChange={(event) => change({ regions: event.target.value.split(" ").filter(Boolean) })}>
+              {regions.length !== 1 && <option value={regions.join(" ")}>{regions.length === 0 ? "…" : regions.map((id) => nameOfArea(country, language, id)).join(", ")}</option>}
+              {LANDS.filter(({ kind }) => kind === "country").map(({ id }) => {
+                const states = LANDS.filter((land) => land.id.startsWith(`${id}-`)).map(({ id }) => ({ id, name: nameOfArea(country, language, id) })).sort((a, b) => a.name.localeCompare(b.name, language));
+                const name = nameOfArea(country, language, id);
+                return states.length === 0 ? <option key={id} value={id}>{name}</option> : (
+                  <optgroup key={id} label={name}>
+                    <option value={id}>{name}</option>
+                    {states.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+                  </optgroup>
+                );
+              })}
+            </select>
+          </span>
+        </label>
+      )}
+      {where === "circle" && (
+        <>
+          <p className="note">{b.moveMap}</p>
+          {finder}
+          <Stepper label={b.radius(km)} value={km} steps={KM} hidden onChange={(km) => change({ km })} />
+        </>
+      )}
 
       <h4>{b.goals}</h4>
       {goals.length === 0 && <p>{b.goalsHint}</p>}
@@ -172,36 +201,7 @@ export function Builder({ draft, game, view, finder, onDraft, onSave, onCancel }
         <button type="button" className="quiet" onClick={() => change({ levels: [...levels, { ...last, species: COUNTS.find((count) => count >= (last.species ?? 1) * 3)! }] })}>{b.addLevel}</button>
       )}
 
-      <h4>{b.where}</h4>
-      <div className="switch" role="group" aria-label={b.where}>
-        {places.map((one) => <button key={one} type="button" aria-pressed={where === one} onClick={() => change({ where: one })}>{b.places[one]}</button>)}
-      </div>
-      {where === "region" && (
-        <label>{b.region}
-          <span className="field">
-            <select value={regions.join(" ")} onChange={(event) => change({ regions: event.target.value.split(" ").filter(Boolean) })}>
-              {regions.length !== 1 && <option value={regions.join(" ")}>{regions.length === 0 ? "…" : regions.map((id) => nameOfArea(country, language, id)).join(", ")}</option>}
-              {LANDS.filter(({ kind }) => kind === "country").map(({ id }) => {
-                const states = LANDS.filter((land) => land.id.startsWith(`${id}-`)).map(({ id }) => ({ id, name: nameOfArea(country, language, id) })).sort((a, b) => a.name.localeCompare(b.name, language));
-                const name = nameOfArea(country, language, id);
-                return states.length === 0 ? <option key={id} value={id}>{name}</option> : (
-                  <optgroup key={id} label={name}>
-                    <option value={id}>{name}</option>
-                    {states.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-                  </optgroup>
-                );
-              })}
-            </select>
-          </span>
-        </label>
-      )}
-      {where === "circle" && (
-        <>
-          <p className="note">{b.moveMap}</p>
-          {finder}
-          <Stepper label={b.radius(km)} value={km} steps={KM} hidden onChange={(km) => change({ km })} />
-        </>
-      )}
+      <label className="last">{b.about}<textarea value={about} maxLength={MOST.about} rows={3} placeholder={b.aboutHint} onChange={(event) => change({ about: event.target.value })} /></label>
 
       {!file && isHarder && <p className="note" role="status">{where === "circle" && !spot ? b.moveMap : b.missing}</p>}
       <div className="ends">

@@ -31,6 +31,9 @@ const SHOWN_BADGES = 12;
 /** What the player is making stays until the page closes, also during a look at another page. */
 let unfinished: Draft | null = null;
 
+/** The address of the page keeps a link until the player has dealt with it, so that loading the page again brings it back. */
+const forgetLink = () => void (readLink(location.hash) && history.replaceState(null, "", "#challenges"));
+
 /** The page of challenges: those that hold everywhere, the local ones with their map, and the private ones. `chart` is the element for the map. */
 export function ChallengesPage({ game, chart, onAccounts, ...opens }: { game: Game; chart: HTMLElement | null; onAccounts: () => void } & Opens) {
   const { country, tags, language, t } = useApp();
@@ -78,6 +81,7 @@ export function ChallengesPage({ game, chart, onAccounts, ...opens }: { game: Ga
     toTop();
   }, []);
   const leave = () => {
+    forgetLink();
     setChosen(null);
     setGuest(null);
     setWish({ to: "back" });
@@ -108,6 +112,7 @@ export function ChallengesPage({ game, chart, onAccounts, ...opens }: { game: Ga
         show(first.id);
       } else {
         keep(files);
+        forgetLink();
         setChosen(null);
         setView("secret");
         setNotice(t.challenges.added(files.length));
@@ -121,10 +126,7 @@ export function ChallengesPage({ game, chart, onAccounts, ...opens }: { game: Ga
   latestFollow.current = follow;
   useEffect(() => {
     const arrive = () => {
-      if (!readLink(location.hash)) return;
-      void latestFollow.current(location.hash);
-      // Otherwise opening the page again would bring it back.
-      history.replaceState(null, "", "#challenges");
+      if (readLink(location.hash)) void latestFollow.current(location.hash);
     };
     arrive();
     addEventListener("hashchange", arrive);
@@ -184,6 +186,8 @@ export function ChallengesPage({ game, chart, onAccounts, ...opens }: { game: Ga
     unfinished = next;
     // A circle starts where the player is, or where it was.
     if (next?.where === "circle" && draft?.where !== "circle") {
+      // The map shows up at the top.
+      if (draft) toTop();
       const spot: Spot | null = next.spot ?? near?.spot ?? null;
       if (spot) setWish({ to: "spot", spot });
     }
@@ -197,6 +201,7 @@ export function ChallengesPage({ game, chart, onAccounts, ...opens }: { game: Ga
   const save = (file: ChallengeFile) => {
     // The copy of a private challenge stands beside it, because the link of the first one may be with others.
     keep([file]);
+    forgetLink();
     setView("secret");
     change(null);
     show(idOf(file));
@@ -214,7 +219,6 @@ export function ChallengesPage({ game, chart, onAccounts, ...opens }: { game: Ga
     setDraft(null);
     if (!shown) setWish({ to: "back" });
   } : shown ? leave : view === "local" && seen ? () => setWish({ to: "home" }) : null;
-  const title = draft ? t.challenges.builder[draft.from ? "changing" : "title"] : shown ? say(shown.title, language) : t.challenges.title;
   const needsMap = draft ? draft.where === "circle" : shown ? isLocal(shown) : view === "local";
   const busy = search.state === "locating" || search.state === "searching";
 
@@ -265,14 +269,18 @@ export function ChallengesPage({ game, chart, onAccounts, ...opens }: { game: Ga
                 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12.500 4-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2.800" /></svg>
               </button>
             )}
-            <h2>{title}</h2>
+            <h2>{t.challenges.title}</h2>
             {overview && <p className={view === "local" ? undefined : "wide-only"}>{t.challenges.count(listed.length)}</p>}
           </div>
           {overview && switcher("narrow-only")}
           <div className={needsMap ? "charted" : "charted wide-only"}>
             <ChallengeMap
               challenges={mapped} sites={sites} standingOf={standingOf} chosen={chosenOnMap >= 0 ? chosenOnMap : null} wish={wish} spot={spot}
-              onView={setSeen} onChallenge={(i) => !draft && show(mapped[i]!.id)} onLeave={() => !draft && setChosen(null)}
+              onView={setSeen} onChallenge={(i) => {
+                if (draft) return;
+                forgetLink();
+                show(mapped[i]!.id);
+              }} onLeave={() => !draft && setChosen(null)}
             >
               {draft?.where === "circle" && <svg className="aim" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2v12M20 26v12M2 20h12M26 20h12" /></svg>}
               <button type="button" className="locate" aria-label={t.challenges.locate} aria-busy={search.state === "locating"} disabled={search.state === "locating"} onClick={() => void here(true)}>
@@ -304,6 +312,7 @@ export function ChallengesPage({ game, chart, onAccounts, ...opens }: { game: Ga
               onKeep={() => {
                 const { id: _, secret: __, ...file } = shown;
                 keep([file]);
+                forgetLink();
                 setView("secret");
               }}
               onDrop={() => {

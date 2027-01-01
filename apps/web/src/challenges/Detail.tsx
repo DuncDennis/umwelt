@@ -221,7 +221,7 @@ function GoalRow({ goal, need, areas, reached, game, onPhoto, onSpecies }: { goa
           {reached.each ? <p className="tally">{t.challenges[goal.each === "role" ? "eachPart" : "eachHabitat"](have!, reached.each.length)}</p>
             : (need > 1 || reached.confirmed > 1) && (
               <>
-                <p className="tally">{isMet ? t.challenges.species(reached.confirmed) : t.challenges.part(reached.confirmed, need)}{waiting > 0 && <small> {t.challenges.plusWaiting(waiting)}</small>}</p>
+                <p className="tally">{isMet ? t.challenges.builder.allOf(reached.confirmed) : t.challenges.part(reached.confirmed, need)}{waiting > 0 && <small> {t.challenges.plusWaiting(waiting)}</small>}</p>
                 <Gauge confirmed={Math.min(1, reached.confirmed / need)} found={Math.min(1, reached.found / need)} />
               </>
             )}
