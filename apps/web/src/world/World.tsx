@@ -51,6 +51,8 @@ interface Props {
   outsideOf: (group: number) => number | null;
   /** The tag whose species are lit up on a darker map, if any. */
   tag: Tag | null;
+  /** Closes the legend while it is open. A tap on the map then does this and nothing else. */
+  onBeside: (() => void) | null;
   /** The legend, which lies on the lower edge of the map. */
   children: ReactNode;
 }
@@ -72,7 +74,7 @@ const AHEAD = { finger: 30, mouse: 120 };
 const PICTURES_AHEAD = 400;
 
 /** The tree of life as a world. Every hexagon of land is one species, and every group is one region. */
-export function World({ view, layout, focus, unlocked, found, pointed, onPoint, sought, onOpen, onGo, insideOf, outsideOf, tag, children }: Props) {
+export function World({ view, layout, focus, unlocked, found, pointed, onPoint, sought, onOpen, onGo, insideOf, outsideOf, tag, onBeside, children }: Props) {
   const { country, colours: { grounds, tints } } = useApp();
   const ground = useRef<HTMLDivElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
@@ -374,9 +376,13 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
   const press = (event: MouseEvent) => {
     const touch = pressing.current === "touch";
     const place = { x: event.clientX, y: event.clientY, time: event.timeStamp };
+    if (onBeside) {
+      lastTap.current = { ...place, region: null, action: "beside" };
+      return onBeside();
+    }
     const last = isPair(lastTap.current, place) ? lastTap.current : null;
-    // The second half of a double click would hit whatever the zoom brings. A finger only has to select again after a region opened.
-    if (last && (last.action === "leave" || (!touch && last.action === "open"))) return;
+    // The second half of a double click would hit whatever the zoom brings, or what was behind the legend. A finger only has to select again after a region opened.
+    if (last && (last.action === "beside" || last.action === "leave" || (!touch && last.action === "open"))) return;
     const selected = by === "finger" ? pointed : null;
     // The map may have moved under the finger since the first of two quick taps.
     const region = last?.action === "select" && last.region === selected ? selected : regionAt(event);
@@ -398,7 +404,7 @@ export function World({ view, layout, focus, unlocked, found, pointed, onPoint, 
     <div className={tag ? "world tagging" : "world"}>
       <div
         ref={ground}
-        className={`ground ${pointed !== null ? "pointing" : focus !== ROOT ? "leaving" : ""}`}
+        className={`ground ${onBeside ? "" : pointed !== null ? "pointing" : focus !== ROOT ? "leaving" : ""}`}
         onPointerMove={point}
         onPointerLeave={(event) => {
           if (event.pointerType === "touch") return;
