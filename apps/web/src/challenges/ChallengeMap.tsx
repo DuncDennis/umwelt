@@ -64,7 +64,9 @@ export function ChallengeMap({ challenges, sites, standingOf, chosen, wish, onVi
   const roam = useRef<Roamer | null>(null);
   const clusters = useMemo(() => clustersOf(sites.map(({ spot }) => spot)), [sites]);
   const areas = useMemo(() => areasOf(sites), [sites]);
-  const [shown, setShown] = useState<readonly Cluster[]>([]);
+  const [latest, setLatest] = useState<{ of: readonly Site[]; shown: readonly Cluster[] }>({ of: sites, shown: [] });
+  // The numbers in a cluster only mean something for the list that it was made from.
+  const shown = latest.of === sites ? latest.shown : [];
   const [names, setNames] = useState<readonly Name[]>([]);
   const [away, setAway] = useState(false);
 
@@ -116,7 +118,7 @@ export function ChallengeMap({ challenges, sites, standingOf, chosen, wish, onVi
     place(seen);
     const now = shownAt(clusters, width / 2 / seen.reach);
     const same = now.length === shown.length && now.every((cluster, i) => cluster === shown[i]);
-    if (!same) setShown(now);
+    if (!same) setLatest({ of: sites, shown: now });
     if (!same || resting || performance.now() - named.current > RENAME) rename(seen, now);
     const isAway = seen.reach < home.reach * 0.985;
     if (isAway !== away) setAway(isAway);
@@ -169,7 +171,8 @@ export function ChallengeMap({ challenges, sites, standingOf, chosen, wish, onVi
     const box = ground.current!.getBoundingClientRect();
     return { left: ((x - box.left) * 2) / box.width - 1, top: ((y - box.top) * 2 - box.height) / box.width };
   };
-  const [pointed, setPointed] = useState<Cluster | null>(null);
+  const [touched, setPointed] = useState<Cluster | null>(null);
+  const pointed = touched && shown.includes(touched) ? touched : null;
   const grasp: Omit<Grasp, "free"> = {
     take(x, y) {
       const { left, top } = onMap(x, y);
