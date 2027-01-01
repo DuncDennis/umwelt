@@ -125,7 +125,17 @@
 .actions { margin: 4px 0 16px; }
 .challenge .ways { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .challenge .ways > p { flex: 1 1 100%; }
-.actions .ways { margin-top: 10px; }
+.actions .ways { margin-top: 14px; }
+/* All in one row, each as wide as the others. A link to copy by hand goes below them. */
+.deeds { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.deeds > button { flex: 1 1 0; min-width: 0; align-self: flex-start; font-size: 14px; font-weight: 600; line-height: 1.2; text-align: center; text-wrap: balance; }
+.deeds > .by-hand { order: 1; }
+.deeds i { display: grid; place-items: center; height: 46px; margin-bottom: 5px; background: var(--ground); clip-path: var(--long-14); }
+.deeds svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.deeds .main i { background: var(--hot); color: var(--on-hot); }
+@media (hover: hover) { .deeds .main:hover i { background: var(--hot-press); } .deeds button:hover span { text-decoration: underline; text-underline-offset: 3px; } }
+.deeds > :disabled { color: var(--soft); cursor: default; }
+.deeds > :disabled i { background: var(--faint); color: var(--soft); }
 .actions .ways > button { flex: 1 1 130px; padding: 6px 18px; }
 .challenge .score { font-size: 18px; }
 .challenge .gauge { position: relative; display: block; width: 100%; height: 8px; overflow: hidden; border-radius: 4px; background: var(--faint); }

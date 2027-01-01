@@ -265,8 +265,25 @@ function GoalRow({ goal, need, areas, reached, game, onPhoto, onSpecies }: { goa
   );
 }
 
-/** Passes a link on, with the sheet of the device or else through the clipboard. Where neither works, the link shows. */
-export function Share({ link, title, label, className = "quiet" }: { link: string | null; title: string; label: string; className?: string }) {
+/** An arrow out of a box, a pencil, a bin, a bookmark and a tick. */
+const DEEDS = {
+  share: "M6.500 8H4v9h12V8h-2.500M10 12.500V2.500M6.500 6 10 2.500 13.500 6",
+  change: "m3.500 16.500.9-3.900 9.300-9.300 3 3-9.300 9.300ZM11.500 5.500l3 3",
+  remove: "M3 5.500h14M8 5V3h4v2M5 5.500 6 17h8l1-11.500M8.500 8.500v5.500M11.500 8.500v5.500",
+  keep: "M5.500 3h9v14.500L10 14l-4.500 3.500Z",
+  done: "m4 10.500 4 4 8-9",
+};
+
+/** What stands in a button of the row below a challenge: an icon on a long hexagon, and its name below. */
+export const Deed = ({ icon, children }: { icon: keyof typeof DEEDS; children: ReactNode }) => (
+  <>
+    <i><svg viewBox="0 0 20 20" aria-hidden="true"><path d={DEEDS[icon]} /></svg></i>
+    <span>{children}</span>
+  </>
+);
+
+/** Passes a link on, with the sheet of the device or else through the clipboard. Where neither works, the link shows. As a `deed` it has an icon. */
+export function Share({ link, title, label, className = "quiet", deed = false }: { link: string | null; title: string; label: string; className?: string; deed?: boolean }) {
   const { t } = useApp();
   const [state, setState] = useState<"idle" | "copied" | "shown">("idle");
   useEffect(() => setState("idle"), [link]);
@@ -284,9 +301,10 @@ export function Share({ link, title, label, className = "quiet" }: { link: strin
       setState("shown");
     }
   };
+  const text = state === "copied" ? t.challenges.copied : label;
   return (
     <>
-      <button type="button" className={className} disabled={!link} onClick={() => void share()}>{state === "copied" ? t.challenges.copied : label}</button>
+      <button type="button" className={className} disabled={!link} onClick={() => void share()}>{deed ? <Deed icon={state === "copied" ? "done" : "share"}>{text}</Deed> : text}</button>
       {state === "shown" && link && (
         <label className="by-hand">{t.challenges.copyByHand}<span className="field"><input readOnly value={link} onFocus={({ currentTarget }) => currentTarget.select()} /></span></label>
       )}
