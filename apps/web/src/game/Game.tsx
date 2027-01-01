@@ -24,7 +24,7 @@ import { BETA } from "../version";
 import { AccountSheet } from "./AccountSheet";
 import { AddFinds } from "./AddFinds";
 import { Avatar } from "./Avatar";
-import { FindList } from "./FindList";
+import { FindList, TagLabel } from "./FindList";
 import { GroupButton, GroupCard } from "./GroupCard";
 import { Info } from "./Info";
 import { InstallSheet } from "./InstallSheet";
@@ -251,6 +251,7 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
           <div className="place">
             <RankBar taxon={focus} view={whole} onOpen={setFocus} />
             <Trail taxon={focus} />
+            {tag && tab === "finds" && <TagLabel {...{ game, focus, tag }} onClear={() => setTag(null)} />}
             <div className="here">
               {up !== null && (
                 <button type="button" className="back" aria-label={t.game.backOut} onClick={() => setFocus(up)}>

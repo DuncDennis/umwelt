@@ -21,6 +21,31 @@ interface ListProps {
   onOpen: (taxon: number) => void;
 }
 
+/** The finds in the open group, or with a tag only those that have it. `all` counts them without the tag. */
+function useTagged(game: Game, focus: number, tag: Tag | null) {
+  const { country, tags } = useApp();
+  const all = focus === ROOT ? game.species.size : game.found.get(focus) ?? 0;
+  const left = useMemo(() => (tag ? findsOf(country, tags.having(tag), game.found, game.finds) : game), [country, tags, tag, game.found, game.finds]);
+  const count = useMemo(() => (tag ? within(country, tags.having(tag), focus).filter((one) => left.found.has(one)).length : all), [country, tags, tag, focus, left, all]);
+  return { left, count, all };
+}
+
+/** Says that only the finds with a tag show, and brings all of them back. */
+export function TagLabel({ game, focus, tag, onClear }: { game: Game; focus: number; tag: Tag; onClear: () => void }) {
+  const { t } = useApp();
+  const { count, all } = useTagged(game, focus, tag);
+  return (
+    <div className="only">
+      <TagIcon tag={tag} />
+      <p>
+        <b>{t.tags.names[tag]}</b>
+        <small>{count === 0 ? t.finds.noneTagged : t.finds.tagged(count, all)}</small>
+      </p>
+      <ClearTag label={t.finds.showAll} onClear={onClear} />
+    </div>
+  );
+}
+
 /** The species found in the open group, in the order that the buttons at the top choose. With a tag, only those that have it. The tag and the buttons stay while the list scrolls. */
 export function FindList({ game, tag, onTag, order, onOrder, onNews, ...rest }: Omit<ListProps, "game"> & {
   game: Game;
@@ -32,26 +57,16 @@ export function FindList({ game, tag, onTag, order, onOrder, onNews, ...rest }: 
   /** Opens the new finds at which the player has not looked yet. */
   onNews: () => void;
 }) {
-  const { country, tags, t } = useApp();
+  const { t } = useApp();
   const { login } = game;
   const { focus } = rest;
-  const all = focus === ROOT ? game.species.size : game.found.get(focus) ?? 0;
-  const left = useMemo(() => (tag ? findsOf(country, tags.having(tag), game.found, game.finds) : game), [country, tags, tag, game.found, game.finds]);
-  const count = useMemo(() => (tag ? within(country, tags.having(tag), focus).filter((one) => left.found.has(one)).length : all), [country, tags, tag, focus, left, all]);
+  const { left, count, all } = useTagged(game, focus, tag);
   const props = { ...rest, game: left };
   return (
     <section className="finds" aria-label={t.finds.label}>
       <div className="head">
-        {tag && (
-          <div className="only">
-            <TagIcon tag={tag} />
-            <p>
-              <b>{t.tags.names[tag]}</b>
-              <small>{count === 0 ? t.finds.noneTagged : t.finds.tagged(count, all)}</small>
-            </p>
-            <ClearTag label={t.finds.showAll} onClear={() => onTag(null)} />
-          </div>
-        )}
+        {/* On a phone it stands below the rank bar instead, see Game.tsx. */}
+        {tag && <TagLabel {...{ game, focus, tag }} onClear={() => onTag(null)} />}
         <div className="top">
           <h2>{all === 0 ? t.finds.nothing : t.finds.count(count)}</h2>
           {count > 0 && (
