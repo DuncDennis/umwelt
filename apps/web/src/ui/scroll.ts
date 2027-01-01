@@ -1,9 +1,9 @@
 /**
- * What may scroll around an element, from the inside out. Which of them does depends on the screen and the page that is
+ * What may scroll in and around an element, from the inside out. Which of them does depends on the screen and the page that is
  * open, see the end of game.css. The others are at their top anyway.
  */
 const scrollersOf = (inside: Element): Element[] =>
-  [inside.closest(".side"), inside.closest("main"), document.scrollingElement].filter((one) => one !== null);
+  [inside.querySelector(".found-list"), inside.closest(".side"), inside.closest("main"), document.scrollingElement].filter((one) => one !== null);
 
 /** Back to the top at once, for new content. */
 export function jumpToTop(inside: Element) {

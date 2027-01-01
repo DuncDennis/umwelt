@@ -21,7 +21,7 @@ interface ListProps {
   onOpen: (taxon: number) => void;
 }
 
-/** The species found in the open group, in the order that the buttons at the top choose. With a tag, only those that have it. */
+/** The species found in the open group, in the order that the buttons at the top choose. With a tag, only those that have it. The tag and the buttons stay while the list scrolls. */
 export function FindList({ game, tag, onTag, order, onOrder, onNews, ...rest }: Omit<ListProps, "game"> & {
   game: Game;
   /** The tag that is lit up on the map, if any. */
@@ -41,32 +41,37 @@ export function FindList({ game, tag, onTag, order, onOrder, onNews, ...rest }: 
   const props = { ...rest, game: left };
   return (
     <section className="finds" aria-label={t.finds.label}>
-      {game.news.length > 0 && <NewsButton news={game.news} view={rest.view} onOpen={onNews} />}
-      <div className="top">
-        <h2>{all === 0 ? t.finds.nothing : t.finds.count(count)}</h2>
-        {count > 0 && (
-          <div className="orders" role="group" aria-label={t.finds.sortBy}>
-            {ORDERS.map((one) => (
-              <button key={one} type="button" aria-pressed={one === order} onClick={() => onOrder(one)}>{t.finds.orders[one]}</button>
-            ))}
+      <div className="head">
+        {tag && (
+          <div className="only">
+            <TagIcon tag={tag} />
+            <p>
+              <b>{t.tags.names[tag]}</b>
+              <small>{count === 0 ? t.finds.noneTagged : t.finds.tagged(count, all)}</small>
+            </p>
+            <ClearTag label={t.finds.showAll} onClear={() => onTag(null)} />
           </div>
         )}
-      </div>
-      {tag && (
-        <div className="only">
-          <TagIcon tag={tag} />
-          <p>
-            <b>{t.tags.names[tag]}</b>
-            <small>{count === 0 ? t.finds.noneTagged : t.finds.tagged(count, all)}</small>
-          </p>
-          <ClearTag label={t.finds.showAll} onClear={() => onTag(null)} />
+        <div className="top">
+          <h2>{all === 0 ? t.finds.nothing : t.finds.count(count)}</h2>
+          {count > 0 && (
+            <div className="orders" role="group" aria-label={t.finds.sortBy}>
+              {ORDERS.map((one) => (
+                <button key={one} type="button" aria-pressed={one === order} onClick={() => onOrder(one)}>{t.finds.orders[one]}</button>
+              ))}
+            </div>
+          )}
         </div>
-      )}
-      {!login && count > 0 && <p>{t.finds.onlyPractice}</p>}
-      {all === 0 && (login ? <p>{t.finds.empty}</p> : <p>{t.finds.emptyPractice} <a href="#add">{t.finds.toAdd}</a></p>)}
-      {order === "level" && <ByLevel {...props} />}
-      {order === "rarity" && <ByRarity {...props} />}
-      {(order === "time" || order === "place") && <ByObservation key={order} order={order} {...props} />}
+      </div>
+      {/* Another order is another list, which starts at its top. */}
+      <div key={order} className="found-list">
+        {game.news.length > 0 && <NewsButton news={game.news} view={rest.view} onOpen={onNews} />}
+        {!login && count > 0 && <p>{t.finds.onlyPractice}</p>}
+        {all === 0 && (login ? <p>{t.finds.empty}</p> : <p>{t.finds.emptyPractice} <a href="#add">{t.finds.toAdd}</a></p>)}
+        {order === "level" && <ByLevel {...props} />}
+        {order === "rarity" && <ByRarity {...props} />}
+        {(order === "time" || order === "place") && <ByObservation order={order} {...props} />}
+      </div>
     </section>
   );
 }

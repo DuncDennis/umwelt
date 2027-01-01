@@ -88,11 +88,10 @@
   background: #2f7d32 url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="m5 10.500 3.500 3.500 6.500-8" fill="none" stroke="white" stroke-width="2.800"/></svg>');
 }
 /* The chosen tag at the top of the list of finds */
-.only { display: flex; align-items: center; gap: 10px; width: fit-content; max-width: 100%; min-height: 48px; margin-top: 10px; padding-left: 10px; border-radius: 9px; background: var(--paper); }
-.only .tag-icon { flex: none; width: 32px; }
-.only + p { margin-top: 10px; }
-.only p { font-size: 15px; line-height: 1.15; }
-.only small { display: block; font-size: 13px; }
+.only { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 8px; padding-left: 10px; border-radius: 9px; background: var(--paper); }
+.only .tag-icon { flex: none; width: 30px; }
+.only p { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 10px; font-size: 15px; line-height: 1.15; }
+.only small { font-size: 13px; }
 
 .tag-clear { display: grid; flex: none; place-items: center; width: 40px; height: 44px; color: inherit; }
 .tag-clear svg { width: 15px; fill: none; stroke: currentColor; stroke-width: 2.4; }

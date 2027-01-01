@@ -238,7 +238,8 @@ h1 small { display: block; margin-top: 3px; font: 700 12px / 1 "Averia Sans Libr
 .game > nav a > span { position: relative; }
 .game > nav .news-count { position: absolute; left: calc(100% - 9px); top: -9px; }
 
-.finds .top + p { margin-top: 8px; }
+.finds .head { padding-bottom: 8px; }
+.found-list > p { margin-top: 2px; }
 .finds .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
 /* One of these is always chosen. */
 .orders { display: flex; gap: 2px; }
@@ -634,6 +635,9 @@ button, .game > :is(header, nav), .ranks, .world { -webkit-user-select: none; us
   }
   [data-tab="challenges"] main { display: block; }
   [data-tab="challenges"] .side { margin: 0; padding: 0; overflow: visible; }
+  /* Of the finds only the list scrolls. */
+  [data-tab="finds"] .side { display: flex; flex-direction: column; padding-bottom: 0; overflow: hidden; }
+  .found-list { margin: 0 -16px; padding: 0 16px 26px; }
   [data-tab="world"] .world { width: calc(100% + 16px); aspect-ratio: auto; }
   /* A finger can then drag the map in every direction, see hands.ts. */
   [data-tab="world"] .ground { touch-action: none; }
@@ -661,6 +665,13 @@ button, .game > :is(header, nav), .ranks, .world { -webkit-user-select: none; us
   .ground { touch-action: none; }
   /* It reaches a little to the sides, so that the frames around the focus are not cut off. What is placed freely inside has to scroll with it. */
   main > .side { position: relative; margin: 0 -8px; padding: 14px 8px 40px; overflow: hidden auto; overscroll-behavior: contain; }
+  /* Beside the map too, the names of the pages and the order of the finds stay while their list scrolls. */
+  .side:has(> .finds) { display: flex; flex-direction: column; padding-bottom: 0; overflow: hidden; }
+  .found-list { margin: 0 -8px; padding: 0 8px 40px; }
+}
+@media (min-height: 500px) {
+  .finds { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+  .found-list { position: relative; flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after, ::backdrop { animation: none !important; transition: none !important; }
