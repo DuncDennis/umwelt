@@ -1,14 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import { commonName } from "../data/country";
 import { sizedUrl } from "../data/photos";
 import { turn } from "../data/pace";
 import type { Game } from "../game/useGame";
 import { SpeciesIcon } from "../hex/SpeciesIcon";
 import { ONLINE } from "../host";
-import type { Texts } from "../text";
+import { TEXTS, type Texts } from "../text";
 import { useApp } from "../ui/app";
-import { challengesNear, goalsOf, progressOf, readLocalFinds, speciesOf, speciesOnMap, type Challenge, type Found, type Goal, type LocalFind, type Progress } from "./challenges";
+import { CHALLENGES, goalsOf, progressOf, readLocalFinds, speciesOf, speciesOnMap, type Challenge, type Found, type Goal, type LocalFind, type Progress } from "./challenges";
+import { Badge, type Standing } from "./Badge";
+import { ChallengeMap } from "./ChallengeMap";
+import { ALL, areaAt, areasOf, kmTo, pathTo, titleOf, type Area, type Mapped } from "./land";
 import { keepPlace, keptPlace, knownPlace, locate, mayLocate, searchPlaces, type Place } from "./places";
+import { standingFor, useStandings } from "./standings";
 import "./challenges.css";
 
 const get = async (url: string) => {
@@ -30,23 +35,56 @@ interface Opens {
   onSpecies: (species: number) => void;
 }
 
-type Search = { state: "idle" | "locating" | "searching" | "noLocation" | "failed" | "nothing" } | { state: "hits"; hits: Place[] };
+type Search = { state: "idle" | "locating" | "searching" | "noLocation" | "failed" | "nothing" | "outside" } | { state: "hits"; hits: Place[] };
 
-/** The page that finds out where the player is and shows the challenges there. */
-export function ChallengesPage({ game, onAccounts, ...opens }: { game: Game; onAccounts: () => void } & Opens) {
-  const { t } = useApp();
+const MAPPED: readonly Mapped[] = CHALLENGES.map(({ id, icon, border }) => ({
+  id, icon, border, title: { en: TEXTS.en.challenges.list[id].title, de: TEXTS.de.challenges.list[id].title },
+}));
+/** So many challenges of an area show in the list at first. */
+const FIRST_LISTED = 20;
+/** The progress of so many challenges is read ahead for their badges. Each takes a request. */
+const READ_AHEAD = 6;
+
+/** The page of local challenges: a map with their numbers, and the challenges of the area that is open on it. `chart` is the element for the map. */
+export function ChallengesPage({ game, chart, onAccounts, ...opens }: { game: Game; chart: HTMLElement | null; onAccounts: () => void } & Opens) {
+  const { country, language, t } = useApp();
   const [place, setPlace] = useState(keptPlace);
   const [search, setSearch] = useState<Search>({ state: "idle" });
   const [typed, setTyped] = useState("");
+  const areas = useMemo(() => areasOf(MAPPED), []);
+  const [open, setOpen] = useState(ALL);
+  /** The challenge whose card shows, if that is not the only one in the open area. */
+  const [chosen, setChosen] = useState<number | null>(null);
+  const [whole, setWhole] = useState(false);
+  const { standingOf, report } = useStandings(game.login);
   /** Goes up with every search, so that a late answer to an earlier one does not count. */
   const latest = useRef(0);
 
-  const choose = (place: Place) => {
+  const go = useCallback((area: number) => {
+    setOpen(area);
+    setChosen(null);
+    setWhole(false);
+  }, []);
+  /** Opens a challenge, and the smallest area that it holds in, if possible within the open one. */
+  const show = useCallback((challenge: number) => {
+    const holding = areas.filter(({ own }) => own.includes(challenge));
+    const within = holding.find(({ index }) => pathTo(areas, index).includes(open)) ?? holding.find(({ index }) => pathTo(areas, open).includes(index)) ?? holding[0];
+    if (within) setOpen(within.index);
+    setChosen(challenge);
+    scrollTo(0, 0);
+  }, [areas, open]);
+
+  const choose = (place: Place, move = true) => {
     latest.current++;
     keepPlace(place);
     setPlace(place);
     setTyped("");
-    setSearch({ state: "idle" });
+    const area = areaAt(areas, place.spot);
+    setSearch({ state: area === null ? "outside" : "idle" });
+    if (!move || area === null) return;
+    const known = MAPPED.findIndex(({ id }) => id === place.challenge);
+    if (known >= 0) show(known);
+    else go(area);
   };
   const run = async (state: "locating" | "searching", work: () => Promise<void>, failed: Search["state"] & ("noLocation" | "failed")) => {
     const mine = ++latest.current;
@@ -57,10 +95,10 @@ export function ChallengesPage({ game, onAccounts, ...opens }: { game: Game; onA
       if (mine === latest.current) setSearch({ state: failed });
     }
   };
-  const here = () => run("locating", async () => {
+  const here = (move: boolean) => run("locating", async () => {
     const mine = latest.current;
     const found = await locate();
-    if (mine === latest.current) choose(found);
+    if (mine === latest.current) choose(found, move);
   }, "noLocation");
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -74,12 +112,12 @@ export function ChallengesPage({ game, onAccounts, ...opens }: { game: Game; onA
     }, "failed");
   };
 
-  // Whoever allowed the location before does not have to press anything. A place that was typed stays.
+  // Whoever allowed the location before does not have to press anything to see it on the map. A place that was typed stays.
   useEffect(() => {
     if (place && place.name !== null) return;
     let current = true;
     void mayLocate().then((may) => {
-      if (current && may) void here();
+      if (current && may) void here(false);
     });
     return () => {
       current = false;
@@ -87,43 +125,126 @@ export function ChallengesPage({ game, onAccounts, ...opens }: { game: Game; onA
     };
   }, []);
 
-  const near = place && challengesNear(place.spot);
+  const nameOf = useCallback((target: number): string => {
+    if (target < 0) return titleOf(MAPPED[~target]!, language);
+    const { kind, id, own } = areas[target]!;
+    if (kind === "place") return own.length === 1 ? titleOf(MAPPED[own[0]!]!, language) : t.challenges.count(own.length);
+    const area = kind === "all" ? country.file.country : country.areas.find((area) => area.id === id)!;
+    return language === "de" ? area.local : area.name;
+  }, [areas, country, language, t]);
+  const spot = place?.spot ?? null;
+  const km = useMemo(() => MAPPED.map((_, challenge) => (spot ? kmTo(areas, challenge, spot) : null)), [areas, spot]);
+  const area = areas[open]!;
+  const around = pathTo(areas, open).slice(0, -1).flatMap((outer) => areas[outer]!.own);
+  const sorted = (challenges: Iterable<number>) => [...challenges].sort((a, b) => (km[a] ?? 0) - (km[b] ?? 0));
+  const listed = sorted(area.all);
+  const card = chosen ?? (area.kind === "place" && area.own.length === 1 ? area.own[0]! : null);
+
+  const ahead = listed.slice(0, READ_AHEAD).join();
+  useEffect(() => {
+    if (!ONLINE || !game.login || !ahead) return;
+    let current = true;
+    void (async () => {
+      for (const challenge of ahead.split(",").map((number) => CHALLENGES[Number(number)]!)) {
+        const key = `${challenge.id} ${game.login}`;
+        if (known.has(key)) continue;
+        const finds = await readLocalFinds(challenge, game.login, get).catch(() => null);
+        if (!current) return;
+        if (!finds) continue;
+        known.set(key, finds);
+        report(challenge, progressOf(challenge, finds));
+      }
+    })();
+    return () => {
+      current = false;
+    };
+  }, [ahead, game.login, report]);
+
+  /** From one of several challenges back to their list, and from there out of the area. */
+  const back = chosen !== null && area.all.size > 1 ? () => setChosen(null) : area.outer !== null ? () => go(area.outer!) : null;
   const busy = search.state === "locating" || search.state === "searching";
+  const row = (challenge: number) => (
+    <ChallengeRow key={MAPPED[challenge]!.id} challenge={MAPPED[challenge]!} standing={standingOf(MAPPED[challenge]!.id)} where={whereOf(areas, challenge, open).map(nameOf).join(", ")} km={km[challenge]!} onOpen={() => show(challenge)} />
+  );
   return (
-    <section className="challenges" aria-label={t.challenges.title}>
-      <h2>{t.challenges.title}</h2>
-      <p>{t.challenges.howTo}</p>
-      <button type="button" className={place ? "quiet" : "primary"} disabled={search.state === "locating"} onClick={() => void here()}>
-        {search.state === "locating" ? t.challenges.locating : t.challenges.locate}
-      </button>
-      <form onSubmit={submit}>
-        <label htmlFor="place">{t.challenges.type}</label>
-        <div className="row">
-          <span className="field"><input id="place" type="search" enterKeyHint="search" placeholder={t.challenges.hint} value={typed} onChange={(event) => setTyped(event.target.value)} autoComplete="off" autoCorrect="off" spellCheck={false} /></span>
-          <button type="submit" className="quiet" disabled={!typed.trim() || busy}>{t.challenges.search}</button>
-        </div>
-      </form>
-      <p role="status">
-        {search.state === "searching" && t.challenges.searching}
-        {search.state === "noLocation" && t.challenges.noLocation}
-        {search.state === "failed" && t.challenges.failed}
-        {search.state === "nothing" && t.challenges.noPlace}
-      </p>
-      {search.state === "hits" && (
-        <ul className="hits">
-          {search.hits.map((hit) => <li key={`${hit.name} ${hit.spot}`}><button type="button" onClick={() => choose(hit)}>{hit.name}</button></li>)}
-        </ul>
-      )}
-      {near && (
+    <>
+      {chart && createPortal(
         <>
-          <h3 className="near">{place.name === null ? t.challenges.nearYou : t.challenges.near(place.name)}</h3>
-          {near.length === 0 && <p>{t.challenges.none}</p>}
-          {near.map(({ challenge, km }) => (
-            <ChallengeCard key={`${challenge.id} ${game.login}`} challenge={challenge} km={place.challenge === challenge.id ? null : km} game={game} onAccounts={onAccounts} {...opens} />
-          ))}
-        </>
+          <div className="here">
+            {back && (
+              <button type="button" className="back" aria-label={t.game.backOut} onClick={back}>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12.500 4-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2.800" /></svg>
+              </button>
+            )}
+            <h2>{open === ALL ? t.challenges.title : nameOf(open)}</h2>
+            {area.kind !== "place" && <p>{t.challenges.count(area.all.size)}</p>}
+          </div>
+          <ChallengeMap areas={areas} challenges={MAPPED} nameOf={nameOf} standingOf={(challenge) => standingOf(MAPPED[challenge]!.id)} open={open} onGo={go} onChallenge={show} spot={spot}>
+            <button type="button" className="locate" aria-label={t.challenges.locate} aria-busy={search.state === "locating"} disabled={search.state === "locating"} onClick={() => void here(true)}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.500" /><circle className="dot" cx="12" cy="12" r="2.200" /><path d="M12 1.500v4M12 18.500v4M1.500 12h4M18.500 12h4" /></svg>
+            </button>
+          </ChallengeMap>
+        </>, chart,
       )}
-    </section>
+      <section className="challenges" aria-label={t.challenges.title}>
+        {card === null && (
+          <form onSubmit={submit}>
+            <div className="row">
+              <span className="field"><input id="place" type="search" aria-label={t.challenges.type} enterKeyHint="search" placeholder={t.challenges.hint} value={typed} onChange={(event) => setTyped(event.target.value)} autoComplete="off" autoCorrect="off" spellCheck={false} /></span>
+              <button type="submit" className="quiet" disabled={!typed.trim() || busy}>{t.challenges.search}</button>
+            </div>
+          </form>
+        )}
+        <p role="status">
+          {search.state === "locating" && t.challenges.locating}
+          {search.state === "searching" && t.challenges.searching}
+          {search.state === "noLocation" && t.challenges.noLocation}
+          {search.state === "failed" && t.challenges.failed}
+          {search.state === "nothing" && t.challenges.noPlace}
+          {search.state === "outside" && t.challenges.outside}
+        </p>
+        {search.state === "hits" && (
+          <ul className="hits">
+            {search.hits.map((hit) => <li key={`${hit.name} ${hit.spot}`}><button type="button" onClick={() => choose(hit)}>{hit.name}</button></li>)}
+          </ul>
+        )}
+        {card !== null ? (
+          <ChallengeCard key={`${MAPPED[card]!.id} ${game.login}`} challenge={CHALLENGES[card]!} km={place?.challenge === CHALLENGES[card]!.id ? null : km[card]!} game={game} onAccounts={onAccounts} onProgress={report} {...opens} />
+        ) : (
+          <>
+            {listed.length > 0 && <ul className="challenge-list">{(whole ? listed : listed.slice(0, FIRST_LISTED)).map(row)}</ul>}
+            {listed.length > FIRST_LISTED && !whole && <button type="button" className="quiet" onClick={() => setWhole(true)}>{t.challenges.allSpecies(listed.length)}</button>}
+            {listed.length === 0 && <p>{t.challenges.none}</p>}
+            {around.length > 0 && <><h3>{t.challenges.around}</h3><ul className="challenge-list">{sorted(around).map(row)}</ul></>}
+          </>
+        )}
+      </section>
+    </>
+  );
+}
+
+/** The areas whose names tell where a challenge holds: the states of a place, as far as they lie in the open area, or the areas that it was made for. */
+function whereOf(areas: readonly Area[], challenge: number, open: number): number[] {
+  const holding = areas.filter(({ own }) => own.includes(challenge)).map(({ kind, index, outer }) => (kind === "place" ? outer! : index));
+  const inside = holding.filter((index) => pathTo(areas, index).includes(open));
+  return inside.length > 0 ? inside : holding;
+}
+
+/** A challenge in the list, with its badge. */
+function ChallengeRow({ challenge, standing, where, km, onOpen }: { challenge: Mapped; standing: Standing; where: string; km: number | null; onOpen: () => void }) {
+  const { language, t } = useApp();
+  return (
+    <li>
+      <button type="button" onClick={onOpen}>
+        <Badge icon={challenge.icon} standing={standing} />
+        <span>
+          <b>{titleOf(challenge, language)}</b>
+          <small>{where}{km !== null && ` · ${km === 0 ? t.challenges.here : t.challenges.away(Math.max(1, Math.round(km)))}`}</small>
+          <small>{t.challenges.standing(standing)}</small>
+        </span>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7.500 4 6 6-6 6" /></svg>
+      </button>
+    </li>
   );
 }
 
@@ -162,9 +283,19 @@ function useProgress(challenge: Challenge, login: string) {
 }
 
 /** `km` is the distance to the place, or null if it is not known. */
-function ChallengeCard({ challenge, km, game, onAccounts, ...opens }: { challenge: Challenge; km: number | null; game: Game; onAccounts: () => void } & Opens) {
+function ChallengeCard({ challenge, km, game, onAccounts, onProgress, ...opens }: {
+  challenge: Challenge;
+  km: number | null;
+  game: Game;
+  onAccounts: () => void;
+  onProgress: (challenge: Challenge, progress: Progress) => void;
+} & Opens) {
   const { t } = useApp();
   const { state, read, progress } = useProgress(challenge, game.login);
+  // Before the first answer there is nothing to tell.
+  useEffect(() => {
+    if (state === "read" && known.has(`${challenge.id} ${game.login}`)) onProgress(challenge, progress);
+  }, [state, challenge, game.login, progress, onProgress]);
   const { confirmed, waiting } = progress;
   const { needed } = challenge;
   const text = t.challenges.list[challenge.id];
@@ -172,7 +303,10 @@ function ChallengeCard({ challenge, km, game, onAccounts, ...opens }: { challeng
   const share = (count: number) => `${(Math.min(count, needed) / needed) * 100}%`;
   return (
     <article className="challenge">
-      <h3>{text.title}</h3>
+      <div className="title">
+        <Badge icon={challenge.icon} standing={standingFor(challenge, progress)} />
+        <h3>{text.title}</h3>
+      </div>
       {km !== null && <small>{km === 0 ? t.challenges.inside : t.challenges.away(Math.max(1, Math.round(km)))}</small>}
       <p>{text.about}</p>
       <p className="score"><b>{confirmed >= needed ? t.challenges.done : confirmed + waiting >= needed ? t.challenges.allFound : t.challenges.enough(needed, all)}</b></p>

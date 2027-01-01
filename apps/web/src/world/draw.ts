@@ -14,7 +14,7 @@ import type { Scene } from "./scene";
 const STEPS_OUT = [0, 1, 0.69, 0.69, 0.45, 0.45, 0.45, 0.26, 0.26, 0.26, 0.26, 0.12, 0.12];
 /** Lightness, chroma and hue of the deep sea and of the water at the coast, by day and by night. */
 const SEA = [{ deep: [0.5, 0.052, 178], shore: [0.72, 0.055, 160] }, { deep: [0.215, 0.028, 180], shore: [0.4, 0.05, 165] }] as const;
-const WATER = SEA.map(({ deep: [light, chroma, hue], shore }, night) => {
+export const WATER = SEA.map(({ deep: [light, chroma, hue], shore }, night) => {
   const mix = (share: number) => lch(light + (shore[0] - light) * share, chroma + (shore[1] - chroma) * share, hue + (shore[2] - hue) * share);
   return {
     sea: mix(0), shallows: STEPS_OUT.map(mix),
@@ -31,14 +31,14 @@ const INK = "#131c10";
 /** The outline of a hexagon, 1 from its middle to where a corner would be. */
 const OUTLINE = rounded(CORNERS, 5);
 /** Without closePath for the same reason as traceHex. */
-function traceTile(context: CanvasRenderingContext2D, x: number, y: number, size: number) {
+export function traceTile(context: CanvasRenderingContext2D, x: number, y: number, size: number) {
   OUTLINE.forEach(([dx, dy], i) => (i === 0 ? context.moveTo(x + dx * size, y + dy * size) : context.lineTo(x + dx * size, y + dy * size)));
 }
 
 /** The least width of the line around land. */
 const EDGE = 0.24;
 /** The size of a hexagon with round corners on the map. The gap around it is the same everywhere. */
-const TILE = 0.95;
+export const TILE = 0.95;
 /** From the middle of a hexagon to the corner of its frame. The rest is the dark line around it. */
 const FRAMED = 0.93;
 
@@ -268,7 +268,7 @@ function traceSides(context: CanvasRenderingContext2D, cells: readonly number[],
   }
 }
 
-function strokeLines(context: CanvasRenderingContext2D, style: string, width: number) {
+export function strokeLines(context: CanvasRenderingContext2D, style: string, width: number) {
   context.strokeStyle = style;
   context.lineWidth = width;
   context.lineCap = context.lineJoin = "round";
@@ -286,10 +286,10 @@ export function drawBranchLines(context: CanvasRenderingContext2D, { branch, reg
   strokeLines(context, INK, Math.max(2.2 / pixels, 1.3 * EDGE));
 }
 
-type Segment = [fromX: number, fromY: number, toX: number, toY: number];
+export type Segment = [fromX: number, fromY: number, toX: number, toY: number];
 
 /** Draws borders with the same round corners as the hexagons. Where three borders meet, they stay straight. */
-function soften(context: CanvasRenderingContext2D, segments: readonly Segment[]) {
+export function soften(context: CanvasRenderingContext2D, segments: readonly Segment[]) {
   const corners = new Map<number, { x: number; y: number; middles: [number, number][] }>();
   for (const [ax, ay, bx, by] of segments) {
     const middle: [number, number] = [(ax + bx) / 2, (ay + by) / 2];

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { forgetStandings } from "../challenges/standings";
 import { unlock } from "@umwelt/game-core";
 import { viewsOf, type Country } from "../data/country";
 import { turn } from "../data/pace";
@@ -193,6 +194,7 @@ export function useGame(country: Country, tags: Tags, stored: readonly Account[]
     // Otherwise the end of the visit would store the account again.
     if (visit.current && sameLogin(visit.current.login, gone)) stop();
     void dropAccount(gone);
+    forgetStandings(gone);
     const left = latest.current.filter((one) => one.login !== gone);
     setAccounts(left);
     visited.current.delete(gone);

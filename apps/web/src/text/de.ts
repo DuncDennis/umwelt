@@ -7,6 +7,8 @@ const date = (day: string) =>
 const moment = (time: number) =>
   new Date(time).toLocaleString("de-DE", { dateStyle: "long", timeStyle: "short" });
 
+const percent = (share: number) => share.toLocaleString("de", { style: "percent" });
+
 /** Every German text of the app. The compiler checks that none is missing. */
 export const de: Texts = {
   number,
@@ -234,7 +236,7 @@ export const de: Texts = {
       { title: "Aufruf der Seite", text: "Die Seite liegt bei GitHub Pages, einem Dienst der GitHub, Inc. in den USA. GitHub protokolliert aus Sicherheitsgründen die IP-Adresse aller Besucher. Ohne sie kann die Seite nicht ausgeliefert werden. Rechtsgrundlage ist das berechtigte Interesse am sicheren Betrieb der Seite (Art. 6 Abs. 1 Buchst. f DSGVO)." },
       { title: "Funde und Fotos", text: "Wenn du einen Benutzernamen hinzufügst, fragt dein Browser bei iNaturalist in den USA nach dessen öffentlichen Beobachtungen. Fotos kommen von iNaturalist und aus dessen Speicher bei Amazon Web Services, auch bei Übungsfunden. Tonaufnahmen kommen von iNaturalist, sobald du sie abspielst. Beide Dienste erhalten deine IP-Adresse, iNaturalist auch den Benutzernamen. Das geschieht, weil du diese Funde angefordert hast (Art. 6 Abs. 1 Buchst. f DSGVO)." },
       { title: "Standort", text: "Umwelt fragt dein Gerät nur dann nach seinem Standort, wenn du Aufgaben vor Ort sehen willst, und nur, wenn du es erlaubst. Der Standort wird auf deinem Gerät mit den Orten der Aufgaben verglichen und an niemanden gesendet. Wenn du stattdessen einen Ort eingibst, fragt dein Browser iNaturalist nach diesem Namen, außer Umwelt kennt ihn schon. Für den Fortschritt fragt er iNaturalist nach deinen öffentlichen Beobachtungen im Gebiet der Aufgabe." },
-      { title: "Auf deinem Gerät", text: "Dein Browser speichert die Artdaten des Spiels, die Sprache, deine Wahl von hell oder dunkel, die Benutzernamen, eine Kopie ihrer öffentlichen Beobachtungen, Links zu Profilbildern und Artfotos mit den Namen der Fotografen, Übungsfunde, den zuletzt gewählten Ort für Aufgaben vor Ort, bei deinem Standort auf etwa einen Kilometer gerundet, und ob du die Schritte zum Installieren schon gesehen hast. Das ist für das Spiel nötig und bleibt auf deinem Gerät. Wenn du ein Konto entfernst, wird seine Kopie gelöscht. Wenn du die Websitedaten im Browser löschst, ist alles weg." },
+      { title: "Auf deinem Gerät", text: "Dein Browser speichert die Artdaten des Spiels, die Sprache, deine Wahl von hell oder dunkel, die Benutzernamen, eine Kopie ihrer öffentlichen Beobachtungen, Links zu Profilbildern und Artfotos mit den Namen der Fotografen, Übungsfunde, den zuletzt gewählten Ort für Aufgaben vor Ort, bei deinem Standort auf etwa einen Kilometer gerundet, wie weit jeder Benutzername mit einer Aufgabe ist, und ob du die Schritte zum Installieren schon gesehen hast. Das ist für das Spiel nötig und bleibt auf deinem Gerät. Wenn du ein Konto entfernst, wird seine Kopie gelöscht. Wenn du die Websitedaten im Browser löschst, ist alles weg." },
       { title: "Deine Rechte", text: "Du kannst vom Betreiber Auskunft, Berichtigung, Löschung, Einschränkung und Datenübertragbarkeit verlangen und der Verarbeitung widersprechen. Du kannst dich auch bei einer Datenschutzbehörde beschweren." },
     ],
     contact: "Kontakt",
@@ -326,19 +328,23 @@ export const de: Texts = {
 
   challenges: {
     title: "Aufgaben vor Ort",
-    howTo: "Manche Aufgaben gehören zu einem Ort. Sag Umwelt, wo du bist, dann siehst du die in deiner Nähe.",
     locate: "Meinen Standort verwenden",
     locating: "Dein Standort wird gesucht…",
-    type: "Oder gib einen Ort ein",
+    type: "Ort suchen",
+    map: "Karte der Aufgaben vor Ort",
+    count: (count) => (count === 0 ? "noch keine Aufgabe" : `${number(count)} ${count === 1 ? "Aufgabe" : "Aufgaben"}`),
+    standing: ({ confirmed, found, level, levels }) =>
+      level > 0 ? (levels > 1 ? `Stufe ${level} von ${levels}` : "Geschafft") : confirmed > 0 ? `${percent(confirmed)} geschafft` : found > 0 ? "Gefunden, wartet auf Bestätigung" : "Noch nicht begonnen",
+    around: "Gelten hier auch",
+    here: "du bist dort",
+    outside: "Dieser Ort liegt außerhalb von Mitteleuropa. Dort endet die Karte.",
     hint: "Ort oder Bezirk",
     search: "Suchen",
     searching: "iNaturalist wird nach dem Ort gefragt…",
     noLocation: "Dein Gerät hat seinen Standort nicht verraten. Erlaube ihn für diese Seite in den Einstellungen des Browsers oder gib einen Ort ein.",
     failed: "iNaturalist hat nicht geantwortet. Prüfe deine Verbindung und versuche es noch einmal.",
     noPlace: "Kein Ort mit diesem Namen. Versuche es mit einem größeren in der Nähe, etwa dem Bezirk.",
-    nearYou: "In deiner Nähe",
-    near: (place) => `In der Nähe von ${place}`,
-    none: "In der Nähe dieses Ortes gibt es noch keine Aufgabe. Die erste ist im Wienerwald.",
+    none: "Hier gibt es noch keine Aufgabe.",
     inside: "Im Gebiet der Aufgabe",
     away: (km) => `Etwa ${number(km)} km entfernt`,
     enough: (needed, all) => `Finde ${number(needed)} von ${number(all)}, egal welche`,

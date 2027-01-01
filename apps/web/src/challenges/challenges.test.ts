@@ -1,14 +1,13 @@
 import { describe, expect, it } from "vitest";
 import raw from "../../public/data/CE.json?raw";
 import { indexCountry, isSpecies, viewArea, type CountryFile } from "../data/country";
-import { CHALLENGES, NEAR_KM, challengesNear, distanceTo, goalsOf, isInside, progressOf, readLocalFinds, speciesOf, speciesOnMap, suggestedSpecies, type LocalFind, type Named, type Spot } from "./challenges";
+import { CHALLENGES, goalsOf, isInside, progressOf, readLocalFinds, speciesOf, speciesOnMap, suggestedSpecies, type LocalFind, type Named, type Spot } from "./challenges";
 import { knownPlace, roughly, searchPlaces } from "./places";
 
 const country = indexCountry(JSON.parse(raw) as CountryFile);
 const forest = CHALLENGES.find(({ id }) => id === "viennaForest")!;
 const KAHLENBERG: Spot = [48.2745, 16.3344];
 const CATHEDRAL: Spot = [48.2085, 16.373];
-const MUNICH: Spot = [48.137, 11.575];
 
 const named = (id: number, ancestor_ids: number[] = [], rank_level = 10): Named => ({ id, name: `Taxon ${id}`, rank_level, ancestor_ids });
 const find = (id: number, taxon: number, ancestors: number[] = [], at: Spot = KAHLENBERG, quality_grade = "needs_id"): LocalFind =>
@@ -60,17 +59,11 @@ describe("places", () => {
     expect(isInside([48.168, 16.215], forest.border)).toBe(true); // Lainzer Tiergarten
     expect(isInside([48.088, 15.913], forest.border)).toBe(true); // Schöpfl
     expect(isInside(CATHEDRAL, forest.border)).toBe(false);
-    expect(distanceTo(KAHLENBERG, forest.border)).toBe(0);
-    expect(distanceTo(CATHEDRAL, forest.border)).toBeGreaterThan(2);
-    expect(distanceTo(CATHEDRAL, forest.border)).toBeLessThan(5);
-  });
-  it("shows the challenge in Vienna and not in Munich", () => {
-    expect(challengesNear(CATHEDRAL).map(({ challenge }) => challenge.id)).toEqual(["viennaForest"]);
-    expect(distanceTo(MUNICH, forest.border)).toBeGreaterThan(NEAR_KM);
-    expect(challengesNear(MUNICH)).toEqual([]);
   });
   it("leads from a known name to the challenge", () => {
-    expect(challengesNear(knownPlace(" Wienerwald ")!.spot)).toHaveLength(1);
+    const place = knownPlace(" Wienerwald ")!;
+    expect(place.challenge).toBe("viennaForest");
+    expect(isInside(place.spot, forest.border)).toBe(true);
     expect(knownPlace("Munich")).toBeNull();
   });
   it("keeps the location only roughly", () => expect(roughly([48.27451, 16.33449])).toEqual([48.27, 16.33]));

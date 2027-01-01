@@ -1,12 +1,67 @@
-.challenges { padding-top: 8px; }
-.challenges > :is(p, form) { margin-top: 8px; }
+.chart { display: block; }
+.chart .here { min-height: 52px; }
+.challenges { padding-top: 12px; }
+.challenges > [role="status"] { margin-top: 8px; }
 .challenges > [role="status"]:empty { display: none; }
-.challenges > :is(.primary, .quiet) { width: 100%; margin-top: 14px; }
+.challenges > .quiet { width: 100%; margin-top: 14px; }
 .challenges .field { flex: 1; }
-.challenges .near { margin-top: 26px; font-size: 20px; }
-.challenges .near + p { margin-top: 6px; }
+.challenges > h3 { margin-top: 22px; font-size: 18px; }
 
-.challenge { margin-top: 10px; padding: 18px 16px; border-radius: 12px; background: var(--paper); }
+/* The map. It looks and moves as the one of species, see "The world" in game.css. */
+@media (max-width: 899px) { .world.challenge-map { width: min(100% + 16px, 58svh); aspect-ratio: 1 / 0.96; } }
+.challenge-map .lettering { z-index: 1; }
+.challenge-map .places > .mark { display: block; width: 0; height: 0; translate: none; transform-origin: 0 0; }
+.challenge-map .places > .mark > * { position: absolute; left: 0; top: 0; translate: -50% -50%; }
+.challenge-map .places > .mark > :is(.badge, .count) { width: var(--symbol); }
+.challenge-map .places > .mark > .badge + .count { width: 24px; translate: calc(var(--symbol) * 0.5 - 60%) calc(var(--symbol) * -0.5 - 30%); }
+.challenge-map .places > .mark > b { top: calc(var(--symbol) * 0.57 + 1px); translate: -50% 0; width: max-content; max-width: 96px; line-height: 14px; }
+.challenge-map .places > .mark > .above { top: auto; bottom: calc(var(--symbol) * 0.57 + 1px); }
+.challenge-map .places > .mark.empty > b { top: 0; translate: -50% -50%; opacity: 0.72; font-weight: 400; font-size: 12px; }
+.challenge-map .places > .mark.chosen { z-index: 1; }
+.challenge-map .places > .mark.chosen > :is(.badge, .count) { filter: drop-shadow(0 0 2px #fff8e6) drop-shadow(0 0 4px #fff8e6); }
+.challenge-map .places > .lit { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lit path { fill: #fff8e62e; fill-rule: evenodd; stroke: #fff8e6; stroke-width: 2; stroke-linejoin: round; }
+.count { position: relative; display: block; }
+.count svg { display: block; width: 100%; }
+.count path { fill: #f8faee; stroke: #131c10; stroke-width: 6; }
+.count > span { position: absolute; inset: 0; display: grid; place-items: center; color: #131c10; font-size: calc(var(--symbol) * 0.47); font-weight: 700; line-height: 1; }
+.badge + .count > span { font-size: 13px; }
+.count.solved path { fill: #2f7d32; }
+.count.solved > span { color: #fff; }
+/* The spot of the player */
+.challenge-map .places > .spot { width: 16px; height: 16px; border: 3px solid #fff; border-radius: 50%; background: #1d6fd1; box-shadow: 0 0 0 1.500px #131c10; z-index: 1; }
+.locate { position: absolute; right: 10px; bottom: 10px; z-index: 1; display: grid; place-items: center; width: 44px; height: 50px; background: var(--paper); clip-path: var(--hexagon); }
+.locate svg { width: 25px; fill: none; stroke: currentColor; stroke-width: 2; }
+.locate .dot { fill: currentColor; stroke: none; }
+.locate[aria-busy="true"] svg { animation: wait 900ms infinite alternate; }
+
+/* A badge is gray until it is earned. */
+.badge { position: relative; display: block; width: 56px; aspect-ratio: 78 / 90; }
+.badge img { position: absolute; inset: 9%; width: 82%; height: 82%; clip-path: var(--hexagon); filter: grayscale(1) contrast(0.85); }
+.badge.solved img { filter: none; }
+.badge svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.badge path { fill: none; }
+.badge .edge { stroke: #131c10; stroke-width: 10; }
+.badge .track { stroke: #b9bfae; stroke-width: 6; }
+/* It starts at the top. */
+.badge :is(.found, .confirmed) { stroke-width: 6; transform: rotate(-60deg); }
+.badge .found { stroke: #e3b23c; }
+.badge .confirmed { stroke: #3f9a43; }
+.badge circle { fill: #2f7d32; stroke: #fff; stroke-width: 2.500; }
+.badge .tick { stroke: #fff; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.badge .level { fill: #f8faee; stroke: #131c10; }
+.badge .level.reached { fill: #2f7d32; }
+
+.challenge-list { margin-top: 10px; }
+.challenge-list li { border-bottom: 1px solid var(--faint); }
+.challenge-list button { display: grid; grid-template-columns: 56px minmax(0, 1fr) 18px; align-items: center; gap: 14px; width: 100%; padding: 9px 0; line-height: 1.3; }
+.challenge-list :is(b, small) { display: block; }
+.challenge-list button > svg { fill: none; stroke: currentColor; stroke-width: 2.4; }
+@media (hover: hover) { .challenge-list button:hover b { text-decoration: underline; text-underline-offset: 3px; } }
+
+.challenge { margin-top: 2px; padding: 18px 16px; border-radius: 12px; background: var(--paper); }
+.challenge .title { display: flex; align-items: center; gap: 14px; }
+.challenge .title .badge { flex: none; width: 64px; }
 .game .challenge .quiet { background: var(--ground); }
 .challenge h3 { font-size: 23px; }
 .challenge > :is(p, .gauge, .levels-key) { margin-top: 8px; }
@@ -57,6 +112,13 @@
 .challenge .tiles + .quiet { width: 100%; margin-bottom: 10px; }
 .tips { display: grid; gap: 8px; margin-top: 8px; font-size: 15px; }
 
-@media (max-width: 899px) {
-  [data-tab="challenges"] :is(.view, .place) { display: none; }
+/* The map of species gives its place to this one. */
+[data-tab="challenges"] :is(.view, .place) { display: none; }
+@media (min-width: 900px) {
+  main > .chart { grid-area: 1 / 1 / 3 / 2; }
+  .challenges { padding-top: 0; }
+}
+@media (min-width: 900px) and (min-height: 500px) {
+  main > .chart { display: flex; flex-direction: column; min-height: 0; padding-bottom: max(14px, env(safe-area-inset-bottom)); }
+  .chart > .here { flex: none; }
 }

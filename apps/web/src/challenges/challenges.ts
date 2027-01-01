@@ -35,6 +35,8 @@ export interface Goal {
 /** A challenge that counts only finds from one place, whatever their date. */
 export interface Challenge {
   id: ChallengeId;
+  /** The name of a drawing, which becomes the badge. See Badge.tsx. */
+  icon: string;
   /** So many of the goals are enough. */
   needed: number;
   parts: readonly { id: PartId; goals: readonly Goal[] }[];
@@ -52,6 +54,7 @@ export interface Challenge {
  */
 const VIENNA_FOREST: Challenge = {
   id: "viennaForest",
+  icon: "beech",
   needed: 8,
   parts: [
     { id: "trees", goals: [
@@ -98,10 +101,6 @@ export const CHALLENGES: readonly Challenge[] = [VIENNA_FOREST];
 
 export const goalsOf = ({ parts }: Challenge): Goal[] => parts.flatMap(({ goals }) => goals);
 
-/** So far away, in kilometres, a challenge still counts as local. */
-export const NEAR_KM = 50;
-const KM_PER_DEGREE = 111.2;
-
 /** Counts the borders that a line to the north crosses. */
 export function isInside([lat, lon]: Spot, border: readonly Spot[]): boolean {
   let inside = false;
@@ -111,26 +110,6 @@ export function isInside([lat, lon]: Spot, border: readonly Spot[]): boolean {
   });
   return inside;
 }
-
-/** Kilometres to the closest point of the border, or 0 inside it. The earth counts as flat, which is close enough nearby. */
-export function distanceTo(spot: Spot, border: readonly Spot[]): number {
-  if (isInside(spot, border)) return 0;
-  const shrink = Math.cos((spot[0] * Math.PI) / 180);
-  const flat = ([lat, lon]: Spot) => [(lon - spot[1]) * shrink * KM_PER_DEGREE, (lat - spot[0]) * KM_PER_DEGREE] as const;
-  return Math.min(...border.map((corner, index) => {
-    const [ax, ay] = flat(corner);
-    const [bx, by] = flat(border[(index + 1) % border.length]!);
-    const [dx, dy] = [bx - ax, by - ay];
-    const along = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)));
-    return Math.hypot(ax + along * dx, ay + along * dy);
-  }));
-}
-
-/** The challenges around a place, the closest first. */
-export const challengesNear = (spot: Spot): { challenge: Challenge; km: number }[] =>
-  CHALLENGES.map((challenge) => ({ challenge, km: distanceTo(spot, challenge.border) }))
-    .filter(({ km }) => km <= NEAR_KM)
-    .sort((a, b) => a.km - b.km);
 
 /** A taxon as iNaturalist describes it. */
 export interface Named {
