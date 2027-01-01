@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "title": {
+    "en": "On the doorstep",
+    "de": "Vor der Haustür"
+  },
+  "about": {
+    "en": "Life in villages, towns and fields. You can start at your own front door.",
+    "de": "Leben in Dörfern, Städten und Feldern. Du kannst an der eigenen Haustür anfangen."
+  },
+  "icon": "town",
+  "levels": [
+    { "species": 10 },
+    { "species": 50 },
+    { "species": 150 }
+  ],
+  "goals": [
+    {
+      "tags": [
+        "town"
+      ]
+    }
+  ]
+}

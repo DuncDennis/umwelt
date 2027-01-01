@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "title": {
+    "en": "Uninvited guests",
+    "de": "Ungebetene Gäste"
+  },
+  "about": {
+    "en": "They live on others and give nothing back. Look for galls, rusts and mistletoe.",
+    "de": "Sie leben auf Kosten anderer und geben nichts zurück. Achte auf Gallen, Rostpilze und Misteln."
+  },
+  "icon": "parasite",
+  "levels": [
+    { "species": 5 },
+    { "species": 15 },
+    { "species": 40 }
+  ],
+  "goals": [
+    {
+      "tags": [
+        "parasite"
+      ]
+    }
+  ]
+}

@@ -1,114 +1,190 @@
-import { ROOT, isSpecies, type AreaView, type Country } from "../data/country";
+import { ROOT, isSpecies, type AreaView, type Country, type Language } from "../data/country";
+import PLACES from "../data/place-ids.json";
+import type { OtherFind, SavedFind } from "../game/finds";
+import { areaOf, spotOf } from "../game/inaturalist";
+import { LAYERS, type Tag, type Tags } from "../tags/tags";
+import type { ChallengeFile, GoalFile, Text } from "./format";
+import { isInside, project, sitesOf, type Point, type Site } from "./land";
 import type { Get } from "./places";
-
-const API = "https://api.inaturalist.org/v2/observations";
-const PER_PAGE = 200;
-const NAMED = "(id:!t,name:!t,rank_level:!t,ancestor_ids:!t)";
-const FIELDS =
-  `(id:!t,location:!t,quality_grade:!t,observed_on:!t,photos:(url:!t),user:(login:!t),taxon:${NAMED},identifications:(current:!t,user:(login:!t),taxon:${NAMED}))`;
-/** Someone who finds more than this in one place has met every goal long ago. */
-const PAGES = 5;
 
 /** Latitude and longitude. */
 export type Spot = readonly [number, number];
 
-export type GoalId =
-  | "beech" | "hornbeam" | "oak" | "conifer"
-  | "mistletoe" | "ivy" | "sunburst" | "gall"
-  | "bracket" | "woodFungus"
-  | "woodpecker" | "smallBird";
-export type PartId = "trees" | "onTrees" | "deadWood" | "birds";
-export type ChallengeId = "viennaForest";
+/** A challenge, public or private, anywhere or in one place. */
+export interface Challenge extends ChallengeFile {
+  /** The name of its file in the public list, or what follows from its content. */
+  id: string;
+  /** It is not in the public list. The player has it from a link, or made it. */
+  secret: boolean;
+}
+export type Goal = GoalFile;
 
-export interface Goal {
-  id: GoalId;
-  /** iNaturalist's ids. A find of any of them counts, and so does one of a species in them. */
-  taxa: readonly number[];
-  /** The species on the picture. */
-  picture: number;
-  /** Where to find the species in the data of the game, if that does not have one of `taxa`: it knows no tribes and no complexes. */
-  listed?: readonly number[];
-  /** Species in there that do not count after all. */
-  except?: readonly number[];
+/** In the language of the player, or else in the other one. */
+export const say = (text: Text, language: Language): string => (typeof text === "string" ? text : text[language] ?? text.en ?? text.de ?? "");
+
+/** Whether it belongs to a place. All others hold in all of Central Europe. */
+export const isLocal = ({ border, circle, regions }: Pick<ChallengeFile, "border" | "circle" | "regions">): boolean => Boolean(border ?? circle ?? regions);
+
+const sites = new WeakMap<ChallengeFile, Site>();
+/** Where a local challenge holds. */
+export function siteOf(challenge: Challenge): Site {
+  if (!sites.has(challenge)) sites.set(challenge, sitesOf([challenge])[0]!);
+  return sites.get(challenge)!;
 }
 
-/** A challenge that counts only finds from one place, whatever their date. */
-export interface Challenge {
-  id: ChallengeId;
-  /** The name of a drawing, which becomes the badge. See Badge.tsx. */
-  icon: string;
-  /** So many of the goals are enough. */
-  needed: number;
-  parts: readonly { id: PartId; goals: readonly Goal[] }[];
-  /** The corners of the place, in order. */
-  border: readonly Spot[];
-  /** The regions that the place lies in. What is recorded most in them stands first in the lists of species. */
-  regions: readonly string[];
-  /** Names that lead here without asking iNaturalist, which does not know most villages. In lower case. */
-  names: readonly string[];
+/** A find of the player, from wherever it came. */
+export interface Found {
+  /** The id of the observation. Practice finds have none. */
+  id: number | null;
+  /** The position of its species, or null if that is not on the map. */
+  species: number | null;
+  /** The id and the scientific name of the species, and the ids of its groups. Only needed for one that is not on the map. */
+  taxon: { id: number; name: string; groups: readonly number[] } | null;
+  on: string | null;
+  spot: Spot | null;
+  area: string | null;
+  /** The address of the small square of its first photo. A sound recording has none. */
+  photo: string | null;
+  /** A find is on iNaturalist, and then the community confirms its species. Only that counts in the end. */
+  confirmed: boolean;
 }
 
-/**
- * The goals are what people recorded most in and around the Vienna Forest in December and January, and what stays in
- * sight then: bark, evergreens, lichens, galls, fungi on wood and birds that do not leave.
- */
-const VIENNA_FOREST: Challenge = {
-  id: "viennaForest",
-  icon: "beech",
-  needed: 8,
-  parts: [
-    { id: "trees", goals: [
-      { id: "beech", taxa: [54227], picture: 54227 },
-      { id: "hornbeam", taxa: [55801], picture: 55801 },
-      { id: "oak", taxa: [47851], picture: 200942 },
-      { id: "conifer", taxa: [136329], picture: 136319 },
-    ] },
-    { id: "onTrees", goals: [
-      { id: "mistletoe", taxa: [57512, 59813], picture: 57512 },
-      // The complex around the common ivy, which is what many finds are identified to.
-      { id: "ivy", taxa: [1719371, 55882], picture: 55882, listed: [55882, 1413571] },
-      { id: "sunburst", taxa: [55576], picture: 55576 },
-      // The tribe of the oak gall wasps. One of them lives on chestnuts, and two others of the family on brambles and ground ivy.
-      { id: "gall", taxa: [205775], picture: 489618, listed: [55594], except: [357839, 471095, 61941] },
-    ] },
-    { id: "deadWood", goals: [
-      { id: "bracket", taxa: [47380, 57519], picture: 127510 },
-      { id: "woodFungus", taxa: [54573, 1138427, 55267], picture: 54573, listed: [54573, 50813, 55267] },
-    ] },
-    { id: "birds", goals: [
-      { id: "woodpecker", taxa: [17599], picture: 17871 },
-      { id: "smallBird", taxa: [14824, 13547, 7264, 13094], picture: 14824 },
-    ] },
-  ],
-  // The biosphere reserve Wienerwald, from its two places on iNaturalist, with a margin of about one kilometre.
-  border: [
-    [48.054, 15.786], [48.077, 15.851], [48.123, 15.876], [48.137, 15.9], [48.166, 15.877], [48.188, 15.878], [48.256, 15.92], [48.278, 15.946],
-    [48.298, 16.009], [48.301, 16.108], [48.331, 16.203], [48.36, 16.248], [48.361, 16.274], [48.351, 16.3], [48.268, 16.377], [48.246, 16.371],
-    [48.234, 16.332], [48.22, 16.332], [48.215, 16.314], [48.198, 16.303], [48.197, 16.282], [48.149, 16.292], [48.126, 16.275], [48.087, 16.295],
-    [48.075, 16.316], [48.06, 16.317], [48.009, 16.265], [48.0, 16.223], [47.959, 16.217], [47.937, 16.226], [47.922, 16.208], [47.933, 16.109],
-    [47.972, 16.059], [47.974, 16.03], [48.005, 16.0], [48.027, 15.791],
-  ],
-  regions: ["AT-9", "AT-3"],
-  names: [
-    "vienna forest", "vienna woods", "wienerwald", "vienna", "wien", "klosterneuburg", "kahlenberg", "leopoldsberg", "hermannskogel", "purkersdorf",
-    "gablitz", "mauerbach", "pressbaum", "tullnerbach", "wolfsgraben", "breitenfurt", "kaltenleutgeben", "perchtoldsdorf", "mödling", "moedling",
-    "hinterbrühl", "gaaden", "heiligenkreuz", "alland", "baden", "bad vöslau", "altenmarkt", "klausen-leopoldsdorf", "neulengbach", "eichgraben",
-    "altlengbach", "sankt andrä-wördern", "lainz", "lainzer tiergarten", "neuwaldegg", "hütteldorf", "neuwald", "schöpfl",
-  ],
+/** The confirmed finds, which are on the device, as challenges need them. */
+export const confirmedFinds = (country: Country, finds: readonly SavedFind[], others: readonly OtherFind[]): Found[] => [
+  ...finds.map(({ taxon, observation, on, spot, area, photos }): Found =>
+    ({ id: observation ?? null, species: country.positionOf.get(taxon)!, taxon: null, on, spot: spot ?? null, area, photo: photos?.[0]?.url ?? null, confirmed: true })),
+  ...others.map(({ taxon, name, groups, observation, on, spot, area, photo }): Found =>
+    ({ id: observation, species: null, taxon: { id: taxon, name, groups }, on, spot: spot ?? null, area, photo: photo ?? null, confirmed: true })),
+];
+
+/** What tells two species apart. */
+const keyOf = ({ species, taxon }: Found): number => species ?? -taxon!.id;
+
+const members = new WeakMap<Goal, ReadonlySet<number>>();
+/** The species on the map that count for a goal. */
+export function speciesFor(country: Country, tags: Tags, goal: Goal): ReadonlySet<number> {
+  const known = members.get(goal);
+  if (known) return known;
+  const { id, parent } = country.file.taxa;
+  const within = (taxa: readonly number[]) => {
+    const wanted = new Set(taxa);
+    return (species: number) => {
+      for (let at = species; at !== ROOT; at = parent[at]!) if (wanted.has(id[at]!)) return true;
+      return false;
+    };
+  };
+  const [isIn, isOut] = [goal.taxa ? within(goal.shown ?? goal.taxa) : () => true, within(goal.not ?? [])];
+  const isOne = (species: number) => {
+    const own = tags.of(species);
+    return (goal.tags ?? []).every((tag) => own.includes(tag as Tag)) && (!goal.each || own.some((tag) => (LAYERS[goal.each!] as readonly Tag[]).includes(tag)));
+  };
+  const all = new Set<number>();
+  for (let species = country.firstSpecies; species < country.size; species++) {
+    if (country.positionOf.has(id[species]!) && isIn(species) && !isOut(species) && isOne(species)) all.add(species);
+  }
+  members.set(goal, all);
+  return all;
+}
+
+/** Whether a find is one that a goal asks for. Nothing is known about the tags of a species that is not on the map. */
+function fits(goal: Goal, on: ReadonlySet<number>, { species, taxon }: Found): boolean {
+  if (species !== null) return on.has(species);
+  if (!goal.taxa || goal.tags || goal.each) return false;
+  const branch = [...taxon!.groups, taxon!.id];
+  return goal.taxa.some((one) => branch.includes(one)) && !goal.not?.some((one) => branch.includes(one));
+}
+
+/** Whether a find was made where a challenge holds. */
+export function isHere(challenge: Challenge, { spot, area }: Pick<Found, "spot" | "area">): boolean {
+  if (!isLocal(challenge)) return true;
+  if (challenge.regions) return area !== null && challenge.regions.some((region) => area === region || area.startsWith(`${region}-`));
+  if (!spot) return false;
+  const { border } = siteOf(challenge);
+  const { x, y }: Point = project(spot);
+  return isInside(border!, x, y);
+}
+
+export interface Count {
+  /** So many different species, confirmed or not. */
+  found: number;
+  confirmed: number;
+}
+/** How far the player is with a goal. */
+export interface Reached extends Count {
+  /** All finds that count, the latest first. */
+  finds: readonly Found[];
+  /** The same for each tag, if the goal needs one of each. `found` and `confirmed` are then those of the tag with the fewest. */
+  each?: readonly (Count & { tag: Tag })[];
+}
+/** How far the player is with a challenge. */
+export interface Progress {
+  /** In the order of the goals. */
+  goals: readonly Reached[];
+  /** The level that the confirmed finds reach, and the one that all finds would. 0 for none. */
+  level: number;
+  levelFound: number;
+  levels: number;
+  /** How much of the next level is there, from 0 to 1. It stays at 1 after the last one. */
+  confirmed: number;
+  found: number;
+}
+
+/** What a level needs, with what its file leaves out. */
+export const needsOf = ({ goals, levels }: Pick<ChallengeFile, "goals" | "levels">, level: number): { goals: number; species: number } => {
+  const { goals: needed = goals.length, species = 1 } = levels[Math.min(level, levels.length - 1)]!;
+  return { goals: needed, species };
 };
 
-export const CHALLENGES: readonly Challenge[] = [VIENNA_FOREST];
-
-export const goalsOf = ({ parts }: Challenge): Goal[] => parts.flatMap(({ goals }) => goals);
-
-/** Counts the borders that a line to the north crosses. */
-export function isInside([lat, lon]: Spot, border: readonly Spot[]): boolean {
-  let inside = false;
-  border.forEach(([latA, lonA], corner) => {
-    const [latB, lonB] = border[(corner + 1) % border.length]!;
-    if (lonA > lon !== lonB > lon && lat < latA + ((lon - lonA) / (lonB - lonA)) * (latB - latA)) inside = !inside;
+/** What the finds of a player reach. */
+export function progressOf(country: Country, tags: Tags, challenge: Challenge, finds: readonly Found[]): Progress {
+  const here = finds.filter((find) => isHere(challenge, find)).sort((a, b) => (b.id ?? 0) - (a.id ?? 0));
+  const count = (some: readonly Found[]): Count => ({ found: new Set(some.map(keyOf)).size, confirmed: new Set(some.filter((find) => find.confirmed).map(keyOf)).size });
+  const goals = challenge.goals.map((goal): Reached => {
+    const species = speciesFor(country, tags, goal);
+    const mine = here.filter((find) => fits(goal, species, find));
+    if (!goal.each) return { finds: mine, ...count(mine) };
+    const each = LAYERS[goal.each].map((tag) => ({ tag, ...count(mine.filter((find) => tags.of(find.species!).includes(tag))) }));
+    return { finds: mine, each, found: Math.min(...each.map(({ found }) => found)), confirmed: Math.min(...each.map(({ confirmed }) => confirmed)) };
   });
-  return inside;
+  const reached = (which: keyof Count) => challenge.levels.findLastIndex((_, level) => {
+    const needs = needsOf(challenge, level);
+    return goals.filter((goal) => goal[which] >= needs.species).length >= needs.goals;
+  }) + 1;
+  const level = reached("confirmed");
+  const next = needsOf(challenge, level);
+  /** The part of each goal, and of these the largest, as many as the level needs. */
+  const share = (which: keyof Count): number => {
+    if (level === challenge.levels.length) return 1;
+    const part = (have: number) => Math.min(have, next.species) / next.species;
+    const parts = goals.map((goal) => (goal.each ? goal.each.reduce((sum, one) => sum + part(one[which]), 0) / goal.each.length : part(goal[which])));
+    return parts.sort((a, b) => b - a).slice(0, next.goals).reduce((sum, one) => sum + one, 0) / next.goals;
+  };
+  return { goals, level, levelFound: reached("found"), levels: challenge.levels.length, confirmed: share("confirmed"), found: share("found") };
+}
+
+/** The best find of each species: a confirmed one, or else the latest. Finds come with the latest first. */
+export function bestOf(finds: readonly Found[]): ReadonlyMap<number, Found> {
+  const best = new Map<number, Found>();
+  for (const find of finds) {
+    const before = best.get(keyOf(find));
+    if (!before || (find.confirmed && !before.confirmed)) best.set(keyOf(find), find);
+  }
+  return best;
+}
+
+/** The species on the map that count for a goal, those recorded most around the challenge first. `views` are those of its regions. */
+export function speciesOf(country: Country, tags: Tags, goal: Goal, views: readonly AreaView[]): number[] {
+  const records = (taxon: number) => views.reduce((sum, view) => sum + view.records[taxon]!, 0);
+  return [...speciesFor(country, tags, goal)].sort((a, b) => records(b) - records(a));
+}
+
+/** The species on the picture of a goal: the one that its file names, or else the one recorded most. Null for a goal that is only about tags. */
+export function pictureOf(country: Country, whole: AreaView, { picture, taxa = [], shown = taxa }: Goal): number | null {
+  const named = picture === undefined ? undefined : country.positionOf.get(picture);
+  if (named !== undefined && isSpecies(country, named)) return named;
+  const group = shown.map((id) => country.positionOf.get(id)).find((position) => position !== undefined);
+  const best = group === undefined ? ROOT : whole.best[group]!;
+  return best === ROOT ? null : best;
 }
 
 /** A taxon as iNaturalist describes it. */
@@ -121,11 +197,12 @@ export interface Named {
   ancestor_ids: number[];
 }
 
-/** An observation of the player, as iNaturalist sends it. */
-export interface LocalFind {
+/** An observation of the player that waits for its confirmation, as iNaturalist sends it. */
+export interface WaitingFind {
   id: number;
   /** Latitude and longitude with a comma between them. */
   location: string | null;
+  place_ids: number[] | null;
   /** What the identifications have in common. If they disagree on the species, that is only a group. */
   taxon: Named | null;
   user: { login: string };
@@ -135,8 +212,6 @@ export interface LocalFind {
   observed_on: string | null;
   /** Empty for a sound recording. The addresses are those of the small squares. */
   photos: { url: string | null }[];
-  /** "research" once the community has confirmed it. */
-  quality_grade: string;
 }
 
 const SPECIES = 10;
@@ -146,105 +221,46 @@ const isSpeciesName = (taxon: Named | null) => taxon !== null && taxon.rank_leve
  * The species of a find, or null while nobody has suggested one. Usually the observation has it. While the suggestions
  * disagree, it is the player's own, and else the latest. One outside the group that they have in common is outvoted.
  */
-export function suggestedSpecies({ taxon, user, identifications }: LocalFind): Named | null {
+export function suggestedSpecies({ taxon, user, identifications }: Pick<WaitingFind, "taxon" | "user" | "identifications">): Named | null {
   if (!taxon || isSpeciesName(taxon)) return taxon;
   const suggested = identifications.filter((one) => one.current && isSpeciesName(one.taxon) && one.taxon!.ancestor_ids.includes(taxon.id));
   return (suggested.find((one) => one.user.login === user.login) ?? suggested.at(-1))?.taxon ?? null;
 }
 
-/** A find that counts for a challenge. */
-export interface Found {
-  id: number;
-  /** A species, or something within one, such as a subspecies. */
-  taxon: Named;
-  observed_on: string | null;
-  /** The address of the small square of its first photo. A sound recording has none. */
-  photo: string | null;
-  /** The two levels of a goal: a find is on iNaturalist, and the community has confirmed the species. */
-  confirmed: boolean;
-}
-
-/** Whether a find says more than another one: a confirmed one does, and else the later one. */
-const isBetter = (find: Found, than: Found | undefined) => !than || (find.confirmed === than.confirmed ? find.id > than.id : find.confirmed);
-
-const branchOf = ({ id, ancestor_ids }: Named) => [...ancestor_ids, id];
-
-/** The species on the map that a find is of, or null if it is not on the map. */
-export function speciesOnMap(country: Country, { taxon }: Found): number | null {
-  const position = branchOf(taxon).flatMap((id) => country.positionOf.get(id) ?? []).at(-1);
-  return position !== undefined && isSpecies(country, position) ? position : null;
-}
-
-export interface Progress {
-  /** The best find for each goal that has one. */
-  met: ReadonlyMap<GoalId, Found>;
-  /** All finds for each of these goals, the latest first. */
-  finds: ReadonlyMap<GoalId, readonly Found[]>;
-  /** The best find for each taxon with one, by iNaturalist's id. A subspecies also stands for its species. */
-  byTaxon: ReadonlyMap<number, Found>;
-  confirmed: number;
-  waiting: number;
-}
-
-/** What the finds of a player reach. Those without a suggested species are left out. */
-export function progressOf(challenge: Challenge, finds: readonly LocalFind[]): Progress {
-  const met = new Map<GoalId, Found>();
-  const all = new Map<GoalId, Found[]>();
-  const byTaxon = new Map<number, Found>();
-  for (const one of [...finds].sort((a, b) => b.id - a.id)) {
-    const [lat, lon] = (one.location ?? "").split(",").map(Number);
-    const taxon = suggestedSpecies(one);
-    if (!taxon || lat === undefined || lon === undefined || !isInside([lat, lon], challenge.border)) continue;
-    const find: Found = {
-      id: one.id, taxon, observed_on: one.observed_on, photo: one.photos.find(({ url }) => url)?.url ?? null,
-      // The community can also agree that a find cannot be told apart further than its genus.
-      confirmed: one.quality_grade === "research" && isSpeciesName(one.taxon),
-    };
-    const branch = branchOf(taxon);
-    for (const { id, taxa, except } of goalsOf(challenge)) {
-      if (!taxa.some((taxon) => branch.includes(taxon)) || except?.some((taxon) => branch.includes(taxon))) continue;
-      if (isBetter(find, met.get(id))) met.set(id, find);
-      all.set(id, [...(all.get(id) ?? []), find]);
-      for (const taxon of branch) if (isBetter(find, byTaxon.get(taxon))) byTaxon.set(taxon, find);
-    }
-  }
-  const confirmed = [...met.values()].filter((find) => find.confirmed).length;
-  return { met, finds: all, byTaxon, confirmed, waiting: met.size - confirmed };
-}
-
-/** The species on the map that count for a goal, those recorded most around the challenge first. `views` are those of its regions. */
-export function speciesOf(country: Country, { taxa, listed = taxa, except = [] }: Goal, views: readonly AreaView[]): number[] {
-  const { id, parent } = country.file.taxa;
-  const isIn = (taxon: number) => {
-    for (let at = taxon; at !== ROOT; at = parent[at]!) if (listed.includes(id[at]!)) return true;
-    return false;
+/** Null for a find without a suggested species. It neither shows nor counts. */
+export function waitingFind(country: Country, one: WaitingFind): Found | null {
+  const taxon = suggestedSpecies(one);
+  if (!taxon) return null;
+  const branch = [...taxon.ancestor_ids.filter((id) => id !== taxon.id), taxon.id];
+  const position = branch.flatMap((id) => country.positionOf.get(id) ?? []).at(-1);
+  const species = position !== undefined && isSpecies(country, position) ? position : null;
+  return {
+    id: one.id, species, taxon: species === null ? { id: taxon.id, name: taxon.name, groups: branch.slice(0, -1) } : null, on: one.observed_on,
+    spot: spotOf(one), area: areaOf(one), photo: one.photos.find(({ url }) => url)?.url ?? null, confirmed: false,
   };
-  const records = (taxon: number) => views.reduce((sum, view) => sum + view.records[taxon]!, 0);
-  const all: number[] = [];
-  for (let taxon = country.firstSpecies; taxon < country.size; taxon++) if (!except.includes(id[taxon]!) && isIn(taxon)) all.push(taxon);
-  return all.sort((a, b) => records(b) - records(a));
 }
 
-/**
- * Asks iNaturalist for a player's finds that count, confirmed or not. Those that are not yet reach the first level of a goal.
- * They need a date, a place and a photo or sound, and to be wild.
- */
-export async function readLocalFinds(challenge: Challenge, login: string, get: Get): Promise<LocalFind[]> {
-  const lats = challenge.border.map(([lat]) => lat);
-  const lons = challenge.border.map(([, lon]) => lon);
-  const finds: LocalFind[] = [];
+const API = "https://api.inaturalist.org/v2/observations";
+const PER_PAGE = 200;
+/** Of finds that wait, so many pages are read, the latest first. Some people have tens of thousands of them. */
+const PAGES = 5;
+const NAMED = "(id:!t,name:!t,rank_level:!t,ancestor_ids:!t)";
+const FIELDS =
+  `(id:!t,location:!t,place_ids:!t,observed_on:!t,photos:(url:!t),user:(login:!t),taxon:${NAMED},identifications:(current:!t,user:(login:!t),taxon:${NAMED}))`;
+
+/** Asks iNaturalist for a player's latest finds in Central Europe that nobody has confirmed yet. They need a date, a place and a photo or sound, and to be wild. */
+export async function readWaiting(country: Country, login: string, get: Get): Promise<Found[]> {
+  const all: WaitingFind[] = [];
   for (let page = 0; page < PAGES; page++) {
     const query = new URLSearchParams({
-      user_id: login, quality_grade: "research,needs_id", taxon_id: goalsOf(challenge).flatMap(({ taxa }) => taxa).join(","),
-      swlat: String(Math.min(...lats)), nelat: String(Math.max(...lats)), swlng: String(Math.min(...lons)), nelng: String(Math.max(...lons)),
-      order_by: "id", order: "desc", per_page: String(PER_PAGE), fields: FIELDS,
-      ...(finds.length > 0 && { id_below: String(finds.at(-1)!.id) }),
+      user_id: login, quality_grade: "needs_id", place_id: Object.values(PLACES.countries).join(","), taxon_id: country.kingdoms.join(","),
+      order_by: "id", order: "desc", per_page: String(PER_PAGE), fields: FIELDS, ...(all.length > 0 && { id_below: String(all.at(-1)!.id) }),
     });
     const response = await get(`${API}?${query}`);
     if (!response.ok) throw new Error(`iNaturalist answered ${response.status}`);
-    const { results } = (await response.json()) as { results: LocalFind[] };
-    finds.push(...results);
+    const { results } = (await response.json()) as { results: WaitingFind[] };
+    all.push(...results);
     if (results.length < PER_PAGE) break;
   }
-  return finds;
+  return all.flatMap((one) => waitingFind(country, one) ?? []);
 }

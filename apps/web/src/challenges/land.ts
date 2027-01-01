@@ -120,6 +120,17 @@ export function project([lat, lon]: Spot): Point {
   };
 }
 
+/** The place on the earth at a point of the map, the other way round. */
+export function spotAt({ x, y }: Point): Spot {
+  const far = Math.hypot(x, y);
+  if (far === 0) return [file.middle[0]!, file.middle[1]!];
+  const [middle, c] = [file.middle[0]! * RADIAN, 2 * Math.asin(far / (2 * EARTH_KM))];
+  return [
+    Math.asin(Math.cos(c) * Math.sin(middle) - (y * Math.sin(c) * Math.cos(middle)) / far) / RADIAN,
+    file.middle[1]! + Math.atan2(x * Math.sin(c), far * Math.cos(middle) * Math.cos(c) + y * Math.sin(middle) * Math.sin(c)) / RADIAN,
+  ];
+}
+
 /** A circle as a border. */
 export function circle([lat, lon, km]: readonly [number, number, number]): Spot[] {
   return Array.from({ length: 32 }, (_, i): Spot => {

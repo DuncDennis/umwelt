@@ -1,4 +1,4 @@
-import { CHALLENGES, type ChallengeId, type Spot } from "./challenges";
+import type { Challenge, Spot } from "./challenges";
 
 /** Sends a request once it is its turn. */
 export type Get = (url: string) => Promise<Response>;
@@ -8,7 +8,7 @@ export interface Place {
   /** What was typed or picked. Null for the location of the device, and for the place of a challenge. */
   name: string | null;
   /** Set if a typed name belongs to a challenge. */
-  challenge?: ChallengeId;
+  challenge?: string;
   spot: Spot;
 }
 
@@ -52,11 +52,12 @@ export const mayLocate = (): Promise<boolean> =>
   Promise.resolve(navigator.permissions?.query({ name: "geolocation" })).then((status) => status?.state === "granted", () => false);
 
 /** A typed place that belongs to a challenge, without asking anyone. */
-export function knownPlace(typed: string): Place | null {
+export function knownPlace(typed: string, challenges: readonly Challenge[]): Place | null {
   const name = typed.trim().toLowerCase();
-  const challenge = CHALLENGES.find(({ names }) => names.includes(name));
-  if (!challenge) return null;
-  const middle = (axis: 0 | 1) => challenge.border.reduce((sum, corner) => sum + corner[axis], 0) / challenge.border.length;
+  const challenge = challenges.find(({ names }) => names?.includes(name));
+  const corners = challenge?.border ?? (challenge?.circle && [challenge.circle]);
+  if (!challenge || !corners) return null;
+  const middle = (axis: 0 | 1) => corners.reduce((sum, corner) => sum + corner[axis], 0) / corners.length;
   return { name: typed.trim(), challenge: challenge.id, spot: roughly([middle(0), middle(1)]) };
 }
 

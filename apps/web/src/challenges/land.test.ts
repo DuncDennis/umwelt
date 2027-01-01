@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import raw from "../../public/data/CE.json?raw";
 import { indexCountry, type CountryFile } from "../data/country";
 import { iconOf } from "./Badge";
-import { CHALLENGES, type Spot } from "./challenges";
+import type { Spot } from "./challenges";
+import viennaForest from "./files/vienna-forest.json";
 import { GAP, clustersOf, shownAt } from "./clusters";
-import { AROUND, LANDS, LINES, REGIONS, SEA, grid, holdsAt, isCovered, isIn, kmTo, outlineOf, pointAt, project, regionAt, shapeOf, sitesOf, titleOf, type Mapped } from "./land";
+import { AROUND, LANDS, LINES, REGIONS, SEA, grid, holdsAt, isCovered, isIn, kmTo, outlineOf, pointAt, project, regionAt, shapeOf, sitesOf, spotAt, titleOf, type Mapped } from "./land";
 import { namesOf } from "./names";
 
 const MUNICH: Spot = [48.137, 11.575];
@@ -12,7 +13,7 @@ const CATHEDRAL: Spot = [48.2085, 16.373];
 const KAHLENBERG: Spot = [48.2745, 16.3344];
 const PARIS: Spot = [48.857, 2.352];
 
-const forest: Mapped = { id: "forest", title: { en: "Forest", de: "Wald" }, icon: "beech", border: CHALLENGES[0]!.border };
+const forest: Mapped = { id: "forest", title: { en: "Forest", de: "Wald" }, icon: "beech", border: viennaForest.border as unknown as Spot[] };
 const garden: Mapped = { id: "garden", title: "Garten", icon: "squirrel", circle: [48.164, 11.605, 3] };
 const birds: Mapped = { ...garden, id: "birds" };
 const zoo: Mapped = { id: "zoo", title: "Zoo", icon: "stag", circle: [48.168, 16.215, 3.5] };
@@ -40,6 +41,13 @@ describe("the land", () => {
   it("keeps distances", () => {
     const [a, b] = [project(MUNICH), project(CATHEDRAL)];
     expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeCloseTo(355, -1);
+  });
+  it("finds the way back from the map to the earth", () => {
+    for (const spot of [MUNICH, CATHEDRAL, PARIS, [50.4, 14.6], [54.9, 8.3]] as Spot[]) {
+      const [lat, lon] = spotAt(project(spot));
+      expect(lat).toBeCloseTo(spot[0], 6);
+      expect(lon).toBeCloseTo(spot[1], 6);
+    }
   });
   it("has the same region on a border line as on the grid", () => {
     for (let cell = 0; cell < grid.region.length; cell += 97) {
@@ -120,7 +128,6 @@ describe("a challenge", () => {
     expect(iconOf("beech")).toContain("Fagales");
     expect(iconOf("town")).toContain("town");
     expect(iconOf("no such drawing")).toBe(iconOf("tree"));
-    for (const { icon } of CHALLENGES) expect(iconOf(icon)).not.toBe(iconOf("no such drawing"));
   });
 });
 

@@ -19,3 +19,6 @@ export async function loadPixels(url: string, _row: number): Promise<Pixels> {
   const size = Math.min(image.naturalWidth, image.naturalHeight);
   return { image, x: (image.naturalWidth - size) / 2, y: (image.naturalHeight - size) / 2, size };
 }
+
+/** What a link to a challenge starts with. */
+export const home = () => location.origin + location.pathname;

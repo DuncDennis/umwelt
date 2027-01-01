@@ -78,12 +78,10 @@ export interface OldRecords {
 /** Turns that copy into an account. It knows nothing of sounds. Without the time of the last change, the next visit reads everything again. */
 export function fromOldRecords(country: Country, old: OldRecords): Account {
   const finds: SavedFind[] = [];
-  const others: number[] = [];
-  for (const { confirmed, unlisted, ...find } of old.finds) {
+  for (const { confirmed, unlisted: _, ...find } of old.finds) {
     const taxon = country.positionOf.get(find.taxon);
     if (!confirmed || taxon === undefined) continue;
     if (isSpecies(country, taxon)) finds.push(find);
-    else if (unlisted !== undefined) others.push(find.observation!);
   }
-  return { login: old.login, icon: null, records: { version: RECORDS_VERSION, finds, others, changed: null, readAt: old.readAt } };
+  return { login: old.login, icon: null, records: { version: RECORDS_VERSION, finds, others: [], changed: null, readAt: old.readAt } };
 }

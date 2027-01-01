@@ -17,10 +17,10 @@ const PLAYER = { login: "Some_One", icon_url: "https://static.example/1.png" };
 
 const observation = (id: number, name: string, more: Partial<Observation> = {}): Observation => ({
   id, observed_on: "2019-05-01", updated_at: "2026-12-20T10:00:00+01:00",
-  taxon: { id: idOf(name), ancestor_ids: [] }, place_ids: [7207, PLACES.areas["DE-BY"]],
+  taxon: { id: idOf(name), name, ancestor_ids: [] }, location: null, place_ids: [7207, PLACES.areas["DE-BY"]],
   place_guess: "Isar, München", obscured: false, photos: [], sounds: [], user: PLAYER, ...more,
 });
-const stranger = { id: 999999999, ancestor_ids: [1, THRUSHES, 999999999] };
+const stranger = { id: 999999999, name: "Turdus novus", ancestor_ids: [1, THRUSHES, 999999999] };
 
 /** Answers like iNaturalist for one player whose records the test can change. */
 function site(records: Observation[]) {
@@ -62,6 +62,11 @@ describe("iNaturalist observations", () => {
     expect(of({ place_guess: null })).not.toHaveProperty("place");
   });
 
+  it("keep the coordinates that are public", () => {
+    expect(of({ location: "48.1,11.5" })).toMatchObject({ spot: [48.1, 11.5] });
+    for (const location of [null, "", "48.1"]) expect(of({ location })).not.toHaveProperty("spot");
+  });
+
   it("keep the recordings that can be played", () => {
     const file_url = "https://static.inaturalist.org/sounds/1.m4a?1";
     const sound = { file_url, license_code: "cc-by-nc", hidden: false };
@@ -81,10 +86,10 @@ describe("iNaturalist observations", () => {
   });
 
   it("count subspecies as their species, and nothing that is not on the map", () => {
-    const subspecies = { id: 999999999, ancestor_ids: [48460, 1, 2, 355675, 3, 7251, 15977, 12705, 12716, 999999999] };
+    const subspecies = { id: 999999999, name: "Turdus merula novus", ancestor_ids: [48460, 1, 2, 355675, 3, 7251, 15977, 12705, 12716, 999999999] };
     expect(of({ taxon: subspecies })).toMatchObject({ taxon: 12716 });
     expect(of({ taxon: stranger })).toBeNull();
-    expect(of({ taxon: { id: 999999997, ancestor_ids: [48460, 47686] } })).toBeNull();
+    expect(of({ taxon: { id: 999999997, name: "Bacterium", ancestor_ids: [48460, 47686] } })).toBeNull();
   });
 });
 
@@ -117,7 +122,7 @@ describe("reading a player's records", () => {
     const records = many();
     records[7] = observation(8, "Turdus merula", { taxon: stranger });
     const old = await read(records);
-    expect(old.others).toEqual([8]);
+    expect(old.others).toEqual([{ taxon: 999999999, name: "Turdus novus", groups: [1, THRUSHES], on: "2019-05-01", observation: 8, area: "DE-BY" }]);
     records[4] = observation(5, "Turdus merula", { updated_at: "2026-12-27T09:00:00Z" });
     records[7] = observation(8, "Turdus merula", { updated_at: "2026-12-27T09:30:00Z" });
     records.push(observation(451, "Cyanistes caeruleus", { updated_at: "2026-12-27T10:00:00Z" }));
@@ -162,7 +167,7 @@ describe("reading a player's records", () => {
 
 describe("the accounts on a device", () => {
   const find = (id: number, taxon: number): SavedFind => ({ taxon, on: null, observation: id, area: "DE" });
-  const records = (finds: SavedFind[]): Records => ({ version: 7, finds, others: [], changed: null, readAt: NOW });
+  const records = (finds: SavedFind[]): Records => ({ version: 8, finds, others: [], changed: null, readAt: NOW });
 
   it("take over the copy of earlier versions, but only what counts", () => {
     const old: OldRecords = {
@@ -174,7 +179,7 @@ describe("the accounts on a device", () => {
     };
     expect(fromOldRecords(country, old)).toEqual({
       login: "some_one", icon: null,
-      records: { version: 7, finds: [find(1, 12716)], others: [4], changed: null, readAt: NOW },
+      records: { version: 8, finds: [find(1, 12716)], others: [], changed: null, readAt: NOW },
     });
   });
 
@@ -183,6 +188,6 @@ describe("the accounts on a device", () => {
     const good = { ...account, records: records([find(1, 12716)]) };
     expect(checked(country, good)).toBe(good);
     expect(checked(country, { ...account, records: records([find(1, 999999999)]) }).records).toBeNull();
-    expect(checked(country, { ...account, records: { ...good.records, version: 6 as 7 } }).records).toBeNull();
+    expect(checked(country, { ...account, records: { ...good.records, version: 7 as 8 } }).records).toBeNull();
   });
 });
