@@ -12,6 +12,7 @@ import { isLocal, progressOf, say, type Challenge, type Progress, type Spot } fr
 import { idOf, readLink, type ChallengeFile } from "./format";
 import { isCovered, isIn, kmTo, sitesOf, type Box, type Mapped } from "./land";
 import { keepPlace, keptPlace, knownPlace, locate, mayLocate, searchPlaces, type Place } from "./places";
+import { useRemoving, type Removing } from "./removing";
 import { openCodes, secretOf, useShelf } from "./shelf";
 import { useFinds } from "./useFinds";
 import { needsText, placeText } from "./words";
@@ -341,8 +342,13 @@ export function ChallengesPage({ game, chart, onAccounts, ...opens }: { game: Ga
         ) : (
           <>
             <p className="lead">{t.challenges.secretIntro}</p>
-            <button type="button" className="primary" onClick={() => build(null)}>{t.challenges.create}</button>
-            {secret.length > 0 ? <Tiles challenges={secret} progress={progress} onOpen={show} /> : <p className="nothing">{t.challenges.secretNone}</p>}
+            <SecretTiles
+              challenges={secret} progress={progress} onOpen={show} onCreate={() => build(null)}
+              onRemove={(id) => {
+                drop(id);
+                setGuest(null);
+              }}
+            />
             <OpenLink onOpen={follow} />
             {secret.length > 0 && <BackUp challenges={secret} />}
           </>
@@ -379,23 +385,42 @@ function Hero({ challenges, progress, onOpen }: { challenges: readonly Challenge
   );
 }
 
+/** The private challenges. While they wiggle, the button for a new one makes room for the one that ends it. */
+function SecretTiles({ onCreate, onRemove, ...tiles }: { challenges: readonly Challenge[]; progress: ReadonlyMap<string, Progress>; onOpen: (id: string) => void; onCreate: () => void; onRemove: (id: string) => void }) {
+  const { t } = useApp();
+  const { removing, question, stop } = useRemoving(tiles.challenges.length, onRemove);
+  return (
+    <>
+      {removing.on ? <button key="ready" type="button" className="primary ready" onClick={stop}>{t.challenges.stopRemoving}</button>
+        : <button key="create" type="button" className="primary" onClick={onCreate}>{t.challenges.create}</button>}
+      {tiles.challenges.length > 0 ? <Tiles {...tiles} removing={removing} /> : <p className="nothing">{t.challenges.secretNone}</p>}
+      {question}
+    </>
+  );
+}
+
 /** Challenges as cards with large badges. */
-function Tiles({ challenges, progress, onOpen }: { challenges: readonly Challenge[]; progress: ReadonlyMap<string, Progress>; onOpen: (id: string) => void }) {
+function Tiles({ challenges, progress, onOpen, removing }: { challenges: readonly Challenge[]; progress: ReadonlyMap<string, Progress>; onOpen: (id: string) => void; removing?: Removing }) {
   const { language, t } = useApp();
   const [whole, setWhole] = useState(false);
   return (
     <>
-      <ul className="cards">
+      <ul className={removing?.on ? "cards wiggling" : "cards"}>
         {(whole ? challenges : challenges.slice(0, FIRST)).map((challenge) => {
           const own = progress.get(challenge.id)!;
           return (
             <li key={challenge.id}>
-              <button type="button" className={isSolved(own) ? "earned" : undefined} onClick={() => onOpen(challenge.id)}>
+              <button type="button" className={isSolved(own) ? "earned" : undefined} aria-disabled={removing?.on || undefined} onClick={() => removing?.on || onOpen(challenge.id)} {...removing?.hold}>
                 <Badge icon={challenge.icon} standing={own} />
                 <b>{say(challenge.title, language)}</b>
                 <span>{needsText(t, challenge, own.level)}</span>
                 <small>{challenge.secret && <Lock />}{t.challenges.standing(own)}</small>
               </button>
+              {removing?.on && (
+                <button type="button" className="take-away" aria-label={t.challenges.removeOne(say(challenge.title, language))} onClick={() => removing.ask(challenge, own)}>
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.500 10h9" /></svg>
+                </button>
+              )}
             </li>
           );
         })}

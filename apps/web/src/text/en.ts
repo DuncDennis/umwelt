@@ -436,6 +436,9 @@ export const en = {
     kept: "Kept on this device",
     remove: "Remove",
     reallyRemove: "Remove this challenge from this device? Only its link can bring it back.",
+    removeOne: (name: string) => `Remove: ${name}`,
+    /** Ends the wiggling of the private challenges. */
+    stopRemoving: "Done",
     stay: "Keep it",
     change: "Change a copy",
     fromLink: "Somebody sent you this challenge. It is in no public list, and nobody has checked it.",

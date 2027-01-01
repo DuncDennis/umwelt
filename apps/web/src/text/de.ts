@@ -409,6 +409,8 @@ export const de: Texts = {
     kept: "Auf diesem Gerät behalten",
     remove: "Entfernen",
     reallyRemove: "Diese Aufgabe von diesem Gerät entfernen? Nur ihr Link kann sie zurückbringen.",
+    removeOne: (name) => `Entfernen: ${name}`,
+    stopRemoving: "Fertig",
     stay: "Behalten",
     change: "Kopie ändern",
     fromLink: "Jemand hat dir diese Aufgabe geschickt. Sie steht in keiner öffentlichen Liste, und niemand hat sie geprüft.",
