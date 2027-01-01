@@ -420,7 +420,7 @@ h1 small { display: block; margin-top: 3px; font: 700 12px / 1 "Averia Sans Libr
 .full-photo:focus-visible { outline: none; }
 .full-photo::before { content: ""; position: absolute; inset: 0; background: var(--night); }
 .full-photo::before, .full-photo > :is(p, .close) { opacity: var(--dark, 0); transition: opacity var(--fade, 0ms); }
-.full-photo .hold { position: absolute; inset: 0; cursor: zoom-in; touch-action: none; user-select: none; -webkit-user-select: none; }
+.full-photo .hold { position: absolute; inset: 0; cursor: zoom-in; touch-action: none; }
 .full-photo .near { cursor: grab; }
 /* The finger is on the ground and not on the photo, or a browser would offer to save or drag it. */
 .full-photo img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
@@ -565,7 +565,7 @@ h1 small { display: block; margin-top: 3px; font: 700 12px / 1 "Averia Sans Libr
 .unlocked { display: flex; gap: 2px; margin-left: auto; }
 .unlocked li { display: grid; align-items: center; width: 30px; }
 /* New finds are a stack of cards, and the lower edges of those below look out. Where each of them lies is in useDeck.ts. */
-.deck { isolation: isolate; position: relative; z-index: 2; flex: 0 1 auto; min-height: 0; padding-top: 6px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.deck { isolation: isolate; position: relative; z-index: 2; flex: 0 1 auto; min-height: 0; padding-top: 6px; -webkit-touch-callout: none; }
 .deck:has(.find-card + .find-card) { margin-bottom: 18px; cursor: grab; }
 .deck:active { cursor: grabbing; }
 .deck, .find-card { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
@@ -624,9 +624,21 @@ button, h1 a, .game > nav a, .observations a, .own-finds a { transition: scale 2
 button:disabled { scale: none; }
 /* After a tap, an iPhone treats whatever is at that point as hovered. */
 @media (hover: none) { .observations a:hover b { text-decoration: none; } }
-/* Holding a finger on a control does not select its text or open a menu. Texts and links to other sites stay as they are. */
-button, .game > :is(header, nav), .ranks, .world { -webkit-user-select: none; user-select: none; }
-:is(.game > nav, h1) a { -webkit-touch-callout: none; }
+/*
+ * As in an app, nothing can be selected, except what is listed here: names and info texts, and what is typed. A new part of the
+ * page cannot be selected either, until it is added. In the stack of new finds a finger or the mouse moves the cards instead.
+ * Browsers let all text in an open dialog be selected, so it has to be told as well.
+ */
+:root, dialog { -webkit-user-select: none; user-select: none; }
+.sheet:not(.reveal, .accounts) :is(h2, h3, h4, p, li, address, .rarity),
+.place .here h2, .trail, .tags-page p, .first-find :is(p, li), .challenge :is(h2, h3, h4, p, li), .challenges > :is(.lead, .note), input { -webkit-user-select: text; user-select: text; }
+/* Controls and pictures inside of such a text */
+button, .quiet, .observations a, .own-finds a, img, svg, canvas { -webkit-user-select: none; user-select: none; }
+/* Holding a finger on a control or a picture opens no menu, and nothing can be dragged away. Links to other sites keep their menu. */
+button, img, a[href^="#"] { -webkit-touch-callout: none; }
+img, a { -webkit-user-drag: none; }
+/* The finger or the mouse is then on what holds the picture, which is the only way to keep the menu of Android away. */
+img { pointer-events: none; }
 
 /* Panels slide in from the edge that they stand on, and out again. */
 /* An iPhone stops at their ends. With `contain` it would bounce past them and show the bare ground. */
