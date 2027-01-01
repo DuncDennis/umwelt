@@ -387,8 +387,9 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
  * The map with the legend of the tags on it, and the branches of the open group below. It remembers what the pointer is
  * on, so that hovering renders nothing else.
  */
-function Explorer({ onOpen, onTag, ...props }: Omit<ComponentProps<typeof World>, "pointed" | "onPoint" | "children"> & { onTag: (tag: Tag | null) => void }) {
+function Explorer({ onOpen, onTag, ...props }: Omit<ComponentProps<typeof World>, "pointed" | "onPoint" | "onBeside" | "children"> & { onTag: (tag: Tag | null) => void }) {
   const [pointed, setPointed] = useState<number | null>(null);
+  const [legend, setLegend] = useState(false);
   const open = useCallback((taxon: number) => {
     setPointed(null);
     onOpen(taxon);
@@ -400,8 +401,8 @@ function Explorer({ onOpen, onTag, ...props }: Omit<ComponentProps<typeof World>
   useLayoutEffect(() => setPointed((lit) => (lit !== null && presentChildren(country, view, focus).includes(lit) ? lit : null)), [focus]);
   return (
     <>
-      <World {...props} pointed={pointed} onPoint={setPointed} onOpen={open}>
-        <TagLegend {...{ tag, focus, unlocked }} onChoose={onTag} />
+      <World {...props} pointed={pointed} onPoint={setPointed} onOpen={open} onBeside={legend ? () => setLegend(false) : null}>
+        <TagLegend open={legend} onToggle={() => setLegend(!legend)} {...{ tag, focus, unlocked }} onChoose={onTag} />
       </World>
       <Branches key={focus} view={view} focus={focus} unlocked={unlocked} found={found} onPoint={setPointed} onOpen={open} />
     </>
