@@ -1,6 +1,6 @@
 # Challenges as files
 
-A challenge is a JSON file. The public ones are in the repository `umwelt-challenges`, and the name of a file is its id. A private one is the same file, packed into a link. `apps/web/src/challenges/format.ts` reads and checks both.
+A challenge is a JSON file. The public ones are in `apps/web/src/challenges/files`, and the name of a file is its id. A private one is the same file, packed into a link. `apps/web/src/challenges/format.ts` reads and checks both.
 
 ```json
 {

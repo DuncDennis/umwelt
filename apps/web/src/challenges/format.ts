@@ -1,6 +1,6 @@
 /**
  * A challenge as a file, and as a link that holds all of it. docs/challenges.md describes the format.
- * This file imports nothing, because the repository of the public challenges checks its files with it, too.
+ * This file imports nothing, so that files can be checked with it outside of the game, too.
  */
 
 export type Text = string | { en?: string; de?: string };

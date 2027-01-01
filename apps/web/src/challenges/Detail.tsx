@@ -3,7 +3,7 @@ import { commonName } from "../data/country";
 import { sizedUrl } from "../data/photos";
 import type { Game } from "../game/useGame";
 import { SpeciesIcon } from "../hex/SpeciesIcon";
-import { SUGGEST, home } from "../host";
+import { home } from "../host";
 import { TagIcon } from "../tags/Tags";
 import type { Tag } from "../tags/tags";
 import type { Texts } from "../text";
@@ -309,12 +309,4 @@ export function useLink(challenges: readonly Challenge[]): string | null {
     };
   }, [challenges]);
   return link;
-}
-
-/** GitHub refuses addresses longer than about 8,000 characters. */
-const LONGEST = 7500;
-/** The address of a form on GitHub that suggests a private challenge for the public list, or null if it is too large for that. */
-export function suggestion(title: string, link: string): string | null {
-  const address = `${SUGGEST}?${new URLSearchParams({ template: "challenge.yml", title, link })}`;
-  return address.length > LONGEST ? null : address;
 }

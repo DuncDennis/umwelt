@@ -1,19 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { PUBLIC_LIST } from "../host";
 import type { Challenge } from "./challenges";
 import { BadFile, idOf, readFile, unpack, type ChallengeFile } from "./format";
 import { REGIONS } from "./land";
 
-/** The public challenges that came with this version of the game. The list on the web replaces those with the same name and adds others. */
+/** The public challenges. Each is a file, and its name is the id. */
 const own = import.meta.glob<unknown>("./files/*.json", { eager: true, import: "default" });
 /** From easy to hard, as in issue 101. Others follow. */
 const ORDER = ["vienna-forest", "on-the-doorstep", "six-habitats", "flower-visitors", "the-food-web", "night-shift", "travellers", "uninvited-guests", "secret-partners", "the-full-team"];
+const placeIn = (id: string) => (ORDER.includes(id) ? ORDER.indexOf(id) : ORDER.length);
 
-/** What the repository of the public challenges publishes: each file under its name. */
+/** Files under their ids. */
 export type List = Record<string, unknown>;
 export const INCLUDED: List = Object.fromEntries(Object.entries(own)
   .map(([path, file]) => [path.slice("./files/".length, -".json".length), file] as const)
-  .sort(([a], [b]) => ORDER.indexOf(a) - ORDER.indexOf(b)));
+  .sort(([a], [b]) => placeIn(a) - placeIn(b)));
 
 const isOnMap = (id: string) => REGIONS.some((region) => region === id || region.startsWith(`${id}-`));
 /** Checks a challenge from a list or a link. It throws a BadFile as well if it names a region that is not on the map. */
@@ -33,7 +33,6 @@ export const readList = (list: List): Challenge[] => Object.entries(list).flatMa
   }
 });
 
-const LIST_KEY = "umwelt.list";
 const KEPT_KEY = "umwelt.challenges";
 
 function load(key: string): unknown {
@@ -50,7 +49,14 @@ function save(key: string, value: unknown) {
     // Without storage it lasts until the page closes.
   }
 }
-const isList = (value: unknown): value is List => typeof value === "object" && value !== null && !Array.isArray(value);
+/** Until version 0.1.18, the progress of each player was stored. Now it follows from the finds. */
+function forget(key: string) {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // Then there is nothing to forget.
+  }
+}
 
 /** A private challenge, which is all in its file. */
 export const secretOf = (file: ChallengeFile): Challenge => ({ ...file, id: idOf(file), secret: true });
@@ -69,35 +75,12 @@ const readKept = (): ChallengeFile[] => {
   }) : [];
 };
 
-/** All challenges that the player sees: the public list, and the private ones on this device. */
+const shared = readList(INCLUDED);
+
+/** All challenges that the player sees: the public ones, and the private ones on this device. */
 export function useShelf() {
-  const [list, setList] = useState<List>(() => {
-    const before = load(LIST_KEY);
-    return isList(before) ? before : {};
-  });
-  /** Whether the repository of the public challenges answered, so that one can be suggested there. */
-  const [open, setOpen] = useState(false);
   const [kept, setKept] = useState(readKept);
-
-  useEffect(() => {
-    if (!PUBLIC_LIST) return;
-    let current = true;
-    void fetch(PUBLIC_LIST).then(async (response) => {
-      const fresh: unknown = response.ok ? await response.json() : null;
-      if (!current || !isList(fresh)) return;
-      save(LIST_KEY, fresh);
-      setOpen(true);
-      // The same list again would make the map draw itself anew.
-      setList((list) => (JSON.stringify(list) === JSON.stringify(fresh) ? list : fresh));
-    }).catch(() => {
-      // Then the list of the last visit stays.
-    });
-    return () => {
-      current = false;
-    };
-  }, []);
-
-  const shared = useMemo(() => readList({ ...INCLUDED, ...list }), [list]);
+  useEffect(() => forget("umwelt.badges"), []);
   const secret = useMemo(() => kept.map(secretOf), [kept]);
   const change = useCallback((next: (kept: ChallengeFile[]) => ChallengeFile[]) => setKept((before) => {
     // Another window may have kept one since. Without storage there is only what this one knows.
@@ -111,6 +94,6 @@ export function useShelf() {
     return [...files, ...kept.filter((file) => !ids.has(idOf(file)))];
   }), [change]);
   const drop = useCallback((id: string) => change((kept) => kept.filter((file) => idOf(file) !== id)), [change]);
-  return { shared, secret, open, keep, drop };
+  return { shared, secret, keep, drop };
 }
 export type Shelf = ReturnType<typeof useShelf>;

@@ -20,9 +20,5 @@ export async function loadPixels(url: string, _row: number): Promise<Pixels> {
   return { image, x: (image.naturalWidth - size) / 2, y: (image.naturalHeight - size) / 2, size };
 }
 
-/** The list of the public challenges, which their repository publishes beside the game. A preview has none. */
-export const PUBLIC_LIST: string | null = "https://duncdennis.github.io/umwelt-challenges/challenges.json";
-/** Where a player suggests a challenge for that list. */
-export const SUGGEST = "https://github.com/DuncDennis/umwelt-challenges/issues/new";
 /** What a link to a challenge starts with. */
 export const home = () => location.origin + location.pathname;

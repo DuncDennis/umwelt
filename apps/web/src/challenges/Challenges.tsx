@@ -6,7 +6,7 @@ import { useApp } from "../ui/app";
 import { Badge, NOT_STARTED, isSolved } from "./Badge";
 import { Builder, EMPTY, draftOf, iconOfDraft, placeOf, type Draft } from "./Builder";
 import { ChallengeMap, type Wish } from "./ChallengeMap";
-import { Detail, Lock, Share, suggestion, useLink, type Opens } from "./Detail";
+import { Detail, Lock, Share, useLink, type Opens } from "./Detail";
 import { isLocal, progressOf, say, type Challenge, type Progress, type Spot } from "./challenges";
 import { idOf, readLink, type ChallengeFile } from "./format";
 import { isCovered, isIn, kmTo, sitesOf, type Box, type Mapped } from "./land";
@@ -37,7 +37,7 @@ const forgetLink = () => void (readLink(location.hash) && history.replaceState(n
 /** The page of challenges: those that hold everywhere, the local ones with their map, and the private ones. `chart` is the element for the map. */
 export function ChallengesPage({ game, chart, onAccounts, ...opens }: { game: Game; chart: HTMLElement | null; onAccounts: () => void } & Opens) {
   const { country, tags, language, t } = useApp();
-  const { shared, secret, open: canSuggest, keep, drop } = useShelf();
+  const { shared, secret, keep, drop } = useShelf();
   const { finds, state, refresh } = useFinds(country, game);
   const [view, setView] = useState<View>("everywhere");
   /** The id of the challenge whose page is open. */
@@ -308,7 +308,7 @@ export function ChallengesPage({ game, chart, onAccounts, ...opens }: { game: Ga
             progress={progress.get(shown.id)!} game={game} state={state} onRefresh={refresh} onAccounts={onAccounts} {...opens}
           >
             <Actions
-              challenge={shown} isKept={secret.some(({ id }) => id === shown.id)} canSuggest={canSuggest}
+              challenge={shown} isKept={secret.some(({ id }) => id === shown.id)}
               onKeep={() => {
                 const { id: _, secret: __, ...file } = shown;
                 keep([file]);
@@ -425,13 +425,12 @@ function Row({ challenge, progress, where, km, onOpen }: { challenge: Challenge;
   );
 }
 
-/** What can be done with a challenge: pass it on, keep or remove it, make another one out of it, or suggest it for everyone. */
-function Actions({ challenge, isKept, canSuggest, onKeep, onDrop, onChange }: { challenge: Challenge; isKept: boolean; canSuggest: boolean; onKeep: () => void; onDrop: () => void; onChange: () => void }) {
+/** What can be done with a challenge: pass it on, keep or remove it, or make another one out of it. */
+function Actions({ challenge, isKept, onKeep, onDrop, onChange }: { challenge: Challenge; isKept: boolean; onKeep: () => void; onDrop: () => void; onChange: () => void }) {
   const { language, t } = useApp();
   const [asking, setAsking] = useState(false);
   const link = useLink(useMemo(() => [challenge], [challenge]));
   const title = say(challenge.title, language);
-  const address = canSuggest && challenge.secret && link ? suggestion(title, link) : null;
   return (
     <div className="actions">
       {challenge.secret && <p className="note"><Lock />{isKept ? t.challenges.secretHint : t.challenges.fromLink}</p>}
@@ -448,7 +447,6 @@ function Actions({ challenge, isKept, canSuggest, onKeep, onDrop, onChange }: { 
           <button type="button" className="quiet" onClick={() => setAsking(false)}>{t.challenges.stay}</button>
         </div>
       )}
-      {address && <p><a href={address} target="_blank" rel="noreferrer">{t.challenges.suggest}</a> <small>{t.challenges.suggestHint}</small></p>}
     </div>
   );
 }

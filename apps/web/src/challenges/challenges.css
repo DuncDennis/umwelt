@@ -124,7 +124,6 @@
 .steps .gauge { margin-top: 7px; }
 .steps li > div { padding-top: 3px; }
 .actions { margin: 4px 0 16px; }
-.actions > p:last-child { margin-top: 10px; font-size: 15px; }
 .challenge .ways { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .challenge .ways > p { flex: 1 1 100%; }
 .actions .ways { margin-top: 10px; }

@@ -6,7 +6,7 @@ Date: 2027-01-01
 
 - There are public and private challenges. Both can hold in all of Central Europe or in one place. Players make their own.
 - There is still no server and no database. All of the state follows from the finds on iNaturalist and the challenges themselves.
-- A public challenge is a file in a public repository of its own. A private one is all in its link and in no list.
+- A public challenge is a file in the game, and a new one comes with the next version. Later, a repository of its own may hold them. A private one is all in its link and in no list.
 
 ## Starting point, open to change
 
@@ -14,6 +14,4 @@ Date: 2027-01-01
 - A private challenge is also kept on the device. If that and the link are lost, it is gone. One link can hold all private challenges of a device.
 - A link always holds the same challenge. A change makes another one.
 - Nobody can take a private link back, and it has no password.
-- The game comes with the public challenges that were there when it was published. The list on the web replaces and adds to them.
-- A player suggests a challenge for the list through a form on GitHub. Someone looks at it before it goes online.
 - A challenge has up to three levels. The nine that hold everywhere are those of issue 101.
