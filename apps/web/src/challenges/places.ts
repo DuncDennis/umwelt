@@ -55,7 +55,9 @@ export const mayLocate = (): Promise<boolean> =>
 export function knownPlace(typed: string): Place | null {
   const name = typed.trim().toLowerCase();
   const challenge = CHALLENGES.find(({ names }) => names.includes(name));
-  return challenge ? { name: typed.trim(), challenge: challenge.id, spot: challenge.border[0]! } : null;
+  if (!challenge) return null;
+  const middle = (axis: 0 | 1) => challenge.border.reduce((sum, corner) => sum + corner[axis], 0) / challenge.border.length;
+  return { name: typed.trim(), challenge: challenge.id, spot: roughly([middle(0), middle(1)]) };
 }
 
 /** The places that iNaturalist knows under a name. */

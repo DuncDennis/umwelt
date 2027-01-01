@@ -28,6 +28,7 @@ cd ..
 .venv/bin/python tag_sources.py  # about an hour the first time
 .venv/bin/python tag_places.py   # about 5 minutes, loads 3 GB of maps
 .venv/bin/python tags.py         # about a minute
+.venv/bin/python land.py         # seconds, only when the regions change
 ```
 
 `extract.py` and `texts.py` keep what they downloaded. Delete `data/region_*.parquet` before you run them on a new export, and `data/wikipedia_*.json` and `data/articles_*.json` for newer texts.
@@ -42,6 +43,8 @@ cd ..
 | `CE-tags.json` | The role, habitats and badges of each species, and what each rests on |
 
 `tree.py` writes `apps/web/src/world/tree.json`: how the groups on the map are related, down to the families. Run `npm run world -w @umwelt/web` after it.
+
+`land.py` writes `apps/web/src/challenges/land.json`: the borders of the regions of Central Europe, each line once with the region on either side, for the map of local challenges. It needs only the outlines of Natural Earth.
 
 Rarity is not stored. The app works it out from the record counts with `packages/game-core/src/rarity.ts`, so there is only one formula.
 

@@ -192,6 +192,8 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
   const listedTag = useDeferredValue(tag);
   /** On a wide screen the list scrolls by itself, beside the map. In another group, or with another tag, it starts at the top again. */
   const side = useRef<HTMLDivElement>(null);
+  /** Where the page of challenges puts its map, which takes the place of the map of species. */
+  const [chart, setChart] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => void (side.current!.scrollTop = 0), [listed, listedTag]);
   /** The group that fills the map after a branch was opened, or null for a branch that shows a card instead. */
   const insideOf = useCallback(
@@ -260,6 +262,7 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
           <section className="view" aria-label={t.game.tree}>
             <Explorer view={whole} layout={layout} focus={focus} unlocked={seen} found={found} sought={sought} onOpen={open} onGo={setFocus} insideOf={insideOf} outsideOf={outsideOf} tag={tag} onTag={setTag} />
           </section>
+          {tab === "challenges" && <section ref={setChart} className="chart" aria-label={t.challenges.map} />}
           <div ref={side} className="side">
             <nav aria-label={t.game.beside}>
               {(["finds", "tags", "challenges", "add"] as const).filter((name) => name !== "add" || practising).map((name) => {
@@ -269,7 +272,7 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
               })}
             </nav>
             {tab === "tags" && <TagsPage game={game} focus={listed} onTag={openTag} />}
-            {tab === "challenges" && <ChallengesPage game={game} onAccounts={() => setPanel({ kind: "accounts" })} onPhoto={(species, icon) => setPanel({ kind: "photo", species, icon })} onSpecies={openSpecies} />}
+            {tab === "challenges" && <ChallengesPage game={game} chart={chart} onAccounts={() => setPanel({ kind: "accounts" })} onPhoto={(species, icon) => setPanel({ kind: "photo", species, icon })} onSpecies={openSpecies} />}
             {(tab === "world" || tab === "finds") && <FindList key={`${listed} ${listedTag}`} game={game} view={whole} focus={listed} tag={listedTag} onTag={setTag} order={order} onOrder={setOrder} onOpen={open} onNews={openNews} />}
             {/* It stays while hidden, so that a look at the map does not lose what was picked. */}
             {practising && <AddFinds game={game} hidden={tab !== "add"} />}

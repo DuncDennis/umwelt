@@ -14,7 +14,7 @@ import type { Scene } from "./scene";
 const STEPS_OUT = [0, 1, 0.69, 0.69, 0.45, 0.45, 0.45, 0.26, 0.26, 0.26, 0.26, 0.12, 0.12];
 /** Lightness, chroma and hue of the deep sea and of the water at the coast, by day and by night. */
 const SEA = [{ deep: [0.5, 0.052, 178], shore: [0.72, 0.055, 160] }, { deep: [0.215, 0.028, 180], shore: [0.4, 0.05, 165] }] as const;
-const WATER = SEA.map(({ deep: [light, chroma, hue], shore }, night) => {
+export const WATER = SEA.map(({ deep: [light, chroma, hue], shore }, night) => {
   const mix = (share: number) => lch(light + (shore[0] - light) * share, chroma + (shore[1] - chroma) * share, hue + (shore[2] - hue) * share);
   return {
     sea: mix(0), shallows: STEPS_OUT.map(mix),
