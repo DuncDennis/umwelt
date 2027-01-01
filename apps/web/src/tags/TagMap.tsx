@@ -94,16 +94,17 @@ function TagsSign() {
 /**
  * The legend on the lower edge of the map. Its button opens a row of tags for each layer above it and closes them again.
  * Beside it stands the chosen tag with how many of its species in the open group are found, whether the rows are open or
- * not. They stay open after a choice, so that one tag after another can be tried.
+ * not. They stay open after a choice, so that one tag after another can be tried. A tap on the map closes them too.
  */
-export function TagLegend({ tag, focus, unlocked, onChoose }: {
+export function TagLegend({ open, onToggle, tag, focus, unlocked, onChoose }: {
+  open: boolean;
+  onToggle: () => void;
   tag: Tag | null;
   focus: number;
   unlocked: ReadonlySet<number>;
   onChoose: (tag: Tag | null) => void;
 }) {
   const { country, tags, t } = useApp();
-  const [open, setOpen] = useState(false);
   const progress = useMemo(() => tag && progressOf(country, tags, tag, focus, unlocked), [country, tags, tag, focus, unlocked]);
   /** The grey tag that was tapped last. For a moment the legend tells why it cannot be chosen. */
   const [refused, setRefused] = useState<Progress | null>(null);
@@ -119,7 +120,7 @@ export function TagLegend({ tag, focus, unlocked, onChoose }: {
     <div className="tag-legend">
       {open && <TagRows {...{ tag, focus, unlocked, onChoose }} onRefuse={setRefused} />}
       <div className="tag-now">
-        <button type="button" className="tag-open" aria-expanded={open} aria-label={label} title={label} onClick={() => setOpen(!open)}>
+        <button type="button" className="tag-open" aria-expanded={open} aria-label={label} title={label} onClick={onToggle}>
           {tag ? <TagIcon tag={tag} /> : <TagsSign />}
           <svg className="arrow" viewBox="0 0 20 10" aria-hidden="true"><path d="m5 7.500 5-5 5 5" /></svg>
         </button>
