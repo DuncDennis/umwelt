@@ -33,6 +33,7 @@ import { LifeCard } from "./LifeCard";
 import { LockedCard } from "./LockedCard";
 import { NewsCount } from "./News";
 import { Reveal } from "./Reveal";
+import { SortMenu } from "./SortMenu";
 import { SpeciesCard } from "./SpeciesCard";
 import { SpeciesPhoto } from "./SpeciesPhoto";
 import { loadAccounts, sameLogin, type Account } from "./accounts";
@@ -207,6 +208,7 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
   );
   const outsideOf = useCallback((group: number) => outOf(country, whole, group), [country, whole]);
   const up = outsideOf(focus);
+  const foundHere = focus === ROOT ? species.size : found.get(focus) ?? 0;
   /** Pressing the button of the page that is open: the map goes out one level, and any other page back to its top. */
   const again = () => {
     if (tab !== "world") glideToTop(side.current!);
@@ -261,8 +263,9 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
               <h2>{shortName(commonName(country, focus, language), language)}</h2>
               <GroupButton taxon={focus} onOpen={() => openGroup(focus)} />
               <p>
-                {t.speciesOutOf(focus === ROOT ? species.size : found.get(focus) ?? 0, speciesTotal(whole, focus))}
+                {t.speciesOutOf(foundHere, speciesTotal(whole, focus))}
               </p>
+              {tab === "finds" && foundHere > 0 && <SortMenu order={order} onOrder={setOrder} />}
             </div>
           </div>
           <section className="view" aria-label={t.game.tree}>

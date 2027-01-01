@@ -97,7 +97,7 @@
 
 /* On a phone it stands between the rank bar and the name of the group, and takes the place that is kept there for the way to it. Beside the map it stands above the list. */
 @media (max-width: 899px) {
-  [data-tab="tags"] .view, .finds .only { display: none; }
+  [data-tab="tags"] .view { display: none; }
   .place .only { margin: 2px 0 4px; }
   .place:has(.only) .trail { min-height: 0; }
 }

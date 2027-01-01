@@ -64,8 +64,8 @@ export function FindList({ game, tag, onTag, order, onOrder, onNews, ...rest }: 
   const props = { ...rest, game: left };
   return (
     <section className="finds" aria-label={t.finds.label}>
+      {/* On a phone the tag and the order stand around the name of the group instead, see Game.tsx. */}
       <div className="head">
-        {/* On a phone it stands below the rank bar instead, see Game.tsx. */}
         {tag && <TagLabel {...{ game, focus, tag }} onClear={() => onTag(null)} />}
         <div className="top">
           <h2>{all === 0 ? t.finds.nothing : t.finds.count(count)}</h2>
