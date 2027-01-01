@@ -31,14 +31,14 @@ const INK = "#131c10";
 /** The outline of a hexagon, 1 from its middle to where a corner would be. */
 const OUTLINE = rounded(CORNERS, 5);
 /** Without closePath for the same reason as traceHex. */
-export function traceTile(context: CanvasRenderingContext2D, x: number, y: number, size: number) {
+function traceTile(context: CanvasRenderingContext2D, x: number, y: number, size: number) {
   OUTLINE.forEach(([dx, dy], i) => (i === 0 ? context.moveTo(x + dx * size, y + dy * size) : context.lineTo(x + dx * size, y + dy * size)));
 }
 
 /** The least width of the line around land. */
 const EDGE = 0.24;
 /** The size of a hexagon with round corners on the map. The gap around it is the same everywhere. */
-export const TILE = 0.95;
+const TILE = 0.95;
 /** From the middle of a hexagon to the corner of its frame. The rest is the dark line around it. */
 const FRAMED = 0.93;
 
@@ -268,7 +268,7 @@ function traceSides(context: CanvasRenderingContext2D, cells: readonly number[],
   }
 }
 
-export function strokeLines(context: CanvasRenderingContext2D, style: string, width: number) {
+function strokeLines(context: CanvasRenderingContext2D, style: string, width: number) {
   context.strokeStyle = style;
   context.lineWidth = width;
   context.lineCap = context.lineJoin = "round";
@@ -286,10 +286,10 @@ export function drawBranchLines(context: CanvasRenderingContext2D, { branch, reg
   strokeLines(context, INK, Math.max(2.2 / pixels, 1.3 * EDGE));
 }
 
-export type Segment = [fromX: number, fromY: number, toX: number, toY: number];
+type Segment = [fromX: number, fromY: number, toX: number, toY: number];
 
 /** Draws borders with the same round corners as the hexagons. Where three borders meet, they stay straight. */
-export function soften(context: CanvasRenderingContext2D, segments: readonly Segment[]) {
+function soften(context: CanvasRenderingContext2D, segments: readonly Segment[]) {
   const corners = new Map<number, { x: number; y: number; middles: [number, number][] }>();
   for (const [ax, ay, bx, by] of segments) {
     const middle: [number, number] = [(ax + bx) / 2, (ay + by) / 2];

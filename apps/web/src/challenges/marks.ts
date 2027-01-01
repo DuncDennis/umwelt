@@ -1,5 +1,5 @@
 import type { Camera } from "../world/camera";
-import { X, Y, beside, regionAt, type Area } from "./land";
+import type { Area, Point } from "./land";
 
 /** What can be selected on the map: an area by its number, or a challenge that holds in the whole open area, as `~number`. */
 export type Target = number;
@@ -33,44 +33,49 @@ const STACK = 12;
 /** The button in the lower right corner of the map: how far its middle is from both edges, and its radius. */
 const BUTTON = { right: 32, bottom: 35, radius: 30 };
 
-/** The place for a symbol: well inside the area, and there as close to its middle as possible. Brandenburg has its middle in Berlin. */
-export function spotOf(cells: readonly number[]): { x: number; y: number } {
-  const known = spots.get(cells);
-  if (known) return known;
-  const [x, y] = [X, Y].map((axis) => cells.reduce((sum, cell) => sum + axis[cell]!, 0) / cells.length) as [number, number];
-  const steps = new Map<number, number>(cells.map((cell) => [cell, 0]));
-  let edge = cells.filter((cell) => [0, 1, 2, 3, 4, 5].some((i) => !steps.has(beside(cell, i))));
-  let room = 0;
-  while (edge.length > 0) {
-    room++;
-    for (const cell of edge) steps.set(cell, room);
-    edge = [...new Set(edge.flatMap((cell) => [0, 1, 2, 3, 4, 5].map((i) => beside(cell, i)).filter((next) => steps.get(next) === 0)))];
-  }
+/**
+ * The place for a symbol: well inside the area, and there as close to its middle as possible. Brandenburg has its middle
+ * in Berlin. Of a place on a border, it is in the part that lies in the open state.
+ */
+export function spotOf({ points }: Area, regions?: ReadonlySet<number>): Point {
+  const own = regions && points.some(({ region }) => regions.has(region)) ? points.filter(({ region }) => regions.has(region)) : points;
+  const [x, y] = [own.reduce((sum, point) => sum + point.x, 0) / own.length, own.reduce((sum, point) => sum + point.y, 0) / own.length];
+  const room = roomIn(own);
+  const most = Math.max(...room);
   let [best, closest] = [{ x, y }, Infinity];
-  for (const [cell, deep] of steps) {
-    const far = Math.hypot(X[cell]! - x, Y[cell]! - y);
-    if (deep >= room * 0.6 && far < closest) [best, closest] = [{ x: X[cell]!, y: Y[cell]! }, far];
-  }
-  spots.set(cells, best);
+  own.forEach((point, i) => {
+    const far = Math.hypot(point.x - x, point.y - y);
+    if (room[i]! >= most * 0.6 && far < closest) [best, closest] = [{ x: point.x, y: point.y }, far];
+  });
   return best;
 }
-const spots = new WeakMap<readonly number[], { x: number; y: number }>();
 
-const partIn = (cells: readonly number[], region: number) => cells.filter((cell) => regionAt[cell] === region);
+/** For each point of an even grid, how many steps it is from the edge. */
+function roomIn(points: readonly Point[]): number[] {
+  const step = Math.min(...points.slice(1, 40).map((point, i) => Math.abs(point.x - points[i]!.x) || Infinity), 1e6);
+  const keyOf = (x: number, y: number) => Math.round(x / step) * 1e5 + Math.round(y / step);
+  const at = new Map(points.map(({ x, y }, i) => [keyOf(x, y), i]));
+  const beside = points.map(({ x, y }) => [[step, 0], [-step, 0], [0, step], [0, -step]].map(([dx, dy]) => at.get(keyOf(x + dx!, y + dy!))));
+  const room = points.map(() => 0);
+  let edge = [...points.keys()].filter((i) => beside[i]!.includes(undefined));
+  for (let far = 1; edge.length > 0; far++) {
+    for (const i of edge) room[i] = far;
+    edge = [...new Set(edge.flatMap((i) => beside[i]!.filter((next) => next !== undefined && room[next] === 0) as number[]))];
+  }
+  return room;
+}
 
 /** The symbols of an open area: one for each of its parts, and the badges of the challenges that hold in all of it. */
 export function marksOf(areas: readonly Area[], open: number, nameOf: (target: Target) => string, camera: Camera, width: number, height: number): Mark[] {
   const scale = width / 2 / camera.reach;
   const area = areas[open]!;
-  const at = ({ x, y }: { x: number; y: number }) => ({ x: width / 2 + (x - camera.x) * scale, y: height / 2 + (y - camera.y) * scale });
+  const at = ({ x, y }: Point) => ({ x: width / 2 + (x - camera.x) * scale, y: height / 2 + (y - camera.y) * scale });
   const marks = area.inner.map((target): Mark & { radius: number } => {
-    const { cells: whole, all, kind } = areas[target]!;
-    // Of a place on a border, the badge stands in the part that lies in the open state.
-    const cells = kind === "place" ? partIn(whole, regionAt[area.cells[0]!]!) : whole;
+    const { all, kind, size: land } = areas[target]!;
     const size = kind === "place" ? BADGE : all.size > 0 ? NUMBER : 0;
-    return { target, ...at(spotOf(cells)), size, name: nameOf(target), named: false, radius: Math.sqrt((cells.length * 2.6) / Math.PI) * scale };
+    return { target, ...at(spotOf(areas[target]!, area.regions)), size, name: nameOf(target), named: false, radius: Math.sqrt(land / Math.PI) * scale };
   });
-  const middle = at(spotOf(area.cells));
+  const middle = at(spotOf(area));
   const size = area.own.length === 1 ? LARGE_BADGE : BADGE;
   area.own.forEach((challenge, i) => marks.push({
     target: ~challenge, x: middle.x + (i - (area.own.length - 1) / 2) * (size + 6), y: middle.y, size, name: nameOf(~challenge), named: false, radius: Infinity,
@@ -98,7 +103,7 @@ export function marksOf(areas: readonly Area[], open: number, nameOf: (target: T
     }
   }
 
-  const taken: { target: Target | null; left: number; right: number; top: number; bottom: number }[] = symbols.map(({ target, x, y, size }) => ({ target, left: x - size / 2, right: x + size / 2, top: y - size * 0.57, bottom: y + size * 0.57 }));
+  const taken: { target: Target | null; left: number; right: number; top: number; bottom: number }[] = symbols.map(({ target, x, y, size }) => ({ target, left: x - size / 2, right: x + size / 2, top: y - size / 2, bottom: y + size / 2 }));
   taken.push({ target: null, left: width - BUTTON.right - BUTTON.radius, right: width, top: height - BUTTON.bottom - BUTTON.radius, bottom: height });
   // The name of a single challenge stands above the map already.
   const nameless = area.kind === "place" && area.own.length === 1;
@@ -107,7 +112,7 @@ export function marksOf(areas: readonly Area[], open: number, nameOf: (target: T
     const wide = Math.min(WIDEST, Math.max(...mark.name.split(/[ -]/).map((word) => word.length), Math.min(mark.name.length, WIDEST / LETTER)) * LETTER);
     const tall = Math.ceil((mark.name.length * LETTER) / WIDEST) * LINE;
     for (const side of ["below", "above"] as const) {
-      const top = mark.size === 0 ? mark.y - tall / 2 : side === "below" ? mark.y + mark.size * 0.57 : mark.y - mark.size * 0.57 - tall;
+      const top = mark.size === 0 ? mark.y - tall / 2 : side === "below" ? mark.y + mark.size / 2 : mark.y - mark.size / 2 - tall;
       const box = { target: mark.target, left: mark.x - wide / 2, right: mark.x + wide / 2, top, bottom: top + tall };
       if (box.left < 2 || box.right > width - 2 || box.bottom > height - 2 || box.top < 2) continue;
       if (taken.some((other) => other.target !== mark.target && other.left < box.right && box.left < other.right && other.top < box.bottom && box.top < other.bottom)) continue;

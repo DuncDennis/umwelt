@@ -2,7 +2,6 @@ import {
   memo, startTransition, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useTransition,
   type PointerEvent as ReactPointerEvent, type ReactNode,
 } from "react";
-import { hexagonPath } from "../hex/round";
 import { useApp } from "../ui/app";
 import type { Camera } from "../world/camera";
 import { watchHands, type Grasp } from "../world/hands";
@@ -13,12 +12,12 @@ import { isPair, tapOn, type Tap } from "../world/tap";
 import { coverOf, nameAt, showing } from "../world/track";
 import { Badge, type Standing } from "./Badge";
 import { drawLand } from "./drawLand";
-import { X, Y, outlineOf, partAt, pathTo, project, type Area, type Mapped } from "./land";
+import { partAt, pathTo, project, shapeOf, type Area, type Box, type Mapped } from "./land";
 import { markAt, marksOf, type Mark, type Target } from "./marks";
 import type { Spot } from "./challenges";
 
-/** The closest view, in hexagons from the middle to a side. Small places show some land around them. */
-const CLOSEST = 9;
+/** The closest view, in kilometres from the middle to a side. Small places show some land around them. */
+const CLOSEST = 12;
 /** The room around an open area, as a factor. */
 const ROOM = { all: 1.02, country: 1.06, state: 1.08, place: 1.35 };
 /** Areas can be hit from this many pixels away. */
@@ -44,13 +43,8 @@ interface Props {
   children: ReactNode;
 }
 
-function frame(cells: readonly number[], height: number, room: number): Camera {
-  let [left, right, top, bottom] = [Infinity, -Infinity, Infinity, -Infinity];
-  for (const cell of cells) {
-    [left, right] = [Math.min(left, X[cell]!), Math.max(right, X[cell]!)];
-    [top, bottom] = [Math.min(top, Y[cell]!), Math.max(bottom, Y[cell]!)];
-  }
-  const reach = Math.max(CLOSEST, room * Math.max((right - left) / 2 + 1, ((bottom - top) / 2 + 1) / height));
+function frame({ left, right, top, bottom }: Box, height: number, room: number): Camera {
+  const reach = Math.max(CLOSEST, room * Math.max((right - left) / 2, (bottom - top) / 2 / height));
   return { x: (left + right) / 2, y: (top + bottom) / 2, reach };
 }
 
@@ -72,7 +66,7 @@ export function ChallengeMap({ areas, challenges, nameOf, standingOf, open, onGo
   };
   useLayoutEffect(placeSignpost);
 
-  const cameras = useMemo(() => areas.map(({ cells, kind }) => (width === 0 ? { x: 0, y: 0, reach: 1 } : frame(cells, height / width, ROOM[kind]))), [areas, width, height]);
+  const cameras = useMemo(() => areas.map(({ box, kind }) => (width === 0 ? { x: 0, y: 0, reach: 1 } : frame(box, height / width, ROOM[kind]))), [areas, width, height]);
   const marks = useMemo(() => {
     const made = new Map<number, Mark[]>();
     return (area: number) => {
@@ -322,10 +316,7 @@ const Marks = memo(function Marks({ areas, area, challenges, standingOf, marks, 
 }) {
   const box = useRef<HTMLDivElement>(null);
   const scale = width / 2 / camera.reach;
-  const outline = useMemo(() => (lit === null || lit < 0 ? "" : outlineOf(areas[lit]!.cells).map((loop) => {
-    const corners = Array.from({ length: loop.length / 2 }, (_, i) => `${((loop[i * 2]! - camera.x) * scale + width / 2).toFixed(1)} ${((loop[i * 2 + 1]! - camera.y) * scale + height / 2).toFixed(1)}`);
-    return `M${corners.join("L")}Z`;
-  }).join("")), [areas, lit, camera, scale, width, height]);
+  const outline = lit === null || lit < 0 ? "" : shapeOf(areas[lit]!);
   const here = spot && project(spot);
   const at = here && { left: (here.x - camera.x) * scale + width / 2, top: (here.y - camera.y) * scale + height / 2 };
   useLayoutEffect(() => stage.add({
@@ -338,7 +329,7 @@ const Marks = memo(function Marks({ areas, area, challenges, standingOf, marks, 
   }), [stage, area, camera, marks, spot]);
   return (
     <div ref={box} className="places" aria-hidden="true">
-      {outline && <svg className="lit" viewBox={`0 0 ${width} ${height}`}><path d={outline} /></svg>}
+      {outline && <svg className="lit" viewBox={`0 0 ${width} ${height}`}><path d={outline} transform={`translate(${width / 2} ${height / 2}) scale(${scale}) translate(${-camera.x} ${-camera.y})`} /></svg>}
       {at && at.left > 0 && at.left < width && at.top > 0 && at.top < height && <div className="spot" style={at} />}
       {marks.map(({ target, x, y, size, name, named }) => {
         const part = target < 0 ? null : areas[target]!;
@@ -356,12 +347,11 @@ const Marks = memo(function Marks({ areas, area, challenges, standingOf, marks, 
   );
 });
 
-/** A number in a hexagon. It is green once all of its challenges are solved. */
+/** A number. It is green once all of its challenges are solved. */
 function Count({ count, solved }: { count: number; solved: number }) {
   return (
     <span className={solved === count ? "count solved" : "count"}>
-      <svg viewBox="-39 -45 78 90"><path d={hexagonPath(0, 0, 41)} /></svg>
-      <span>{count}</span>
+      {count}
     </span>
   );
 }

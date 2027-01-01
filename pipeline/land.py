@@ -1,7 +1,7 @@
-"""The land of Central Europe as hexagons, for the map of local challenges.
+"""The outlines of the regions of Central Europe, for the map of local challenges.
 
-Each hexagon is four kilometres wide and belongs to the region that its middle lies in. Run it after a change of
-regions.csv. It writes apps/web/src/challenges/land.json, see land.ts beside it.
+Neighbours share their borders: the file holds each line between two regions once, with the region on either side. Run it
+after a change of regions.csv. It writes apps/web/src/challenges/land.json, see land.ts beside it.
 """
 
 import json
@@ -12,77 +12,94 @@ import shapefile
 import shapely
 from shapely.geometry import shape
 
-from build import load_areas, locate
+from build import load_areas
 
 HERE = Path(__file__).parent
 OUTLINES = HERE / "data" / "ne_10m_admin_1_states_provinces.zip"
 TARGET = HERE.parent / "apps" / "web" / "src" / "challenges" / "land.json"
 
-KM = 4
-"""The width of a hexagon."""
 MIDDLE = (50.4, 14.6)
 """Latitude and longitude of the middle of the map."""
 EARTH_KM = 6371.0
 AROUND_KM = 420
 """So much of the countries around shows."""
+FINEST_KM = 0.6
+"""Details smaller than about this are left out."""
+FINEST_AROUND_KM = 2.5
+"""The same for the coasts of other countries."""
+SPECK_KM2 = 3
+"""Islands smaller than this are left out, unless a region has no larger part."""
+STEP_KM = 0.1
+"""Corners are rounded to this."""
 SEA, AROUND = -1, -2
 
 
-def flat(lat: np.ndarray, lon: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Places on the map in kilometres, to the east and the south. An equal-area projection, as `project` in land.ts."""
-    lat0, lat, turn = np.radians(MIDDLE[0]), np.radians(lat), np.radians(lon - MIDDLE[1])
+def flat(corners: np.ndarray) -> np.ndarray:
+    """Longitudes and latitudes as places on the map in kilometres, to the east and the south. An equal-area projection, as `project` in land.ts."""
+    lat0, lat, turn = np.radians(MIDDLE[0]), np.radians(corners[:, 1]), np.radians(corners[:, 0] - MIDDLE[1])
     k = EARTH_KM * np.sqrt(2 / (1 + np.sin(lat0) * np.sin(lat) + np.cos(lat0) * np.cos(lat) * np.cos(turn)))
     east = k * np.cos(lat) * np.sin(turn)
     north = k * (np.cos(lat0) * np.sin(lat) - np.sin(lat0) * np.cos(lat) * np.cos(turn))
-    return east, -north
+    return np.column_stack([east, -north])
 
 
-def round_earth(x: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """The way back: latitude and longitude of places on the map."""
-    lat0, y = np.radians(MIDDLE[0]), -y
-    far = np.maximum(np.hypot(x, y), 1e-9)
-    c = 2 * np.arcsin(far / (2 * EARTH_KM))
-    lat = np.arcsin(np.cos(c) * np.sin(lat0) + y * np.sin(c) * np.cos(lat0) / far)
-    lon = np.arctan2(x * np.sin(c), far * np.cos(lat0) * np.cos(c) - y * np.sin(lat0) * np.sin(c))
-    return np.degrees(lat), MIDDLE[1] + np.degrees(lon)
-
-
-def all_land(west: float, south: float, east: float, north: float) -> shapely.Geometry:
+def land_around(region: shapely.Geometry) -> shapely.Geometry:
+    """All other countries nearby."""
+    west, south, east, north = region.bounds
     parts = []
     with shapefile.Reader(str(OUTLINES), encoding="utf-8") as reader:
-        for item in reader.iterShapes(bbox=[west, south, east, north]):
+        for item in reader.iterShapes(bbox=[west - 9, south - 6, east + 9, north + 6]):
             parts.append(shapely.make_valid(shape(item.__geo_interface__)))
-    return shapely.union_all(parts)
+    return shapely.difference(shapely.union_all(parts), region)
+
+
+def without_specks(outline: shapely.Geometry) -> shapely.Geometry:
+    parts = [part for part in shapely.get_parts(outline) if part.geom_type == "Polygon"]
+    largest = max(part.area for part in parts)
+    return shapely.multipolygons([part for part in parts if part.area >= min(SPECK_KM2, largest)])
 
 
 def main() -> None:
     areas = load_areas(OUTLINES)
-    corners = np.concatenate([shapely.get_coordinates(area.outline) for area in areas])
-    x, y = flat(corners[:, 1], corners[:, 0])
-    unit = KM / np.sqrt(3)
-    rows = np.arange(int((y.min() - AROUND_KM) / unit / 1.5), int((y.max() + AROUND_KM) / unit / 1.5) + 1)
-    columns = np.arange(int((x.min() - AROUND_KM) / KM), int((x.max() + AROUND_KM) / KM) + 1)
-    # Every other row is moved by half a hexagon.
-    column, row = np.meshgrid(columns, rows)
-    lat, lon = round_earth((column + (row % 2) / 2) * KM, row * 1.5 * unit)
-    region = locate(lon.ravel(), lat.ravel(), [area.outline for area in areas]).astype(int).reshape(row.shape)
-    land = all_land(lon.min(), lat.min(), lon.max(), lat.max())
-    shapely.prepare(land)
-    region[(region < 0) & shapely.contains_xy(land, lon, lat)] = AROUND
+    regions = [area.outline for area in areas]
+    around = land_around(shapely.union_all(regions))
+    outlines = [shapely.make_valid(shapely.transform(outline, flat)) for outline in [*regions, around]]
+    west, north, east, south = shapely.union_all(outlines[:-1]).bounds
+    outlines[-1] = shapely.clip_by_rect(outlines[-1], west - AROUND_KM, north - AROUND_KM, east + AROUND_KM, south + AROUND_KM)
+    outlines = [without_specks(outline) for outline in outlines]
+    # Neighbours keep a common border, without gaps.
+    outlines = list(shapely.coverage_simplify(outlines, FINEST_KM))
+    outlines = [shapely.set_precision(outline, STEP_KM, mode="pointwise") for outline in outlines]
 
-    sizes = {area.id: int((region == index).sum()) for index, area in enumerate(areas)}
-    print("smallest:", sorted(sizes.items(), key=lambda item: item[1])[:8], "all:", sum(sizes.values()))
-    if min(sizes.values()) == 0:
-        raise ValueError("a region without a hexagon")
+    # Each side between two corners, and the regions beside it
+    sides: dict[tuple, list[int]] = {}
+    for index, outline in enumerate(outlines):
+        for ring in shapely.get_rings(shapely.get_parts(outline)):
+            corners = [tuple(corner) for corner in np.round(shapely.get_coordinates(ring) / STEP_KM).astype(int).tolist()]
+            for a, b in zip(corners, corners[1:]):
+                if a != b:
+                    sides.setdefault((min(a, b), max(a, b)), []).append(index if index < len(areas) else AROUND)
+    between: dict[tuple, list] = {}
+    for side, beside in sides.items():
+        # A side that is twice in the same region encloses nothing.
+        if len(beside) > 2 or (len(beside) == 2 and beside[0] == beside[1]):
+            print("dropped", side, beside)
+            continue
+        between.setdefault(tuple(sorted([*beside, SEA][:2], reverse=True)), []).append(side)
 
     lines = []
-    for line in region:
-        starts = np.flatnonzero(np.diff(line, prepend=line[0] - 1))
-        lengths = np.diff(starts, append=len(line))
-        # A row is pairs of a region and a number of hexagons.
-        lines.append([int(value) for pair in zip(line[starts], lengths) for value in pair])
-    file = {"km": KM, "middle": MIDDLE, "row": int(rows[0]), "column": int(columns[0]), "regions": [area.id for area in areas]}
-    TARGET.write_text(json.dumps(file)[:-1] + ', "rows": [\n' + ",\n".join(json.dumps(line, separators=(",", ":")) for line in lines) + "\n]}\n", encoding="utf-8")
+    for (one, other), parts in sorted(between.items(), reverse=True):
+        merged = shapely.line_merge(shapely.multilinestrings([np.array(side, dtype=float) for side in parts]))
+        if one < 0:
+            merged = shapely.simplify(merged, FINEST_AROUND_KM / STEP_KM)
+        for line in shapely.get_parts(merged):
+            corners = shapely.get_coordinates(line).astype(int)
+            steps = np.diff(corners, axis=0, prepend=[[0, 0]])
+            lines.append([one, other, *steps.ravel().tolist()])
+    print(len(lines), "lines with", sum(len(line) // 2 - 1 for line in lines), "corners")
+
+    file = {"middle": MIDDLE, "step": STEP_KM, "regions": [area.id for area in areas]}
+    TARGET.write_text(json.dumps(file)[:-1] + ', "lines": [\n' + ",\n".join(json.dumps(line, separators=(",", ":")) for line in lines) + "\n]}\n", encoding="utf-8")
     print(TARGET, TARGET.stat().st_size // 1024, "KB")
 
 

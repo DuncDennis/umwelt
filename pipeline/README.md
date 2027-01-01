@@ -44,7 +44,7 @@ cd ..
 
 `tree.py` writes `apps/web/src/world/tree.json`: how the groups on the map are related, down to the families. Run `npm run world -w @umwelt/web` after it.
 
-`land.py` writes `apps/web/src/challenges/land.json`: the land of Central Europe as hexagons 4 km apart, each with its region, for the map of local challenges. It needs only the outlines of Natural Earth.
+`land.py` writes `apps/web/src/challenges/land.json`: the borders of the regions of Central Europe, each line once with the region on either side, for the map of local challenges. It needs only the outlines of Natural Earth.
 
 Rarity is not stored. The app works it out from the record counts with `packages/game-core/src/rarity.ts`, so there is only one formula.
 

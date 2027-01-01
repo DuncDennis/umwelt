@@ -1,5 +1,4 @@
 import cuts from "../../icons/woodcut.json";
-import { hexagonPath } from "../hex/round";
 import { woodcutOf } from "../hex/woodcuts";
 
 const tagIcons = import.meta.glob<string>("../tags/icons/*.png", { eager: true, import: "default", query: "?url&no-inline" });
@@ -24,7 +23,8 @@ export interface Standing {
 export const NOT_STARTED: Standing = { confirmed: 0, found: 0, level: 0, levels: 1 };
 export const isSolved = ({ level }: Standing) => level > 0;
 
-const RING = hexagonPath(0, 0, 39.5);
+/** A circle that starts at the top. */
+const RING = "M0-36A36 36 0 1 1 0 36A36 36 0 1 1 0-36";
 
 /**
  * The icon of a challenge. It is gray until the challenge is solved. Then it gets its colour and a tick, and is the badge.
@@ -37,13 +37,13 @@ export function Badge({ icon, standing }: { icon: string; standing: Standing }) 
   return (
     <span className={isSolved(standing) ? "badge solved" : "badge"} aria-hidden="true">
       <img src={iconOf(icon)} alt="" draggable={false} />
-      <svg viewBox="-39 -45 78 90">
+      <svg viewBox="-40 -40 80 80">
         <path className="edge" d={RING} />
         <path className="track" d={RING} />
         {found > confirmed && !all && <path className="found" d={RING} pathLength="100" strokeDasharray={part(found)} />}
         {(all || confirmed > 0) && <path className="confirmed" d={RING} pathLength="100" strokeDasharray={part(all ? 1 : confirmed)} />}
-        {isSolved(standing) && <g transform="translate(25 28)"><circle r="13" /><path className="tick" d="m-6 .5 4.500 4.500 8-9.500" /></g>}
-        {levels > 1 && Array.from({ length: levels }, (_, i) => <circle key={i} className={i < level ? "level reached" : "level"} cx={(i - (levels - 1) / 2) * 13} cy="-37" r="5" />)}
+        {isSolved(standing) && <g transform="translate(26 26)"><circle r="13" /><path className="tick" d="m-6 .5 4.500 4.500 8-9.500" /></g>}
+        {levels > 1 && Array.from({ length: levels }, (_, i) => <circle key={i} className={i < level ? "level reached" : "level"} cx={(i - (levels - 1) / 2) * 13} cy="-33" r="5" />)}
       </svg>
     </span>
   );

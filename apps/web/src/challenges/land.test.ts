@@ -3,7 +3,7 @@ import raw from "../../public/data/CE.json?raw";
 import { indexCountry, type CountryFile } from "../data/country";
 import { iconOf } from "./Badge";
 import { CHALLENGES, type Spot } from "./challenges";
-import { ALL, KM, REGIONS, X, Y, areaAt, areasOf, beside, borderOf, cellAt, cellsInside, kmTo, outlineOf, partAt, pathTo, project, regionAt, titleOf, type Mapped } from "./land";
+import { ALL, AROUND, LINES, REGIONS, SEA, areaAt, areasOf, grid, kmTo, outlineOf, partAt, pathTo, pointAt, project, regionAt, shapeOf, titleOf, type Mapped } from "./land";
 import { BADGE, markAt, marksOf } from "./marks";
 
 const MUNICH: Spot = [48.137, 11.575];
@@ -22,7 +22,7 @@ const areas = areasOf([forest, garden, birds, zoo, city, alps, small]);
 const named = (id: string) => areas.find((area) => area.id === id)!;
 const idAt = (spot: Spot) => {
   const { x, y } = project(spot);
-  return REGIONS[regionAt[cellAt(x, y)]!];
+  return REGIONS[regionAt(x, y)];
 };
 
 describe("the land", () => {
@@ -37,22 +37,35 @@ describe("the land", () => {
   });
   it("keeps distances", () => {
     const [a, b] = [project(MUNICH), project(CATHEDRAL)];
-    expect(Math.hypot(a.x - b.x, a.y - b.y) * KM).toBeCloseTo(355, -1);
+    expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeCloseTo(355, -1);
   });
-  it("knows the neighbours of a hexagon", () => {
-    for (const start of [cellAt(0, 0), cellAt(0, 1.5)]) {
-      for (let i = 0; i < 6; i++) {
-        const next = beside(start, i);
-        expect(Math.hypot(X[next]! - X[start]!, Y[next]! - Y[start]!)).toBeCloseTo(Math.sqrt(3), 4);
-        expect(beside(next, (i + 3) % 6)).toBe(start);
-      }
+  it("has the same region on a border line as on the grid", () => {
+    for (let cell = 0; cell < grid.region.length; cell += 97) {
+      const { x, y } = pointAt(cell);
+      expect(regionAt(x, y)).toBe(grid.region[cell]);
     }
   });
+  it("gives every region its size", () => {
+    const size = (id: string) => named(id).size;
+    // In square kilometres
+    expect(size("AT")).toBeGreaterThan(83_879 * 0.98);
+    expect(size("AT")).toBeLessThan(83_879 * 1.02);
+    expect(size("DE-BY")).toBeGreaterThan(70_542 * 0.98);
+    expect(size("DE-BY")).toBeLessThan(70_542 * 1.02);
+  });
   it("is outlined in closed loops", () => {
-    expect(outlineOf([cellAt(0, 0)])).toHaveLength(1);
-    expect(outlineOf([cellAt(0, 0)])[0]).toHaveLength(12);
+    for (const region of [SEA, AROUND, ...REGIONS.keys()]) {
+      const ends = new Map<string, number>();
+      for (const { sides, corners } of LINES) {
+        if (!sides.includes(region)) continue;
+        for (const end of [corners.slice(0, 2), corners.slice(-2)].map(String)) ends.set(end, (ends.get(end) ?? 0) + 1);
+      }
+      expect([...ends.values()].every((count) => count % 2 === 0)).toBe(true);
+    }
+    const loops = (ids: string[]) => outlineOf(new Set(ids.map((id) => REGIONS.indexOf(id)))).split("M").length - 1;
     // Around Brandenburg and around Berlin in it
-    expect(outlineOf(named("DE-BB").cells).length).toBeGreaterThanOrEqual(2);
+    expect(loops(["DE-BB"])).toBe(2);
+    expect(loops(["DE-BB", "DE-BE"])).toBe(1);
   });
 });
 
@@ -104,9 +117,13 @@ describe("a challenge on the map", () => {
     expect(kmTo(areas, 0, CATHEDRAL)).toBeLessThan(9);
     expect(kmTo(areas, 0, MUNICH)).toBeGreaterThan(280);
   });
-  it("has at least one hexagon, and a circle about its size", () => {
-    expect(cellsInside(borderOf({ ...garden, circle: [48.1, 11.5, 0.1] })!)).toHaveLength(1);
-    expect(cellsInside(borderOf({ ...garden, circle: [48.1, 11.5, 20] })!).length * KM ** 2 * 2.598).toBeCloseTo(Math.PI * 400, -2);
+  it("has a circle of its size, however small", () => {
+    for (const km of [0.1, 20]) {
+      const made = areasOf([{ ...garden, circle: [48.1, 11.5, km] }]);
+      const place = made.find(({ kind }) => kind === "place")!;
+      expect(place.size / (Math.PI * km ** 2)).toBeCloseTo(1, 1);
+      expect(shapeOf(place).match(/M/g)).toHaveLength(1);
+    }
   });
   it("shows the title in the language that it has", () => {
     expect(titleOf(forest, "de")).toBe("Wald");
