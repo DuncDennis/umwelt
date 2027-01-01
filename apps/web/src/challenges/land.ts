@@ -146,37 +146,29 @@ export const titleOf = ({ title }: Mapped, language: Language) =>
 
 export const borderOf = ({ border, circle: round }: Mapped): readonly Spot[] | null => border ?? (round ? circle(round) : null);
 
-/** Something that can fill the map: Central Europe, a country, a state, or the place of some challenges in a state. */
-export interface Area {
-  kind: "all" | "country" | "state" | "place";
-  /** That of a country or state. Empty for the others. */
-  id: string;
-  /** Its number in the list of all areas. */
-  index: number;
-  /** The number of the area around it, or null for Central Europe. */
-  outer: number | null;
-  inner: number[];
-  /** The regions that it is made of. Empty for a place. */
-  regions: ReadonlySet<number>;
-  /** The corners of a place. */
+/** Where a challenge holds, and where its badge stands on the map. */
+export interface Site {
+  /** The corners of its area, or null if it holds in whole regions. */
   border: readonly Point[] | null;
+  /** Those regions. Empty for an area of its own. */
+  regions: ReadonlySet<number>;
   /** Points spread evenly over it, each with its region. */
   points: readonly (Point & { region: number })[];
   box: Box;
   /** In square kilometres. */
   size: number;
-  /** The challenges that hold in just this area, as numbers in the list of challenges. */
-  own: number[];
-  /** All challenges that hold in the area or a part of it. */
-  all: ReadonlySet<number>;
+  /** The place of the badge. */
+  spot: Point;
+  /** The ids of the countries and states that it was made for, or those that its area lies in. */
+  where: readonly string[];
 }
 
-/** The number of Central Europe in the list. */
-export const ALL = 0;
-/** A place that reaches over a border with less than this share of it stays out of that state. */
+/** An area that reaches over a border with less than this share of it is not named after that state. */
 const SHARE = 0.05;
-/** So many points, at most, stand for a place in each direction. */
+/** So many points, at most, stand for an area in each direction. */
 const SAMPLES = 28;
+/** Badges are at least this many kilometres apart, so that they come apart when the map is close enough. */
+const APART = 1.6;
 
 const boxAround = (corners: readonly Point[]) => boxOf(corners.flatMap(({ x, y }) => [x, y]));
 
@@ -199,10 +191,10 @@ export function farFrom(border: readonly Point[], x: number, y: number): number 
   }));
 }
 
-/** The land of a place as points, and its size. */
-function spread(border: readonly Point[], box: Box): Pick<Area, "points" | "size"> {
+/** The land of an area as points, and its size. */
+function spread(border: readonly Point[], box: Box): Pick<Site, "points" | "size"> {
   const step = Math.max(box.right - box.left, box.bottom - box.top) / SAMPLES;
-  const points: Area["points"][number][] = [];
+  const points: Site["points"][number][] = [];
   for (let y = box.top + step / 2; y < box.bottom; y += step) {
     for (let x = box.left + step / 2; x < box.right; x += step) {
       const region = isInside(border, x, y) ? regionNear(x, y) : SEA;
@@ -218,83 +210,107 @@ function regionNear(x: number, y: number): number {
   return column >= 0 && column < COLUMNS && row >= 0 && row < ROWS ? grid.region[row * COLUMNS + column]! : SEA;
 }
 
-/** Sorts the challenges into countries, states and places. A place on both sides of a border is in both states. */
-export function areasOf(challenges: readonly Mapped[]): Area[] {
-  const areas: Area[] = [];
-  const add = (area: Pick<Area, "kind" | "id" | "outer" | "regions" | "border" | "points" | "box" | "size">): Area => {
-    const added = { ...area, index: areas.length, inner: [], own: [], all: new Set<number>() };
-    areas.push(added);
-    if (area.outer !== null) areas[area.outer]!.inner.push(added.index);
-    return added;
-  };
-  const addLand = (kind: Area["kind"], id: string, outer: number | null, regions: ReadonlySet<number>) => {
-    const points = [...regions].flatMap((region) => pointsOf(region));
-    const box = around(LINES.filter(({ sides: [a, b] }) => regions.has(a) !== regions.has(b)).map(({ box }) => box));
-    return add({ kind, id, outer, regions, border: null, points, box, size: points.length * GRID ** 2 });
-  };
-  addLand("all", "", null, new Set(REGIONS.keys()));
-  const country = new Map<string, Area>();
-  /** The smallest area that holds each region. */
-  const smallest = REGIONS.map((id, region) => {
-    const of = id.split("-")[0]!;
-    if (!country.has(of)) country.set(of, addLand("country", of, ALL, new Set([...REGIONS.keys()].filter((i) => REGIONS[i]!.split("-")[0] === of))));
-    // Liechtenstein and Luxembourg have no states.
-    return id === of ? country.get(of)! : addLand("state", id, country.get(of)!.index, new Set([region]));
-  });
-
-  const places = new Map<string, Area[]>();
-  challenges.forEach((challenge, number) => {
-    const corners = borderOf(challenge);
-    if (!corners) {
-      for (const id of challenge.regions ?? []) areas.find((area) => area.id === id)?.own.push(number);
-      return;
-    }
-    const key = JSON.stringify(corners);
-    if (!places.has(key)) {
-      const border = corners.map(project);
-      const box = boxAround(border);
-      const land = spread(border, box);
-      const counts = new Map<Area, number>();
-      for (const { region } of land.points) counts.set(smallest[region]!, (counts.get(smallest[region]!) ?? 0) + 1);
-      const most = Math.max(...counts.values());
-      const holding = [...counts].filter(([, count]) => count === most || count >= SHARE * land.points.length);
-      places.set(key, holding.map(([state]) => add({ kind: "place", id: "", outer: state.index, regions: new Set(), border, box, ...land })));
-    }
-    for (const place of places.get(key)!) place.own.push(number);
-  });
-  // From the inside out, because an area comes after the one around it.
-  for (const area of areas.toReversed()) area.all = new Set([...area.own, ...area.inner.flatMap((index) => [...areas[index]!.all])].sort((a, b) => a - b));
-  return areas;
-}
-const known: Area["points"][] = [];
+const known: Site["points"][] = [];
 const pointsOf = (region: number) => (known[region] ??= cellsOf[region]!.map((cell) => ({ ...pointAt(cell), region })));
+/** The regions that belong to an id, which is that of a country or a state. */
+const regionsIn = (id: string) => new Set([...REGIONS.keys()].filter((region) => REGIONS[region] === id || REGIONS[region]!.startsWith(`${id}-`)));
+export const boxOfLand = (regions: ReadonlySet<number>) => around(LINES.filter(({ sides: [a, b] }) => regions.has(a) !== regions.has(b)).map(({ box }) => box));
 
-/** The areas to zoom through from Central Europe to this one. */
-export function pathTo(areas: readonly Area[], index: number): number[] {
-  const path = [index];
-  for (let { outer } = areas[index]!; outer !== null; { outer } = areas[outer]!) path.unshift(outer);
-  return path;
+/** All of Central Europe. */
+export const EVERYWHERE = boxOfLand(new Set(REGIONS.keys()));
+
+/** Finds the place of each challenge. */
+export function sitesOf(challenges: readonly Mapped[]): Site[] {
+  const same = new Map<string, number>();
+  const sites = challenges.map((challenge): Site => {
+    const corners = borderOf(challenge);
+    const border = corners && corners.map(project);
+    const regions = new Set(border ? [] : (challenge.regions ?? []).flatMap((id) => [...regionsIn(id)]));
+    const box = border ? boxAround(border) : boxOfLand(regions);
+    const points = [...regions].flatMap(pointsOf);
+    const land = border ? spread(border, box) : { points, size: points.length * GRID ** 2 };
+    const counts = new Map<string, number>();
+    for (const { region } of land.points) counts.set(REGIONS[region]!, (counts.get(REGIONS[region]!) ?? 0) + 1);
+    const most = Math.max(...counts.values());
+    const states = [...counts].filter(([, count]) => count === most || count >= SHARE * land.points.length).sort((a, b) => b[1] - a[1]);
+    // Of several challenges in one area, each badge stands a little to the right of the one before.
+    const key = JSON.stringify(corners ?? challenge.regions);
+    const before = same.get(key) ?? 0;
+    same.set(key, before + 1);
+    const middle = spotOf(land.points, box);
+    const spot = { x: middle.x + before * Math.max(APART, Math.sqrt(land.size / Math.PI) * 0.8), y: middle.y };
+    return { border, regions, box, ...land, spot, where: border ? states.map(([id]) => id) : challenge.regions ?? [] };
+  });
+  keepApart(sites.map(({ spot }) => spot));
+  return sites;
 }
 
-/** The country or state in an area that a region belongs to. */
-export const partNumberOf = (areas: readonly Area[], index: number, region: number): number | undefined =>
-  areas[index]!.inner.find((one) => areas[one]!.regions.has(region));
-
-/** The part of an area at a place on the map, or the closest one within `slack`. Of places that lie in each other it is the smallest. */
-export function partAt(areas: readonly Area[], index: number, x: number, y: number, slack: number): number | null {
-  const inner = areas[index]!.inner.map((one) => areas[one]!);
-  const places = inner.filter(({ border }) => border).sort((a, b) => a.size - b.size);
-  const place = places.find(({ border }) => isInside(border!, x, y));
-  if (place) return place.index;
-  const land = partNumberOf(areas, index, regionAt(x, y));
-  if (land !== undefined) return land;
-  let [best, closest] = [null as number | null, slack];
-  for (const { index, border, box, points } of inner) {
-    if (x < box.left - slack || x > box.right + slack || y < box.top - slack || y > box.bottom + slack) continue;
-    const far = border ? farFrom(border, x, y) : closestOf(points, x, y) - GRID / 2;
-    if (far < closest) [best, closest] = [index, far];
+/** Moves badges that stand almost at the same place away from each other. */
+function keepApart(spots: Point[]) {
+  for (let turn = 0; turn < 30; turn++) {
+    spots.forEach((a, i) => spots.slice(i + 1).forEach((b) => {
+      const [dx, dy] = [b.x - a.x || 0.01, b.y - a.y];
+      const far = Math.hypot(dx, dy);
+      const lack = (APART - far) / 2;
+      if (lack <= 0.001) return;
+      const [px, py] = [(dx / far) * lack, (dy / far) * lack];
+      [a.x, a.y, b.x, b.y] = [a.x - px, a.y - py, b.x + px, b.y + py];
+    }));
   }
+}
+
+/** The place for a symbol or a name: well inside some land, and there as close to its middle as possible. Brandenburg has its middle in Berlin. */
+function spotOf(points: readonly Point[], box: Box): Point {
+  if (points.length === 0) return { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
+  const [x, y] = [points.reduce((sum, point) => sum + point.x, 0) / points.length, points.reduce((sum, point) => sum + point.y, 0) / points.length];
+  const room = roomIn(points);
+  // A country has more points than an iPhone takes as arguments of Math.max.
+  const most = room.reduce((most, far) => Math.max(most, far), 0);
+  let [best, closest] = [{ x, y }, Infinity];
+  points.forEach((point, i) => {
+    const far = Math.hypot(point.x - x, point.y - y);
+    if (room[i]! >= most * 0.6 && far < closest) [best, closest] = [{ x: point.x, y: point.y }, far];
+  });
   return best;
+}
+
+/** For each point of an even grid, how many steps it is from the edge. */
+function roomIn(points: readonly Point[]): number[] {
+  const step = Math.min(...points.slice(1, 40).map((point, i) => Math.abs(point.x - points[i]!.x) || Infinity), 1e6);
+  const keyOf = (x: number, y: number) => Math.round(x / step) * 1e5 + Math.round(y / step);
+  const at = new Map(points.map(({ x, y }, i) => [keyOf(x, y), i]));
+  const beside = points.map(({ x, y }) => [[step, 0], [-step, 0], [0, step], [0, -step]].map(([dx, dy]) => at.get(keyOf(x + dx!, y + dy!))));
+  const room = points.map(() => 0);
+  let edge = [...points.keys()].filter((i) => beside[i]!.includes(undefined));
+  for (let far = 1; edge.length > 0; far++) {
+    for (const i of edge) room[i] = far;
+    edge = [...new Set(edge.flatMap((i) => beside[i]!.filter((next) => next !== undefined && room[next] === 0) as number[]))];
+  }
+  return room;
+}
+
+/** A country or a state with the place for its name. */
+export interface Land extends Point {
+  id: string;
+  kind: "country" | "state";
+  /** In square kilometres. */
+  size: number;
+}
+/** All countries and states. Liechtenstein and Luxembourg have no states. */
+export const LANDS: readonly Land[] = [...new Set([...REGIONS.map((id) => id.split("-")[0]!), ...REGIONS])].map((id) => {
+  const regions = regionsIn(id);
+  const points = [...regions].flatMap(pointsOf);
+  return { id, kind: id.includes("-") ? "state" : "country", size: points.length * GRID ** 2, ...spotOf(points, boxOfLand(regions)) };
+});
+
+/** Whether a challenge holds at a place on the map. */
+export const holdsAt = ({ border, regions }: Site, x: number, y: number): boolean => (border ? isInside(border, x, y) : regions.has(regionAt(x, y)));
+
+/** Whether something of the area of a challenge lies in a part of the map. */
+export function isIn(site: Site, { left, right, top, bottom }: Box): boolean {
+  const { box, spot, points } = site;
+  if (box.left > right || box.right < left || box.top > bottom || box.bottom < top) return false;
+  return [spot, ...points].some(({ x, y }) => x >= left && x <= right && y >= top && y <= bottom) || holdsAt(site, (left + right) / 2, (top + bottom) / 2);
 }
 
 function closestOf(points: readonly Point[], x: number, y: number): number {
@@ -303,30 +319,20 @@ function closestOf(points: readonly Point[], x: number, y: number): number {
   return Math.sqrt(closest);
 }
 
-/** A spot at the coast or at a border may be this far outside, because the outlines are not exact. */
+/** A spot at the coast or at a border may be this many kilometres outside, because the outlines are not exact. */
 const INEXACT = 5;
 
-/** The smallest area at a spot on the earth, or null outside of Central Europe. */
-export function areaAt(areas: readonly Area[], spot: Spot): number | null {
+/** Whether a spot on the earth is on the map. */
+export function isCovered(spot: Spot): boolean {
   const { x, y } = project(spot);
-  let index = ALL;
-  for (;;) {
-    const { kind, inner } = areas[index]!;
-    // Nobody is in a place that is only close.
-    const exact = kind !== "all" && inner.every((one) => areas[one]!.border);
-    const part = kind === "place" ? null : partAt(areas, index, x, y, exact ? 0 : INEXACT);
-    if (part === null) return index === ALL ? null : index;
-    index = part;
-  }
+  return regionAt(x, y) >= 0 || REGIONS.some((_, region) => closestOf(pointsOf(region), x, y) < INEXACT);
 }
 
 /** About how far a challenge is from a spot, in kilometres. 0 where it holds. */
-export function kmTo(areas: readonly Area[], challenge: number, spot: Spot): number {
+export function kmTo(site: Site, spot: Spot): number {
   const { x, y } = project(spot);
-  return Math.min(...areas.filter(({ own }) => own.includes(challenge)).map(({ border, regions, points }) => {
-    if (border) return isInside(border, x, y) ? 0 : farFrom(border, x, y);
-    return regions.has(regionAt(x, y)) ? 0 : closestOf(points, x, y);
-  }));
+  if (holdsAt(site, x, y)) return 0;
+  return site.border ? farFrom(site.border, x, y) : closestOf(site.points, x, y);
 }
 
 /** Lines in the format of SVG, which canvases take as well. */
@@ -344,9 +350,9 @@ function curve(corners: readonly number[]): string {
   return last === 2 ? `L${write(corners[2]!)} ${write(corners[3]!)}` : path;
 }
 
-/** The borders that `chosen` picks, as open lines. */
-export const bordersOf = (chosen: (one: number, other: number) => boolean): string =>
-  LINES.filter(({ sides }) => chosen(...sides)).map(({ corners }) => `M${write(corners[0]!)} ${write(corners[1]!)}${curve(corners)}`).join("");
+/** A line on its own. */
+export const pathOf = ({ corners }: Line): string =>
+   `M${write(corners[0]!)} ${write(corners[1]!)}${curve(corners)}`;
 
 /** The outline of some regions as closed loops. */
 export function outlineOf(regions: ReadonlySet<number>): string {
@@ -377,9 +383,6 @@ function backwards(corners: readonly number[]): number[] {
   return turned;
 }
 
-const shapes = new WeakMap<Area, string>();
-/** The outline of an area. */
-export function shapeOf(area: Area): string {
-  if (!shapes.has(area)) shapes.set(area, area.border ? `M${area.border.map(({ x, y }) => `${write(x)} ${write(y)}`).join("L")}Z` : outlineOf(area.regions));
-  return shapes.get(area)!;
-}
+/** The outline of a challenge. */
+export const shapeOf = ({ border, regions }: Site): string =>
+  border ? `M${border.map(({ x, y }) => `${write(x)} ${write(y)}`).join("L")}Z` : outlineOf(regions);

@@ -352,11 +352,13 @@ export const en = {
     locating: "Looking for your location…",
     type: "Find a place",
     map: "Map of the local challenges",
-    count: (count: number) => (count === 0 ? "no challenge yet" : `${number(count)} ${count === 1 ? "challenge" : "challenges"}`),
+    count: (count: number) => (count === 0 ? "none here" : `${number(count)} ${count === 1 ? "challenge" : "challenges"}`),
     /** How far the player is, in the list. */
     standing: ({ confirmed, found, level, levels }: Standing) =>
       level > 0 ? (levels > 1 ? `Level ${level} of ${levels}` : "Solved") : confirmed > 0 ? `${percent(confirmed)} done` : found > 0 ? "Found, waits for confirmation" : "Not started",
-    around: "Hold here too",
+    /** The button over the map. */
+    all: "Show all of Central Europe",
+    back: "Back to the map",
     here: "you are there",
     outside: "This place is outside Central Europe, where the map ends.",
     hint: "Town, district or region",
@@ -365,7 +367,7 @@ export const en = {
     noLocation: "Your device did not tell its location. Allow it for this page in the settings of the browser, or enter a place.",
     failed: "iNaturalist did not answer. Check your connection and try again.",
     noPlace: "No place with this name. Try a larger one close by, such as the district.",
-    none: "There is no challenge here yet.",
+    none: "There is no challenge here yet. Zoom out to see more.",
     inside: "Inside the area of the challenge",
     away: (km: number) => `About ${number(km)} km away`,
     enough: (needed: number, all: number) => `Find any ${number(needed)} of the ${number(all)}`,

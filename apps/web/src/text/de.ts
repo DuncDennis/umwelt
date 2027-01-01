@@ -332,10 +332,12 @@ export const de: Texts = {
     locating: "Dein Standort wird gesucht…",
     type: "Ort suchen",
     map: "Karte der Aufgaben vor Ort",
-    count: (count) => (count === 0 ? "noch keine Aufgabe" : `${number(count)} ${count === 1 ? "Aufgabe" : "Aufgaben"}`),
+    count: (count) => (count === 0 ? "keine hier" : `${number(count)} ${count === 1 ? "Aufgabe" : "Aufgaben"}`),
     standing: ({ confirmed, found, level, levels }) =>
       level > 0 ? (levels > 1 ? `Stufe ${level} von ${levels}` : "Geschafft") : confirmed > 0 ? `${percent(confirmed)} geschafft` : found > 0 ? "Gefunden, wartet auf Bestätigung" : "Noch nicht begonnen",
-    around: "Gelten hier auch",
+    /** The button over the map. */
+    all: "Ganz Mitteleuropa zeigen",
+    back: "Zurück zur Karte",
     here: "du bist dort",
     outside: "Dieser Ort liegt außerhalb von Mitteleuropa. Dort endet die Karte.",
     hint: "Ort oder Bezirk",
@@ -344,7 +346,7 @@ export const de: Texts = {
     noLocation: "Dein Gerät hat seinen Standort nicht verraten. Erlaube ihn für diese Seite in den Einstellungen des Browsers oder gib einen Ort ein.",
     failed: "iNaturalist hat nicht geantwortet. Prüfe deine Verbindung und versuche es noch einmal.",
     noPlace: "Kein Ort mit diesem Namen. Versuche es mit einem größeren in der Nähe, etwa dem Bezirk.",
-    none: "Hier gibt es noch keine Aufgabe.",
+    none: "Hier gibt es noch keine Aufgabe. Weiter draußen siehst du mehr.",
     inside: "Im Gebiet der Aufgabe",
     away: (km) => `Etwa ${number(km)} km entfernt`,
     enough: (needed, all) => `Finde ${number(needed)} von ${number(all)}, egal welche`,
