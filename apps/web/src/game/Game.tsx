@@ -13,6 +13,7 @@ import { AppContext, useApp } from "../ui/app";
 import { toggleDark, useDark } from "../ui/dark";
 import { InfoIcon } from "../ui/InfoIcon";
 import { ModeIcon } from "../ui/ModeIcon";
+import { glideToTop, jumpToTop } from "../ui/scroll";
 import { RankBar, Trail } from "../ui/RankBar";
 import { Branches } from "../world/Branches";
 import { layoutOf } from "../world/layout";
@@ -59,9 +60,6 @@ type Tab = (typeof TABS)[number];
 const tabNow = () => (isLinked() ? "challenges" : TABS.find((tab) => `#${tab}` === location.hash) ?? "world");
 /** From this width on, the finds stand beside the map. The same number is in game.css. */
 const isWide = () => matchMedia("(min-width: 900px)").matches;
-
-const toTop = (scroller: Window | Element) =>
-  scroller.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 
 type Panel =
   | { kind: "accounts" }
@@ -195,11 +193,13 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
   /** The list of finds can be long. It follows a moment later, so that it does not hold up the start of a zoom. */
   const listed = useDeferredValue(focus);
   const listedTag = useDeferredValue(tag);
-  /** On a wide screen the list scrolls by itself, beside the map. In another group, or with another tag, it starts at the top again. */
+  /** What stands beside the map on a wide screen, and is a page of its own on a phone. In another group, with another tag or on another page it starts at the top again. */
   const side = useRef<HTMLDivElement>(null);
   /** Where the page of challenges puts its map, which takes the place of the map of species. */
   const [chart, setChart] = useState<HTMLElement | null>(null);
+  const beside = tab === "world" ? "finds" : tab;
   useLayoutEffect(() => void (side.current!.scrollTop = 0), [listed, listedTag]);
+  useLayoutEffect(() => jumpToTop(side.current!), [beside]);
   /** The group that fills the map after a branch was opened, or null for a branch that shows a card instead. */
   const insideOf = useCallback(
     (branch: number) => (unlocked.has(branch) && whole.species[branch] !== 1 ? settle(country, whole, branch, (inner) => unlocked.has(inner)) : null),
@@ -209,7 +209,7 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
   const up = outsideOf(focus);
   /** Pressing the button of the page that is open: the map goes out one level, and any other page back to its top. */
   const again = () => {
-    if (tab !== "world") toTop(window);
+    if (tab !== "world") glideToTop(side.current!);
     else if (up !== null) setFocus(up);
   };
   /** Zooms into an unlocked group. A species, or a group with a single one, opens a card instead. */
@@ -272,8 +272,8 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
             <nav aria-label={t.game.beside}>
               {(["finds", "tags", "challenges", "add"] as const).filter((name) => name !== "add" || practising).map((name) => {
                 // Beside the map, the finds show until something else is asked for.
-                const current = name === (tab === "world" ? "finds" : tab);
-                return <a key={name} href={`#${name}`} aria-current={current ? "page" : undefined} onClick={() => current && toTop(side.current!)}>{t.game.tabs[name]}{name === "finds" && <NewsCount news={news} />}</a>;
+                const current = name === beside;
+                return <a key={name} href={`#${name}`} aria-current={current ? "page" : undefined} onClick={() => current && glideToTop(side.current!)}>{t.game.tabs[name]}{name === "finds" && <NewsCount news={news} />}</a>;
               })}
             </nav>
             {tab === "tags" && <TagsPage game={game} focus={listed} onTag={openTag} />}
