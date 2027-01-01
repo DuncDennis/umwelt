@@ -475,7 +475,15 @@ export const de: Texts = {
     tagged: (part, whole) => `${number(part)} deiner ${number(whole)} Funde`,
     noneTagged: "Keiner deiner Funde hier",
     showAll: "Alle Funde zeigen",
-    empty: "Hier erscheint jede Art, die du findest, sobald sie bei iNaturalist bestätigt ist. Mit dem Kontoknopf oben fügst du deinen Benutzernamen hinzu.",
+    first: {
+      title: "So kommst du zu deinem ersten Fund:",
+      steps: [
+        "Fotografiere in Mitteleuropa ein wildes Tier, eine Wildpflanze oder einen Pilz und lade das Foto bei iNaturalist hoch.",
+        "Warte, bis andere dort die Art bestätigen. Das kann eine Weile dauern.",
+        "Öffne Umwelt wieder. Dein Fund erscheint hier und leuchtet auf der Karte auf.",
+      ],
+      posted: "Schon etwas hochgeladen? Es erscheint, sobald andere es bestätigt haben, wenn die Art auf der Karte ist.",
+    },
     emptyPractice: "Hier erscheint jede Art, die du einträgst.",
     toAdd: "Übungsfunde eintragen",
     more: (left) => `Mehr anzeigen (noch ${number(left)})`,

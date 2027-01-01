@@ -52,7 +52,7 @@ The finds can be sorted in four ways. Beside the map, four buttons above the lis
 
 ### Accounts
 
-While the app loads, the three kingdoms of the logo come up one after the other. A new player then sees a welcome: what the game is in one sentence and three steps, and the question for the username. Whoever wants to look around first is in the practice world. See `apps/web/src/game/Welcome.tsx`.
+While the app loads, the three kingdoms of the logo come up one after the other. A new player then sees a welcome: what the game is in one sentence and three steps, and the question for the username. Whoever wants to look around first is in the practice world. See `apps/web/src/game/Welcome.tsx`. As long as an account has no finds, the Finds page explains with the same pictures how to get the first one (`FirstFind` in `apps/web/src/game/FindList.tsx`).
 
 The account button at the top lists the accounts on the device. All of them are loaded when the app opens, so switching is instant. A button beside each one opens the profile on iNaturalist. Removing one deletes everything the device holds about it. A border around its picture marks the open one, red by day and light green by night. Beside them is the practice world with pretend finds, for trying the game without a username.
 

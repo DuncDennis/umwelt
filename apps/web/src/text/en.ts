@@ -505,7 +505,16 @@ export const en = {
     tagged: (part: number, whole: number) => `${number(part)} of your ${number(whole)} finds`,
     noneTagged: "None of your finds here",
     showAll: "Show all finds",
-    empty: "Every species you find shows up here, once iNaturalist has confirmed it. The account button at the top adds your username.",
+    /** For a player without any finds. Each step has a picture of its own. */
+    first: {
+      title: "This is how you get your first find:",
+      steps: [
+        "Photograph a wild animal, plant or fungus in Central Europe and post it on iNaturalist.",
+        "Wait until others there confirm the species. That can take a while.",
+        "Open Umwelt again. Your find shows up here and lights up on the map.",
+      ],
+      posted: "Posted something already? It shows up once others have confirmed it, if its species is on the map.",
+    },
     emptyPractice: "Every species you add shows up here.",
     toAdd: "Add practice finds",
     more: (left: number) => `Show more (${number(left)} left)`,
