@@ -25,6 +25,9 @@ export function mayAdapt({ licence }: Credit): boolean {
   return licence !== null && !licence.includes("ND");
 }
 
+/** Whether it lies where other sites may read its pixels. */
+export const isOpenData = (url: string): boolean => url.startsWith(PHOTO_HOST);
+
 /** A square with 75 pixels to each side, or the whole photo with up to 240, 500, 1024 or 2048. */
 export type PhotoSize = "square" | "small" | "medium" | "large" | "original";
 

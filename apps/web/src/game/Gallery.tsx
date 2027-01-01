@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { commonName } from "../data/country";
 import { defaultPhoto } from "../data/defaultPhoto";
-import { mayAdapt, photoCredit, photoUrl, sizedUrl, type OnlinePhoto } from "../data/photos";
+import { isOpenData, mayAdapt, photoCredit, photoUrl, sizedUrl, type OnlinePhoto } from "../data/photos";
 import { DarkHex } from "../hex/DarkHex";
 import { SpeciesIcon } from "../hex/SpeciesIcon";
 import { ONLINE } from "../host";
@@ -124,7 +124,8 @@ function Picture({ photo, name, later, onOpen, onPhoto }: {
         if (from.naturalWidth > 0) onOpen({ photo, name, from });
       }}
     >
-      <img className={lookOf(photo)} src={sizedUrl(photo.url, "medium")} alt="" {...(later && { loading: "lazy", decoding: "async" })} onLoad={onPhoto} onError={onPhoto} />
+      {/* The browser keeps the photo in the way it was asked for. An icon reads the pixels of the same file, which needs this way. */}
+      <img className={lookOf(photo)} {...(isOpenData(photo.url) && { crossOrigin: "anonymous" })} src={sizedUrl(photo.url, "medium")} alt="" {...(later && { loading: "lazy", decoding: "async" })} onLoad={onPhoto} onError={onPhoto} />
     </button>
   );
 }
