@@ -43,7 +43,7 @@ Inside `apps/web/src`:
 | Folder | Contents |
 | --- | --- |
 | `game` | The game around the map: accounts and finds from iNaturalist, the cards, and practice mode |
-| `challenges` | Challenges for one place, the map that shows them, and finding out where the player is |
+| `challenges` | Public and private challenges, making and sharing them, and the map of the local ones |
 | `world` | The map: where each species lies, its colours and names, zooming and pointing |
 | `data` | The species data, photos and info texts, and what is worked out from them |
 | `hex` | Hexagons: geometry, round corners, colours, icons and pictures |
