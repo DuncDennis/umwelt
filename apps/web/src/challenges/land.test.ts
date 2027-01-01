@@ -3,8 +3,9 @@ import raw from "../../public/data/CE.json?raw";
 import { indexCountry, type CountryFile } from "../data/country";
 import { iconOf } from "./Badge";
 import { CHALLENGES, type Spot } from "./challenges";
-import { ALL, AROUND, LINES, REGIONS, SEA, areaAt, areasOf, grid, kmTo, outlineOf, partAt, pathTo, pointAt, project, regionAt, shapeOf, titleOf, type Mapped } from "./land";
-import { BADGE, markAt, marksOf } from "./marks";
+import { GAP, clustersOf, shownAt } from "./clusters";
+import { AROUND, LANDS, LINES, REGIONS, SEA, grid, holdsAt, isCovered, isIn, kmTo, outlineOf, pointAt, project, regionAt, shapeOf, sitesOf, titleOf, type Mapped } from "./land";
+import { namesOf } from "./names";
 
 const MUNICH: Spot = [48.137, 11.575];
 const CATHEDRAL: Spot = [48.2085, 16.373];
@@ -18,8 +19,9 @@ const zoo: Mapped = { id: "zoo", title: "Zoo", icon: "stag", circle: [48.168, 16
 const city: Mapped = { id: "city", title: "City", icon: "town", regions: ["DE-HH"] };
 const alps: Mapped = { id: "alps", title: "Alps", icon: "gentian", regions: ["CH"] };
 const small: Mapped = { id: "small", title: "Small", icon: "flower", regions: ["LI"] };
-const areas = areasOf([forest, garden, birds, zoo, city, alps, small]);
-const named = (id: string) => areas.find((area) => area.id === id)!;
+const all = [forest, garden, birds, zoo, city, alps, small];
+const sites = sitesOf(all);
+const landOf = (id: string) => LANDS.find((land) => land.id === id)!;
 const idAt = (spot: Spot) => {
   const { x, y } = project(spot);
   return REGIONS[regionAt(x, y)];
@@ -46,7 +48,7 @@ describe("the land", () => {
     }
   });
   it("gives every region its size", () => {
-    const size = (id: string) => named(id).size;
+    const size = (id: string) => landOf(id).size;
     // In square kilometres
     expect(size("AT")).toBeGreaterThan(83_879 * 0.98);
     expect(size("AT")).toBeLessThan(83_879 * 1.02);
@@ -69,62 +71,46 @@ describe("the land", () => {
   });
 });
 
-describe("the areas with challenges", () => {
-  it("count a challenge once in each area", () => {
-    expect(areas[ALL]!.all.size).toBe(7);
-    expect(named("AT").all.size).toBe(2);
-    expect(named("DE").all.size).toBe(3);
-    expect(named("DE-BY").all.size).toBe(2);
-    expect(named("DE-BE").all.size).toBe(0);
+describe("the place of a challenge", () => {
+  it("is named after the states that it lies in, or the land that it was made for", () => {
+    expect(sites.map(({ where }) => where)).toEqual([["AT-3", "AT-9"], ["DE-BY"], ["DE-BY"], ["AT-3", "AT-9"], ["DE-HH"], ["CH"], ["LI"]]);
   });
-  it("have a place on both sides of a border", () => {
-    expect(named("AT-9").all).toContain(0);
-    expect(named("AT-3").all).toContain(0);
-    expect(named("AT-1").all).not.toContain(0);
+  it("has its badge inside, also if it crosses a border", () => {
+    sites.forEach((site) => expect(holdsAt(site, site.spot.x, site.spot.y)).toBe(true));
   });
-  it("share a place between challenges with the same border", () => {
-    const places = named("DE-BY").inner.map((index) => areas[index]!);
-    expect(places.map(({ own }) => own)).toEqual([[1, 2]]);
+  it("keeps the badges of one area apart", () => {
+    const [a, b] = [sites[1]!.spot, sites[2]!.spot];
+    expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(1.5);
   });
-  it("hold whole countries and states without a place", () => {
-    expect(named("DE-HH").own).toEqual([4]);
-    expect(named("CH").own).toEqual([5]);
-    expect(named("CH-ZH").all.size).toBe(0);
-    expect(named("LI").inner).toEqual([]);
+  it("is as far away as its border", () => {
+    expect(kmTo(sites[0]!, KAHLENBERG)).toBe(0);
+    expect(kmTo(sites[0]!, CATHEDRAL)).toBeGreaterThan(1);
+    expect(kmTo(sites[0]!, CATHEDRAL)).toBeLessThan(9);
+    expect(kmTo(sites[0]!, MUNICH)).toBeGreaterThan(280);
+    expect(kmTo(sites[5]!, [46.95, 7.45])).toBe(0);
   });
-  it("lead from Central Europe inwards", () => {
-    const place = named("AT-3").inner[0]!;
-    expect(pathTo(areas, place).map((index) => areas[index]!.kind)).toEqual(["all", "country", "state", "place"]);
+  it("has the size of its circle, however small", () => {
+    for (const km of [0.1, 20]) {
+      const [site] = sitesOf([{ ...garden, circle: [48.1, 11.5, km] }]);
+      expect(site!.size / (Math.PI * km ** 2)).toBeCloseTo(1, 1);
+      expect(shapeOf(site!).match(/M/g)).toHaveLength(1);
+    }
   });
-  it("are found at a spot, down to the smallest place", () => {
-    expect(areas[areaAt(areas, KAHLENBERG)!]!.own).toEqual([0]);
-    expect(areas[areaAt(areas, [48.168, 16.215])!]!.own).toEqual([3]);
-    expect(areas[areaAt(areas, CATHEDRAL)!]!.id).toBe("AT-9");
-    expect(areas[areaAt(areas, [47.11, 9.58])!]!.id).toBe("LI");
-    expect(areaAt(areas, PARIS)).toBeNull();
+  it("is on a part of the map that shows some of it", () => {
+    const around = (spot: Spot, km: number) => {
+      const { x, y } = project(spot);
+      return { left: x - km, right: x + km, top: y - km, bottom: y + km };
+    };
+    expect(sites.map((site) => isIn(site, around(KAHLENBERG, 3)))).toEqual([true, false, false, false, false, false, false]);
+    // Inside Switzerland, between the points that stand for it
+    expect(isIn(sites[5]!, around([46.95, 7.45], 0.2))).toBe(true);
   });
-  it("can be hit from a little away", () => {
-    const { x, y } = project([47.11, 9.58]);
-    expect(partAt(areas, ALL, x, y, 0)).toBe(named("LI").index);
-    expect(partAt(areas, ALL, -5000, 0, 3)).toBeNull();
+  it("can only be looked for in Central Europe", () => {
+    expect([MUNICH, [47.11, 9.58], PARIS].map((spot) => isCovered(spot as Spot))).toEqual([true, true, false]);
   });
 });
 
-describe("a challenge on the map", () => {
-  it("is as far away as its place", () => {
-    expect(kmTo(areas, 0, KAHLENBERG)).toBe(0);
-    expect(kmTo(areas, 0, CATHEDRAL)).toBeGreaterThan(1);
-    expect(kmTo(areas, 0, CATHEDRAL)).toBeLessThan(9);
-    expect(kmTo(areas, 0, MUNICH)).toBeGreaterThan(280);
-  });
-  it("has a circle of its size, however small", () => {
-    for (const km of [0.1, 20]) {
-      const made = areasOf([{ ...garden, circle: [48.1, 11.5, km] }]);
-      const place = made.find(({ kind }) => kind === "place")!;
-      expect(place.size / (Math.PI * km ** 2)).toBeCloseTo(1, 1);
-      expect(shapeOf(place).match(/M/g)).toHaveLength(1);
-    }
-  });
+describe("a challenge", () => {
   it("shows the title in the language that it has", () => {
     expect(titleOf(forest, "de")).toBe("Wald");
     expect(titleOf(garden, "en")).toBe("Garten");
@@ -138,17 +124,34 @@ describe("a challenge on the map", () => {
   });
 });
 
-describe("the symbols", () => {
-  const camera = { x: project(KAHLENBERG).x, y: project(KAHLENBERG).y, reach: 60 };
-  const marks = marksOf(areas, named("AT-3").index, (target) => `Name ${target}`, camera, 390, 370);
-  it("do not cover each other, and can be hit", () => {
-    expect(marks).toHaveLength(2);
-    const [a, b] = marks as [(typeof marks)[0], (typeof marks)[0]];
-    expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(BADGE);
-    expect(markAt(marks, a.x, a.y)).toBe(a);
-    expect(markAt(marks, 5, 5)).toBeUndefined();
+describe("the numbers on the map", () => {
+  const clusters = clustersOf(sites.map(({ spot }) => spot));
+  const scales = [0.05, 0.1, 0.3, 0.7, 1.5, 4, 10, 39];
+  it("count every challenge once, at any zoom", () => {
+    for (const scale of scales) {
+      const members = shownAt(clusters, scale).flatMap(({ members }) => members);
+      expect(members.toSorted((a, b) => a - b)).toEqual([...all.keys()]);
+    }
   });
-  it("are the badges themselves where a challenge holds in the whole area", () => {
-    expect(marksOf(areas, named("DE-HH").index, () => "", camera, 390, 370).map(({ target }) => target)).toEqual([~4]);
+  it("come apart when the map gets closer, until each challenge has its badge", () => {
+    const counts = scales.map((scale) => shownAt(clusters, scale).length);
+    expect(counts).toEqual(counts.toSorted((a, b) => a - b));
+    expect(counts[0]).toBe(1);
+    // The closest view, on a phone
+    expect(counts.at(-1)).toBe(all.length);
+  });
+  it("stand for what is too close, and do not cover each other", () => {
+    for (const scale of scales) {
+      const shown = shownAt(clusters, scale);
+      shown.forEach((a, i) => shown.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.y - b.y) * scale).toBeGreaterThan(GAP * 0.8)));
+    }
+  });
+  it("leave room for names", () => {
+    const camera = { ...sites[0]!.spot, reach: 25 };
+    const shown = shownAt(clusters, 390 / 2 / 25);
+    const names = namesOf(shown, camera, 390, 370, (challenge) => titleOf(all[challenge]!, "en"), (id) => id);
+    expect(names.map(({ text }) => text)).toContain("Forest");
+    expect(names.map(({ key }) => key)).toContain("AT-9");
+    expect(namesOf([], { x: 0, y: 0, reach: 600 }, 390, 370, String, (id) => id).every(({ kind }) => kind === "country")).toBe(true);
   });
 });

@@ -1,79 +1,72 @@
-import {
-  memo, startTransition, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useTransition,
-  type PointerEvent as ReactPointerEvent, type ReactNode,
-} from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { useApp } from "../ui/app";
-import type { Camera } from "../world/camera";
+import { covers, widen, type Camera } from "../world/camera";
 import { watchHands, type Grasp } from "../world/hands";
 import { density } from "../world/Level";
-import { mover } from "../world/motion";
-import { carry, stage, type Moment, type Stage } from "../world/stage";
-import { isPair, tapOn, type Tap } from "../world/tap";
-import { coverOf, nameAt, showing } from "../world/track";
-import { Badge, type Standing } from "./Badge";
-import { drawLand } from "./drawLand";
-import { partAt, pathTo, project, shapeOf, type Area, type Box, type Mapped } from "./land";
-import { markAt, marksOf, type Mark, type Target } from "./marks";
+import { carry } from "../world/stage";
+import { isPair } from "../world/tap";
+import { Badge, isSolved, type Standing } from "./Badge";
 import type { Spot } from "./challenges";
+import { GAP, clustersOf, shownAt, type Cluster } from "./clusters";
+import { areasOf, drawLand } from "./drawLand";
+import { EVERYWHERE, project, titleOf, type Box, type Mapped, type Point, type Site } from "./land";
+import { BADGE, NUMBER, namesOf, type Name } from "./names";
+import { roamer, type Roamer } from "./roam";
 
-/** The closest view, in kilometres from the middle to a side. Small places show some land around them. */
-const CLOSEST = 12;
-/** The room around an open area, as a factor. */
-const ROOM = { all: 1.02, country: 1.06, state: 1.08, place: 1.35 };
-/** Areas can be hit from this many pixels away. */
-const FINGER = 12;
-/** The map behind a selected area is drawn after this many milliseconds, as in World.tsx. */
-const AHEAD = { finger: 30, mouse: 120 };
+/** The closest view, in kilometres from the middle to a side. */
+const CLOSEST = 5;
+/** The room around everything, around the area of a challenge and around a spot that was looked for. */
+const ROOM = 1.03;
+const AREA_ROOM = 1.4;
+const NEARBY = 45;
+/** A double tap brings the map this much closer. */
+const DOUBLE = 2.4;
+/** The land is drawn for this much more than the map shows, so that it can move for a while before it has to be drawn again. */
+const SPARE = 1.5;
+/** A drawing can be enlarged this much until it is too coarse. */
+const COARSE = 1.5;
+/** The names find new places after this many milliseconds while the map moves. */
+const RENAME = 140;
+
+/** Where the map should go. Each wish is a new object. */
+export type Wish = { to: "home" | "back" } | { to: "challenge"; challenge: number } | { to: "spot"; spot: Spot };
 
 interface Props {
-  areas: readonly Area[];
   challenges: readonly Mapped[];
-  nameOf: (target: Target) => string;
+  sites: readonly Site[];
   /** How far the player is with a challenge. */
   standingOf: (challenge: number) => Standing;
-  /** The area that fills the map. */
-  open: number;
-  /** The map has gone to another area by itself. */
-  onGo: (area: number) => void;
-  /** Shows a challenge that holds in the whole open area. */
+  /** The challenge whose card is open. */
+  chosen: number | null;
+  wish: Wish | null;
+  /** The part of the map that shows once it rests, or null for all of it. */
+  onView: (view: Box | null) => void;
   onChallenge: (challenge: number) => void;
+  /** The player looks around on the map. */
+  onLeave: () => void;
   /** Where the player is, or looks for challenges. */
   spot: Spot | null;
   /** What lies on the map, such as buttons. */
   children: ReactNode;
 }
 
-function frame({ left, right, top, bottom }: Box, height: number, room: number): Camera {
-  const reach = Math.max(CLOSEST, room * Math.max((right - left) / 2, (bottom - top) / 2 / height));
-  return { x: (left + right) / 2, y: (top + bottom) / 2, reach };
-}
+const around = ({ left, right, top, bottom }: Box, height: number, room: number): Camera => ({
+  x: (left + right) / 2, y: (top + bottom) / 2, reach: room * Math.max((right - left) / 2, (bottom - top) / 2 / height),
+});
 
-/** Central Europe with the number of local challenges in each country and state. It zooms, drags and takes taps as the map of species does, with the same code. */
-export function ChallengeMap({ areas, challenges, nameOf, standingOf, open, onGo, onChallenge, spot, children }: Props) {
-  const { t } = useApp();
+/** Central Europe with the local challenges, each where it holds. It zooms and moves freely. Badges that are too close to each other become a number, which comes apart when the map gets closer. */
+export function ChallengeMap({ challenges, sites, standingOf, chosen, wish, onView, onChallenge, onLeave, spot, children }: Props) {
+  const { country, language, t, dark } = useApp();
   const ground = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const overlay = useRef<HTMLDivElement>(null);
   const [{ width, height }, setSize] = useState({ width: 0, height: 0 });
-  const motion = useRef<ReturnType<typeof mover> | null>(null);
-  const [layers] = useState(() => stage(() => motion.current?.wake()));
-  const [pointed, setPointed] = useState<{ target: Target; within: number; by: "mouse" | "finger" } | null>(null);
-  const signpost = useRef<HTMLDivElement>(null);
-  const pointer = useRef({ x: 0, y: 0 });
-  const placeSignpost = () => {
-    if (!signpost.current) return;
-    const { x, y } = pointer.current;
-    signpost.current.style.transform = `translate(${Math.min(width - 112, Math.max(112, x))}px, ${y}px)`;
-    signpost.current.classList.toggle("below", y < 96);
-  };
-  useLayoutEffect(placeSignpost);
-
-  const cameras = useMemo(() => areas.map(({ box, kind }) => (width === 0 ? { x: 0, y: 0, reach: 1 } : frame(box, height / width, ROOM[kind]))), [areas, width, height]);
-  const marks = useMemo(() => {
-    const made = new Map<number, Mark[]>();
-    return (area: number) => {
-      if (!made.has(area)) made.set(area, marksOf(areas, area, nameOf, cameras[area]!, width, height));
-      return made.get(area)!;
-    };
-  }, [areas, nameOf, cameras, width, height]);
+  const roam = useRef<Roamer | null>(null);
+  const clusters = useMemo(() => clustersOf(sites.map(({ spot }) => spot)), [sites]);
+  const areas = useMemo(() => areasOf(sites), [sites]);
+  const [shown, setShown] = useState<readonly Cluster[]>([]);
+  const [names, setNames] = useState<readonly Name[]>([]);
+  const [away, setAway] = useState(false);
 
   useLayoutEffect(() => {
     const target = ground.current!;
@@ -84,94 +77,111 @@ export function ChallengeMap({ areas, challenges, nameOf, standingOf, open, onGo
     return () => resized.disconnect();
   }, []);
 
-  /** Areas beside those on the way to the open one that have to be there as well, as in World.tsx. */
-  const [extra, setExtra] = useState<readonly number[]>([]);
-  const mounted = useMemo(() => (width === 0 ? [] : [...new Set([open, ...pathTo(areas, open), ...extra])].filter((area) => area < areas.length)), [width, open, areas, extra]);
-  const way = useRef<readonly number[]>([]);
-  const needed = (extra: readonly number[]) => {
-    const left = extra.filter((area) => area === pointed?.target || way.current.includes(area));
-    return left.length === extra.length ? extra : left;
-  };
-  const onShow = useEffectEvent((moment: Moment, seconds: number): boolean => {
-    const { path } = moment;
-    if (way.current !== path) {
-      way.current = path;
-      if (path.some((area) => !mounted.includes(area))) startTransition(() => setExtra((extra) => [...new Set([...extra, ...path])]));
+  const home = useMemo(() => around(EVERYWHERE, width === 0 ? 1 : height / width, ROOM), [width, height]);
+  /** What the canvas shows. */
+  const drawn = useRef<{ from: Camera; dark: boolean } | null>(null);
+  const draw = (seen: Camera, resting: boolean) => {
+    const before = drawn.current;
+    const enlarged = before ? before.from.reach / (seen.reach * SPARE) : Infinity;
+    const good = before?.dark === dark && covers(before.from, seen, height / width) && enlarged < COARSE && (!resting || Math.abs(enlarged - 1) < 0.02);
+    const target = canvas.current!;
+    if (!good) {
+      const from = widen(seen, SPARE);
+      const [wide, tall] = [width, height].map((side) => Math.round(side * density() * SPARE)) as [number, number];
+      if (target.width !== wide || target.height !== tall) [target.width, target.height] = [wide, tall];
+      drawLand(target.getContext("2d")!, from, width / 2 / seen.reach, areas, dark);
+      drawn.current = { from, dark };
     }
-    if (seconds === 0) startTransition(() => setExtra(needed));
-    return layers.show(moment, seconds);
+    carry(target, drawn.current!.from, seen, width);
+  };
+  /** Moves the symbols and names to their places. */
+  const place = (seen: Camera) => {
+    const scale = width / 2 / seen.reach;
+    for (const element of overlay.current!.children as HTMLCollectionOf<HTMLElement>) {
+      const { x, y } = element.dataset;
+      element.style.transform = `translate(${((Number(x) - seen.x) * scale + width / 2).toFixed(2)}px, ${((Number(y) - seen.y) * scale + height / 2).toFixed(2)}px)`;
+    }
+  };
+  const named = useRef(0);
+  const nameOf = (id: string) => {
+    const area = country.file.country.id === id ? country.file.country : country.areas.find((area) => area.id === id)!;
+    return language === "de" ? area.local : area.name;
+  };
+  const rename = (seen: Camera, shown: readonly Cluster[]) => {
+    named.current = performance.now();
+    setNames(namesOf(shown, seen, width, height, (challenge) => titleOf(challenges[challenge]!, language), nameOf));
+  };
+  const onShow = useEffectEvent((seen: Camera, resting: boolean) => {
+    draw(seen, resting);
+    place(seen);
+    const now = shownAt(clusters, width / 2 / seen.reach);
+    const same = now.length === shown.length && now.every((cluster, i) => cluster === shown[i]);
+    if (!same) setShown(now);
+    if (!same || resting || performance.now() - named.current > RENAME) rename(seen, now);
+    const isAway = seen.reach < home.reach * 0.985;
+    if (isAway !== away) setAway(isAway);
+    if (!resting) return;
+    const tall = (seen.reach * height) / width;
+    onView(isAway ? { left: seen.x - seen.reach, right: seen.x + seen.reach, top: seen.y - tall, bottom: seen.y + tall } : null);
   });
-  /** The part of an area that fingers at this point of the map zoom into or select. */
-  const toward = (area: number, x: number, y: number) => partAt(areas, area, x, y, (FINGER * 2 * motion.current!.view().reach) / width);
-  const onGround = useEffectEvent(() => ({
-    cameraOf: (area: number) => cameras[area]!,
-    pathTo: (area: number) => pathTo(areas, area),
-    inside: toward,
-    height: () => height / width,
-  }));
+  const onHome = useEffectEvent(() => home);
+  const onHeight = useEffectEvent(() => height / width);
   const sized = width > 0;
   useLayoutEffect(() => {
     if (!sized) return;
-    const own = mover(open, {
-      cameraOf: (area) => onGround().cameraOf(area),
-      pathTo: (area) => onGround().pathTo(area),
-      inside: (area, x, y) => onGround().inside(area, x, y),
-      height: () => onGround().height(),
-      show: (moment, seconds) => onShow(moment, seconds),
+    const own = roamer({
+      home: () => onHome(), closest: CLOSEST, height: () => onHeight(), show: (...view) => onShow(...view),
+      still: () => matchMedia("(prefers-reduced-motion: reduce)").matches,
     });
-    motion.current = own;
+    roam.current = own;
     return () => {
       own.stop();
-      motion.current = null;
+      roam.current = null;
     };
-  }, [sized, areas]);
+  }, [sized]);
+  // New symbols and names have to be at their places before they show.
   useLayoutEffect(() => {
-    layers.resize(width, height);
-    motion.current?.refresh();
-  }, [layers, cameras, width, height]);
+    if (roam.current) place(roam.current.view());
+  }, [shown, names, spot, width, height]);
+  useLayoutEffect(() => {
+    drawn.current = null;
+    roam.current?.refresh();
+  }, [areas, dark, language, width, height]);
 
-  /** The areas that the map went to by itself. The page follows a moment later, and must not send the map back. */
-  const own = useRef<number[]>([]);
-  const [following, follow] = useTransition();
-  const goTo = (area: number) => {
-    own.current.push(area);
-    follow(() => onGo(area));
-  };
-  useLayoutEffect(() => {
-    if (own.current.includes(open)) return;
-    if (motion.current && motion.current.group() !== open) motion.current.go(open);
-  }, [open]);
+  /** The view from before a card was opened. */
+  const before = useRef<Camera | null>(null);
+  const onWish = useEffectEvent((wish: Wish) => {
+    const map = roam.current;
+    if (!map) return;
+    if (wish.to === "challenge") {
+      before.current ??= map.view();
+      return map.go(around(sites[wish.challenge]!.box, height / width, AREA_ROOM));
+    }
+    if (wish.to === "spot") map.go({ ...project(wish.spot), reach: NEARBY });
+    else map.go(wish.to === "back" ? before.current ?? home : home);
+    before.current = null;
+  });
   useEffect(() => {
-    if (!following) own.current = [];
-  }, [following]);
-  useEffect(() => setPointed(null), [open, areas]);
+    if (wish && sized) onWish(wish);
+  }, [wish, sized]);
 
-  const held = useRef<{ x: number; y: number } | null>(null);
   const onMap = (x: number, y: number) => {
     const box = ground.current!.getBoundingClientRect();
     return { left: ((x - box.left) * 2) / box.width - 1, top: ((y - box.top) * 2 - box.height) / box.width };
   };
-  const outOf = () => (motion.current ? areas[motion.current.group()]!.outer : null);
-  const grasp: Grasp = {
-    take(x, y, how) {
-      if (!motion.current) return;
+  const [pointed, setPointed] = useState<Cluster | null>(null);
+  const grasp: Omit<Grasp, "free"> = {
+    take(x, y) {
       const { left, top } = onMap(x, y);
-      const seen = motion.current.view();
-      held.current = { x: seen.x + left * seen.reach, y: seen.y + top * seen.reach };
-      motion.current.take(left, top, how === "drag" ? 1 : Infinity);
+      roam.current?.take(left, top);
       setPointed(null);
     },
     pull(zoom, x, y, stepped) {
       const { left, top } = onMap(x, y);
-      motion.current?.pull(zoom, left, top, stepped);
+      roam.current?.pull(zoom, left, top, stepped);
     },
-    release(pace) {
-      if (!motion.current || !held.current) return;
-      held.current = null;
-      const { group } = motion.current.release(pace);
-      if (group !== open || own.current.length > 0) goTo(group);
-    },
-    canLeave: () => outOf() !== null,
+    release: (pace) => roam.current?.release(pace),
+    canLeave: () => roam.current !== null && roam.current.view().reach < home.reach * 0.999,
   };
   const onGrasp = useEffectEvent(() => grasp);
   useEffect(() => watchHands(ground.current!, {
@@ -179,179 +189,76 @@ export function ChallengeMap({ areas, challenges, nameOf, standingOf, open, onGo
     pull: (...to) => onGrasp().pull(...to),
     release: (...how) => onGrasp().release(...how),
     canLeave: () => onGrasp().canLeave(),
+    free: true,
   }), []);
 
-  /** The symbol or the area under the pointer. While the map moves, what counts is what the screen shows. */
-  const targetAt = ({ clientX, clientY }: { clientX: number; clientY: number }): Target | null => {
-    const seen = motion.current?.view();
+  /** The symbol at a point of the page. */
+  const symbolAt = ({ clientX, clientY }: { clientX: number; clientY: number }): Cluster | null => {
+    const seen = roam.current?.view();
     if (!seen) return null;
-    const area = motion.current!.group();
     const { left, top } = onMap(clientX, clientY);
+    const scale = width / 2 / seen.reach;
     const [x, y] = [seen.x + left * seen.reach, seen.y + top * seen.reach];
-    const [camera, scale] = [cameras[area]!, width / 2 / cameras[area]!.reach];
-    const mark = markAt(marks(area), width / 2 + (x - camera.x) * scale, height / 2 + (y - camera.y) * scale);
-    return mark ? mark.target : toward(area, x, y);
+    return shown.map((cluster) => ({ cluster, far: Math.hypot(cluster.x - x, cluster.y - y) * scale }))
+      .filter(({ cluster, far }) => far < (cluster.members.length > 1 ? NUMBER : BADGE) / 2 + 5).sort((a, b) => a.far - b.far)[0]?.cluster ?? null;
   };
-  const pressing = useRef("mouse");
   const point = (event: ReactPointerEvent) => {
-    if (event.pointerType === "touch" || held.current) return;
-    const box = ground.current!.getBoundingClientRect();
-    pointer.current = { x: event.clientX - box.left, y: event.clientY - box.top };
-    placeSignpost();
-    const target = targetAt(event);
-    if (target !== (pointed?.target ?? null)) setPointed(target === null ? null : { target, within: motion.current!.group(), by: "mouse" });
+    if (event.pointerType !== "touch" && event.buttons === 0) setPointed(symbolAt(event));
   };
-  const lastTap = useRef<Tap | null>(null);
-  /** As on the map of species: a click opens, and a finger selects first, see tapOn. */
-  const press = (event: MouseEvent) => {
-    const touch = pressing.current === "touch";
-    const place = { x: event.clientX, y: event.clientY, time: event.timeStamp };
-    const last = isPair(lastTap.current, place) ? lastTap.current : null;
-    if (last && (last.action === "leave" || (!touch && last.action === "open"))) return;
-    const selected = pointed?.by === "finger" ? pointed.target : null;
-    const target = last?.action === "select" && last.region === selected ? selected : targetAt(event);
-    const out = outOf();
-    const action = tapOn(target, touch ? selected : target, out !== null);
-    lastTap.current = { ...place, region: target, action };
-    if (action === null) return;
-    if (action === "select") return setPointed({ target: target!, within: motion.current!.group(), by: "finger" });
-    setPointed(null);
-    if (action === "open" && target! < 0) return onChallenge(~target!);
-    const to = action === "leave" ? out : action === "open" ? target : null;
-    if (to === null) return;
-    motion.current!.go(to);
-    goTo(to);
+  const lastTap = useRef<{ x: number; y: number; time: number; region: null; action: null } | null>(null);
+  const press = ({ clientX, clientY, timeStamp }: MouseEvent) => {
+    const map = roam.current;
+    const symbol = symbolAt({ clientX, clientY });
+    const tap = { x: clientX, y: clientY, time: timeStamp, region: null, action: null };
+    const second = isPair(lastTap.current, tap);
+    lastTap.current = second || symbol ? null : tap;
+    if (!map) return;
+    if (symbol && symbol.members.length === 1) return onChallenge(symbol.members[0]!);
+    if (symbol) {
+      // All of its badges fit on the map then, and it has come apart.
+      const spots: Point[] = symbol.members.map((member) => sites[member]!.spot);
+      const [xs, ys] = [spots.map(({ x }) => x), spots.map(({ y }) => y)];
+      const view = around({ left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) }, height / width, 1.45);
+      before.current = null;
+      onLeave();
+      return map.go({ ...view, reach: Math.min(view.reach, (width / 2) * (symbol.apart / GAP) * 0.8) });
+    }
+    if (!second) return;
+    const { left, top } = onMap(clientX, clientY);
+    const seen = map.view();
+    const reach = Math.max(CLOSEST, seen.reach / DOUBLE);
+    map.go({ x: seen.x + left * (seen.reach - reach), y: seen.y + top * (seen.reach - reach), reach });
   };
 
-  // The second tap often comes soon after the first one, and then the zoom should not have to wait for its drawing.
-  useEffect(() => {
-    if (!pointed || pointed.target < 0) return;
-    const { target } = pointed;
-    const ahead = setTimeout(() => startTransition(() => setExtra((extra) => (extra.includes(target) ? extra : [...needed(extra), target]))), AHEAD[pointed.by]);
-    return () => clearTimeout(ahead);
-  }, [pointed]);
-
-  const count = pointed && pointed.target >= 0 ? areas[pointed.target]!.all.size : 0;
+  const here = spot && project(spot);
   return (
     <div className="world challenge-map">
       <div
         ref={ground}
-        className={`ground ${pointed ? "pointing" : areas[open]!.outer !== null ? "leaving" : ""}`}
+        className={`ground ${pointed ? "pointing" : ""} ${away ? "away" : ""}`}
         onPointerMove={point}
-        onPointerLeave={(event) => event.pointerType !== "touch" && setPointed(null)}
-        onPointerDown={(event) => (pressing.current = event.pointerType)}
+        onPointerLeave={() => setPointed(null)}
         onClick={(event) => press(event.nativeEvent)}
       >
-        <div className="levels">
-          {mounted.map((area) => <LandLevel key={area} {...{ areas, area, width, height }} camera={cameras[area]!} outer={areas[area]!.outer === null ? null : cameras[areas[area]!.outer!]!} depth={pathTo(areas, area).length} stage={layers} />)}
-        </div>
-        <div className="lettering">
-          {mounted.map((area) => (
-            <Marks
-              key={area} {...{ area, areas, challenges, standingOf, spot, width, height }} marks={marks(area)} camera={cameras[area]!} stage={layers}
-              lit={pointed?.within === area ? pointed.target : null}
-            />
-          ))}
+        <canvas ref={canvas} />
+        <div ref={overlay} className="symbols" aria-hidden="true">
+          {here && <div className="spot" data-x={here.x} data-y={here.y} />}
+          {names.map(({ key, kind, text, x, y, below, edge }) => <div key={key} className={`name ${kind}`} data-x={x} data-y={y}><b className={edge} style={{ top: below }}>{text}</b></div>)}
+          {shown.map((cluster) => {
+            const { x, y, members } = cluster;
+            const [first] = members;
+            return (
+              <div key={members.join()} className={["symbol", cluster === pointed && "pointed", members.length === 1 && first === chosen && "chosen"].filter(Boolean).join(" ")} data-x={x} data-y={y}>
+                {members.length === 1 ? <Badge icon={challenges[first!]!.icon} standing={standingOf(first!)} /> : (
+                  <span className={members.every((one) => isSolved(standingOf(one))) ? "count solved" : "count"}>{members.length}</span>
+                )}
+              </div>
+            );
+          })}
         </div>
       </div>
-      {pointed && (
-        <div key={pointed.by} ref={pointed.by === "mouse" ? signpost : null} className={pointed.by === "mouse" ? "signpost" : "signpost fixed"} role="status">
-          <b>{nameOf(pointed.target)}</b>
-          <span>
-            {pointed.target < 0 ? "" : t.challenges.count(count)}
-            {pointed.by === "finger" && `${pointed.target < 0 ? "" : " · "}${t.world.tapAgain}`}
-          </span>
-        </div>
-      )}
       {children}
+      {pointed && <p className="signpost fixed"><b>{pointed.members.length === 1 ? titleOf(challenges[pointed.members[0]!]!, language) : t.challenges.count(pointed.members.length)}</b></p>}
     </div>
-  );
-}
-
-/** The land of one level, with what lies around it in a second, coarser drawing. */
-const LandLevel = memo(function LandLevel({ areas, area, camera, outer, depth, width, height, stage }: {
-  areas: readonly Area[];
-  area: number;
-  camera: Camera;
-  outer: Camera | null;
-  depth: number;
-  width: number;
-  height: number;
-  stage: Stage;
-}) {
-  const { dark } = useApp();
-  const box = useRef<HTMLDivElement>(null);
-  const cover = useMemo(() => (outer ? coverOf([outer, camera], 1) : coverOf([camera], 0)), [outer, camera]);
-  useLayoutEffect(() => {
-    const [wider, own] = [...box.current!.children] as [HTMLCanvasElement, HTMLCanvasElement];
-    for (const [canvas, from] of [[wider, cover], [own, camera]] as const) {
-      [canvas.width, canvas.height] = [Math.round(width * density()), Math.round(height * density())];
-      drawLand(canvas.getContext("2d")!, density(), from, camera, areas, area, dark);
-    }
-  }, [areas, area, camera, cover, width, height, dark]);
-  useLayoutEffect(() => stage.add({
-    group: area, cover, ready: true, box: box.current!, shown: showing,
-    move: (seen, width) => {
-      const [wider, own] = [...box.current!.children] as [HTMLElement, HTMLElement];
-      carry(wider, cover, seen, width);
-      carry(own, camera, seen, width);
-    },
-  }), [stage, area, camera, cover]);
-  return <div ref={box} className="level" style={{ zIndex: depth, visibility: "hidden" }}><canvas /><canvas /></div>;
-});
-
-/** The numbers, badges and names of one level, the outline of what is selected, and the spot of the player. */
-const Marks = memo(function Marks({ areas, area, challenges, standingOf, marks, lit, spot, camera, width, height, stage }: {
-  areas: readonly Area[];
-  area: number;
-  challenges: readonly Mapped[];
-  standingOf: (challenge: number) => Standing;
-  marks: readonly Mark[];
-  lit: Target | null;
-  spot: Spot | null;
-  camera: Camera;
-  width: number;
-  height: number;
-  stage: Stage;
-}) {
-  const box = useRef<HTMLDivElement>(null);
-  const scale = width / 2 / camera.reach;
-  const outline = lit === null || lit < 0 ? "" : shapeOf(areas[lit]!);
-  const here = spot && project(spot);
-  const at = here && { left: (here.x - camera.x) * scale + width / 2, top: (here.y - camera.y) * scale + height / 2 };
-  useLayoutEffect(() => stage.add({
-    group: area, ready: true, box: box.current!, shown: (i, at, last) => nameAt(i, at, last).opacity,
-    move: (seen, width, i, at, last) => {
-      const scale = carry(box.current!, camera, seen, width);
-      const size = (nameAt(i, at, last).size / scale).toFixed(4);
-      for (const { style } of box.current!.querySelectorAll<HTMLElement>(":scope > div")) style.transform = `scale(${size})`;
-    },
-  }), [stage, area, camera, marks, spot]);
-  return (
-    <div ref={box} className="places" aria-hidden="true">
-      {outline && <svg className="lit" viewBox={`0 0 ${width} ${height}`}><path d={outline} transform={`translate(${width / 2} ${height / 2}) scale(${scale}) translate(${-camera.x} ${-camera.y})`} /></svg>}
-      {at && at.left > 0 && at.left < width && at.top > 0 && at.top < height && <div className="spot" style={at} />}
-      {marks.map(({ target, x, y, size, name, named }) => {
-        const part = target < 0 ? null : areas[target]!;
-        const inside = part === null ? [~target] : [...part.all];
-        const badge = part === null || part.kind === "place";
-        return (
-          <div key={target} className={["mark", part && inside.length === 0 && "empty", lit === target && "chosen"].filter(Boolean).join(" ")} style={{ left: x, top: y, "--symbol": `${size}px` } as React.CSSProperties}>
-            {badge && <Badge icon={challenges[inside[0]!]!.icon} standing={standingOf(inside[0]!)} />}
-            {part && (badge ? inside.length > 1 : size > 0) && <Count count={inside.length} solved={inside.filter((one) => standingOf(one).level > 0).length} />}
-            {named && <b className={named}>{name}</b>}
-          </div>
-        );
-      })}
-    </div>
-  );
-});
-
-/** A number. It is green once all of its challenges are solved. */
-function Count({ count, solved }: { count: number; solved: number }) {
-  return (
-    <span className={solved === count ? "count solved" : "count"}>
-      {count}
-    </span>
   );
 }

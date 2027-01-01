@@ -28,6 +28,8 @@ export interface Grasp {
   release: (pace: number, by: "touch" | "mouse") => void;
   /** Whether there is a level outside of the one on the map. */
   canLeave: () => boolean;
+  /** Set for a map without levels. Dragging then only moves it, as far as the finger goes. */
+  free?: boolean;
 }
 
 /** The zoom that comes with dragging the map this far, in halves of its width. Far out it leads to the level outside. */
@@ -80,6 +82,7 @@ export function watchHands(target: HTMLElement, grasp: Grasp): () => void {
   };
   /** One finger or the mouse has moved the map. */
   const drag = (x: number, y: number, time: number) => {
+    if (grasp.free) return pull(0, x, y, time);
     const half = target.clientWidth / 2;
     const [dx, dy] = [(x - grip!.x) / half, (y - grip!.y) / half];
     if (grasp.canLeave()) return pull(dragZoom(Math.hypot(dx, dy)), x, y, time);
@@ -110,7 +113,11 @@ export function watchHands(target: HTMLElement, grasp: Grasp): () => void {
       return;
     }
     // One of two fingers has left.
-    if (grip?.how === "zoom") return release(time, "touch");
+    if (grip?.how === "zoom") {
+      // The other one can go on to drag a map without levels.
+      if (grasp.free) down = { x: a.clientX, y: a.clientY };
+      return release(time, "touch");
+    }
     const { clientX: x, clientY: y } = a;
     if (event.type === "touchstart") down = { x, y };
     if (grip) {
