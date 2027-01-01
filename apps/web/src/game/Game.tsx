@@ -260,12 +260,14 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
                   <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12.500 4-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2.800" /></svg>
                 </button>
               )}
-              <h2>{shortName(commonName(country, focus, language), language)}</h2>
-              <GroupButton taxon={focus} onOpen={() => openGroup(focus)} />
-              <p>
-                {t.speciesOutOf(foundHere, speciesTotal(whole, focus))}
-              </p>
-              {tab === "finds" && foundHere > 0 && <SortMenu order={order} onOrder={setOrder} />}
+              <div className="heading">
+                <div className="name">
+                  <h2>{shortName(commonName(country, focus, language), language)}</h2>
+                  <GroupButton taxon={focus} onOpen={() => openGroup(focus)} />
+                  <p>{t.speciesOutOf(foundHere, speciesTotal(whole, focus))}</p>
+                </div>
+                {tab === "finds" && foundHere > 0 && <SortMenu order={order} onOrder={setOrder} />}
+              </div>
             </div>
           </div>
           <section className="view" aria-label={t.game.tree}>
