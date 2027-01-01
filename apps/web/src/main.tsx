@@ -4,6 +4,7 @@ import { Game } from "./game/Game";
 import { watchInstall } from "./game/install";
 import { watchDevice } from "./ui/dark";
 import { keepSize } from "./ui/keepSize";
+import { watchKeyboard } from "./ui/keyboard";
 import { watchPointer } from "./ui/pointer";
 import { putShapes } from "./hex/shapes";
 import "@fontsource/averia-sans-libre/400.css";
@@ -15,6 +16,7 @@ watchDevice();
 watchInstall();
 watchPointer();
 keepSize();
+watchKeyboard();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

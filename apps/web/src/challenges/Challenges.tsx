@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { turn } from "../data/pace";
 import type { Game } from "../game/useGame";
 import { useApp } from "../ui/app";
+import { jumpToTop } from "../ui/scroll";
 import { Badge, NOT_STARTED, isSolved } from "./Badge";
 import { Builder, EMPTY, draftOf, iconOfDraft, placeOf, type Draft } from "./Builder";
 import { ChallengeMap, type Wish } from "./ChallengeMap";
@@ -70,10 +71,7 @@ export function ChallengesPage({ game, chart, onAccounts, ...opens }: { game: Ga
   const latest = useRef(0);
 
   const top = useRef<HTMLElement>(null);
-  const toTop = () => {
-    scrollTo(0, 0);
-    top.current?.closest(".side")?.scrollTo(0, 0);
-  };
+  const toTop = () => top.current && jumpToTop(top.current);
   const show = useCallback((id: string) => {
     setNotice(null);
     setDraft(null);

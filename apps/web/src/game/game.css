@@ -616,15 +616,24 @@ button, .game > :is(header, nav), .ranks, .world { -webkit-user-select: none; us
   .orders { flex: 1; }
   .add-finds { padding-top: 12px; }
 }
-/* On a phone or an upright tablet the page with the map does not scroll. The map gets the height that everything else leaves.
-   On a very low screen, such as a phone on its side, too little would be left, and the page scrolls. */
+/* On a phone or an upright tablet the page itself does not scroll. The map gets the height that everything else leaves. On the
+   other pages only what stands below the header and the rank bar scrolls, and bounces at its ends. Were it the whole page, an
+   iPhone would pull the header along. On a very low screen, such as a phone on its side, too little would be left, and the page scrolls. */
 @media (max-width: 899px) and (min-height: 500px) {
-  :root:has([data-tab="world"]) { overflow: hidden; }
-  [data-tab="world"], [data-tab="world"] :is(main, .view) { display: flex; flex-direction: column; }
+  :root { overflow: hidden; }
+  .game, main, [data-tab="world"] .view { display: flex; flex-direction: column; }
   /* The space at the end is that of the bar with the pages. */
-  [data-tab="world"] { height: 100dvh; padding-bottom: calc(50px + max(2px, env(safe-area-inset-bottom) - 14px)); }
-  [data-tab="world"] :is(main, .view, .world) { flex: 1; min-height: 0; }
-  [data-tab="world"] :is(header, .place, .branches) { flex: none; }
+  .game { height: 100dvh; padding-bottom: calc(50px + max(2px, env(safe-area-inset-bottom) - 14px)); }
+  main, [data-tab="world"] :is(.view, .world) { flex: 1; min-height: 0; }
+  .game > header, .place, [data-tab="world"] .branches { flex: none; }
+  /* The challenges have no rank bar, and their map scrolls with them. What scrolls reaches to the sides of the screen, so that
+     nothing is cut off there. What is placed freely inside has to scroll with it. The keyboard covers its end, see ui/keyboard.ts. */
+  .side, [data-tab="challenges"] main {
+    position: relative; flex: 1; min-height: 0; margin: 0 -16px; padding: 0 16px calc(26px + var(--keyboard, 0px));
+    overflow: hidden auto; overscroll-behavior: contain;
+  }
+  [data-tab="challenges"] main { display: block; }
+  [data-tab="challenges"] .side { margin: 0; padding: 0; overflow: visible; }
   [data-tab="world"] .world { width: calc(100% + 16px); aspect-ratio: auto; }
   /* A finger can then drag the map in every direction, see hands.ts. */
   [data-tab="world"] .ground { touch-action: none; }
