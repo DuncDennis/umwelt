@@ -6,6 +6,15 @@ import { Avatar } from "./Avatar";
 import { Sheet, closeSheet } from "./Sheet";
 import type { Game } from "./useGame";
 
+/** A new account opens its world, so the panel makes room for it. */
+export function useNewAccount({ accounts }: Game, onClose: () => void) {
+  const before = useRef(accounts.length);
+  useEffect(() => {
+    if (accounts.length > before.current) onClose();
+    before.current = accounts.length;
+  }, [accounts.length, onClose]);
+}
+
 /** The accounts on the device: switching, adding and removing. The practice world stands beside them. */
 export function AccountSheet({ game, onClose }: { game: Game; onClose: () => void }) {
   const { t } = useApp();
@@ -14,12 +23,7 @@ export function AccountSheet({ game, onClose }: { game: Game; onClose: () => voi
     if (wanted !== login) game.open(wanted);
     void closeSheet(button);
   };
-  // A new account opens its world, so the panel makes room for it.
-  const before = useRef(accounts.length);
-  useEffect(() => {
-    if (accounts.length > before.current) onClose();
-    before.current = accounts.length;
-  }, [accounts.length, onClose]);
+  useNewAccount(game, onClose);
   return (
     <Sheet label={t.accounts.title} className="accounts" onClose={onClose}>
       <h2>{t.accounts.title}</h2>
@@ -34,7 +38,7 @@ export function AccountSheet({ game, onClose }: { game: Game; onClose: () => voi
         </li>
       </ul>
       <SyncStatus game={game} />
-      <Add key={accounts.length} game={game} />
+      <UsernameForm key={accounts.length} game={game} label={accounts.length === 0 ? t.accounts.username : t.accounts.add} action={t.accounts.open} />
     </Sheet>
   );
 }
@@ -102,7 +106,8 @@ function SyncButton({ account, game: { sync, read } }: { account: Account; game:
   );
 }
 
-function Add({ game }: { game: Game }) {
+/** Asks for a username and reads its finds. One that is on the device already only opens. */
+export function UsernameForm({ game, label, action }: { game: Game; label: string; action: string }) {
   const { t } = useApp();
   const { sync, accounts, read, open } = game;
   const [name, setName] = useState("");
@@ -119,17 +124,17 @@ function Add({ game }: { game: Game }) {
   if (!ONLINE) return <p>{t.accounts.offline}</p>;
   return (
     <form onSubmit={submit}>
-      <label htmlFor="login">{accounts.length === 0 ? t.accounts.username : t.accounts.add}</label>
+      <label htmlFor="login">{label}</label>
       <div className="row">
         <span className="field"><input id="login" value={name} onChange={(event) => setName(event.target.value)} autoCapitalize="none" autoComplete="off" autoCorrect="off" spellCheck={false} /></span>
-        <button type="submit" className="primary" disabled={busy || !name.trim()}>{t.accounts.open}</button>
+        <button type="submit" className="primary" disabled={busy || !name.trim()}>{action}</button>
       </div>
     </form>
   );
 }
 
 /** Progress or trouble of a visit to iNaturalist. */
-function SyncStatus({ game: { sync } }: { game: Game }) {
+export function SyncStatus({ game: { sync } }: { game: Game }) {
   const { t } = useApp();
   return (
     <p role="status">

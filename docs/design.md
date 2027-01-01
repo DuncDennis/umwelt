@@ -52,6 +52,8 @@ Four buttons at the top choose the order. They and the label of the tag stay in 
 
 ### Accounts
 
+While the app loads, the three kingdoms of the logo come up one after the other. A new player then sees a welcome: what the game is in one sentence and three steps, and the question for the username. Whoever wants to look around first is in the practice world. See `apps/web/src/game/Welcome.tsx`.
+
 The account button at the top lists the accounts on the device. All of them are loaded when the app opens, so switching is instant. A button beside each one opens the profile on iNaturalist. Removing one deletes everything the device holds about it. A border around its picture marks the open one, red by day and light green by night. Beside them is the practice world with pretend finds, for trying the game without a username.
 
 The practice world has a page of its own for adding finds by name, next to the map and the finds. The picked species arrive together, through the same code as new finds from iNaturalist (`news` in `apps/web/src/game/useGame.ts`).
@@ -99,6 +101,7 @@ The pixels of the game are hexagons. Only the photos of species are smooth.
 - **Only the branches of the open group react** to the pointer, locked or unlocked. A mouse click anywhere else on the map zooms out one level, as the back button does.
 - **The path** from the kingdom to the current group stands in small grey print below the rank bar.
 - **The way back:** the logo leads to the map of all life. On a phone or tablet, pressing World again while the map is open goes out one level, and pressing Finds again scrolls to the top of the list.
+- **The bar at the bottom** of a phone or tablet shows each page as an icon with its name below it, both centred. The page that is open has a light hexagon behind its icon. The number of new finds stands at the corner of the leaf. See `apps/web/src/ui/TabIcon.tsx`.
 - **The rank bar** shows the icons of the groups on that path, with the border of their rank as on the cards. The current one has the colour of its kingdom, and those before it are almost black. The ranks ahead are empty hexagons. The species and the line to it are dashed, because the map never opens a species: it has a card. See `apps/web/src/ui/RankBar.tsx`.
 - **Hovering** must stay cheap. The lit region is one outline (`outline.ts`) instead of thousands of hexagons, and moving the pointer renders only the signpost.
 - **Species pictures** are the default photos of iNaturalist, cut to a hexagon. Towards the border they go over into the colour that the species has on the map, and a smooth metal frame around that shows the rarity. See `apps/web/src/hex/portrait.ts` and `frame.ts`. Where the licence of the default photo forbids changes, the picture comes from the freely licensed photo in `CE-photos.json`.

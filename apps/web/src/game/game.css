@@ -67,6 +67,15 @@ small { font-size: 14px; color: var(--soft); }
 .status-strip { position: fixed; z-index: 4; inset: 0 0 auto; height: 12px; background-color: var(--ground); background-clip: text; -webkit-background-clip: text; pointer-events: none; }
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .notice { padding: 40vh 20px 0; text-align: center; }
+.notice.loading { padding-top: 30vh; }
+/* The logo comes up out of the sea, and does so again and again while the species data load. */
+.rising-logo { display: block; width: 132px; margin: 0 auto; }
+.rising-logo image { transform-box: fill-box; transform-origin: 50% 80%; animation: surface 620ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
+.rising-logo image:nth-child(2) { animation-delay: 130ms; }
+.rising-logo image:nth-child(3) { animation-delay: 260ms; }
+.loading .rising-logo { margin-bottom: 20px; }
+.loading .rising-logo image { animation-duration: 900ms; animation-iteration-count: infinite; animation-direction: alternate; }
+@keyframes surface { from { translate: 0 26px; scale: 0.5; opacity: 0; } }
 
 /* Six-sided buttons and fields: the short sides end in points. All these outlines come from hex/shapes.ts. */
 .primary, .quiet {
@@ -234,9 +243,8 @@ h1 small { display: block; margin-top: 3px; font: 700 12px / 1 "Averia Sans Libr
 .to-news small { display: block; margin-top: 2px; color: var(--night-soft); }
 .to-news svg { flex: none; width: 18px; margin-left: auto; fill: none; stroke: currentColor; stroke-width: 2.4; }
 .news-count { display: inline-grid; place-items: center; min-width: 24px; height: 18px; margin-left: 5px; padding: 0 7px; background: var(--hot); color: var(--on-hot); font-size: 12px; line-height: 1; vertical-align: 2px; clip-path: var(--long-6); }
-/* In the bar at the lower edge there is no room beside the name. */
-.game > nav a > span { position: relative; }
-.game > nav .news-count { position: absolute; left: calc(100% - 9px); top: -9px; }
+/* In the bar at the lower edge it stands at the icon, because there is no room beside the name. */
+.game > nav .news-count { position: absolute; left: calc(50% + 9px); top: 1px; margin: 0; }
 
 .finds .head { padding-bottom: 8px; }
 .found-list > p { margin-top: 2px; }
@@ -281,10 +289,15 @@ h1 small { display: block; margin-top: 3px; font: 700 12px / 1 "Averia Sans Libr
   position: fixed; z-index: 3; inset: auto 0 0; display: flex; align-items: center; justify-content: center; gap: 4px;
   padding: 2px 16px max(2px, env(safe-area-inset-bottom) - 14px); background: var(--bar); color: var(--on-bar);
 }
-.game > nav a { flex: 0 1 180px; display: grid; place-items: center; min-height: 48px; font-weight: 600; text-decoration: none; color: var(--on-bar-soft); }
-.game > nav [aria-current] { color: var(--on-bar); text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 7px; }
+/* Every page gets the same width, and its icon and name stand in the middle of that. */
+.game > nav a { position: relative; flex: 0 1 180px; display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 52px; font-size: 13px; font-weight: 600; line-height: 1.1; text-align: center; text-decoration: none; white-space: nowrap; color: var(--on-bar-soft); }
+.game > nav [aria-current] { color: var(--on-bar); }
+.tab-icon { display: grid; place-items: center; width: 46px; height: 27px; }
+.tab-icon svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+.game > nav [aria-current] .tab-icon { background: var(--on-bar-soft); color: var(--bar); clip-path: var(--long-9); animation: light-up 300ms cubic-bezier(0.3, 1.7, 0.5, 1); }
+@keyframes light-up { from { scale: 0.7; } }
 /* In the practice world there are five pages. */
-@media (max-width: 599px) { .game > nav:has(a:nth-child(5)) { gap: 2px; padding-inline: 6px; font-size: clamp(13px, 3.9vw, 16px); } }
+@media (max-width: 599px) { .game > nav:has(a:nth-child(5)) { gap: 0; padding-inline: 2px; } .game > nav:has(a:nth-child(5)) a { font-size: clamp(11.5px, 3.4vw, 13px); } }
 .game > nav a:focus-visible { outline-color: var(--on-bar); }
 
 /* Panels */
@@ -332,6 +345,19 @@ h1 small { display: block; margin-top: 3px; font: 700 12px / 1 "Averia Sans Libr
 .install ol { display: grid; gap: 10px; counter-reset: step; }
 .install ol li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; counter-increment: step; }
 .install ol li::before { content: counter(step); display: grid; place-items: center; height: 32px; margin-top: -4px; background: var(--block); color: var(--on-block); font-weight: 700; clip-path: var(--hexagon); }
+/* The first thing that a new player sees */
+.welcome .sheet-body { text-align: center; text-wrap: balance; }
+.welcome .close { z-index: 2; color: var(--on-block); }
+.welcome .sea { height: 128px; margin: -22px -20px 42px; padding-top: 12px; background: var(--sea); }
+.welcome h2 { font-size: 29px; }
+.welcome ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.welcome ol li { font-size: 14px; line-height: 1.25; }
+.welcome ol svg { display: block; width: 54px; margin: 0 auto 7px; }
+.welcome ol path { fill: none; stroke: var(--on-block); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.welcome ol .ground-hex { fill: var(--block); stroke: none; }
+.welcome form { text-align: left; }
+.welcome .row { flex-direction: column; align-items: stretch; }
+.welcome .later { width: 100%; min-height: 44px; margin-top: 6px; font-weight: 600; text-align: center; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--soft); }
 .close { position: absolute; z-index: 1; top: 12px; right: 12px; display: grid; place-items: center; width: 44px; height: 44px; }
 .close svg { width: 22px; }
 /* The handle as a button, for a mouse and a screen reader as well */
@@ -624,7 +650,7 @@ button, .game > :is(header, nav), .ranks, .world { -webkit-user-select: none; us
   :root { overflow: hidden; }
   .game, main, [data-tab="world"] .view { display: flex; flex-direction: column; }
   /* The space at the end is that of the bar with the pages. */
-  .game { height: 100dvh; padding-bottom: calc(50px + max(2px, env(safe-area-inset-bottom) - 14px)); }
+  .game { height: 100dvh; padding-bottom: calc(56px + max(2px, env(safe-area-inset-bottom) - 14px)); }
   main, [data-tab="world"] :is(.view, .world) { flex: 1; min-height: 0; }
   .game > header, .place, [data-tab="world"] .branches { flex: none; }
   /* The challenges have no rank bar, and their map scrolls with them. What scrolls reaches to the sides of the screen, so that

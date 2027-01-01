@@ -64,6 +64,15 @@ export const en = {
     back: (rank: string, name: string) => `Back to ${rank}: ${name}`,
   },
 
+  welcome: {
+    title: "Welcome to Umwelt",
+    about: "Every species you find lights up its place on the map of life.",
+    steps: ["Post a photo on iNaturalist", "Others confirm the species", "Its land lights up here"],
+    open: "Open my world",
+    counts: "All your confirmed finds from Central Europe count, old ones too. There is no password.",
+    later: "Look around first",
+  },
+
   accounts: {
     title: "Accounts",
     button: (login: string) => (login ? `Accounts, ${login} is open` : "Accounts"),

@@ -60,6 +60,15 @@ export const de: Texts = {
     back: (rank, name) => `Zurück zu ${rank}: ${name}`,
   },
 
+  welcome: {
+    title: "Willkommen bei Umwelt",
+    about: "Jede Art, die du findest, bringt ihren Platz auf der Karte des Lebens zum Leuchten.",
+    steps: ["Lade ein Foto bei iNaturalist hoch", "Andere bestätigen die Art", "Ihr Land leuchtet hier auf"],
+    open: "Meine Welt öffnen",
+    counts: "Alle deine bestätigten Funde aus Mitteleuropa zählen, auch alte. Ein Passwort brauchst du nicht.",
+    later: "Erst einmal umsehen",
+  },
+
   accounts: {
     title: "Konten",
     button: (login) => (login ? `Konten, ${login} ist geöffnet` : "Konten"),

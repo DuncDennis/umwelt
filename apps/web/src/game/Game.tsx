@@ -6,6 +6,7 @@ import { useCountry, type Loaded } from "../data/load";
 import { prepareDefaultPhotos } from "../data/defaultPhoto";
 import { ONLINE } from "../host";
 import { prepareMist } from "../hex/mist";
+import { RisingLogo } from "../hex/RisingLogo";
 import { TagSheet, TagsPage } from "../tags/Tags";
 import { isLocked, type Tag } from "../tags/tags";
 import { TEXTS, useLanguage } from "../text";
@@ -13,6 +14,7 @@ import { AppContext, useApp } from "../ui/app";
 import { toggleDark, useDark } from "../ui/dark";
 import { InfoIcon } from "../ui/InfoIcon";
 import { ModeIcon } from "../ui/ModeIcon";
+import { TabIcon } from "../ui/TabIcon";
 import { glideToTop, jumpToTop } from "../ui/scroll";
 import { RankBar, Trail } from "../ui/RankBar";
 import { Branches } from "../world/Branches";
@@ -35,6 +37,7 @@ import { NewsCount } from "./News";
 import { Reveal } from "./Reveal";
 import { SpeciesCard } from "./SpeciesCard";
 import { SpeciesPhoto } from "./SpeciesPhoto";
+import { Welcome } from "./Welcome";
 import { loadAccounts, sameLogin, type Account } from "./accounts";
 import type { NewFind, Order } from "./finds";
 import { installBrowser, stepsSeen, wantsSteps } from "./install";
@@ -47,7 +50,7 @@ export function Game() {
   useEffect(() => void loadAccounts().then(setStored), []);
   const [language, toggleLanguage] = useLanguage();
   if (data === "failed") return <p className="notice">{TEXTS[language].failed}</p>;
-  if (!data || !stored) return <p className="notice">{TEXTS[language].loading}</p>;
+  if (!data || !stored) return <div className="notice loading"><RisingLogo /><p>{TEXTS[language].loading}</p></div>;
   return <Play {...data} stored={stored} language={language} onLanguage={toggleLanguage} />;
 }
 
@@ -62,6 +65,8 @@ const tabNow = () => (isLinked() ? "challenges" : TABS.find((tab) => `#${tab}` =
 const isWide = () => matchMedia("(min-width: 900px)").matches;
 
 type Panel =
+  /** For a player without any finds. */
+  | { kind: "welcome" }
   | { kind: "accounts" }
   | { kind: "info" }
   /** How to put the app on the home screen. */
@@ -107,7 +112,7 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
   // Another account or a deleted record can lock the group on the map again. Then the closest one above it shows.
   const focus = useMemo(() => lineage(country, wanted).findLast((taxon) => unlocked.has(taxon)) ?? ROOT, [country, wanted, unlocked]);
   // Without any finds, the question for a username comes first.
-  const welcome = (): Panel | null => (ONLINE && accounts.length === 0 && game.practice.length === 0 && !game.allUnlocked ? { kind: "accounts" } : null);
+  const welcome = (): Panel | null => (ONLINE && accounts.length === 0 && game.practice.length === 0 && !game.allUnlocked ? { kind: "welcome" } : null);
   // On a phone the steps for installing come before it, because on an iPhone the app does not see what the browser stored.
   // Whoever follows a link to a challenge sees that first.
   const [panel, setPanel] = useState<Panel | null>(() => (isLinked() ? null : ONLINE && wantsSteps() ? { kind: "install" } : welcome()));
@@ -287,12 +292,14 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
         <nav aria-label={t.game.main}>
           {TABS.filter((name) => name !== "add" || practising).map((name) => (
             <a key={name} href={`#${name}`} aria-current={tab === name ? "page" : undefined} onClick={() => tab === name && again()}>
+              <TabIcon page={name} />
               <span>{t.game.tabs[name]}{name === "finds" && <NewsCount news={news} />}</span>
             </a>
           ))}
         </nav>
       </div>
 
+      {panel?.kind === "welcome" && <Welcome game={game} onClose={close} />}
       {panel?.kind === "accounts" && <AccountSheet game={game} onClose={close} />}
       {panel?.kind === "info" && (
         <Info whole={whole} onInstall={() => setPanel({ kind: "install" })} onLegal={() => setPanel({ kind: "legal" })} onClose={close} />
