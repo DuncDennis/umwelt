@@ -1,3 +1,4 @@
+import type { Standing } from "../challenges/Badge";
 import type { ChallengeId, GoalId, PartId } from "../challenges/challenges";
 import type { Kingdom } from "../data/country";
 import type { Tag } from "../tags/tags";
@@ -8,6 +9,8 @@ const date = (day: string) =>
   new Date(`${day}T12:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 const moment = (time: number) =>
   new Date(time).toLocaleString("en-GB", { dateStyle: "long", timeStyle: "short" });
+
+const percent = (share: number) => share.toLocaleString("en", { style: "percent" });
 
 /** Every English text of the app. Names of taxa come from the data file. */
 export const en = {
@@ -249,7 +252,7 @@ export const en = {
       { title: "Opening the site", text: "The site is hosted by GitHub Pages, a service of GitHub, Inc. in the USA. GitHub logs the IP address of every visitor for security. The site cannot be delivered without it. The legal basis is the legitimate interest in running the site safely (Art. 6(1)(f) GDPR)." },
       { title: "Finds and photos", text: "When you add a username, your browser asks iNaturalist in the USA for its public observations. Photos are loaded from iNaturalist and from its storage at Amazon Web Services, also for practice finds. Sound recordings are loaded from iNaturalist when you play them. Both services receive your IP address, and iNaturalist the username as well. This happens because you asked for these finds (Art. 6(1)(f) GDPR)." },
       { title: "Location", text: "Umwelt asks your device for its location only when you want to see local challenges, and only if you allow it. The location is compared on your device with the places of the challenges and is not sent to anyone. If you enter a place instead, your browser asks iNaturalist for that name, unless Umwelt knows it already. For the progress, it asks iNaturalist for your public observations in the area of the challenge." },
-      { title: "On your device", text: "Your browser stores the species data of the game, the language, your choice of light or dark, the usernames, a copy of their public observations, links to profile pictures and species photos with the names of the photographers, practice finds, the last place you chose for local challenges, rounded to about one kilometre if it is your location, and whether you have seen the steps for installing. This is needed for the game and stays on your device. Removing an account deletes its copy, and deleting the site data in the browser deletes everything." },
+      { title: "On your device", text: "Your browser stores the species data of the game, the language, your choice of light or dark, the usernames, a copy of their public observations, links to profile pictures and species photos with the names of the photographers, practice finds, the last place you chose for local challenges, rounded to about one kilometre if it is your location, how far each username is with a challenge, and whether you have seen the steps for installing. This is needed for the game and stays on your device. Removing an account deletes its copy, and deleting the site data in the browser deletes everything." },
       { title: "Your rights", text: "You can ask the operator for access, correction, deletion, restriction and data portability, and object to the processing. You can also complain to a data protection authority." },
     ],
     contact: "Contact",
@@ -345,19 +348,26 @@ export const en = {
 
   challenges: {
     title: "Local challenges",
-    howTo: "Some challenges belong to one place. Tell Umwelt where you are to see those nearby.",
     locate: "Use my location",
     locating: "Looking for your location…",
-    type: "Or enter a place",
+    type: "Find a place",
+    map: "Map of the local challenges",
+    count: (count: number) => (count === 0 ? "none here" : `${number(count)} ${count === 1 ? "challenge" : "challenges"}`),
+    /** How far the player is, in the list. */
+    standing: ({ confirmed, found, level, levels }: Standing) =>
+      level > 0 ? (levels > 1 ? `Level ${level} of ${levels}` : "Solved") : confirmed > 0 ? `${percent(confirmed)} done` : found > 0 ? "Found, waits for confirmation" : "Not started",
+    /** The button over the map. */
+    all: "Show all of Central Europe",
+    back: "Back to the map",
+    here: "you are there",
+    outside: "This place is outside Central Europe, where the map ends.",
     hint: "Town, district or region",
     search: "Search",
     searching: "Asking iNaturalist about this place…",
     noLocation: "Your device did not tell its location. Allow it for this page in the settings of the browser, or enter a place.",
     failed: "iNaturalist did not answer. Check your connection and try again.",
     noPlace: "No place with this name. Try a larger one close by, such as the district.",
-    nearYou: "Near you",
-    near: (place: string) => `Near ${place}`,
-    none: "There is no challenge near this place yet. The first one is in the Vienna Forest.",
+    none: "There is no challenge here yet. Zoom out to see more.",
     inside: "Inside the area of the challenge",
     away: (km: number) => `About ${number(km)} km away`,
     enough: (needed: number, all: number) => `Find any ${number(needed)} of the ${number(all)}`,
