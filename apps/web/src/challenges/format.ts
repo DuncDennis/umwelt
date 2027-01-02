@@ -25,6 +25,9 @@ export interface GoalFile {
   each?: "role" | "habitat";
   /** The id of the species on the picture. */
   picture?: number;
+  /** The first and the last day on which a find has to be observed, such as 2027-05-01. Each can stand alone. */
+  from?: string;
+  to?: string;
 }
 export interface LevelFile {
   /** So many of the goals are needed. All of them without it. */
@@ -93,6 +96,8 @@ const day = (value: unknown, where: string): string => {
   const is = typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().startsWith(value);
   return is ? value : fail(`${where} is not a day such as 2027-01-02`);
 };
+/** Whether a time range ends before it starts. Days as text are in the order of time. */
+export const isBackwards = ({ from, to }: Pick<GoalFile, "from" | "to">): boolean => from !== undefined && to !== undefined && from > to;
 /** Around Central Europe. About ten metres are exact enough. */
 const exact = (value: number) => Math.round(value * 1e4) / 1e4;
 const lat = (value: unknown, where: string) => exact(number(value, `${where}, latitude`, 40, 60));
@@ -113,7 +118,10 @@ function readGoal(value: unknown, where: string): GoalFile {
     ...some("tags", value["tags"], (one) => list(one, `${where}, tags`, 4, tag)),
     ...some("each", value["each"], (one) => (one === "role" || one === "habitat" ? one : fail(`${where}, each is neither "role" nor "habitat"`))),
     ...some("picture", value["picture"], (one) => whole(one, `${where}, picture`)),
+    ...some("from", value["from"], (one) => day(one, `${where}, from`)),
+    ...some("to", value["to"], (one) => day(one, `${where}, to`)),
   };
+  if (isBackwards(goal)) fail(`${where} ends before it starts`);
   return goal.taxa || goal.tags || goal.each ? goal : fail(`${where} has neither taxa nor tags`);
 }
 

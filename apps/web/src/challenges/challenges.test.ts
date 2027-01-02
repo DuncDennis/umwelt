@@ -88,6 +88,39 @@ describe("the species of a goal", () => {
   });
 });
 
+describe("a goal with a time range", () => {
+  const MAY: Goal = { taxa: [54227], from: "2027-05-01", to: "2027-05-31" };
+  const on = (id: number, day: string | null, confirmed = true): Found => ({ ...found(id, 54227, confirmed), on: day });
+  const counted = (goal: Goal, finds: Found[]) => reach(challenge({ goals: [goal] }), finds).goals[0]!.finds.map(({ on }) => on);
+  const days = ["2026-05-15", "2027-04-30", "2027-05-01", "2027-05-31", "2027-06-01"].map((day, i) => on(9 - i, day));
+  it("counts finds from its first to its last day", () => expect(counted(MAY, days)).toEqual(["2027-05-01", "2027-05-31"]));
+  it("can be open at one end", () => {
+    expect(counted({ taxa: [54227], from: "2027-05-31" }, days)).toEqual(["2027-05-31", "2027-06-01"]);
+    expect(counted({ taxa: [54227], to: "2027-04-30" }, days)).toEqual(["2026-05-15", "2027-04-30"]);
+  });
+  it("leaves out finds without a day, which count at any other time", () => {
+    expect(counted(MAY, [on(1, null)])).toEqual([]);
+    expect(counted({ taxa: [54227] }, [on(1, null)])).toEqual([null]);
+  });
+  it("is met by a find from its time, whatever else the player has of the species", () => {
+    expect(reach(challenge({ goals: [MAY] }), [on(3, "2027-06-02"), on(1, "2026-01-01")])).toMatchObject({ level: 0, levelFound: 0, found: 0 });
+    expect(reach(challenge({ goals: [MAY] }), days)).toMatchObject({ level: 1 });
+    // A confirmed find from another time does not confirm the one that counts.
+    expect(reach(challenge({ goals: [MAY] }), [on(2, "2027-05-02", false), on(1, "2027-04-02")])).toMatchObject({ level: 0, levelFound: 1 });
+  });
+  it("holds for species that are not on the map, and for tags", () => {
+    const rare = (day: string): Found => ({ ...on(1, day), species: null, taxon: { id: 1, name: "Quercus rara", groups: [47851] } });
+    expect(counted({ ...MAY, taxa: [47851] }, [rare("2027-05-02")])).toHaveLength(1);
+    expect(counted({ ...MAY, taxa: [47851] }, [rare("2027-06-02")])).toHaveLength(0);
+    const [owl] = having("nocturnal", 1);
+    expect(counted({ tags: ["nocturnal"], from: "2027-05-01" }, [{ ...owl!, on: "2027-04-30" }])).toHaveLength(0);
+  });
+  it("only changes its own goal", () => {
+    const both = reach(challenge({ goals: [MAY, { taxa: [54227] }] }), [on(1, "2026-05-15")]);
+    expect(both.goals.map(({ found }) => found)).toEqual([0, 1]);
+  });
+});
+
 describe("where finds count", () => {
   it("is inside the border of a place", () => {
     const inside = (spot: Spot) => isInside(siteOf(forest).border!, project(spot).x, project(spot).y);

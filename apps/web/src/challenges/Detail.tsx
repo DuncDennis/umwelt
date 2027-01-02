@@ -14,7 +14,7 @@ import type { Tag } from "../tags/tags";
 import type { Texts } from "../text";
 import { useApp } from "../ui/app";
 import { isSolved } from "./Badge";
-import { bestOf, needsOf, pictureOf, say, speciesFor, speciesOf, type Challenge, type Found, type Goal, type Progress, type Reached } from "./challenges";
+import { bestOf, isTimed, needsOf, pictureOf, say, speciesFor, speciesOf, type Challenge, type Found, type Goal, type Progress, type Reached } from "./challenges";
 import { pack, privateLink, publicLink } from "./format";
 import type { Site } from "./land";
 import { Stage } from "./Stage";
@@ -106,7 +106,7 @@ export function ChallengeCard({ challenge, site, km, progress, game, state, onMa
         </section>
       ))}
       <h3>{t.challenges.tipsTitle}</h3>
-      <ul className="tips">{[...tips, ...t.challenges.rules].map((tip) => <li key={tip}>{tip}</li>)}</ul>
+      <ul className="tips">{[...tips, ...t.challenges.rules, challenge.goals.some(isTimed) ? t.challenges.someTime : t.challenges.anyTime].map((tip) => <li key={tip}>{tip}</li>)}</ul>
     </Sheet>
   );
 }
@@ -151,6 +151,13 @@ export function Gauge({ confirmed, found }: { confirmed: number; found: number }
 
 /** The sign of a private challenge. */
 export const Lock = () => <svg className="secret" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.500 9V6.500a3.500 3.500 0 0 1 7 0V9" /><rect x="4" y="9" width="12" height="8" rx="1.500" /></svg>;
+
+/** The days of which finds count for a goal, behind a clock. Nothing if all do. */
+export function TimeRange({ goal }: { goal: Goal }) {
+  const { t } = useApp();
+  return isTimed(goal) ? <span className="time-range"><Clock label={t.challenges.onlyFinds} />{t.challenges.range(goal)}</span> : null;
+}
+export const Clock = ({ label }: { label?: string }) => <svg viewBox="0 0 20 20" {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}><circle cx="10" cy="10" r="7.500" /><path d="M10 5.500V10l3 2" /></svg>;
 
 /** The sign of a level in the corner of a picture: three dots for a find that waits, and a tick for a confirmed one. */
 function LevelSign({ confirmed }: { confirmed: boolean }) {
@@ -246,6 +253,7 @@ function GoalRow({ goal, need, areas, reached, game, onPhoto, onSpecies }: { goa
           : tag ? <span className="picture"><TagIcon tag={tag as Tag} />{isMet ? <LevelSign confirmed /> : reached.found >= need && <LevelSign confirmed={false} />}</span> : <span />}
         <div>
           <b>{name}</b>
+          <TimeRange goal={goal} />
           {goal.hint && <p>{say(goal.hint, language)}</p>}
           {goal.each && <p>{t.challenges.each[goal.each]}</p>}
           {reached.each ? <p className="tally">{t.challenges[goal.each === "role" ? "eachPart" : "eachHabitat"](have!, reached.each.length)}</p>

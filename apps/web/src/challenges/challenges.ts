@@ -86,8 +86,16 @@ export function speciesFor(country: Country, tags: Tags, goal: Goal): ReadonlySe
   return all;
 }
 
+/** Whether a goal only counts finds from some days. */
+export const isTimed = ({ from, to }: Goal): boolean => Boolean(from ?? to);
+
+/** Whether a find was observed on a day that counts for a goal. Its upload does not matter. One without a day only counts for goals that hold at any time. */
+export const isInTime = ({ from, to }: Goal, on: string | null): boolean =>
+  (from === undefined || (on !== null && on >= from)) && (to === undefined || (on !== null && on <= to));
+
 /** Whether a find is one that a goal asks for. Nothing is known about the tags of a species that is not on the map. */
-function fits(goal: Goal, on: ReadonlySet<number>, { species, taxon }: Found): boolean {
+function fits(goal: Goal, on: ReadonlySet<number>, { species, taxon, on: day }: Found): boolean {
+  if (!isInTime(goal, day)) return false;
   if (species !== null) return on.has(species);
   if (!goal.taxa || goal.tags || goal.each) return false;
   const branch = [...taxon!.groups, taxon!.id];

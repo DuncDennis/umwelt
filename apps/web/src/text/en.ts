@@ -434,6 +434,13 @@ export const en = {
     yourFinds: (count: number) => (count === 1 ? "Your find" : `Your ${number(count)} finds`),
     /** Short, for below a picture. */
     day: (day: string) => new Date(`${day}T12:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }),
+    /** The days of which finds count for a goal. At least one of the two is there. */
+    range: ({ from, to }: { from?: string; to?: string }) => {
+      const days = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
+      const at = (day: string) => new Date(`${day}T12:00`);
+      return from && to ? days.formatRange(at(from), at(to)) : from ? `from ${days.format(at(from))}` : `until ${days.format(at(to!))}`;
+    },
+    onlyFinds: "Only finds from this time count",
     enlarge: (name: string) => `Enlarge the photo: ${name}`,
     toCard: (name: string) => `Open the card: ${name}`,
     species: (count: number) => `${number(count)} species count`,
@@ -442,8 +449,10 @@ export const en = {
     rules: [
       "A find shows up as soon as it is on iNaturalist with a photo or sound, its place, and a matching species that you or someone else suggested. It counts for the badge once others have confirmed it. That can take days.",
       "Name the species, such as Turkey oak and not just oak. A find with only the name of a group shows up here once someone suggests a species.",
-      "Earlier finds count as well.",
     ],
+    /** One of these follows the rules. The second is for challenges with a time range. */
+    anyTime: "Earlier finds count as well.",
+    someTime: "For goals with a clock, only finds observed on these days count. The day of the upload does not matter. For all others, earlier finds count as well.",
     share: "Share",
     copied: "Link copied",
     copyByHand: "Copy this link:",
@@ -498,6 +507,12 @@ export const en = {
       remove: "Remove this goal",
       inThere: "Species that count",
       drop: (name: string) => `Remove the goal: ${name}`,
+      time: (name: string) => `Time range: ${name}`,
+      from: "From",
+      to: "Until",
+      timeHint: "Only finds observed on these days count. The day of the observation on iNaturalist decides, not the day of the upload. You can leave one of the two empty.",
+      dropTime: "Remove the time range",
+      backwards: "A time range cannot end before it starts.",
       levels: "How much is needed?",
       level: (level: number) => `Level ${level}`,
       goalsNeeded: "Goals",

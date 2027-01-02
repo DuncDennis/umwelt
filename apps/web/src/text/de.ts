@@ -404,6 +404,12 @@ export const de: Texts = {
     isConfirmed: "Gefunden und bestätigt",
     yourFinds: (count) => (count === 1 ? "Dein Fund" : `Deine ${number(count)} Funde`),
     day: (day) => new Date(`${day}T12:00`).toLocaleDateString("de-DE", { day: "numeric", month: "numeric", year: "numeric" }),
+    range: ({ from, to }) => {
+      const days = new Intl.DateTimeFormat("de-DE", { day: "numeric", month: "short", year: "numeric" });
+      const at = (day: string) => new Date(`${day}T12:00`);
+      return from && to ? days.formatRange(at(from), at(to)) : from ? `ab ${days.format(at(from))}` : `bis ${days.format(at(to!))}`;
+    },
+    onlyFinds: "Nur Funde aus dieser Zeit zählen",
     enlarge: (name) => `Foto vergrößern: ${name}`,
     toCard: (name) => `Karte öffnen: ${name}`,
     species: (count) => (count === 1 ? "1 Art zählt" : `${number(count)} Arten zählen`),
@@ -412,8 +418,9 @@ export const de: Texts = {
     rules: [
       "Ein Fund erscheint hier, sobald er mit Foto oder Ton, seinem Ort und einer passenden Art auf iNaturalist steht, die du oder jemand anderes vorgeschlagen hat. Für das Abzeichen zählt er, wenn andere ihn bestätigt haben. Das kann Tage dauern.",
       "Nenne die Art, also Zerreiche und nicht nur Eiche. Ein Fund, der nur den Namen einer Gruppe hat, erscheint hier erst, wenn jemand eine Art vorschlägt.",
-      "Auch frühere Funde zählen.",
     ],
+    anyTime: "Auch frühere Funde zählen.",
+    someTime: "Bei Zielen mit einer Uhr zählen nur Funde, die an diesen Tagen beobachtet wurden. Der Tag des Hochladens spielt keine Rolle. Bei allen anderen zählen auch frühere Funde.",
     share: "Teilen",
     copied: "Link kopiert",
     copyByHand: "Kopiere diesen Link:",
@@ -466,6 +473,12 @@ export const de: Texts = {
       remove: "Dieses Ziel entfernen",
       inThere: "Arten, die zählen",
       drop: (name) => `Ziel entfernen: ${name}`,
+      time: (name) => `Zeitraum: ${name}`,
+      from: "Von",
+      to: "Bis",
+      timeHint: "Nur Funde, die an diesen Tagen beobachtet wurden, zählen. Es gilt der Tag der Beobachtung bei iNaturalist, nicht der des Hochladens. Eines von beiden darf leer bleiben.",
+      dropTime: "Zeitraum entfernen",
+      backwards: "Ein Zeitraum kann nicht enden, bevor er beginnt.",
       levels: "Wie viel ist nötig?",
       level: (level) => `Stufe ${level}`,
       goalsNeeded: "Ziele",

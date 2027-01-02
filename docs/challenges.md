@@ -37,6 +37,7 @@ A goal has:
 | `shown` | Ids that stand for `taxa` in the data of the game, if that does not have them, as with tribes |
 | `name`, `hint`, `part` | Without a name, it has that of its tags and groups. Goals in a row with the same `part` stand below it as a heading |
 | `picture` | The id of the species on the picture. Without it, the one recorded most |
+| `from`, `to` | The first and the last day on which a find has to be observed, such as `2027-05-01`. Either can stand alone. Without them, finds from any day count |
 
 A goal needs `taxa`, `tags` or `each`. Rarer species that are not on the map count for `taxa`, but not for tags, because those are not known.
 
