@@ -58,7 +58,7 @@ export function ChallengeCard({ challenge, site, km, progress, game, state, onMa
   const title = say(challenge.title, language);
   return (
     <Sheet label={title} className="challenge" frame={isSolved(progress) ? "earned" : "open"} onClose={onClose}>
-      <Stage icon={challenge.icon} standing={progress} site={site} />
+      <Stage challenge={challenge} progress={progress} site={site} game={game} />
       <h2>{title}</h2>
       <p className="chips">
         <span>{challenge.secret && <Lock />}{challenge.secret ? t.challenges.secret : t.challenges.shared}</span>
@@ -81,7 +81,7 @@ export function ChallengeCard({ challenge, site, km, progress, game, state, onMa
         ))}
       </ol>
       {children}
-      {site && <div className="ways"><MapButton onClick={onMap} /></div>}
+      {site && <div className="ways"><MapButton location onClick={onMap} /></div>}
       {game.login || game.finds.length > 0 ? (
         <ul className="levels-key">
           <li><LevelSign confirmed={false} /><span>{t.challenges.waiting}</span></li>

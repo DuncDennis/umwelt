@@ -360,6 +360,7 @@ export const de: Texts = {
     yours: "Deine",
     made: (name) => `Erstellt von ${name}`,
     madeOn: date,
+    toLocation: "Ort ansehen",
     locate: "Meinen Standort verwenden",
     locating: "Dein Standort wird gesucht…",
     type: "Ort suchen",

@@ -384,6 +384,7 @@ export const en = {
     yours: "Yours",
     made: (name: string) => `Made by ${name}`,
     madeOn: date,
+    toLocation: "See location",
     locate: "Use my location",
     locating: "Looking for your location…",
     type: "Find a place",
