@@ -119,7 +119,9 @@ export function SpeciesIcon({ species, label, frame, open = 1 }: {
     };
     let stop = () => {};
     const leave = whenNear(canvas.current!, () => {
-      stop = keepPainted(canvas.current!, () => {
+      // The icon may have left the page in this moment.
+      if (!canvas.current) return;
+      stop = keepPainted(canvas.current, () => {
         load();
         draw.current();
       });
