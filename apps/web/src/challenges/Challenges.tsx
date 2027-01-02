@@ -8,13 +8,14 @@ import { jumpToTop } from "../ui/scroll";
 import { Badge, NOT_STARTED, isSolved } from "./Badge";
 import { Builder, EMPTY, draftOf, iconOfDraft, placeOf, type Draft } from "./Builder";
 import { ChallengeMap, type Wish } from "./ChallengeMap";
-import { ChallengeCard, Deed, Lock, Share, useLink, type Opens } from "./Detail";
+import { ChallengeCard, Lock, Share, useLink, type Opens } from "./Detail";
 import { isLocal, progressOf, say, type Challenge, type Progress, type Spot } from "./challenges";
 import { idOf, readLink, type ChallengeFile } from "./format";
 import { isCovered, isIn, kmTo, sitesOf, type Box, type Mapped } from "./land";
+import { Menu } from "./Menu";
 import { keepPlace, keptPlace, knownPlace, locate, mayLocate, searchPlaces, type Place } from "./places";
 import { useRemoving, type Removing } from "./removing";
-import { openCodes, secretOf, signed, useShelf } from "./shelf";
+import { copyOf, openCodes, secretOf, signed, useShelf } from "./shelf";
 import { useFinds } from "./useFinds";
 import { isOwn, needsText, placeText } from "./words";
 import "./challenges.css";
@@ -31,8 +32,8 @@ type View = (typeof VIEWS)[number];
 const FIRST = 24;
 const SHOWN_BADGES = 12;
 
-/** What the player is making stays until the page closes, also during a look at another page. */
-let unfinished: Draft | null = null;
+/** What the player is making or modifying stays until the page closes, also during a look at another page. It is under the id of the challenge that it replaces, or under none. */
+const unfinished = new Map<string, Draft>();
 
 /** The address of the page keeps a link until the player has dealt with it, so that loading the page again brings it back. */
 const forgetLink = () => void (readLink(location.hash) && history.replaceState(null, "", "#challenges"));
@@ -49,7 +50,7 @@ export function ChallengesPage({ game, chart, onCard, onAccounts, ...opens }: {
   const { shared, secret, keep, drop } = useShelf();
   const { finds, state, refresh } = useFinds(country, game);
   const [view, setView] = useState<View>("everywhere");
-  /** The id of the challenge whose card is open. It waits below the form for a copy of it. */
+  /** The id of the challenge whose card is open. It waits below the form while the player modifies it. */
   const [chosen, setChosen] = useState<string | null>(null);
   /** The id of the challenge that is lit up on the map. */
   const [lit, setLit] = useState<string | null>(null);
@@ -61,6 +62,7 @@ export function ChallengesPage({ game, chart, onCard, onAccounts, ...opens }: {
   const all = useMemo(() => [...shared, ...secret, ...(guest && !secret.some(({ id }) => id === guest.id) ? [guest] : [])], [shared, secret, guest]);
   const progress = useMemo(() => new Map(all.map((challenge) => [challenge.id, progressOf(country, tags, challenge, finds)])), [all, country, tags, finds]);
   const shown = all.find(({ id }) => id === chosen) ?? null;
+  const shownIsKept = secret.some(({ id }) => id === chosen);
   const hasCard = shown !== null && draft === null;
   useEffect(() => {
     if (!hasCard) return;
@@ -215,7 +217,8 @@ export function ChallengesPage({ game, chart, onCard, onAccounts, ...opens }: {
   }, []);
 
   const change = (next: Draft | null) => {
-    unfinished = next;
+    if (next) unfinished.set(next.from?.id ?? "", next);
+    else if (draft) unfinished.delete(draft.from?.id ?? "");
     // A circle starts where the player is, or where it was.
     if (next?.where === "circle" && draft?.where !== "circle") {
       // The map shows up at the top.
@@ -227,17 +230,31 @@ export function ChallengesPage({ game, chart, onCard, onAccounts, ...opens }: {
   };
   const build = (from: Challenge | null) => {
     setNotice(null);
-    change(from ? draftOf(from, language) : unfinished ?? EMPTY);
+    change(unfinished.get(from?.id ?? "") ?? (from ? draftOf(from, language) : EMPTY));
     toTop();
   };
   const save = (made: ChallengeFile) => {
     const file = signed(made, draft!.from, game.login, today());
-    // The copy of a private challenge stands beside it, because the link of the first one may be with others.
-    keep([file]);
+    // A modified challenge replaces the one from before, which stays until now.
+    keep([file], draft!.from?.id);
     forgetLink();
     setView("secret");
     change(null);
     show(idOf(file));
+  };
+
+  const duplicate = (from: Challenge, title: string, button: Element): boolean => {
+    const file = copyOf(from, title, game.login, today());
+    const id = idOf(file);
+    if (secret.some((one) => one.id === id)) return false;
+    after(button, () => {
+      keep([file]);
+      forgetLink();
+      setGuest(null);
+      setView("secret");
+      show(id);
+    });
+    return true;
   };
 
   const spot = near?.spot ?? null;
@@ -380,21 +397,27 @@ export function ChallengesPage({ game, chart, onCard, onAccounts, ...opens }: {
             // One from a link stays on the map until its card is closed in another way.
             next.current = () => setChosen(null);
           }}
-        >
-          <Actions
-            challenge={shown} isKept={secret.some(({ id }) => id === shown.id)}
-            onKeep={() => {
-              const { id: _, secret: __, ...file } = shown;
-              keep([file]);
-              forgetLink();
-              setView("secret");
-            }}
-            onDrop={(button) => after(button, () => {
+          menu={<Menu
+            challenge={shown} login={game.login} isKept={shownIsKept} onModify={(button) => after(button, () => build(shown))} onDuplicate={(title, button) => duplicate(shown, title, button)}
+            onRemove={(button) => after(button, () => {
               drop(shown.id);
               leave();
             })}
-            onChange={(button) => after(button, () => build(shown))}
-          />
+          />}
+        >
+          {shown.secret && !shownIsKept && (
+            <div className="actions">
+              <p className="note"><Lock />{t.challenges.fromLink}</p>
+              <button
+                type="button" className="primary" onClick={() => {
+                  const { id: _, secret: __, ...file } = shown;
+                  keep([file]);
+                  forgetLink();
+                  setView("secret");
+                }}
+              >{t.challenges.keep}</button>
+            </div>
+          )}
         </ChallengeCard>, document.body,
       )}
     </>
@@ -490,32 +513,6 @@ function Row({ challenge, progress, where, km, onOpen }: { challenge: Challenge;
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7.500 4 6 6-6 6" /></svg>
       </button>
     </li>
-  );
-}
-
-/** What can be done with a challenge: pass it on, keep or remove it, or make another one out of it. */
-function Actions({ challenge, isKept, onKeep, onDrop, onChange }: { challenge: Challenge; isKept: boolean; onKeep: () => void; onDrop: (button: Element) => void; onChange: (button: Element) => void }) {
-  const { language, t } = useApp();
-  const [asking, setAsking] = useState(false);
-  const link = useLink(useMemo(() => [challenge], [challenge]));
-  const title = say(challenge.title, language);
-  return (
-    <div className="actions">
-      {challenge.secret && <p className="note"><Lock />{isKept ? t.challenges.secretHint : t.challenges.fromLink}</p>}
-      <div className="deeds">
-        {challenge.secret && !isKept && <button type="button" className="main" onClick={onKeep}><Deed icon="keep">{t.challenges.keep}</Deed></button>}
-        <Share deed link={link} title={title} label={t.challenges.share} className={challenge.secret && !isKept ? "" : "main"} />
-        <button type="button" onClick={({ currentTarget }) => onChange(currentTarget)}><Deed icon="change">{t.challenges.change}</Deed></button>
-        {isKept && <button type="button" aria-expanded={asking} onClick={() => setAsking(!asking)}><Deed icon="remove">{t.challenges.remove}</Deed></button>}
-      </div>
-      {asking && (
-        <div className="ways" role="alert">
-          <p>{t.challenges.reallyRemove}</p>
-          <button type="button" className="primary" onClick={({ currentTarget }) => onDrop(currentTarget)}>{t.challenges.remove}</button>
-          <button type="button" className="quiet" onClick={() => setAsking(false)}>{t.challenges.stay}</button>
-        </div>
-      )}
-    </div>
   );
 }
 

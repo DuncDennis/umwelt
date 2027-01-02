@@ -72,6 +72,11 @@ export function signed(file: ChallengeFile, from: Challenge | null, by: string, 
   return readFile({ ...made, ...(by && { by }), on });
 }
 
+/** A copy of any challenge under another name, made by the player. The names of places stay with the first one, so that the search leads there. */
+export function copyOf({ id: _, secret: __, names: ___, ...file }: Challenge, title: string, by: string, on: string): ChallengeFile {
+  return signed({ ...file, title }, null, by, on);
+}
+
 /** The challenges in a link. */
 export const openCodes = (codes: readonly string[]): Promise<ChallengeFile[]> => Promise.all(codes.map(async (code) => playable(await unpack(code))));
 

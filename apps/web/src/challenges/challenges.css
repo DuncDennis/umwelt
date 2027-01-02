@@ -142,8 +142,31 @@
 .builder .title .badge { flex: none; width: 96px; }
 .game .builder .quiet { background: var(--ground); }
 .builder h3 { font-size: 23px; overflow-wrap: anywhere; }
+/* The button and the menu have the free place beside the badge. A link to copy by hand goes below them, over the whole width. */
+.options { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 0 8px; align-items: center; margin: -54px 0 6px 150px; }
+.options .share { justify-self: end; display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 4px 18px 4px 14px; font-size: 15px; line-height: 1.1; }
+.options .share svg { flex: none; width: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.challenge .options .share.quiet { background: var(--ground); }
+.options > .by-hand { grid-area: 2 / 1 / auto / 3; width: auto; margin: 8px 0 0 -150px; }
+/* On a very narrow phone there is only room for the icon. */
+@media (max-width: 359px) { .options .share { padding: 4px 20px; } .options .share span { position: absolute; opacity: 0; pointer-events: none; } }
+.options > .drop-down { position: relative; grid-column: 2; }
+.options .dots { display: grid; place-items: center; width: 44px; height: 48px; background: var(--ground); clip-path: var(--hexagon); }
+.options .dots svg { width: 24px; stroke-width: 3.4; }
+.options .dots:focus-visible { outline: none; box-shadow: inset 0 0 0 4px var(--hot); }
+.options .item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 12px; border-radius: 10px; font-weight: 600; line-height: 1.2; }
+@media (hover: hover) { .options .item:hover { background: var(--ground); } }
+.options :is(form, [role="alert"]).menu { width: min(300px, 100vw - 56px); padding: 16px; }
+.options .menu label { margin-top: 0; }
+.options .menu input { width: 100%; }
+.options .menu .ends { margin-top: 14px; }
+.options .menu .ends > button { padding-inline: 10px; }
+.options .menu .quiet { background: var(--ground); }
 .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
-.chips span { padding: 3px 10px; border-radius: 99px; background: var(--ground); font-size: 13px; font-weight: 600; line-height: 1.3; }
+.chips > * { padding: 3px 10px; border-radius: 99px; background: var(--ground); font-size: 13px; font-weight: 600; line-height: 1.3; }
+/* The area for a finger is larger than the chip. */
+.chips button { position: relative; }
+.chips button::after { content: ""; position: absolute; inset: -10px -3px; }
 /* The levels, from the first to the last */
 .steps { margin: 12px 0 4px; }
 .steps li { position: relative; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; padding-bottom: 12px; line-height: 1.3; color: var(--soft); }
@@ -158,18 +181,7 @@
 .actions { margin: 4px 0 16px; }
 .challenge .ways { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .challenge .ways > p { flex: 1 1 100%; }
-.actions .ways { margin-top: 14px; }
-/* All in one row, each as wide as the others. A link to copy by hand goes below them. */
-.deeds { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.deeds > button { flex: 1 1 0; min-width: 0; align-self: flex-start; font-size: 14px; font-weight: 600; line-height: 1.2; text-align: center; text-wrap: balance; }
-.deeds > .by-hand { order: 1; }
-.deeds i { display: grid; place-items: center; height: 46px; margin-bottom: 5px; background: var(--ground); clip-path: var(--long-14); }
-.deeds svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.deeds .main i { background: var(--hot); color: var(--on-hot); }
-@media (hover: hover) { .deeds .main:hover i { background: var(--hot-press); } .deeds button:hover span { text-decoration: underline; text-underline-offset: 3px; } }
-.deeds > :disabled { color: var(--soft); cursor: default; }
-.deeds > :disabled i { background: var(--faint); color: var(--soft); }
-.actions .ways > button { flex: 1 1 130px; padding: 6px 18px; }
+.actions .primary { width: 100%; margin-top: 10px; }
 .challenge .score { font-size: 18px; }
 .challenge .gauge { position: relative; display: block; width: 100%; height: 8px; overflow: hidden; border-radius: 4px; background: var(--faint); }
 .challenge .gauge i { position: absolute; inset: 0 auto 0 0; background: #2f7d32; }

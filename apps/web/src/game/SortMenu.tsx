@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
 import { useApp } from "../ui/app";
+import { useDropDown } from "../ui/dropDown";
 import { ORDERS, type Order } from "./finds";
 
 /** A branching tree, a clock, a pin on a map and a gem. */
@@ -14,22 +14,9 @@ const Icon = ({ order }: { order: Order }) => <svg viewBox="0 0 24 24" aria-hidd
 /** One button beside the name of the group, which says how the finds are sorted and opens the other ways. Only for a phone: beside the map there is room for all of them. */
 export function SortMenu({ order, onOrder }: { order: Order; onOrder: (order: Order) => void }) {
   const { t } = useApp();
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
-  const close = () => {
-    setOpen(false);
-    button.current!.focus({ preventScroll: true });
-  };
-  useEffect(() => {
-    if (!open) return;
-    const stop = new AbortController();
-    addEventListener("focusin", ({ target }) => !box.current!.contains(target as Node) && setOpen(false), { signal: stop.signal });
-    addEventListener("keydown", ({ key }) => key === "Escape" && close(), { signal: stop.signal });
-    return () => stop.abort();
-  }, [open]);
+  const { open, setOpen, close, box, button } = useDropDown();
   return (
-    <div ref={box} className="sort-menu">
+    <div ref={box} className="drop-down sort-menu">
       <button ref={button} type="button" aria-expanded={open} aria-label={`${t.finds.sortBy}: ${t.finds.orders[order]}`} onClick={() => setOpen(!open)}>
         <Icon order={order} />
         {t.finds.orders[order]}
@@ -38,7 +25,7 @@ export function SortMenu({ order, onOrder }: { order: Order; onOrder: (order: Or
       {/* A tap beside the menu closes it, and does nothing else. */}
       {open && <div className="beside" onClick={() => setOpen(false)} />}
       {open && (
-        <ul aria-label={t.finds.sortBy}>
+        <ul className="menu" aria-label={t.finds.sortBy}>
           {ORDERS.map((one) => (
             <li key={one}>
               <button

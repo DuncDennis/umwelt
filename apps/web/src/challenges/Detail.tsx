@@ -34,7 +34,7 @@ export interface Opens {
 }
 
 /** The card of a challenge with all that belongs to it, in a frame that turns green with the badge. `site` and `km` are null for one that holds everywhere, or if the player's place is not known. */
-export function ChallengeCard({ challenge, site, km, progress, game, state, onMap, onRefresh, onAccounts, onClose, children, ...opens }: {
+export function ChallengeCard({ challenge, site, km, progress, game, state, onMap, onRefresh, onAccounts, onClose, menu, children, ...opens }: {
   challenge: Challenge;
   site: Site | null;
   km: number | null;
@@ -46,8 +46,10 @@ export function ChallengeCard({ challenge, site, km, progress, game, state, onMa
   onRefresh: () => void;
   onAccounts: () => void;
   onClose: () => void;
-  /** What can be done with the challenge. */
-  children: ReactNode;
+  /** What can be done with the challenge, beside its badge. */
+  menu: ReactNode;
+  /** What comes first for one that somebody sent. */
+  children?: ReactNode;
 } & Opens) {
   const { country, language, t } = useApp();
   const { level, levelFound, levels } = progress;
@@ -56,15 +58,18 @@ export function ChallengeCard({ challenge, site, km, progress, game, state, onMa
   const tips = challenge.tips?.[language] ?? challenge.tips?.en ?? challenge.tips?.de ?? [];
   const next = needsOf(challenge, level).species;
   const title = say(challenge.title, language);
+  const [explained, setExplained] = useState(false);
   return (
     <Sheet label={title} className="challenge" frame={isSolved(progress) ? "earned" : "open"} onClose={onClose}>
       <Stage challenge={challenge} progress={progress} site={site} game={game} />
+      {menu}
       <h2>{title}</h2>
       <p className="chips">
-        <span>{challenge.secret && <Lock />}{challenge.secret ? t.challenges.secret : t.challenges.shared}</span>
+        {challenge.secret ? <button type="button" aria-expanded={explained} onClick={() => setExplained(!explained)}><Lock />{t.challenges.secret}</button> : <span>{t.challenges.shared}</span>}
         <span>{site ? placeText(country, language, site) : t.challenges.anywhere}</span>
         {km !== null && <span>{km === 0 ? t.challenges.here : t.challenges.away(Math.max(1, Math.round(km)))}</span>}
       </p>
+      {explained && <p className="note" role="status">{t.challenges.secretHint}</p>}
       {challenge.about && <p>{say(challenge.about, language)}</p>}
       {(challenge.by || challenge.on) && <Maker challenge={challenge} game={game} />}
       {news && <p className="score"><b>{news}</b></p>}
@@ -295,25 +300,8 @@ function GoalRow({ goal, need, areas, reached, game, onPhoto, onSpecies }: { goa
   );
 }
 
-/** An arrow out of a box, a pencil, a bin, a bookmark and a tick. */
-const DEEDS = {
-  share: "M6.500 8H4v9h12V8h-2.500M10 12.500V2.500M6.500 6 10 2.500 13.500 6",
-  change: "m3.500 16.500.9-3.900 9.300-9.300 3 3-9.300 9.300ZM11.500 5.500l3 3",
-  remove: "M3 5.500h14M8 5V3h4v2M5 5.500 6 17h8l1-11.500M8.500 8.500v5.500M11.500 8.500v5.500",
-  keep: "M5.500 3h9v14.500L10 14l-4.500 3.500Z",
-  done: "m4 10.500 4 4 8-9",
-};
-
-/** What stands in a button of the row below a challenge: an icon on a long hexagon, and its name below. */
-export const Deed = ({ icon, children }: { icon: keyof typeof DEEDS; children: ReactNode }) => (
-  <>
-    <i><svg viewBox="0 0 20 20" aria-hidden="true"><path d={DEEDS[icon]} /></svg></i>
-    <span>{children}</span>
-  </>
-);
-
-/** Passes a link on, with the sheet of the device or else through the clipboard. Where neither works, the link shows. As a `deed` it has an icon. */
-export function Share({ link, title, label, className = "quiet", deed = false }: { link: string | null; title: string; label: string; className?: string; deed?: boolean }) {
+/** Passes a link on, with the sheet of the device or else through the clipboard. Where neither works, the link shows. `face` is what stands in the button, if that is more than the words. */
+export function Share({ link, title, label, className = "quiet", face = (text) => text }: { link: string | null; title: string; label: string; className?: string; face?: (text: string, copied: boolean) => ReactNode }) {
   const { t } = useApp();
   const [state, setState] = useState<"idle" | "copied" | "shown">("idle");
   useEffect(() => setState("idle"), [link]);
@@ -331,10 +319,10 @@ export function Share({ link, title, label, className = "quiet", deed = false }:
       setState("shown");
     }
   };
-  const text = state === "copied" ? t.challenges.copied : label;
+  const copied = state === "copied";
   return (
     <>
-      <button type="button" className={className} disabled={!link} onClick={() => void share()}>{deed ? <Deed icon={state === "copied" ? "done" : "share"}>{text}</Deed> : text}</button>
+      <button type="button" className={className} disabled={!link} onClick={() => void share()}>{face(copied ? t.challenges.copied : label, copied)}</button>
       {state === "shown" && link && (
         <label className="by-hand">{t.challenges.copyByHand}<span className="field"><input readOnly value={link} onFocus={({ currentTarget }) => currentTarget.select()} /></span></label>
       )}

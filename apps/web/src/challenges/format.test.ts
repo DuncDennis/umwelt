@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { TAGS } from "../tags/tags";
 import { BadFile, MOST, TAG_NAMES, idOf, pack, privateLink, publicLink, readFile, readLink, unpack } from "./format";
-import { INCLUDED, openCodes, readList, secretOf, signed } from "./shelf";
+import { INCLUDED, copyOf, openCodes, readList, secretOf, signed } from "./shelf";
 
 const HOME = "https://example.org/umwelt/";
 const good = { format: 1, title: "A Sunday by the lake", icon: "heron", circle: [48.01, 11.12, 8], levels: [{ goals: 1 }, {}], goals: [{ taxa: [4956] }, { tags: ["wetland"] }] };
@@ -59,9 +59,14 @@ describe("the maker of a challenge", () => {
     expect(await openCodes([await pack(mine)])).toEqual([mine]);
   });
   it("is left out without a username", () => expect(signed(file, null, "", "2027-01-02")).toEqual({ ...file, on: "2027-01-02" }));
-  it("stays the same for a copy without changes, and is the player after one", () => {
+  it("stays the same while nothing changes, and is the player after a change", () => {
     for (const before of [mine, file]) expect(idOf(signed(file, secretOf(before), "friend", "2027-03-04"))).toBe(idOf(before));
     expect(signed({ ...file, title: "Another lake" }, secretOf(mine), "friend", "2027-03-04")).toMatchObject({ by: "friend", on: "2027-03-04" });
+  });
+  it("is the player for a copy, which keeps everything but the title and the names of places", () => {
+    const goals = [{ taxa: [4956], name: { en: "Heron", de: "Reiher" }, hint: "By the water" }];
+    const source = { ...secretOf(readFile({ ...mine, goals, levels: [{}], names: ["lake"] })), id: "public-one", secret: false };
+    expect(copyOf(source, "Lake copy", "friend", "2027-03-04")).toEqual({ ...file, goals, levels: [{}], title: "Lake copy", by: "friend", on: "2027-03-04" });
   });
   it("is not needed, because older links have none", () => expect(readFile(good)).not.toHaveProperty("by"));
 });
