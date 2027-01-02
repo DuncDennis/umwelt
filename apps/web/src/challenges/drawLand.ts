@@ -58,6 +58,11 @@ const relief = once(() => {
 export const areasOf = (sites: readonly Site[]): Shape[] =>
   [...sites].sort((a, b) => b.size - a.size).map((site) => ({ path: new Path2D(shapeOf(site)), box: site.box }));
 
+/** The view of a box on a map with this height for a width of 1, with some room around it. */
+export const around = ({ left, right, top, bottom }: Box, height: number, room: number): Camera => ({
+  x: (left + right) / 2, y: (top + bottom) / 2, reach: room * Math.max((right - left) / 2, (bottom - top) / 2 / height),
+});
+
 /** Borders of states show from this many device-independent pixels per kilometre on, and are clear at the second value. */
 const STATES = [0.3, 0.7] as const;
 

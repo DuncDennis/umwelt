@@ -1,5 +1,5 @@
-import type { Tier } from "@umwelt/game-core";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
+import type { Metal } from "../hex/frame";
 import { useApp } from "../ui/app";
 import { CardFrame } from "./CardFrame";
 import { Over } from "./over";
@@ -35,8 +35,8 @@ let replacing = false;
 export function Sheet({ label, className = "", frame, handle, returns, onClose, children }: {
   label: string;
   className?: string;
-  /** A frame for the rarity of what the panel shows. */
-  frame?: Tier;
+  /** A frame for the rarity of what the panel shows, or for a challenge. */
+  frame?: Metal;
   /** Whether the handle at the upper edge is the close button, in place of a cross. */
   handle?: boolean;
   /** Whether the panel opened from the new finds. Closing it leads back to them. */

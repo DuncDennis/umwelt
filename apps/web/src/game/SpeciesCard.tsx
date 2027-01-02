@@ -51,12 +51,8 @@ export function SpeciesStory({ species, game, news, step = Infinity, veil, onPho
   veil?: ReactNode;
   onPhoto?: () => void;
 }) {
-  const { country, language, t } = useApp();
-  const { taxa } = country.file;
-  const name = commonName(country, species, language);
-  // The local name helps an English speaker in Germany. Players in German see only German and scientific names.
-  const other = language === "en" && taxa.de[species];
-  const id = taxa.id[species]!;
+  const { country, t } = useApp();
+  const id = country.file.taxa.id[species]!;
   /** Newest first, and those without a date last. */
   const own = useMemo(
     () => game.finds.filter(({ taxon }) => taxon === id).sort((a, b) => (b.on ?? "").localeCompare(a.on ?? "") || (b.observation ?? 0) - (a.observation ?? 0)),
@@ -68,11 +64,7 @@ export function SpeciesStory({ species, game, news, step = Infinity, veil, onPho
     <div className="species-story">
       <Gallery species={species} own={own} game={game} veil={veil} onPhoto={onPhoto} />
       <div className={from(NAMED)}>
-        <h2>{name}</h2>
-        <p className="names">
-          {taxa.name[species] !== name && <i>{taxa.name[species]}</i>}
-          {other && other !== name && <span>{other}</span>}
-        </p>
+        <SpeciesNames species={species} />
         {news && (
           <p className="brings">
             {news.opened.length > 0 ? t.reveal.unlocked(news.opened.length - 1, news.tags.length) : t.reveal.again}
@@ -94,6 +86,24 @@ export function SpeciesStory({ species, game, news, step = Infinity, veil, onPho
         <Rarity species={species} finds={own} viewOf={game.viewOf} />
       </div>
     </div>
+  );
+}
+
+/** The name of a species as the title of its card, with its other names. */
+export function SpeciesNames({ species }: { species: number }) {
+  const { country, language } = useApp();
+  const { taxa } = country.file;
+  const name = commonName(country, species, language);
+  // The local name helps an English speaker in Germany. Players in German see only German and scientific names.
+  const other = language === "en" && taxa.de[species];
+  return (
+    <>
+      <h2>{name}</h2>
+      <p className="names">
+        {taxa.name[species] !== name && <i>{taxa.name[species]}</i>}
+        {other && other !== name && <span>{other}</span>}
+      </p>
+    </>
   );
 }
 

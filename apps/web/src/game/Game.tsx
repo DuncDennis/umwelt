@@ -126,11 +126,12 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
   }, [revealing, unlocked]);
 
   // A visit to iNaturalist may end while the player reads a card. The celebration waits until that is closed.
+  const [onChallenge, setOnChallenge] = useState(false);
   useEffect(() => {
-    if (!arrived || (panel && panel.kind !== "accounts")) return;
+    if (!arrived || onChallenge || (panel && panel.kind !== "accounts")) return;
     setPanel({ kind: "reveal", news });
     announced();
-  }, [arrived, news, panel, announced]);
+  }, [arrived, news, panel, onChallenge, announced]);
   /** Opens the new finds again that the player has not looked at. */
   const openNews = useCallback(() => setPanel({ kind: "reveal", news }), [news]);
 
@@ -168,9 +169,9 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
   )), [unlocked]);
   const openGroup = useCallback((taxon: number) => setPanel((panel) => ({ kind: "group", taxon, from: fromOf(panel) })), []);
   const close = useCallback(() => setPanel(null), []);
-  /** On a phone the map is a page of its own. */
+  /** On a phone the map is a page of its own, and the challenges put another map in its place. */
   const toWorld = () => {
-    if (tab !== "world" && !isWide()) location.hash = "#world";
+    if (tab !== "world" && (tab === "challenges" || !isWide())) location.hash = "#world";
   };
   /** The new finds stay open below a card that was opened from them, and closing it leads back to them. */
   const returns = finds !== undefined;
@@ -288,7 +289,7 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
               })}
             </nav>
             {tab === "tags" && <TagsPage game={game} focus={listed} onTag={openTag} />}
-            {tab === "challenges" && <ChallengesPage game={game} chart={chart} onAccounts={() => setPanel({ kind: "accounts" })} onPhoto={(species, icon) => setPanel({ kind: "photo", species, icon })} onSpecies={openSpecies} />}
+            {tab === "challenges" && <ChallengesPage game={game} chart={chart} onCard={setOnChallenge} onAccounts={() => setPanel({ kind: "accounts" })} onPhoto={(species, icon) => setPanel({ kind: "photo", species, icon })} onSpecies={openSpecies} />}
             {(tab === "world" || tab === "finds") && <FindList key={`${listed} ${listedTag}`} game={game} view={whole} focus={listed} tag={listedTag} onTag={setTag} order={order} onOrder={setOrder} onOpen={open} onNews={openNews} />}
             {/* It stays while hidden, so that a look at the map does not lose what was picked. */}
             {practising && <AddFinds game={game} hidden={tab !== "add"} />}

@@ -5,20 +5,25 @@ import { rounded } from "./round";
 /** The line on both sides of a frame. Without it, silver and diamond fade into the pale page. */
 export const FRAME_EDGE = "#24123a";
 
+/** What a frame is made of: a metal for each rarity, and for a challenge moss, which turns green once the badge is earned. */
+export type Metal = Tier | "open" | "earned";
+
 /** Lightness, chroma and hue of each metal, and how much its light side differs from the dark one. The lightness rises from bronze to diamond, so that they differ without colour too. */
-const METALS: Record<Tier, readonly [light: number, chroma: number, hue: number, relief: number]> = {
+const METALS: Record<Metal, readonly [light: number, chroma: number, hue: number, relief: number]> = {
   common: [0.5, 0.105, 50, 0.11],
   uncommon: [0.76, 0.012, 260, 0.11],
   rare: [0.83, 0.165, 88, 0.11],
   epic: [0.88, 0.075, 210, 0.11],
   legendary: [0.25, 0.1, 295, 0.06],
+  open: [0.53, 0.035, 130, 0.1],
+  earned: [0.6, 0.155, 143, 0.11],
 };
 const STARS = ["#ffffff", "#ffd9f4", "#9fe8ff", "#ffe9a8"];
 /** The glints of cut stone on each side: where they start along it, how wide and how strong they are. */
 const GLINTS = [[0.18, 0.1, 0.95], [0.38, 0.05, 0.8], [0.62, 0.16, 0.55], [0.86, 0.06, 0.9]] as const;
 
 /** The colour of a surface of a metal. `lit` goes from -1 in the shade to 1 towards the light. */
-export function metalInk(tier: Tier, lit: number): string {
+export function metalInk(tier: Metal, lit: number): string {
   const [light, chroma, hue, relief] = METALS[tier];
   return lch(light + relief * lit, chroma, hue);
 }
@@ -64,7 +69,7 @@ const REPEAT = 8;
  * diamond or night sky, with a ridge along its middle. `pixel` is the size of a CSS pixel. What the frame holds stays in
  * sight.
  */
-export function drawBar(context: Context, tier: Tier, outer: readonly Point[], inner: readonly Point[], pixel: number) {
+export function drawBar(context: Context, tier: Metal, outer: readonly Point[], inner: readonly Point[], pixel: number) {
   const ridge = outer.map((corner, i) => between(corner, inner[i]!, 0.5));
   const trace = (points: readonly Point[]) => {
     points.forEach(([x, y], i) => (i === 0 ? context.moveTo(x, y) : context.lineTo(x, y)));

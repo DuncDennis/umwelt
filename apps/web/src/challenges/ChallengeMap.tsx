@@ -8,7 +8,7 @@ import { isPair } from "../world/tap";
 import { Badge, isSolved, type Standing } from "./Badge";
 import type { Spot } from "./challenges";
 import { GAP, clustersOf, shownAt, type Cluster } from "./clusters";
-import { areasOf, drawLand } from "./drawLand";
+import { areasOf, around, drawLand } from "./drawLand";
 import { EVERYWHERE, project, titleOf, type Box, type Mapped, type Point, type Site } from "./land";
 import { BADGE, NUMBER, namesOf, type Name } from "./names";
 import { roamer, type Roamer } from "./roam";
@@ -29,14 +29,14 @@ const COARSE = 1.5;
 const RENAME = 140;
 
 /** Where the map should go. Each wish is a new object. */
-export type Wish = { to: "home" | "back" } | { to: "challenge"; challenge: number } | { to: "spot"; spot: Spot };
+export type Wish = { to: "home" } | { to: "challenge"; challenge: number } | { to: "spot"; spot: Spot };
 
 interface Props {
   challenges: readonly Mapped[];
   sites: readonly Site[];
   /** How far the player is with a challenge. */
   standingOf: (challenge: number) => Standing;
-  /** The challenge whose card is open. */
+  /** The challenge that is lit up. */
   chosen: number | null;
   wish: Wish | null;
   /** The part of the map that shows once it rests, or null for all of it. */
@@ -49,10 +49,6 @@ interface Props {
   /** What lies on the map, such as buttons. */
   children: ReactNode;
 }
-
-const around = ({ left, right, top, bottom }: Box, height: number, room: number): Camera => ({
-  x: (left + right) / 2, y: (top + bottom) / 2, reach: room * Math.max((right - left) / 2, (bottom - top) / 2 / height),
-});
 
 /** Central Europe with the local challenges, each where it holds. It zooms and moves freely. Badges that are too close to each other become a number, which comes apart when the map gets closer. */
 export function ChallengeMap({ challenges, sites, standingOf, chosen, wish, onView, onChallenge, onLeave, spot, children }: Props) {
@@ -150,18 +146,12 @@ export function ChallengeMap({ challenges, sites, standingOf, chosen, wish, onVi
     roam.current?.refresh();
   }, [areas, dark, language, width, height]);
 
-  /** The view from before a card was opened. */
-  const before = useRef<Camera | null>(null);
   const onWish = useEffectEvent((wish: Wish) => {
     const map = roam.current;
     if (!map) return;
-    if (wish.to === "challenge") {
-      before.current ??= map.view();
-      return map.go(around(sites[wish.challenge]!.box, height / width, AREA_ROOM));
-    }
-    if (wish.to === "spot") map.go({ ...project(wish.spot), reach: NEARBY });
-    else map.go(wish.to === "back" ? before.current ?? home : home);
-    before.current = null;
+    if (wish.to === "challenge") map.go(around(sites[wish.challenge]!.box, height / width, AREA_ROOM));
+    else if (wish.to === "spot") map.go({ ...project(wish.spot), reach: NEARBY });
+    else map.go(home);
   });
   useEffect(() => {
     if (wish && sized) onWish(wish);
@@ -222,7 +212,6 @@ export function ChallengeMap({ challenges, sites, standingOf, chosen, wish, onVi
       const spots: Point[] = symbol.members.map((member) => sites[member]!.spot);
       const [xs, ys] = [spots.map(({ x }) => x), spots.map(({ y }) => y)];
       const view = around({ left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) }, height / width, 1.45);
-      before.current = null;
       onLeave();
       return map.go({ ...view, reach: Math.min(view.reach, (width / 2) * (symbol.apart / GAP) * 0.8) });
     }

@@ -153,7 +153,7 @@ export function TagSheet({ tag, group, game, returns, onMap, onSpecies, onClose 
 }
 
 /** Species as tiles, a few at first. */
-function Tiles({ species, children }: { species: readonly number[]; children: (species: number) => React.ReactNode }) {
+export function Tiles({ species, children }: { species: readonly number[]; children: (species: number) => React.ReactNode }) {
   const { t } = useApp();
   const [shown, setShown] = useState(FIRST);
   if (species.length === 0) return null;

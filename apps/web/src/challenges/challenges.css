@@ -2,12 +2,12 @@
 .chart .here { min-height: 52px; }
 .charted { display: contents; }
 .challenges { padding-top: 12px; }
-.challenges [role="status"]:empty { display: none; }
+:is(.challenges, .challenge) [role="status"]:empty { display: none; }
 .challenges > .nothing { margin-top: 14px; }
 .challenges > :is(.quiet, .primary) { width: 100%; margin-top: 14px; }
 .challenges .row .field { flex: 1; }
 .finder > [role="status"] { margin-top: 8px; }
-.challenges .note { margin: 10px 0 0; padding: 10px 14px; border-radius: 10px; background: var(--field); font-size: 15px; line-height: 1.35; }
+:is(.challenges, .challenge) .note { margin: 10px 0 0; padding: 10px 14px; border-radius: 10px; background: var(--field); font-size: 15px; line-height: 1.35; }
 .challenges .link { min-height: 44px; font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--soft); }
 .challenges .leave { margin-top: -8px; }
 .secret { display: inline-block; flex: none; width: 15px; height: 15px; margin-right: 4px; vertical-align: -1px; fill: none; stroke: currentColor; stroke-width: 2.2; }
@@ -43,6 +43,27 @@
 .cards small { margin-top: auto; padding-top: 4px; font-size: 13px; }
 .cards .earned { box-shadow: inset 0 0 0 2px #3f9a43; }
 @media (hover: hover) { .cards button:hover b { text-decoration: underline; text-underline-offset: 3px; } }
+/* Holding a private one lets all of them wiggle, each a little differently, as on the home screen of an iPhone. */
+.cards { -webkit-touch-callout: none; }
+.cards li { position: relative; }
+.wiggling li { animation: wiggle 260ms ease-in-out infinite alternate; }
+.wiggling li:nth-child(2n) { animation-duration: 290ms; animation-delay: -130ms; }
+.wiggling li:nth-child(3n) { animation-duration: 240ms; animation-delay: -70ms; }
+@keyframes wiggle { from { rotate: -1.1deg; } to { rotate: 1.1deg; } }
+.wiggling [aria-disabled] { cursor: default; }
+.wiggling [aria-disabled]:active { scale: none; }
+@media (hover: hover) { .wiggling [aria-disabled]:hover b { text-decoration: none; } }
+/* The area for a finger is larger than the circle. */
+.cards .take-away { position: absolute; left: -15px; top: -15px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: none; }
+.take-away svg { width: 28px; border-radius: 50%; background: var(--ink); fill: none; stroke: var(--paper); stroke-width: 2.6; stroke-linecap: round; box-shadow: 0 0 0 2px var(--ground); animation: come-apart 200ms cubic-bezier(0.2, 0.9, 0.3, 1); }
+.take-away:focus-visible { outline-offset: -4px; }
+/* It stays in sight in a long list. Red would look as if it removed something. */
+.challenges > .ready { position: sticky; top: 8px; z-index: 1; background: var(--block); color: var(--on-block); }
+.really-remove { text-align: center; }
+.really-remove .badge { width: 96px; margin: 0 auto 10px; }
+.really-remove h2 { overflow-wrap: anywhere; }
+.really-remove p { margin-top: 8px; }
+.game .really-remove .quiet { background: var(--ground); }
 .open-link { margin-top: 22px; }
 .back-up { margin-top: 22px; font-size: 15px; }
 .back-up .quiet { width: 100%; margin-top: 8px; }
@@ -81,7 +102,7 @@
 .badge { position: relative; display: block; width: 56px; aspect-ratio: 1; }
 .badge img { position: absolute; inset: -4%; width: 108%; height: 108%; object-fit: cover; clip-path: circle(38%); filter: grayscale(1) contrast(0.85); }
 .badge.solved img { filter: none; }
-.badge svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.badge svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .badge path { fill: none; }
 .badge .edge { stroke: #131c10; stroke-width: 10; }
 .badge .track { stroke: #b9bfae; stroke-width: 6; }
@@ -101,14 +122,17 @@
 .challenge-list button > svg { width: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; }
 @media (hover: hover) { .challenge-list button:hover b { text-decoration: underline; text-underline-offset: 3px; } }
 
-.challenge { margin-top: 2px; padding: 18px 16px; border-radius: 12px; background: var(--paper); }
-:is(.challenge, .builder) .title { display: flex; align-items: center; gap: 16px; }
-:is(.challenge, .builder) .title .badge { flex: none; width: 96px; }
-.game :is(.challenge, .builder) .quiet { background: var(--ground); }
-:is(.challenge, .builder) h3 { font-size: 23px; overflow-wrap: anywhere; }
-.challenge > :is(p, .gauge, .levels-key, small) { margin-top: 10px; }
-.challenge > small { display: block; }
-.challenge > .ways { margin-top: 10px; }
+/* The card of a challenge: the land where it holds, with its badge on the lower edge, and then all that belongs to it */
+.challenge .stage { position: relative; margin: -22px -20px 62px; }
+.challenge .stage canvas { display: block; width: 100%; aspect-ratio: 8 / 5; background: var(--sea); }
+.challenge .stage .badge { position: absolute; left: 16px; bottom: -52px; width: 148px; }
+.challenge .stage .badge::before { content: ""; position: absolute; inset: -5px; border-radius: 50%; background: var(--paper); }
+.challenge h2 { overflow-wrap: anywhere; }
+.challenge .sheet-body > small { display: block; margin-top: 10px; }
+.builder .title { display: flex; align-items: center; gap: 16px; }
+.builder .title .badge { flex: none; width: 96px; }
+.game .builder .quiet { background: var(--ground); }
+.builder h3 { font-size: 23px; overflow-wrap: anywhere; }
 .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
 .chips span { padding: 3px 10px; border-radius: 99px; background: var(--ground); font-size: 13px; font-weight: 600; line-height: 1.3; }
 /* The levels, from the first to the last */
@@ -142,7 +166,7 @@
 .challenge .gauge i { position: absolute; inset: 0 auto 0 0; background: #2f7d32; }
 .challenge .gauge .waiting { background: #e3b23c; }
 .challenge .ways { font-size: 15px; }
-:is(.challenge, .builder) h4 { margin: 20px 0 0; padding-top: 10px; border-top: 2px solid var(--ink); font-size: 18px; }
+:is(.challenge h3, .builder h4) { margin: 20px 0 0; padding-top: 10px; border-top: 2px solid var(--ink); font-size: 18px; }
 .challenge section > ul > li { padding: 6px 0; line-height: 1.3; }
 .challenge section > ul > li + li { border-top: 1px solid var(--faint); }
 .goal { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 76px; }
@@ -160,7 +184,7 @@
 .each small { font-size: 12px; hyphens: auto; }
 .each .level-sign { width: 20px; }
 .own-finds { margin: 4px 0 6px; padding: 10px 12px 12px; border-radius: 10px; background: var(--ground); }
-.own-finds h5 { margin: 0; font-size: 15px; }
+.own-finds h4 { margin: 0; font-size: 15px; }
 .challenge .own-finds .tiles { margin: 0; }
 .own-species + .own-species { margin-top: 6px; }
 .to-card { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 44px; font-size: 16px; line-height: 1.2; }
@@ -174,7 +198,7 @@
 .own-finds i svg { width: 40%; fill: none; stroke: var(--soft); stroke-width: 1.8; }
 .own-finds small { font-size: 12px; }
 @media (hover: hover) { :is(.to-card:hover b, .tiles .known:hover) { text-decoration-color: currentColor; } }
-.game .challenge .own-finds .quiet { width: 100%; margin: 10px 0 0; background: var(--paper); }
+.challenge .own-finds .quiet { width: 100%; margin: 10px 0 0; background: var(--paper); }
 .level-sign { width: 24px; }
 .picture .level-sign { position: absolute; right: 0; bottom: 0; }
 .level-sign circle { fill: #2f7d32; }
@@ -206,10 +230,28 @@
 .builder > .quiet { width: 100%; margin-top: 12px; }
 .builder .switch { margin-top: 12px; }
 .builder .finder { margin-top: 12px; }
-.builder .picked li { gap: 10px; min-height: 54px; }
-.builder :is(.picked, .hits) img { flex: none; width: 40px; height: 44px; object-fit: contain; }
-.builder .picked :is(b, small) { display: block; line-height: 1.25; }
-.builder .hits button { display: flex; align-items: center; gap: 10px; min-height: 50px; line-height: 1.25; }
+/* What can be a goal: a button that opens its card, and one beside it that adds or removes it */
+.builder h5 { margin: 16px 0 2px; font-size: 15px; }
+.builder :is(.picked, .hits) li { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--faint); }
+.builder :is(.picked, .hits) li > button:first-child { flex: 1; display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 68px; padding: 4px 0; border: 0; background: none; line-height: 1.25; }
+.builder :is(.picked, .hits) :is(.species-icon, img) { flex: none; width: 60px; height: 60px; object-fit: contain; }
+.builder :is(.picked, .hits) .species-icon small { font-size: 10px; line-height: 1.1; text-align: center; }
+.builder :is(.picked, .hits) li > button > span:last-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.builder :is(.picked, .hits) li > button > span:last-child > :is(b, small) { display: block; }
+@media (hover: hover) { .builder :is(.picked, .hits) li > button:first-child:hover b { text-decoration: underline; text-underline-offset: 3px; } }
+.builder .hits + .quiet { width: 100%; margin-top: 10px; }
+.builder .hits .pick { flex: none; display: grid; place-items: center; width: 44px; min-height: 44px; border: 0; border-radius: 50%; background: var(--ground); }
+.pick svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; }
+.builder .hits .pick[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.pick:disabled { opacity: 0.35; }
+/* The card of a goal */
+.for-challenge { display: block; font-weight: 600; color: var(--soft); }
+.pick-goal { margin: 14px 0; }
+.pick-goal > button { width: 100%; }
+.pick-goal > p { margin-top: 6px; font-size: 15px; }
+.is-goal { position: absolute; right: 0; bottom: 0; width: 26px; }
+.is-goal circle { fill: var(--ink); }
+.is-goal path { fill: none; stroke: var(--paper); stroke-width: 2.8; }
 .builder fieldset { margin: 12px 0 0; padding: 0 0 6px; border: 0; border-bottom: 1px solid var(--faint); }
 .builder legend { padding: 0; font-weight: 700; }
 .builder legend small { margin-left: 8px; font-weight: 400; }

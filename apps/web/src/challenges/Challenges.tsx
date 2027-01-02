@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { turn } from "../data/pace";
+import { closeSheet } from "../game/Sheet";
 import type { Game } from "../game/useGame";
 import { useApp } from "../ui/app";
 import { jumpToTop } from "../ui/scroll";
 import { Badge, NOT_STARTED, isSolved } from "./Badge";
 import { Builder, EMPTY, draftOf, iconOfDraft, placeOf, type Draft } from "./Builder";
 import { ChallengeMap, type Wish } from "./ChallengeMap";
-import { Deed, Detail, Lock, Share, useLink, type Opens } from "./Detail";
+import { ChallengeCard, Deed, Lock, Share, useLink, type Opens } from "./Detail";
 import { isLocal, progressOf, say, type Challenge, type Progress, type Spot } from "./challenges";
 import { idOf, readLink, type ChallengeFile } from "./format";
 import { isCovered, isIn, kmTo, sitesOf, type Box, type Mapped } from "./land";
 import { keepPlace, keptPlace, knownPlace, locate, mayLocate, searchPlaces, type Place } from "./places";
+import { useRemoving, type Removing } from "./removing";
 import { openCodes, secretOf, useShelf } from "./shelf";
 import { useFinds } from "./useFinds";
 import { needsText, placeText } from "./words";
@@ -36,13 +38,21 @@ let unfinished: Draft | null = null;
 const forgetLink = () => void (readLink(location.hash) && history.replaceState(null, "", "#challenges"));
 
 /** The page of challenges: those that hold everywhere, the local ones with their map, and the private ones. `chart` is the element for the map. */
-export function ChallengesPage({ game, chart, onAccounts, ...opens }: { game: Game; chart: HTMLElement | null; onAccounts: () => void } & Opens) {
+export function ChallengesPage({ game, chart, onCard, onAccounts, ...opens }: {
+  game: Game;
+  chart: HTMLElement | null;
+  /** The card of a challenge has opened or closed. */
+  onCard: (open: boolean) => void;
+  onAccounts: () => void;
+} & Opens) {
   const { country, tags, language, t } = useApp();
   const { shared, secret, keep, drop } = useShelf();
   const { finds, state, refresh } = useFinds(country, game);
   const [view, setView] = useState<View>("everywhere");
-  /** The id of the challenge whose page is open. */
+  /** The id of the challenge whose card is open. It waits below the form for a copy of it. */
   const [chosen, setChosen] = useState<string | null>(null);
+  /** The id of the challenge that is lit up on the map. */
+  const [lit, setLit] = useState<string | null>(null);
   /** A private challenge from a link that is not kept on this device. */
   const [guest, setGuest] = useState<Challenge | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -51,6 +61,12 @@ export function ChallengesPage({ game, chart, onAccounts, ...opens }: { game: Ga
   const all = useMemo(() => [...shared, ...secret, ...(guest && !secret.some(({ id }) => id === guest.id) ? [guest] : [])], [shared, secret, guest]);
   const progress = useMemo(() => new Map(all.map((challenge) => [challenge.id, progressOf(country, tags, challenge, finds)])), [all, country, tags, finds]);
   const shown = all.find(({ id }) => id === chosen) ?? null;
+  const hasCard = shown !== null && draft === null;
+  useEffect(() => {
+    if (!hasCard) return;
+    onCard(true);
+    return () => onCard(false);
+  }, [hasCard, onCard]);
 
   const local = useMemo(() => all.filter(isLocal), [all]);
   const place = useMemo(() => draft && placeOf(draft), [draft]);
@@ -59,7 +75,7 @@ export function ChallengesPage({ game, chart, onAccounts, ...opens }: { game: Ga
   const mapped = useMemo((): readonly Mapped[] => (place && isLocal(place) && drawn ? [...local, { id: "draft", title: draft!.title || t.challenges.builder.title, icon: drawn, ...place }] : local),
     [local, place && JSON.stringify(place), drawn, draft?.title, t]);
   const sites = useMemo(() => sitesOf(mapped), [mapped]);
-  const chosenOnMap = mapped.findIndex(({ id }) => id === (draft ? "draft" : chosen));
+  const litOnMap = mapped.findIndex(({ id }) => id === (draft ? "draft" : lit));
 
   /** The part of Central Europe on the map, or null for all of it. */
   const [seen, setSeen] = useState<Box | null>(null);
@@ -76,30 +92,45 @@ export function ChallengesPage({ game, chart, onAccounts, ...opens }: { game: Ga
     setNotice(null);
     setDraft(null);
     setChosen(id);
-    toTop();
   }, []);
   const leave = () => {
     forgetLink();
     setChosen(null);
     setGuest(null);
-    setWish({ to: "back" });
+  };
+  /** What follows once the card has slid out of sight. Otherwise that is just the page below it. */
+  const next = useRef<(() => void) | null>(null);
+  const after = (button: Element, then: () => void) => {
+    next.current = then;
+    void closeSheet(button);
+  };
+  const closed = () => {
+    const then = next.current ?? leave;
+    next.current = null;
+    then();
   };
   const turnTo = (view: View) => {
     setView(view);
+    setLit(null);
     setNotice(null);
   };
-  // The map follows to the area of an open challenge.
-  useEffect(() => {
-    if (chosen && !draft && chosenOnMap >= 0) setWish({ to: "challenge", challenge: chosenOnMap });
-  }, [chosen, draft === null]);
+  /** Shows the area of a local challenge on the map. */
+  const showOnMap = (id: string) => {
+    setView("local");
+    setLit(id);
+    setWish({ to: "challenge", challenge: local.findIndex((one) => one.id === id) });
+    toTop();
+  };
 
   // A link leads to a public challenge by its name, and holds private ones as a whole.
   const follow = async (link: string): Promise<boolean> => {
     const linked = readLink(link);
     if (!linked) return false;
     if ("id" in linked) {
-      if (all.some(({ id }) => id === linked.id)) show(linked.id);
-      else setNotice(t.challenges.unknownLink);
+      if (all.some(({ id }) => id === linked.id)) {
+        if (local.some(({ id }) => id === linked.id)) showOnMap(linked.id);
+        show(linked.id);
+      } else setNotice(t.challenges.unknownLink);
       return true;
     }
     try {
@@ -139,8 +170,11 @@ export function ChallengesPage({ game, chart, onAccounts, ...opens }: { game: Ga
     const covered = isCovered(place.spot);
     setSearch({ state: covered ? "idle" : "outside" });
     if (!move || !covered) return;
-    if (!draft && place.challenge) return show(place.challenge);
-    setChosen(null);
+    if (!draft && place.challenge) {
+      showOnMap(place.challenge);
+      return show(place.challenge);
+    }
+    setLit(null);
     setWish({ to: "spot", spot: place.spot });
   };
   const run = async (state: "locating" | "searching", work: () => Promise<void>, failed: Search["state"] & ("noLocation" | "failed")) => {
@@ -211,13 +245,16 @@ export function ChallengesPage({ game, chart, onAccounts, ...opens }: { game: Ga
   const [whole, setWhole] = useState(false);
   const everywhere = shared.filter((challenge) => !isLocal(challenge));
 
-  /** From a page back to where the map was, and from there to all of Central Europe. */
-  const overview = !shown && !draft;
+  /** From the form back to the challenges, and from a part of the map to all of Central Europe. */
+  const overview = !draft;
   const back = draft ? () => {
     setDraft(null);
-    if (!shown) setWish({ to: "back" });
-  } : shown ? leave : view === "local" && seen ? () => setWish({ to: "home" }) : null;
-  const needsMap = draft ? draft.where === "circle" : shown ? isLocal(shown) : view === "local";
+    setWish({ to: "home" });
+  } : view === "local" && seen ? () => {
+    setLit(null);
+    setWish({ to: "home" });
+  } : null;
+  const needsMap = draft ? draft.where === "circle" : view === "local";
   const busy = search.state === "locating" || search.state === "searching";
 
   const switcher = (place: string) => (
@@ -273,12 +310,12 @@ export function ChallengesPage({ game, chart, onAccounts, ...opens }: { game: Ga
           {overview && switcher("narrow-only")}
           <div className={needsMap ? "charted" : "charted wide-only"}>
             <ChallengeMap
-              challenges={mapped} sites={sites} standingOf={standingOf} chosen={chosenOnMap >= 0 ? chosenOnMap : null} wish={wish} spot={spot}
+              challenges={mapped} sites={sites} standingOf={standingOf} chosen={litOnMap >= 0 ? litOnMap : null} wish={wish} spot={spot}
               onView={setSeen} onChallenge={(i) => {
                 if (draft) return;
                 forgetLink();
                 show(mapped[i]!.id);
-              }} onLeave={() => !draft && setChosen(null)}
+              }} onLeave={() => setLit(null)}
             >
               {draft?.where === "circle" && <svg className="aim" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2v12M20 26v12M2 20h12M26 20h12" /></svg>}
               <button type="button" className="locate" aria-label={t.challenges.locate} aria-busy={search.state === "locating"} disabled={search.state === "locating"} onClick={() => void here(true)}>
@@ -297,29 +334,9 @@ export function ChallengesPage({ game, chart, onAccounts, ...opens }: { game: Ga
             draft={draft} game={game} view={seen} finder={finder} onDraft={change} onSave={save}
             onCancel={() => {
               change(null);
-              if (!shown) setWish({ to: "back" });
+              setWish({ to: "home" });
             }}
           />
-        ) : shown ? (
-          <Detail
-            key={shown.id} challenge={shown} site={isLocal(shown) ? sites[local.indexOf(shown)]! : null} km={near?.challenge === shown.id ? null : km.get(shown.id) ?? null}
-            progress={progress.get(shown.id)!} game={game} state={state} onRefresh={refresh} onAccounts={onAccounts} {...opens}
-          >
-            <Actions
-              challenge={shown} isKept={secret.some(({ id }) => id === shown.id)}
-              onKeep={() => {
-                const { id: _, secret: __, ...file } = shown;
-                keep([file]);
-                forgetLink();
-                setView("secret");
-              }}
-              onDrop={() => {
-                drop(shown.id);
-                leave();
-              }}
-              onChange={() => build(shown)}
-            />
-          </Detail>
         ) : view === "everywhere" ? (
           <>
             <Hero challenges={all} progress={progress} onOpen={show} />
@@ -341,13 +358,44 @@ export function ChallengesPage({ game, chart, onAccounts, ...opens }: { game: Ga
         ) : (
           <>
             <p className="lead">{t.challenges.secretIntro}</p>
-            <button type="button" className="primary" onClick={() => build(null)}>{t.challenges.create}</button>
-            {secret.length > 0 ? <Tiles challenges={secret} progress={progress} onOpen={show} /> : <p className="nothing">{t.challenges.secretNone}</p>}
+            <SecretTiles
+              challenges={secret} progress={progress} onOpen={show} onCreate={() => build(null)}
+              onRemove={(id) => {
+                drop(id);
+                setGuest(null);
+              }}
+            />
             <OpenLink onOpen={follow} />
             {secret.length > 0 && <BackUp challenges={secret} />}
           </>
         )}
       </section>
+      {shown && hasCard && createPortal(
+        <ChallengeCard
+          key={shown.id} challenge={shown} site={isLocal(shown) ? sites[local.indexOf(shown)]! : null} km={near?.challenge === shown.id ? null : km.get(shown.id) ?? null}
+          progress={progress.get(shown.id)!} game={game} state={state} onRefresh={refresh} onAccounts={onAccounts} onClose={closed} {...opens}
+          onMap={() => {
+            showOnMap(shown.id);
+            // One from a link stays on the map until its card is closed in another way.
+            next.current = () => setChosen(null);
+          }}
+        >
+          <Actions
+            challenge={shown} isKept={secret.some(({ id }) => id === shown.id)}
+            onKeep={() => {
+              const { id: _, secret: __, ...file } = shown;
+              keep([file]);
+              forgetLink();
+              setView("secret");
+            }}
+            onDrop={(button) => after(button, () => {
+              drop(shown.id);
+              leave();
+            })}
+            onChange={(button) => after(button, () => build(shown))}
+          />
+        </ChallengeCard>, document.body,
+      )}
     </>
   );
 }
@@ -379,23 +427,42 @@ function Hero({ challenges, progress, onOpen }: { challenges: readonly Challenge
   );
 }
 
+/** The private challenges. While they wiggle, the button for a new one makes room for the one that ends it. */
+function SecretTiles({ onCreate, onRemove, ...tiles }: { challenges: readonly Challenge[]; progress: ReadonlyMap<string, Progress>; onOpen: (id: string) => void; onCreate: () => void; onRemove: (id: string) => void }) {
+  const { t } = useApp();
+  const { removing, question, stop } = useRemoving(tiles.challenges.length, onRemove);
+  return (
+    <>
+      {removing.on ? <button key="ready" type="button" className="primary ready" onClick={stop}>{t.challenges.stopRemoving}</button>
+        : <button key="create" type="button" className="primary" onClick={onCreate}>{t.challenges.create}</button>}
+      {tiles.challenges.length > 0 ? <Tiles {...tiles} removing={removing} /> : <p className="nothing">{t.challenges.secretNone}</p>}
+      {question}
+    </>
+  );
+}
+
 /** Challenges as cards with large badges. */
-function Tiles({ challenges, progress, onOpen }: { challenges: readonly Challenge[]; progress: ReadonlyMap<string, Progress>; onOpen: (id: string) => void }) {
+function Tiles({ challenges, progress, onOpen, removing }: { challenges: readonly Challenge[]; progress: ReadonlyMap<string, Progress>; onOpen: (id: string) => void; removing?: Removing }) {
   const { language, t } = useApp();
   const [whole, setWhole] = useState(false);
   return (
     <>
-      <ul className="cards">
+      <ul className={removing?.on ? "cards wiggling" : "cards"}>
         {(whole ? challenges : challenges.slice(0, FIRST)).map((challenge) => {
           const own = progress.get(challenge.id)!;
           return (
             <li key={challenge.id}>
-              <button type="button" className={isSolved(own) ? "earned" : undefined} onClick={() => onOpen(challenge.id)}>
+              <button type="button" className={isSolved(own) ? "earned" : undefined} aria-disabled={removing?.on || undefined} onClick={() => removing?.on || onOpen(challenge.id)} {...removing?.hold}>
                 <Badge icon={challenge.icon} standing={own} />
                 <b>{say(challenge.title, language)}</b>
                 <span>{needsText(t, challenge, own.level)}</span>
                 <small>{challenge.secret && <Lock />}{t.challenges.standing(own)}</small>
               </button>
+              {removing?.on && (
+                <button type="button" className="take-away" aria-label={t.challenges.removeOne(say(challenge.title, language))} onClick={() => removing.ask(challenge, own)}>
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.500 10h9" /></svg>
+                </button>
+              )}
             </li>
           );
         })}
@@ -424,7 +491,7 @@ function Row({ challenge, progress, where, km, onOpen }: { challenge: Challenge;
 }
 
 /** What can be done with a challenge: pass it on, keep or remove it, or make another one out of it. */
-function Actions({ challenge, isKept, onKeep, onDrop, onChange }: { challenge: Challenge; isKept: boolean; onKeep: () => void; onDrop: () => void; onChange: () => void }) {
+function Actions({ challenge, isKept, onKeep, onDrop, onChange }: { challenge: Challenge; isKept: boolean; onKeep: () => void; onDrop: (button: Element) => void; onChange: (button: Element) => void }) {
   const { language, t } = useApp();
   const [asking, setAsking] = useState(false);
   const link = useLink(useMemo(() => [challenge], [challenge]));
@@ -435,13 +502,13 @@ function Actions({ challenge, isKept, onKeep, onDrop, onChange }: { challenge: C
       <div className="deeds">
         {challenge.secret && !isKept && <button type="button" className="main" onClick={onKeep}><Deed icon="keep">{t.challenges.keep}</Deed></button>}
         <Share deed link={link} title={title} label={t.challenges.share} className={challenge.secret && !isKept ? "" : "main"} />
-        <button type="button" onClick={onChange}><Deed icon="change">{t.challenges.change}</Deed></button>
+        <button type="button" onClick={({ currentTarget }) => onChange(currentTarget)}><Deed icon="change">{t.challenges.change}</Deed></button>
         {isKept && <button type="button" aria-expanded={asking} onClick={() => setAsking(!asking)}><Deed icon="remove">{t.challenges.remove}</Deed></button>}
       </div>
       {asking && (
         <div className="ways" role="alert">
           <p>{t.challenges.reallyRemove}</p>
-          <button type="button" className="primary" onClick={onDrop}>{t.challenges.remove}</button>
+          <button type="button" className="primary" onClick={({ currentTarget }) => onDrop(currentTarget)}>{t.challenges.remove}</button>
           <button type="button" className="quiet" onClick={() => setAsking(false)}>{t.challenges.stay}</button>
         </div>
       )}
