@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { KINGDOMS, indexCountry } from "../data/country";
 import { checked, fromOldRecords, type OldRecords } from "./accounts";
 import type { SavedFind } from "./finds";
-import { UnknownPlayer, newFinds, readRecords, toSaved, type Observation, type Records } from "./inaturalist";
+import { UnknownPlayer, newFinds, readPlayer, readRecords, toSaved, type Observation, type Records } from "./inaturalist";
 import raw from "../../public/data/CE.json?raw";
 import PLACES from "../data/place-ids.json";
 
@@ -45,6 +45,16 @@ function site(records: Observation[]) {
   return { connection, urls };
 }
 const read = async (records: Observation[], old: Records | null = null) => (await readRecords(country, "some one", old, site(records).connection)).records;
+
+describe("looking up a player", () => {
+  const answer = (body: object, status = 200) => async () => Response.json(body, { status });
+  it("gives the name as iNaturalist writes it", async () => expect(await readPlayer("some_one", answer({ results: [PLAYER] }))).toEqual(PLAYER));
+  it("tells an unknown name from a failure", async () => {
+    await expect(readPlayer("nobody", answer({}, 404))).rejects.toThrow(UnknownPlayer);
+    await expect(readPlayer("some_one", answer({}, 500))).rejects.not.toThrow(UnknownPlayer);
+  });
+  it("does not take a number for the id of somebody", async () => await expect(readPlayer("1", answer({ results: [PLAYER] }))).rejects.toThrow(UnknownPlayer));
+});
 
 describe("iNaturalist observations", () => {
   const of = (more: Partial<Observation>) => toSaved(country, observation(1, "Turdus merula", more));

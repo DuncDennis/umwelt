@@ -61,6 +61,17 @@ function forget(key: string) {
 /** A private challenge, which is all in its file. */
 export const secretOf = (file: ChallengeFile): Challenge => ({ ...file, id: idOf(file), secret: true });
 
+/** What the player has just made, with their username, if the game knows one, and the day. A private challenge in which nothing changed stays that of its maker. */
+export function signed(file: ChallengeFile, from: Challenge | null, by: string, on: string): ChallengeFile {
+  const { by: _, on: __, ...made } = file;
+  if (from?.secret) {
+    const { id: _, secret: __, ...before } = from;
+    const { by: ___, on: ____, ...same } = before;
+    if (JSON.stringify(same) === JSON.stringify(made)) return before;
+  }
+  return readFile({ ...made, ...(by && { by }), on });
+}
+
 /** The challenges in a link. */
 export const openCodes = (codes: readonly string[]): Promise<ChallengeFile[]> => Promise.all(codes.map(async (code) => playable(await unpack(code))));
 

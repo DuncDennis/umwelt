@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { TAGS } from "../tags/tags";
 import { BadFile, MOST, TAG_NAMES, idOf, pack, privateLink, publicLink, readFile, readLink, unpack } from "./format";
-import { INCLUDED, openCodes, readList } from "./shelf";
+import { INCLUDED, openCodes, readList, secretOf, signed } from "./shelf";
 
 const HOME = "https://example.org/umwelt/";
 const good = { format: 1, title: "A Sunday by the lake", icon: "heron", circle: [48.01, 11.12, 8], levels: [{ goals: 1 }, {}], goals: [{ taxa: [4956] }, { tags: ["wetland"] }] };
@@ -17,7 +17,7 @@ describe("a file", () => {
     ["no object", []], ["a later format", { ...good, format: 2 }], ["no title", { ...good, title: " " }], ["a long title", { ...good, title: "a".repeat(MOST.title + 1) }],
     ["no goals", { ...good, goals: [] }], ["an empty goal", { ...good, goals: [{ name: "Anything" }], levels: [{}] }], ["an unknown tag", { ...good, goals: [{ tags: ["fluffy"] }], levels: [{}] }],
     ["more goals needed than there are", { ...good, levels: [{ goals: 3 }] }], ["an easier level after a harder one", { ...good, levels: [{}, { goals: 1 }] }], ["the same level twice", { ...good, levels: [{}, {}] }],
-    ["two places", { ...good, regions: ["AT"] }], ["a place far away", { ...good, circle: [-33.9, 151.2, 10] }], ["a huge circle", { ...good, circle: [48, 11, 5000] }],
+    ["an impossible day", { ...good, on: "2027-02-30" }], ["a day in words", { ...good, on: "today" }], ["two places", { ...good, regions: ["AT"] }], ["a place far away", { ...good, circle: [-33.9, 151.2, 10] }], ["a huge circle", { ...good, circle: [48, 11, 5000] }],
   ])("is refused with %s", (_, file) => expect(() => readFile(file)).toThrow(BadFile));
 });
 
@@ -49,6 +49,21 @@ describe("a link", () => {
     const ids = Array.from({ length: 500 }, (_, i) => idOf(readFile({ ...good, title: `Lake ${i}` })));
     expect(new Set(ids).size).toBe(500);
   });
+});
+
+describe("the maker of a challenge", () => {
+  const file = readFile(good);
+  const mine = signed(file, null, "some_one", "2027-01-02");
+  it("travels in the link with the day", async () => {
+    expect(mine).toEqual({ ...file, by: "some_one", on: "2027-01-02" });
+    expect(await openCodes([await pack(mine)])).toEqual([mine]);
+  });
+  it("is left out without a username", () => expect(signed(file, null, "", "2027-01-02")).toEqual({ ...file, on: "2027-01-02" }));
+  it("stays the same for a copy without changes, and is the player after one", () => {
+    for (const before of [mine, file]) expect(idOf(signed(file, secretOf(before), "friend", "2027-03-04"))).toBe(idOf(before));
+    expect(signed({ ...file, title: "Another lake" }, secretOf(mine), "friend", "2027-03-04")).toMatchObject({ by: "friend", on: "2027-03-04" });
+  });
+  it("is not needed, because older links have none", () => expect(readFile(good)).not.toHaveProperty("by"));
 });
 
 describe("the list", () => {

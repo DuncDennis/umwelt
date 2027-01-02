@@ -4,6 +4,7 @@ import PLACES from "../data/place-ids.json";
 import type { OtherFind, SavedFind } from "./finds";
 
 const API = "https://api.inaturalist.org/v2/observations";
+const USERS = "https://api.inaturalist.org/v2/users";
 const PER_PAGE = 200;
 const HOUR_MS = 3_600_000;
 /** After this long, everything is read again. It catches what the list of changes leaves out. */
@@ -121,6 +122,17 @@ export async function readRecords(country: Country, login: string, old: Records 
   // Without a single record that counts, any other observation tells the name and the picture.
   const player = all[0]?.user ?? (await ask({ per_page: "1", fields: `(id:!t,${PLAYER})` })).results[0]?.user ?? { login, icon_url: null };
   return { player, records: { version: RECORDS_VERSION, readAt, ...collect(new Map(), all, null) } };
+}
+
+/** Asks only who a player is. */
+export async function readPlayer(login: string, get: Connection["get"]): Promise<Player> {
+  const response = await get(`${USERS}/${encodeURIComponent(login)}?${new URLSearchParams({ fields: "(login:!t,icon_url:!t)" })}`);
+  if (response.status === 404) throw new UnknownPlayer(login);
+  if (!response.ok) throw new Error(`iNaturalist answered ${response.status}`);
+  const [player] = ((await response.json()) as { results: Player[] }).results;
+  // It takes a number for the id of a player.
+  if (player?.login.toLowerCase() !== login.toLowerCase()) throw new UnknownPlayer(login);
+  return player!;
 }
 
 /** The region of an observation, or the country if the state is not known. */

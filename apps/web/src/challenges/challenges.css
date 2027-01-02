@@ -40,6 +40,7 @@
 .cards .badge { flex: none; width: 92px; margin-bottom: 6px; }
 .cards b { font-family: var(--title); font-size: 18px; line-height: 1.15; hyphens: auto; }
 .cards span:not(.badge) { font-size: 14px; }
+.cards .by { max-width: 100%; font-weight: 600; overflow-wrap: anywhere; }
 .cards small { margin-top: auto; padding-top: 4px; font-size: 13px; }
 .cards .earned { box-shadow: inset 0 0 0 2px #3f9a43; }
 @media (hover: hover) { .cards button:hover b { text-decoration: underline; text-underline-offset: 3px; } }
@@ -128,6 +129,14 @@
 .challenge .stage .badge { position: absolute; left: 16px; bottom: -52px; width: 148px; }
 .challenge .stage .badge::before { content: ""; position: absolute; inset: -5px; border-radius: 50%; background: var(--paper); }
 .challenge h2 { overflow-wrap: anywhere; }
+/* Who made it */
+.maker { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; }
+.maker > .avatar { flex: none; width: 40px; }
+.maker > p { flex: 1 1 130px; line-height: 1.3; overflow-wrap: anywhere; }
+.maker > [role="status"] { flex-basis: 100%; font-size: 15px; }
+.maker small { display: flex; align-items: center; gap: 5px; }
+.maker small svg { width: 15px; fill: none; stroke: #3f9a43; stroke-width: 3; }
+.maker .quiet { padding: 6px 20px; font-size: 15px; }
 .challenge .sheet-body > small { display: block; margin-top: 10px; }
 .builder .title { display: flex; align-items: center; gap: 16px; }
 .builder .title .badge { flex: none; width: 96px; }

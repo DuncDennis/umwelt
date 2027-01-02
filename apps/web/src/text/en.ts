@@ -86,6 +86,17 @@ export const en = {
     failed: (login: string) => `iNaturalist did not answer about ${login}. Check your connection and try again.`,
     unknown: (login: string) => `iNaturalist knows nobody called ${login}. Check the spelling of the name.`,
     notRead: "not read yet",
+    /** Stands beside the name of the player whose world is open. */
+    active: "active",
+    friends: "Friends",
+    friendsHint: "Tap a friend to make them the active player and see their world.",
+    noFriends: "Add other players to look at their worlds.",
+    addFriend: "iNaturalist username of a friend",
+    addOne: "Add",
+    added: (login: string) => `${login} is in your list.`,
+    /** On the card of a challenge, beside the name of its maker. */
+    befriend: "Add friend",
+    isFriend: "In your list of friends",
     /** The time is that of the last visit that worked, in milliseconds. */
     look: (login: string, last: number | null) =>
       `Look for new finds of ${login}${last === null ? "" : `, last done on ${moment(last)}`}`,
@@ -258,9 +269,9 @@ export const en = {
     privacy: [
       { title: "In short", text: "Umwelt has no login, no cookies, no advertising and no statistics on visitors. The operator receives no data from your game." },
       { title: "Opening the site", text: "The site is hosted by GitHub Pages, a service of GitHub, Inc. in the USA. GitHub logs the IP address of every visitor for security. The site cannot be delivered without it. The legal basis is the legitimate interest in running the site safely (Art. 6(1)(f) GDPR)." },
-      { title: "Finds and photos", text: "When you add a username, your browser asks iNaturalist in the USA for its public observations. Photos are loaded from iNaturalist and from its storage at Amazon Web Services, also for practice finds. Sound recordings are loaded from iNaturalist when you play them. Both services receive your IP address, and iNaturalist the username as well. This happens because you asked for these finds (Art. 6(1)(f) GDPR)." },
+      { title: "Finds and photos", text: "When you add a username, your own or that of a friend, your browser asks iNaturalist in the USA for its public observations. Photos are loaded from iNaturalist and from its storage at Amazon Web Services, also for practice finds. Sound recordings are loaded from iNaturalist when you play them. Both services receive your IP address, and iNaturalist the username as well. This happens because you asked for these finds (Art. 6(1)(f) GDPR)." },
       { title: "Location", text: "Umwelt asks your device for its location only when you want to see local challenges, and only if you allow it. The location is compared on your device with the places of the challenges and is not sent to anyone. If you enter a place instead, your browser asks iNaturalist for that name, unless Umwelt knows it already. Umwelt compares the public coordinates of your observations with the places of the challenges on your device as well." },
-      { title: "Challenges", text: "A private challenge is only on your device and in its link. The part of the link with the challenge comes after the # sign, which browsers do not send to the server. Whoever gets the link can read the challenge, and so can the messenger that you send it with. Umwelt sends neither your progress nor your challenges to anyone." },
+      { title: "Challenges", text: "A private challenge is only on your device and in its link. The part of the link with the challenge comes after the # sign, which browsers do not send to the server. It names your username on iNaturalist, if you have entered one, and the day on which you made it. Whoever gets the link can read all of this, and so can the messenger that you send it with. Umwelt sends neither your progress nor your challenges to anyone." },
       { title: "On your device", text: "Your browser stores the species data of the game, the language, your choice of light or dark, the usernames, a copy of their public observations with their public coordinates, links to profile pictures and species photos with the names of the photographers, practice finds, the last place you chose for local challenges, rounded to about one kilometre if it is your location, your private challenges, and whether you have seen the steps for installing. This is needed for the game and stays on your device. Removing an account deletes its copy, and deleting the site data in the browser deletes everything." },
       { title: "Your rights", text: "You can ask the operator for access, correction, deletion, restriction and data portability, and object to the processing. You can also complain to a data protection authority." },
     ],
@@ -368,7 +379,11 @@ export const en = {
     secret: "Private",
     shared: "Public",
     anywhere: "All of Central Europe",
-    by: (name: string) => `Made by ${name}`,
+    /** Who made a challenge, in the list and on its card. Older ones have no day. */
+    by: (name: string) => `by ${name}`,
+    yours: "Yours",
+    made: (name: string) => `Made by ${name}`,
+    madeOn: date,
     locate: "Use my location",
     locating: "Looking for your location…",
     type: "Find a place",
