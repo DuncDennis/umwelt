@@ -6,7 +6,7 @@ import { Avatar } from "./Avatar";
 import { Sheet, closeSheet } from "./Sheet";
 import type { Game } from "./useGame";
 
-/** An account that opens its world as soon as it is added needs no panel in front of it. A new friend changes nothing. */
+/** An account that opens its world as soon as it is added needs no panel in front of it. One that is only saved changes nothing. */
 export function useNewAccount({ accounts, login }: Game, onClose: () => void) {
   const before = useRef(accounts.length);
   useEffect(() => {
@@ -15,12 +15,12 @@ export function useNewAccount({ accounts, login }: Game, onClose: () => void) {
   }, [accounts, login, onClose]);
 }
 
-/** The accounts on the device: the active player with the practice world, and the friends, who take up room only when they are asked for. */
+/** The accounts on the device: the active player with the practice world, and the other saved ones, which take up room only when they are asked for. */
 export function AccountSheet({ game, onClose }: { game: Game; onClose: () => void }) {
   const { t } = useApp();
   const { login, accounts, player } = game;
   const [open, setOpen] = useState(false);
-  const friends = accounts.filter((account) => account !== player).sort((a, b) => a.login.localeCompare(b.login));
+  const saved = accounts.filter((account) => account !== player).sort((a, b) => a.login.localeCompare(b.login));
   const choose = (wanted: string, button: Element) => {
     if (wanted !== login) game.open(wanted);
     void closeSheet(button);
@@ -43,18 +43,21 @@ export function AccountSheet({ game, onClose }: { game: Game; onClose: () => voi
       {!player && <UsernameForm game={game} label={t.accounts.username} action={t.accounts.open} />}
       <SyncStatus game={game} />
       {accounts.length > 0 && (
-        <button type="button" className="friends" aria-expanded={open} onClick={() => setOpen(!open)}>
-          <b>{t.accounts.friends}</b>
-          <span>{friends.length}</span>
+        <button type="button" className="saved" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <b>{t.accounts.saved}</b>
+          <span>{saved.length}</span>
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 7 6 6 6-6" /></svg>
         </button>
       )}
-      {open && accounts.length > 0 && (
-        <>
-          <p>{friends.length > 0 ? t.accounts.friendsHint : t.accounts.noFriends}</p>
-          {friends.length > 0 && <ul>{friends.map(row)}</ul>}
-          <FriendForm game={game} />
-        </>
+      {/* It is there all the time, so that it can unfold and fold again. */}
+      {accounts.length > 0 && (
+        <div className={open ? "fold open" : "fold"} inert={!open}>
+          <div>
+            <p>{saved.length > 0 ? t.accounts.savedHint : t.accounts.noneSaved}</p>
+            {saved.length > 0 && <ul>{saved.map(row)}</ul>}
+            <SaveForm game={game} />
+          </div>
+        </div>
       )}
     </Sheet>
   );
@@ -156,28 +159,28 @@ export function UsernameForm({ game: { sync, accounts, read, open }, label, acti
   return <NameForm id="login" label={label} action={action} busy={sync.state === "reading"} onName={start} />;
 }
 
-/** Adds a friend and tells how that goes. */
-export function useBefriend(game: Game) {
+/** Saves another player and tells how that goes. */
+export function useSaveUser(game: Game) {
   const { t } = useApp();
-  const [asked, setAsked] = useState<{ state: "idle" | "asking" | "friend" | "unknown" | "failed"; login: string }>({ state: "idle", login: "" });
-  const befriend = async (login: string) => {
+  const [asked, setAsked] = useState<{ state: "idle" | "asking" | "saved" | "unknown" | "failed"; login: string }>({ state: "idle", login: "" });
+  const saveUser = async (login: string) => {
     setAsked({ state: "asking", login });
-    setAsked({ state: await game.befriend(login), login });
+    setAsked({ state: await game.saveUser(login), login });
   };
   const { state, login } = asked;
   const text = state === "asking" || state === "unknown" || state === "failed" ? t.accounts[state](login) : null;
-  return { asked: { state, login, text }, befriend };
+  return { asked: { state, login, text }, saveUser };
 }
 
-/** After each new friend the field is empty again. */
-function FriendForm({ game }: { game: Game }) {
+/** After each new name the field is empty again. */
+function SaveForm({ game }: { game: Game }) {
   const { t } = useApp();
-  const { asked, befriend } = useBefriend(game);
+  const { asked, saveUser } = useSaveUser(game);
   const { state, login, text } = asked;
   return (
     <>
-      <NameForm key={state === "friend" ? login : ""} id="friend" label={t.accounts.addFriend} action={t.accounts.addOne} busy={state === "asking"} onName={(login) => void befriend(login)} />
-      <p role="status">{state === "friend" ? t.accounts.added(login) : text}</p>
+      <NameForm key={state === "saved" ? login : ""} id="other-login" label={t.accounts.addSaved} action={t.accounts.addOne} busy={state === "asking"} onName={(login) => void saveUser(login)} />
+      <p role="status">{state === "saved" ? t.accounts.added(login) : text}</p>
     </>
   );
 }

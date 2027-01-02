@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { commonName } from "../data/country";
 import { sizedUrl } from "../data/photos";
 import { Avatar } from "../game/Avatar";
-import { useBefriend } from "../game/AccountSheet";
+import { useSaveUser } from "../game/AccountSheet";
 import { sameLogin } from "../game/accounts";
 import { MapButton } from "../game/MapButton";
 import { Sheet } from "../game/Sheet";
@@ -111,11 +111,11 @@ export function ChallengeCard({ challenge, site, km, progress, game, state, onMa
   );
 }
 
-/** Who made it, and when. Whoever made a private one can become a friend, because it names their account on iNaturalist. */
+/** Who made it, and when. Whoever made a private one can be saved as a user, because it names their account on iNaturalist. */
 function Maker({ challenge, game }: { challenge: Challenge; game: Game }) {
   const { t } = useApp();
   const { by, on, secret } = challenge;
-  const { asked, befriend } = useBefriend(game);
+  const { asked, saveUser } = useSaveUser(game);
   const own = isOwn(challenge, game.login);
   const day = on && t.challenges.madeOn(on);
   if (!by || !secret) return <small>{[by && t.challenges.made(by), day].filter(Boolean).join(" · ")}</small>;
@@ -126,9 +126,9 @@ function Maker({ challenge, game }: { challenge: Challenge; game: Game }) {
       <p>
         <b>{own ? t.challenges.yours : t.challenges.made(by)}</b>
         {day && <small>{day}</small>}
-        {known && !own && <small><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10.500 4 4 8-9" /></svg>{t.accounts.isFriend}</small>}
+        {known && !own && <small><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10.500 4 4 8-9" /></svg>{t.accounts.isSaved}</small>}
       </p>
-      {!known && !own && ONLINE && <button type="button" className="quiet" disabled={asked.state === "asking"} onClick={() => void befriend(by)}>{t.accounts.befriend}</button>}
+      {!known && !own && ONLINE && <button type="button" className="quiet" disabled={asked.state === "asking"} onClick={() => void saveUser(by)}>{t.accounts.saveUser}</button>}
       {!known && <p role="status">{asked.text}</p>}
     </div>
   );

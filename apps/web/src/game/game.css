@@ -616,17 +616,30 @@ form label { margin-top: 12px; }
 .removing { padding: 12px 0; border-top: 1px solid var(--faint); }
 .removing button { margin: 10px 8px 0 0; }
 .account i { margin-left: 8px; font-size: 14px; font-style: normal; font-weight: 600; color: var(--hot); }
-.friends { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 52px; margin-top: 8px; font-size: 18px; }
-.friends span { color: var(--soft); }
-.friends svg { width: 18px; margin-left: auto; fill: none; stroke: currentColor; stroke-width: 2.4; transition: rotate 200ms; }
-.friends[aria-expanded="true"] svg { rotate: 180deg; }
-.sheet-body > .friends + p { margin-top: 0; font-size: 15px; color: var(--soft); }
+.saved { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 52px; margin-top: 8px; font-size: 18px; }
+.saved span { color: var(--soft); }
+.saved svg { width: 18px; margin-left: auto; fill: none; stroke: currentColor; stroke-width: 2.4; transition: rotate 420ms cubic-bezier(0.3, 1.7, 0.5, 1); }
+.saved[aria-expanded="true"] svg { rotate: 180deg; }
+/* The list grows out of its heading, and its rows settle one after the other. Folding runs the same way back, a little faster and all at once. */
+.fold { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows 260ms cubic-bezier(0.4, 0, 0.2, 1), visibility 260ms; }
+.fold.open { grid-template-rows: 1fr; visibility: visible; transition-duration: 420ms; transition-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1); }
+.fold > div { min-height: 0; overflow-y: clip; }
+.fold > div > p:first-child { font-size: 15px; color: var(--soft); }
+.fold > div > form + p { margin-top: 12px; }
+.fold > div > ul { margin-top: 12px; border-bottom: 1px solid var(--faint); }
+.fold > div > *, .fold li { opacity: 0; translate: 0 -14px; transition: opacity 160ms, translate 260ms; }
+.fold.open > div > *, .fold.open li { opacity: 1; translate: none; transition: opacity 260ms var(--wait, 40ms), translate 480ms cubic-bezier(0.3, 1.5, 0.5, 1) var(--wait, 40ms); }
+.fold li:nth-child(1) { --wait: 70ms; }
+.fold li:nth-child(2) { --wait: 110ms; }
+.fold li:nth-child(3) { --wait: 150ms; }
+.fold li:nth-child(n + 4) { --wait: 190ms; }
+.fold > div > :is(form, form + p) { --wait: 210ms; }
 .accounts [role="status"]:empty { display: none; }
 
 /* Touch: what is pressed gives way and springs back. Wide rows only fade, because their ends would move too far. */
 button, h1 a, .game > nav a, .observations a, .own-finds a { transition: scale 260ms cubic-bezier(0.3, 1.7, 0.5, 1), opacity 260ms; }
 :where(button, h1 a, .game > nav a, .observations a, .own-finds a):active { scale: 0.93; transition-duration: 70ms; }
-:is(.finds :is(h3, h4) button, .ranks button, .account, .friends, .hits button, .branch button, .kingdoms button, .observations a):active { scale: none; opacity: 0.5; }
+:is(.finds :is(h3, h4) button, .ranks button, .account, .saved, .hits button, .branch button, .kingdoms button, .observations a):active { scale: none; opacity: 0.5; }
 button:disabled { scale: none; }
 /* After a tap, an iPhone treats whatever is at that point as hovered. */
 @media (hover: none) { .observations a:hover b { text-decoration: none; } }
