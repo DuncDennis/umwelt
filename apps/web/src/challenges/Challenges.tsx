@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { createPortal } from "react-dom";
 import { turn } from "../data/pace";
 import { closeSheet } from "../game/Sheet";
-import type { Game } from "../game/useGame";
+import { today, type Game } from "../game/useGame";
 import { useApp } from "../ui/app";
 import { jumpToTop } from "../ui/scroll";
 import { Badge, NOT_STARTED, isSolved } from "./Badge";
@@ -14,9 +14,9 @@ import { idOf, readLink, type ChallengeFile } from "./format";
 import { isCovered, isIn, kmTo, sitesOf, type Box, type Mapped } from "./land";
 import { keepPlace, keptPlace, knownPlace, locate, mayLocate, searchPlaces, type Place } from "./places";
 import { useRemoving, type Removing } from "./removing";
-import { openCodes, secretOf, useShelf } from "./shelf";
+import { openCodes, secretOf, signed, useShelf } from "./shelf";
 import { useFinds } from "./useFinds";
-import { needsText, placeText } from "./words";
+import { isOwn, needsText, placeText } from "./words";
 import "./challenges.css";
 
 const get = async (url: string) => {
@@ -230,7 +230,8 @@ export function ChallengesPage({ game, chart, onCard, onAccounts, ...opens }: {
     change(from ? draftOf(from, language) : unfinished ?? EMPTY);
     toTop();
   };
-  const save = (file: ChallengeFile) => {
+  const save = (made: ChallengeFile) => {
+    const file = signed(made, draft!.from, game.login, today());
     // The copy of a private challenge stands beside it, because the link of the first one may be with others.
     keep([file]);
     forgetLink();
@@ -341,7 +342,7 @@ export function ChallengesPage({ game, chart, onCard, onAccounts, ...opens }: {
           <>
             <Hero challenges={all} progress={progress} onOpen={show} />
             <p className="lead">{t.challenges.everywhereHint}</p>
-            <Tiles challenges={everywhere} progress={progress} onOpen={show} />
+            <Tiles challenges={everywhere} login={game.login} progress={progress} onOpen={show} />
           </>
         ) : view === "local" ? (
           <>
@@ -359,7 +360,7 @@ export function ChallengesPage({ game, chart, onCard, onAccounts, ...opens }: {
           <>
             <p className="lead">{t.challenges.secretIntro}</p>
             <SecretTiles
-              challenges={secret} progress={progress} onOpen={show} onCreate={() => build(null)}
+              challenges={secret} login={game.login} progress={progress} onOpen={show} onCreate={() => build(null)}
               onRemove={(id) => {
                 drop(id);
                 setGuest(null);
@@ -428,7 +429,7 @@ function Hero({ challenges, progress, onOpen }: { challenges: readonly Challenge
 }
 
 /** The private challenges. While they wiggle, the button for a new one makes room for the one that ends it. */
-function SecretTiles({ onCreate, onRemove, ...tiles }: { challenges: readonly Challenge[]; progress: ReadonlyMap<string, Progress>; onOpen: (id: string) => void; onCreate: () => void; onRemove: (id: string) => void }) {
+function SecretTiles({ onCreate, onRemove, ...tiles }: { challenges: readonly Challenge[]; login: string; progress: ReadonlyMap<string, Progress>; onOpen: (id: string) => void; onCreate: () => void; onRemove: (id: string) => void }) {
   const { t } = useApp();
   const { removing, question, stop } = useRemoving(tiles.challenges.length, onRemove);
   return (
@@ -442,7 +443,7 @@ function SecretTiles({ onCreate, onRemove, ...tiles }: { challenges: readonly Ch
 }
 
 /** Challenges as cards with large badges. */
-function Tiles({ challenges, progress, onOpen, removing }: { challenges: readonly Challenge[]; progress: ReadonlyMap<string, Progress>; onOpen: (id: string) => void; removing?: Removing }) {
+function Tiles({ challenges, login, progress, onOpen, removing }: { challenges: readonly Challenge[]; login: string; progress: ReadonlyMap<string, Progress>; onOpen: (id: string) => void; removing?: Removing }) {
   const { language, t } = useApp();
   const [whole, setWhole] = useState(false);
   return (
@@ -455,6 +456,7 @@ function Tiles({ challenges, progress, onOpen, removing }: { challenges: readonl
               <button type="button" className={isSolved(own) ? "earned" : undefined} aria-disabled={removing?.on || undefined} onClick={() => removing?.on || onOpen(challenge.id)} {...removing?.hold}>
                 <Badge icon={challenge.icon} standing={own} />
                 <b>{say(challenge.title, language)}</b>
+                {challenge.by && <span className="by">{isOwn(challenge, login) ? t.challenges.yours : t.challenges.by(challenge.by)}</span>}
                 <span>{needsText(t, challenge, own.level)}</span>
                 <small>{challenge.secret && <Lock />}{t.challenges.standing(own)}</small>
               </button>

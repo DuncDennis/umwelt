@@ -1,7 +1,8 @@
 import { commonName, type Country, type Language } from "../data/country";
 import type { Tag } from "../tags/tags";
+import { sameLogin } from "../game/accounts";
 import type { Texts } from "../text";
-import { needsOf, say, type Goal } from "./challenges";
+import { needsOf, say, type Challenge, type Goal } from "./challenges";
 import type { ChallengeFile } from "./format";
 import type { Site } from "./land";
 
@@ -13,6 +14,9 @@ export function nameOfGoal(country: Country, language: Language, t: Texts, goal:
   if (tags.length + taxa.length === 0) return goal.each ? t.tags.layers[goal.each].title : t.challenges.unknownGoal;
   return [...new Set([...taxa, ...tags])].join(" · ");
 }
+
+/** Whether the player made this private challenge. */
+export const isOwn = ({ by, secret }: Challenge, login: string): boolean => secret && by !== undefined && login !== "" && sameLogin(by, login);
 
 /** What a level asks for. */
 export const needsText = (t: Texts, challenge: Pick<ChallengeFile, "goals" | "levels">, level: number): string =>

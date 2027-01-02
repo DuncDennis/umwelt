@@ -37,8 +37,10 @@ export interface ChallengeFile {
   title: Text;
   about?: Text;
   tips?: { en?: string[]; de?: string[] };
-  /** Who made it, if they want to be named. */
+  /** Who made it, if they want to be named. In a private one it is their username on iNaturalist. */
   by?: string;
+  /** The day on which it was made, such as 2027-01-02. */
+  on?: string;
   /** The name of a drawing of the game. It becomes the badge. */
   icon: string;
   /** One of these three says where finds count. Without them, all of Central Europe does. */
@@ -87,6 +89,10 @@ const number = (value: unknown, where: string, least: number, most: number): num
 const whole = (value: unknown, where: string, least = 1, most = 1e9): number =>
   Number.isInteger(value) ? number(value, where, least, most) : fail(`${where} is not a whole number`);
 const tag = (value: unknown, where: string): string => (TAG_NAMES.includes(value as string) ? (value as string) : fail(`${where} is not a tag of the game`));
+const day = (value: unknown, where: string): string => {
+  const is = typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().startsWith(value);
+  return is ? value : fail(`${where} is not a day such as 2027-01-02`);
+};
 /** Around Central Europe. About ten metres are exact enough. */
 const exact = (value: number) => Math.round(value * 1e4) / 1e4;
 const lat = (value: unknown, where: string) => exact(number(value, `${where}, latitude`, 40, 60));
@@ -137,6 +143,7 @@ export function readFile(value: unknown): ChallengeFile {
     ...some("about", value["about"], (one) => text(one, "about", MOST.about)),
     ...(isObject(tips) && { tips: { ...some_tips("en"), ...some_tips("de") } }),
     ...some("by", value["by"], (one) => words(one, "by", MOST.by)),
+    ...some("on", value["on"], (one) => day(one, "on")),
     icon: words(value["icon"], "icon", 40),
     ...some("border", value["border"], (one) => {
       const corners = list(one, "border", MOST.corners, (corner, where): Corner => (Array.isArray(corner) && corner.length === 2 ? [lat(corner[0], where), lon(corner[1], where)] : fail(`${where} is not a corner`)));

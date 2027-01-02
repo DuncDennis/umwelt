@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { commonName } from "../data/country";
 import { sizedUrl } from "../data/photos";
+import { Avatar } from "../game/Avatar";
+import { useBefriend } from "../game/AccountSheet";
+import { sameLogin } from "../game/accounts";
 import { MapButton } from "../game/MapButton";
 import { Sheet } from "../game/Sheet";
 import type { Game } from "../game/useGame";
 import { SpeciesIcon } from "../hex/SpeciesIcon";
-import { home } from "../host";
+import { ONLINE, home } from "../host";
 import { TagIcon } from "../tags/Tags";
 import type { Tag } from "../tags/tags";
 import type { Texts } from "../text";
@@ -15,7 +18,7 @@ import { bestOf, needsOf, pictureOf, say, speciesFor, speciesOf, type Challenge,
 import { pack, privateLink, publicLink } from "./format";
 import type { Site } from "./land";
 import { Stage } from "./Stage";
-import { nameOfGoal, needsText, placeText } from "./words";
+import { isOwn, nameOfGoal, needsText, placeText } from "./words";
 
 /** So many species of a goal show at first, and so many of the player's own finds. Then more with each press. */
 const FIRST = 12;
@@ -63,7 +66,7 @@ export function ChallengeCard({ challenge, site, km, progress, game, state, onMa
         {km !== null && <span>{km === 0 ? t.challenges.here : t.challenges.away(Math.max(1, Math.round(km)))}</span>}
       </p>
       {challenge.about && <p>{say(challenge.about, language)}</p>}
-      {challenge.by && <small>{t.challenges.by(challenge.by)}</small>}
+      {(challenge.by || challenge.on) && <Maker challenge={challenge} game={game} />}
       {news && <p className="score"><b>{news}</b></p>}
       <ol className="steps">
         {challenge.levels.map((_, i) => (
@@ -105,6 +108,29 @@ export function ChallengeCard({ challenge, site, km, progress, game, state, onMa
       <h3>{t.challenges.tipsTitle}</h3>
       <ul className="tips">{[...tips, ...t.challenges.rules].map((tip) => <li key={tip}>{tip}</li>)}</ul>
     </Sheet>
+  );
+}
+
+/** Who made it, and when. Whoever made a private one can become a friend, because it names their account on iNaturalist. */
+function Maker({ challenge, game }: { challenge: Challenge; game: Game }) {
+  const { t } = useApp();
+  const { by, on, secret } = challenge;
+  const { asked, befriend } = useBefriend(game);
+  const own = isOwn(challenge, game.login);
+  const day = on && t.challenges.madeOn(on);
+  if (!by || !secret) return <small>{[by && t.challenges.made(by), day].filter(Boolean).join(" · ")}</small>;
+  const known = game.accounts.find(({ login }) => sameLogin(login, by));
+  return (
+    <div className="maker">
+      <Avatar account={known ?? { login: by, icon: null }} />
+      <p>
+        <b>{own ? t.challenges.yours : t.challenges.made(by)}</b>
+        {day && <small>{day}</small>}
+        {known && !own && <small><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10.500 4 4 8-9" /></svg>{t.accounts.isFriend}</small>}
+      </p>
+      {!known && !own && ONLINE && <button type="button" className="quiet" disabled={asked.state === "asking"} onClick={() => void befriend(by)}>{t.accounts.befriend}</button>}
+      {!known && <p role="status">{asked.text}</p>}
+    </div>
   );
 }
 

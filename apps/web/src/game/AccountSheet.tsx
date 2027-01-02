@@ -6,39 +6,56 @@ import { Avatar } from "./Avatar";
 import { Sheet, closeSheet } from "./Sheet";
 import type { Game } from "./useGame";
 
-/** A new account opens its world, so the panel makes room for it. */
-export function useNewAccount({ accounts }: Game, onClose: () => void) {
+/** An account that opens its world as soon as it is added needs no panel in front of it. A new friend changes nothing. */
+export function useNewAccount({ accounts, login }: Game, onClose: () => void) {
   const before = useRef(accounts.length);
   useEffect(() => {
-    if (accounts.length > before.current) onClose();
+    if (accounts.length > before.current && accounts.at(-1)!.login === login) onClose();
     before.current = accounts.length;
-  }, [accounts.length, onClose]);
+  }, [accounts, login, onClose]);
 }
 
-/** The accounts on the device: switching, adding and removing. The practice world stands beside them. */
+/** The accounts on the device: the active player with the practice world, and the friends, who take up room only when they are asked for. */
 export function AccountSheet({ game, onClose }: { game: Game; onClose: () => void }) {
   const { t } = useApp();
-  const { login, accounts } = game;
+  const { login, accounts, player } = game;
+  const [open, setOpen] = useState(false);
+  const friends = accounts.filter((account) => account !== player).sort((a, b) => a.login.localeCompare(b.login));
   const choose = (wanted: string, button: Element) => {
     if (wanted !== login) game.open(wanted);
     void closeSheet(button);
   };
+  const row = (account: Account) => <Row key={account.login} account={account} game={game} onChoose={(button) => choose(account.login, button)} />;
   useNewAccount(game, onClose);
   return (
     <Sheet label={t.accounts.title} className="accounts" onClose={onClose}>
       <h2>{t.accounts.title}</h2>
       {accounts.length === 0 && <p>{t.accounts.howTo}</p>}
       <ul>
-        {accounts.map((account) => <Row key={account.login} account={account} game={game} onChoose={(button) => choose(account.login, button)} />)}
+        {player && row(player)}
         <li>
           <button type="button" className="account" aria-current={login === "" || undefined} onClick={(event) => choose("", event.currentTarget)}>
             <Avatar account={null} />
-            <span><b>{t.accounts.practice}</b><small>{t.accounts.pretendFinds}</small></span>
+            <span><b>{t.accounts.practice}</b>{login === "" && <i>{t.accounts.active}</i>}<small>{t.accounts.pretendFinds}</small></span>
           </button>
         </li>
       </ul>
+      {!player && <UsernameForm game={game} label={t.accounts.username} action={t.accounts.open} />}
       <SyncStatus game={game} />
-      <UsernameForm key={accounts.length} game={game} label={accounts.length === 0 ? t.accounts.username : t.accounts.add} action={t.accounts.open} />
+      {accounts.length > 0 && (
+        <button type="button" className="friends" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <b>{t.accounts.friends}</b>
+          <span>{friends.length}</span>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 7 6 6 6-6" /></svg>
+        </button>
+      )}
+      {open && accounts.length > 0 && (
+        <>
+          <p>{friends.length > 0 ? t.accounts.friendsHint : t.accounts.noFriends}</p>
+          {friends.length > 0 && <ul>{friends.map(row)}</ul>}
+          <FriendForm game={game} />
+        </>
+      )}
     </Sheet>
   );
 }
@@ -71,6 +88,7 @@ function Row({ account, game, onChoose }: { account: Account; game: Game; onChoo
         <Avatar account={account} />
         <span>
           <b>{login}</b>
+          {game.login === login && <i>{t.accounts.active}</i>}
           <small>{species === null ? t.accounts.notRead : t.speciesOutOf(species, game.viewOf(country.file.country.id).totals.species)}</small>
           {unseen && unseen.length > 0 && <small className="unseen">{t.accounts.unseen(unseen.length)}</small>}
         </span>
@@ -106,30 +124,61 @@ function SyncButton({ account, game: { sync, read } }: { account: Account; game:
   );
 }
 
-/** Asks for a username and reads its finds. One that is on the device already only opens. */
-export function UsernameForm({ game, label, action }: { game: Game; label: string; action: string }) {
+/** A field for a username, with a button. */
+function NameForm({ id, label, action, busy, onName }: { id: string; label: string; action: string; busy: boolean; onName: (login: string, form: HTMLFormElement) => void }) {
   const { t } = useApp();
-  const { sync, accounts, read, open } = game;
   const [name, setName] = useState("");
-  const busy = sync.state === "reading";
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const login = name.trim().replace(/^@/, "");
-    if (!login || busy) return;
-    const known = accounts.find((account) => sameLogin(account.login, login));
-    if (!known) return void read(login);
-    open(known.login);
-    void closeSheet(event.currentTarget);
+    if (login && !busy) onName(login, event.currentTarget);
   };
   if (!ONLINE) return <p>{t.accounts.offline}</p>;
   return (
     <form onSubmit={submit}>
-      <label htmlFor="login">{label}</label>
+      <label htmlFor={id}>{label}</label>
       <div className="row">
-        <span className="field"><input id="login" value={name} onChange={(event) => setName(event.target.value)} autoCapitalize="none" autoComplete="off" autoCorrect="off" spellCheck={false} /></span>
+        <span className="field"><input id={id} value={name} onChange={(event) => setName(event.target.value)} autoCapitalize="none" autoComplete="off" autoCorrect="off" spellCheck={false} /></span>
         <button type="submit" className="primary" disabled={busy || !name.trim()}>{action}</button>
       </div>
     </form>
+  );
+}
+
+/** Asks for the player's own username and reads its finds. One that is on the device already only opens. */
+export function UsernameForm({ game: { sync, accounts, read, open }, label, action }: { game: Game; label: string; action: string }) {
+  const start = (login: string, form: HTMLFormElement) => {
+    const known = accounts.find((account) => sameLogin(account.login, login));
+    if (!known) return void read(login);
+    open(known.login);
+    void closeSheet(form);
+  };
+  return <NameForm id="login" label={label} action={action} busy={sync.state === "reading"} onName={start} />;
+}
+
+/** Adds a friend and tells how that goes. */
+export function useBefriend(game: Game) {
+  const { t } = useApp();
+  const [asked, setAsked] = useState<{ state: "idle" | "asking" | "friend" | "unknown" | "failed"; login: string }>({ state: "idle", login: "" });
+  const befriend = async (login: string) => {
+    setAsked({ state: "asking", login });
+    setAsked({ state: await game.befriend(login), login });
+  };
+  const { state, login } = asked;
+  const text = state === "asking" || state === "unknown" || state === "failed" ? t.accounts[state](login) : null;
+  return { asked: { state, login, text }, befriend };
+}
+
+/** After each new friend the field is empty again. */
+function FriendForm({ game }: { game: Game }) {
+  const { t } = useApp();
+  const { asked, befriend } = useBefriend(game);
+  const { state, login, text } = asked;
+  return (
+    <>
+      <NameForm key={state === "friend" ? login : ""} id="friend" label={t.accounts.addFriend} action={t.accounts.addOne} busy={state === "asking"} onName={(login) => void befriend(login)} />
+      <p role="status">{state === "friend" ? t.accounts.added(login) : text}</p>
+    </>
   );
 }
 

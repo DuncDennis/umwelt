@@ -18,7 +18,8 @@ Every text is either one text, or has one for `en`, for `de` or for both.
 | Key | Contents |
 | --- | --- |
 | `title` | The name. Needed |
-| `about`, `tips`, `by` | What it is about, lists of tips for `en` and `de`, and who made it |
+| `about`, `tips` | What it is about, and lists of tips for `en` and `de` |
+| `by`, `on` | Who made it, and the day, such as `2027-01-02`. The game adds both to a private challenge, with the username on iNaturalist. Links from before version 0.1.25 have neither |
 | `icon` | The name of a drawing in `apps/web/icons/woodcut.json`, or of a tag. It becomes the badge. Needed |
 | `border`, `circle` or `regions` | Where finds count: corners as latitude and longitude, a middle with its radius in kilometres, or ids such as `AT` and `DE-BY`. Without any of them, all of Central Europe counts |
 | `names` | Names of places that lead to it in the search, in lower case |
