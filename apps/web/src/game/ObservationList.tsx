@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { sourceOf } from "../data/photos";
 import type { Texts } from "../text";
 import { useApp } from "../ui/app";
 import type { SavedFind } from "./finds";
@@ -24,7 +25,7 @@ export function ObservationList({ own, author, title }: { own: readonly SavedFin
         {(all ? own : own.slice(0, FIRST)).map((find) => (
           <li key={find.observation}>
             <a href={pageOf(find)} target="_blank" rel="noreferrer">
-              {find.photos?.[0] ? <img src={find.photos[0].url} alt="" loading="lazy" decoding="async" /> : <i>{find.sounds && <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8v4M6.500 5v10M10 2.500v15M13.500 6v8M17 8.500v3" /></svg>}</i>}
+              {find.photos?.[0] ? <img {...sourceOf(find.photos[0].url, "square")} alt="" loading="lazy" decoding="async" /> : <i>{find.sounds && <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8v4M6.500 5v10M10 2.500v15M13.500 6v8M17 8.500v3" /></svg>}</i>}
               <span>
                 <b>{find.on ? t.card.on(find.on) : t.card.noDate}</b>
                 {placeText(t, find)}

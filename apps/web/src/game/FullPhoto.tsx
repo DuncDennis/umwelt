@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
-import { sizedUrl, type OnlinePhoto } from "../data/photos";
+import { sourceOf, type OnlinePhoto } from "../data/photos";
 import { useApp } from "../ui/app";
 import { PhotoCredit } from "./PhotoCredit";
 import { CLOSER, fitted, loose, resized, REST, settled, type Place, type Point } from "./photoPlace";
@@ -66,7 +66,7 @@ export function FullPhoto({ photo, name, from, onClose }: {
   const [near, setNear] = useState(false);
   /** Once the photo was enlarged, its finest size is worth loading. */
   const [fine, setFine] = useState(false);
-  const [src, setSrc] = useState(() => sizedUrl(photo.url, "medium"));
+  const [source, setSource] = useState(() => sourceOf(photo.url, "medium"));
 
   const screen = () => ({ width: dialog.current!.clientWidth, height: dialog.current!.clientHeight });
   const whole = () => fitted(size.current ?? screen(), screen());
@@ -145,9 +145,8 @@ export function FullPhoto({ photo, name, from, onClose }: {
   // The picture of the card is there at once. The better one takes its place when it has arrived.
   useEffect(() => {
     let current = true;
-    const better = new Image();
-    better.src = sizedUrl(photo.url, fine ? "original" : "large");
-    better.decode().then(() => current && setSrc(better.src), () => {});
+    const better = sourceOf(photo.url, fine ? "original" : "large");
+    Object.assign(new Image(), better).decode().then(() => current && setSource(better), () => {});
     return () => {
       current = false;
     };
@@ -280,7 +279,7 @@ export function FullPhoto({ photo, name, from, onClose }: {
       >
         <img
           ref={image}
-          src={src}
+          {...source}
           alt={failed ? "" : name}
           onLoad={({ currentTarget: { naturalWidth: width, naturalHeight: height } }) => {
             setFailed(false);
