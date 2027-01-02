@@ -34,6 +34,8 @@ export type Wish = { to: "home" } | { to: "challenge"; challenge: number } | { t
 interface Props {
   challenges: readonly Mapped[];
   sites: readonly Site[];
+  /** The part that shows at first, or null for all of it. */
+  start: Box | null;
   /** How far the player is with a challenge. */
   standingOf: (challenge: number) => Standing;
   /** The challenge that is lit up. */
@@ -51,7 +53,7 @@ interface Props {
 }
 
 /** Central Europe with the local challenges, each where it holds. It zooms and moves freely. Badges that are too close to each other become a number, which comes apart when the map gets closer. */
-export function ChallengeMap({ challenges, sites, standingOf, chosen, wish, onView, onChallenge, onLeave, spot, children }: Props) {
+export function ChallengeMap({ challenges, sites, start, standingOf, chosen, wish, onView, onChallenge, onLeave, spot, children }: Props) {
   const { country, language, t, dark } = useApp();
   const ground = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -123,12 +125,13 @@ export function ChallengeMap({ challenges, sites, standingOf, chosen, wish, onVi
     onView(isAway ? { left: seen.x - seen.reach, right: seen.x + seen.reach, top: seen.y - tall, bottom: seen.y + tall } : null);
   });
   const onHome = useEffectEvent(() => home);
+  const onStart = useEffectEvent(() => start && around(start, height / width, 1));
   const onHeight = useEffectEvent(() => height / width);
   const sized = width > 0;
   useLayoutEffect(() => {
     if (!sized) return;
     const own = roamer({
-      home: () => onHome(), closest: CLOSEST, height: () => onHeight(), show: (...view) => onShow(...view),
+      home: () => onHome(), start: onStart(), closest: CLOSEST, height: () => onHeight(), show: (...view) => onShow(...view),
       still: () => matchMedia("(prefers-reduced-motion: reduce)").matches,
     });
     roam.current = own;

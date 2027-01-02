@@ -80,3 +80,10 @@ it("flies to a view, and can be caught on the way", () => {
   expect(map.view()).toEqual({ x: 200, y: 100, reach: 20 });
   expect(resting).toBe(true);
 });
+
+it("starts where it was before", () => {
+  const before = { x: 100, y: -50, reach: 80 };
+  const map = roamer({ home: () => HOME, start: before, closest: 5, height: () => 1, still: () => true, show: (seen) => views.push(seen) });
+  map.refresh();
+  expect(views).toEqual([before]);
+});

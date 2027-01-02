@@ -743,11 +743,11 @@ img { pointer-events: none; }
   /* It reaches a little to the sides, so that the frames around the focus are not cut off. What is placed freely inside has to scroll with it. */
   main > .side { position: relative; margin: 0 -8px; padding: 14px 8px 40px; overflow: hidden auto; overscroll-behavior: contain; }
   /* Beside the map too, the names of the pages and the order of the finds stay while their list scrolls. */
-  .side:has(> .finds) { display: flex; flex-direction: column; padding-bottom: 0; overflow: hidden; }
+  .side:has(> .finds:not([hidden])) { display: flex; flex-direction: column; padding-bottom: 0; overflow: hidden; }
   .found-list { margin: 0 -8px; padding: 0 8px 40px; }
 }
 @media (min-height: 500px) {
-  .finds { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+  .finds:not([hidden]) { display: flex; flex: 1; flex-direction: column; min-height: 0; }
   .found-list { position: relative; flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; }
 }
 @media (prefers-reduced-motion: reduce) {

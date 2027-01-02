@@ -49,7 +49,8 @@ export function TagLabel({ game, focus, tag, onClear }: { game: Game; focus: num
 }
 
 /** The species found in the open group, in the order that the buttons at the top choose. With a tag, only those that have it. The tag and the buttons stay while the list scrolls. */
-export function FindList({ game, tag, onTag, order, onOrder, onNews, ...rest }: Omit<ListProps, "game"> & {
+export function FindList({ hidden, game, tag, onTag, order, onOrder, onNews, ...rest }: Omit<ListProps, "game"> & {
+  hidden: boolean;
   game: Game;
   /** The tag that is lit up on the map, if any. */
   tag: Tag | null;
@@ -65,7 +66,7 @@ export function FindList({ game, tag, onTag, order, onOrder, onNews, ...rest }: 
   const { left, count, all } = useTagged(game, focus, tag);
   const props = { ...rest, game: left };
   return (
-    <section className="finds" aria-label={t.finds.label}>
+    <section className="finds" aria-label={t.finds.label} hidden={hidden}>
       {/* On a phone the tag and the order stand around the name of the group instead, see Game.tsx. */}
       <div className="head">
         {tag && <TagLabel {...{ game, focus, tag }} onClear={() => onTag(null)} />}

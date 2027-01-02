@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from "react";
+import { useCallback, useDeferredValue, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { ROOT, commonName, lineage, outOf, presentChildren, settle, shortName, speciesTotal, type Language } from "../data/country";
 import { ChallengesPage } from "../challenges/Challenges";
 import { readLink } from "../challenges/format";
@@ -15,7 +15,7 @@ import { toggleDark, useDark } from "../ui/dark";
 import { InfoIcon } from "../ui/InfoIcon";
 import { ModeIcon } from "../ui/ModeIcon";
 import { TabIcon } from "../ui/TabIcon";
-import { glideToTop, jumpToTop } from "../ui/scroll";
+import { depthOf, glideToTop, jumpTo, jumpToTop } from "../ui/scroll";
 import { RankBar, Trail } from "../ui/RankBar";
 import { Branches } from "../world/Branches";
 import { layoutOf } from "../world/layout";
@@ -137,12 +137,6 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
 
   useEffect(() => void prepareMist(), []);
 
-  useEffect(() => {
-    const follow = () => setTab(tabNow());
-    addEventListener("hashchange", follow);
-    return () => removeEventListener("hashchange", follow);
-  }, []);
-
   // The map shows the photos of all finds sooner or later. Those of the open account go first, which is what was asked for last.
   useEffect(() => {
     for (const { records } of accounts) prepareDefaultPhotos(new Set(records?.finds.map(({ taxon }) => taxon)));
@@ -200,13 +194,35 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
   /** The list of finds can be long. It follows a moment later, so that it does not hold up the start of a zoom. */
   const listed = useDeferredValue(focus);
   const listedTag = useDeferredValue(tag);
-  /** What stands beside the map on a wide screen, and is a page of its own on a phone. In another group, with another tag or on another page it starts at the top again. */
+  /** What stands beside the map on a wide screen, and is a page of its own on a phone. In another group or with another tag it starts at the top again. */
   const side = useRef<HTMLDivElement>(null);
   /** Where the page of challenges puts its map, which takes the place of the map of species. */
   const [chart, setChart] = useState<HTMLElement | null>(null);
   const beside = tab === "world" ? "finds" : tab;
   useLayoutEffect(() => void (side.current!.scrollTop = 0), [listed, listedTag]);
-  useLayoutEffect(() => jumpToTop(side.current!), [beside]);
+  /** How far down each page was when the player left it. It counts until the page shows something else. */
+  const depths = useRef(new Map<Tab, number[]>());
+  useLayoutEffect(() => void depths.current.delete("finds"), [listed, listedTag, game.login]);
+  useLayoutEffect(() => void depths.current.delete("tags"), [listed, game.login]);
+  // The page is still the old one here. Once the new one is in its place, nothing tells any more how far down it was.
+  const follow = useEffectEvent(() => {
+    const depth = depthOf(side.current!);
+    if (depth) depths.current.set(beside, depth);
+    // A link shows its own part of the page.
+    if (isLinked()) depths.current.delete("challenges");
+    setTab(tabNow());
+  });
+  useEffect(() => {
+    const turn = () => follow();
+    addEventListener("hashchange", turn);
+    return () => removeEventListener("hashchange", turn);
+  }, []);
+  // The map of the challenges comes a moment after their page, and moves everything below it.
+  useLayoutEffect(() => {
+    const depth = depthOf(side.current!) && depths.current.get(beside);
+    if (depth) jumpTo(side.current!, depth);
+    else jumpToTop(side.current!);
+  }, [tab, chart]);
   /** The group that fills the map after a branch was opened, or null for a branch that shows a card instead. */
   const insideOf = useCallback(
     (branch: number) => (unlocked.has(branch) && whole.species[branch] !== 1 ? settle(country, whole, branch, (inner) => unlocked.has(inner)) : null),
@@ -290,7 +306,8 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
             </nav>
             {tab === "tags" && <TagsPage game={game} focus={listed} onTag={openTag} />}
             {tab === "challenges" && <ChallengesPage game={game} chart={chart} onCard={setOnChallenge} onAccounts={() => setPanel({ kind: "accounts" })} onPhoto={(species, icon) => setPanel({ kind: "photo", species, icon })} onSpecies={openSpecies} />}
-            {(tab === "world" || tab === "finds") && <FindList key={`${listed} ${listedTag}`} game={game} view={whole} focus={listed} tag={listedTag} onTag={setTag} order={order} onOrder={setOrder} onOpen={open} onNews={openNews} />}
+            {/* It stays while hidden, so that the way back leads to the same place in a list that was made longer. */}
+            <FindList key={`${listed} ${listedTag}`} hidden={beside !== "finds"} game={game} view={whole} focus={listed} tag={listedTag} onTag={setTag} order={order} onOrder={setOrder} onOpen={open} onNews={openNews} />
             {/* It stays while hidden, so that a look at the map does not lose what was picked. */}
             {practising && <AddFinds game={game} hidden={tab !== "add"} />}
           </div>

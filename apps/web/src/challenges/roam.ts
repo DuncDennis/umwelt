@@ -16,6 +16,8 @@ const LONGEST_FRAME = 1 / 30;
 interface Ground {
   /** All that the map can show. */
   home: () => Camera;
+  /** What it shows at first. Without it, that is everything. */
+  start?: Camera | null;
   /** The closest view, in kilometres from the middle to a side. */
   closest: number;
   /** The height of the map for a width of 1. */
@@ -28,7 +30,7 @@ interface Ground {
 
 /** Moves the view over a map that can be dragged and zoomed freely, with nothing to snap to. Places on the map are `left` and `top`, from its middle, in halves of its width. */
 export function roamer(ground: Ground) {
-  let now = ground.home();
+  let now = ground.start ?? ground.home();
   /** The point of the map under the fingers, and the view from when they took it. */
   let held: { x: number; y: number; from: Camera } | null = null;
   /** Where the fingers are. */
