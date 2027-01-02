@@ -4,6 +4,7 @@ import { turn } from "../data/pace";
 import { closeSheet } from "../game/Sheet";
 import { today, type Game } from "../game/useGame";
 import { useApp } from "../ui/app";
+import { useKept } from "../ui/kept";
 import { jumpToTop } from "../ui/scroll";
 import { Badge, NOT_STARTED, isSolved } from "./Badge";
 import { Builder, EMPTY, draftOf, iconOfDraft, placeOf, type Draft } from "./Builder";
@@ -48,14 +49,14 @@ export function ChallengesPage({ game, chart, onCard, onAccounts, ...opens }: {
   const { country, tags, language, t } = useApp();
   const { shared, secret, keep, drop } = useShelf();
   const { finds, state, refresh } = useFinds(country, game);
-  const [view, setView] = useState<View>("everywhere");
+  const [view, setView] = useKept<View>("challenges.view", "everywhere");
   /** The id of the challenge whose card is open. It waits below the form for a copy of it. */
   const [chosen, setChosen] = useState<string | null>(null);
   /** The id of the challenge that is lit up on the map. */
-  const [lit, setLit] = useState<string | null>(null);
+  const [lit, setLit] = useKept<string | null>("challenges.lit", null);
   /** A private challenge from a link that is not kept on this device. */
   const [guest, setGuest] = useState<Challenge | null>(null);
-  const [draft, setDraft] = useState<Draft | null>(null);
+  const [draft, setDraft] = useKept<Draft | null>("challenges.draft", null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const all = useMemo(() => [...shared, ...secret, ...(guest && !secret.some(({ id }) => id === guest.id) ? [guest] : [])], [shared, secret, guest]);
@@ -78,7 +79,7 @@ export function ChallengesPage({ game, chart, onCard, onAccounts, ...opens }: {
   const litOnMap = mapped.findIndex(({ id }) => id === (draft ? "draft" : lit));
 
   /** The part of Central Europe on the map, or null for all of it. */
-  const [seen, setSeen] = useState<Box | null>(null);
+  const [seen, setSeen] = useKept<Box | null>("challenges.seen", null);
   const [wish, setWish] = useState<Wish | null>(null);
   const [near, setNear] = useState(keptPlace);
   const [search, setSearch] = useState<Search>({ state: "idle" });
@@ -243,7 +244,7 @@ export function ChallengesPage({ game, chart, onCard, onAccounts, ...opens }: {
   const spot = near?.spot ?? null;
   const km = useMemo(() => new Map(local.map(({ id }, i) => [id, spot ? kmTo(sites[i]!, spot) : null])), [local, sites, spot]);
   const listed = useMemo(() => local.filter((_, i) => !seen || isIn(sites[i]!, seen)).sort((a, b) => (km.get(a.id) ?? 0) - (km.get(b.id) ?? 0)), [local, sites, seen, km]);
-  const [whole, setWhole] = useState(false);
+  const [whole, setWhole] = useKept("challenges.local", false);
   const everywhere = shared.filter((challenge) => !isLocal(challenge));
 
   /** From the form back to the challenges, and from a part of the map to all of Central Europe. */
@@ -311,7 +312,7 @@ export function ChallengesPage({ game, chart, onCard, onAccounts, ...opens }: {
           {overview && switcher("narrow-only")}
           <div className={needsMap ? "charted" : "charted wide-only"}>
             <ChallengeMap
-              challenges={mapped} sites={sites} standingOf={standingOf} chosen={litOnMap >= 0 ? litOnMap : null} wish={wish} spot={spot}
+              challenges={mapped} sites={sites} start={seen} standingOf={standingOf} chosen={litOnMap >= 0 ? litOnMap : null} wish={wish} spot={spot}
               onView={setSeen} onChallenge={(i) => {
                 if (draft) return;
                 forgetLink();
@@ -342,7 +343,7 @@ export function ChallengesPage({ game, chart, onCard, onAccounts, ...opens }: {
           <>
             <Hero challenges={all} progress={progress} onOpen={show} />
             <p className="lead">{t.challenges.everywhereHint}</p>
-            <Tiles challenges={everywhere} login={game.login} progress={progress} onOpen={show} />
+            <Tiles name="everywhere" challenges={everywhere} login={game.login} progress={progress} onOpen={show} />
           </>
         ) : view === "local" ? (
           <>
@@ -436,16 +437,16 @@ function SecretTiles({ onCreate, onRemove, ...tiles }: { challenges: readonly Ch
     <>
       {removing.on ? <button key="ready" type="button" className="primary ready" onClick={stop}>{t.challenges.stopRemoving}</button>
         : <button key="create" type="button" className="primary" onClick={onCreate}>{t.challenges.create}</button>}
-      {tiles.challenges.length > 0 ? <Tiles {...tiles} removing={removing} /> : <p className="nothing">{t.challenges.secretNone}</p>}
+      {tiles.challenges.length > 0 ? <Tiles name="secret" {...tiles} removing={removing} /> : <p className="nothing">{t.challenges.secretNone}</p>}
       {question}
     </>
   );
 }
 
 /** Challenges as cards with large badges. */
-function Tiles({ challenges, login, progress, onOpen, removing }: { challenges: readonly Challenge[]; login: string; progress: ReadonlyMap<string, Progress>; onOpen: (id: string) => void; removing?: Removing }) {
+function Tiles({ name, challenges, login, progress, onOpen, removing }: { name: View; challenges: readonly Challenge[]; login: string; progress: ReadonlyMap<string, Progress>; onOpen: (id: string) => void; removing?: Removing }) {
   const { language, t } = useApp();
-  const [whole, setWhole] = useState(false);
+  const [whole, setWhole] = useKept(`challenges.${name}`, false);
   return (
     <>
       <ul className={removing?.on ? "cards wiggling" : "cards"}>
