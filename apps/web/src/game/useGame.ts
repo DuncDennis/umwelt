@@ -18,7 +18,7 @@ interface Save {
   version: 3;
   /** The username of the open account, or empty in the practice world. */
   login: string;
-  /** The username of the active player: the account that was open last. It stays during a visit to the practice world. All other accounts are friends. */
+  /** The username of the active player: the account that was open last. It stays during a visit to the practice world. All other accounts are only saved. */
   player?: string;
   /** Pretend finds for trying the game without a username. */
   practice: PracticeFind[];
@@ -107,7 +107,7 @@ export function useGame(country: Country, tags: Tags, stored: readonly Account[]
   const visited = useRef(new Map<string, number>());
   /** The account that was opened during a visit to another one. Its own visit comes after that. */
   const waiting = useRef("");
-  /** New friends whose finds have not been read yet. Their visits come after all others. */
+  /** Newly saved players whose finds have not been read yet. Their visits come after all others. */
   const newcomers = useRef<string[]>([]);
 
   const stop = useCallback(() => {
@@ -118,7 +118,7 @@ export function useGame(country: Country, tags: Tags, stored: readonly Account[]
 
   /** Reads a player's records from iNaturalist. A player who is not on the device yet becomes a new account, and their world opens. */
   const read = useCallback(async (asked: string) => {
-    // A new friend whose visit is cut short gets another one later.
+    // A newly saved player whose visit is cut short gets another one later.
     const cut = latest.current.find((one) => visit.current && sameLogin(one.login, visit.current.login));
     if (cut && !cut.records && !sameLogin(cut.login, asked)) newcomers.current.push(cut.login);
     visit.current?.abort.abort();
@@ -150,7 +150,7 @@ export function useGame(country: Country, tags: Tags, stored: readonly Account[]
       visited.current.set(next.login, Date.now());
       // Most visits bring nothing new. The same list then saves working out the whole game again.
       if (old?.records && JSON.stringify(old.records.finds) === JSON.stringify(records.finds)) records.finds = old.records.finds;
-      // The same player may have become a friend during the visit.
+      // The same player may have been saved during the visit.
       const before = old?.login ?? next.login;
       setAccounts((accounts) => (accounts.some((one) => one.login === before) ? accounts.map((one) => (one.login === before ? next : one)) : [...accounts, next]));
       if (isOpen) setSave((save) => ({ ...save, login: next.login, player: next.login }));
@@ -183,28 +183,28 @@ export function useGame(country: Country, tags: Tags, stored: readonly Account[]
     const next = waiting.current;
     waiting.current = "";
     if (next && next === login && isDue(next)) return void read(next);
-    newcomers.current = newcomers.current.filter((friend) => latest.current.some((one) => one.login === friend && !one.records));
-    const friend = newcomers.current.shift();
-    if (friend) void read(friend);
+    newcomers.current = newcomers.current.filter((login) => latest.current.some((one) => one.login === login && !one.records));
+    const newcomer = newcomers.current.shift();
+    if (newcomer) void read(newcomer);
   }, [sync, login, read, isDue]);
 
-  /** Puts a player on the device as a friend, without opening their world. Their finds are read once nothing else is. */
-  const befriend = useCallback(async (asked: string): Promise<"friend" | "unknown" | "failed"> => {
+  /** Saves another player on the device, without opening their world. Their finds are read once nothing else is. */
+  const saveUser = useCallback(async (asked: string): Promise<"saved" | "unknown" | "failed"> => {
     const isHere = (login: string) => latest.current.some((one) => sameLogin(one.login, login));
-    if (isHere(asked)) return "friend";
+    if (isHere(asked)) return "saved";
     try {
       const { login, icon_url: icon } = await readPlayer(asked, async (url) => {
         await turn();
         return fetch(url);
       });
-      if (isHere(login)) return "friend";
-      const friend: Account = { login, icon, records: null };
-      latest.current = [...latest.current, friend];
-      setAccounts((accounts) => [...accounts, friend]);
-      void storeAccount(friend);
+      if (isHere(login)) return "saved";
+      const added: Account = { login, icon, records: null };
+      latest.current = [...latest.current, added];
+      setAccounts((accounts) => [...accounts, added]);
+      void storeAccount(added);
       if (visit.current) newcomers.current.push(login);
       else void read(login);
-      return "friend";
+      return "saved";
     } catch (error) {
       return error instanceof UnknownPlayer ? "unknown" : "failed";
     }
@@ -224,7 +224,7 @@ export function useGame(country: Country, tags: Tags, stored: readonly Account[]
     void storeAccount(shown);
   }, [stop]);
 
-  /** Deletes all that the device holds about a player. No friend takes the place of the active one. */
+  /** Deletes all that the device holds about a player. No saved one takes the place of the active one. */
   const remove = useCallback((gone: string) => {
     // Otherwise the end of the visit would store the account again.
     if (visit.current && sameLogin(visit.current.login, gone)) stop();
@@ -285,7 +285,7 @@ export function useGame(country: Country, tags: Tags, stored: readonly Account[]
 
   return {
     login, account, player, accounts, practice, allUnlocked: everything !== undefined, finds, sync, news, arrived: arrived && news.length > 0,
-    read, open, befriend, remove, practise, unlockAll, forgetPractice, announced, see,
+    read, open, saveUser, remove, practise, unlockAll, forgetPractice, announced, see,
     viewOf, species: world.species, unlocked, found,
   };
 }
