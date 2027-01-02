@@ -15,7 +15,7 @@ import { toggleDark, useDark } from "../ui/dark";
 import { InfoIcon } from "../ui/InfoIcon";
 import { ModeIcon } from "../ui/ModeIcon";
 import { TabIcon } from "../ui/TabIcon";
-import { glideToTop, jumpToTop } from "../ui/scroll";
+import { glideToTop, jumpToTop, toPageTop } from "../ui/scroll";
 import { RankBar, Trail } from "../ui/RankBar";
 import { Branches } from "../world/Branches";
 import { layoutOf } from "../world/layout";
@@ -187,13 +187,13 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
     setPanel((panel) => (panel && "from" in panel ? { ...panel, from: undefined } : panel));
     toWorld();
     // The finds can be scrolled far down, and the map is at the top.
-    scrollTo(0, 0);
+    toPageTop();
   };
   /** The logo leads back to what the app starts with: the map of all life. */
   const toStart = () => {
     setFocus(ROOT);
     setSought(null);
-    scrollTo(0, 0);
+    toPageTop();
   };
   /** The list of finds starts anew in every group, but keeps its order. */
   const [order, setOrder] = useState<Order>("level");
@@ -367,7 +367,7 @@ function Play({ country, photos, plan, tags, stored, language, onLanguage }: Loa
             setTag(panel.tag);
             // From the page of an open group, the map stays there.
             if (panel.group === undefined || panel.group === ROOT) toStart();
-            else scrollTo(0, 0);
+            else toPageTop();
             // As in showOnMap: the way leads to the map, and not back to the new finds.
             setPanel({ ...panel, from: undefined });
             toWorld();

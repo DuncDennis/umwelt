@@ -750,6 +750,10 @@ img { pointer-events: none; }
   .finds { display: flex; flex: 1; flex-direction: column; min-height: 0; }
   .found-list { position: relative; flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; }
 }
+/* Where the page itself does not scroll, an iPhone would do nothing for a tap on the status bar. This pixel lets it, see ui/statusBar.ts. */
+@supports (-webkit-touch-callout: none) {
+  @media (min-height: 500px) { body { padding-top: 1px; } }
+}
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after, ::backdrop { animation: none !important; transition: none !important; }
 }
