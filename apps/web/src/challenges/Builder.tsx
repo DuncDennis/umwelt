@@ -5,10 +5,11 @@ import type { Game } from "../game/useGame";
 import { SpeciesIcon } from "../hex/SpeciesIcon";
 import { useApp } from "../ui/app";
 import { Badge, DRAWINGS, NOT_STARTED, drawingOf, iconOf } from "./Badge";
-import { say, speciesFor, type Challenge, type Goal, type Spot } from "./challenges";
+import { isTimed, say, speciesFor, type Challenge, type Goal, type Spot } from "./challenges";
+import { Clock, TimeRange } from "./Detail";
 import { GoalCard } from "./GoalCard";
 import { GoalSearch, type Picks } from "./GoalSearch";
-import { MOST, readFile, type ChallengeFile, type LevelFile } from "./format";
+import { MOST, isBackwards, readFile, type ChallengeFile, type LevelFile } from "./format";
 import { LANDS, spotAt, type Box } from "./land";
 import { keyOf, taxonOf } from "./search";
 import { nameOfArea, nameOfGoal, needsText } from "./words";
@@ -113,6 +114,13 @@ export function Builder({ draft, game, view, finder, onDraft, onSave, onCancel }
     const at = cards.findIndex((one) => keyOf(one) === keyOf(goal));
     return at < 0 ? [...cards, goal] : cards.slice(0, at + 1);
   });
+  /** The goal whose time range is open for a change. */
+  const [timing, setTiming] = useState<string | null>(null);
+  /** An empty day takes that end of the range away. */
+  const setTime = (goal: Goal, from = "", to = "") => {
+    const { from: _, to: __, ...always } = goal;
+    change({ goals: goals.map((one) => (one === goal ? { ...always, ...(from && { from }), ...(to && { to }) } : one)) });
+  };
   const isHarder = levels.every((level, i) => {
     const before = levels[i - 1];
     const needs = ({ goals: needed = goals.length, species = 1 }: LevelFile) => [needed, species] as const;
@@ -190,11 +198,20 @@ export function Builder({ draft, game, view, finder, onDraft, onSave, onCancel }
                 <li key={`${i} ${name}`}>
                   <button type="button" onClick={() => openCard(goal)}>
                     {taxon !== null && isSpecies(country, taxon) ? <SpeciesIcon species={taxon} /> : <img src={iconOf(iconOfDraft(country, { icon: null, goals: [goal] }))} alt="" />}
-                    <span><b>{name}</b><small>{b.allOf(speciesFor(country, tags, goal).size)}</small></span>
+                    <span><b>{name}</b><small>{b.allOf(speciesFor(country, tags, goal).size)}</small><TimeRange goal={goal} /></span>
                   </button>
+                  <button type="button" className={isTimed(goal) ? "tool timed" : "tool"} aria-label={b.time(name)} aria-expanded={timing === keyOf(goal)} onClick={() => setTiming(timing === keyOf(goal) ? null : keyOf(goal))}><Clock /></button>
                   <button type="button" className="tool" aria-label={b.drop(name)} onClick={() => setGoals(goals.filter((one) => one !== goal))}>
                     <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" /></svg>
                   </button>
+                  {timing === keyOf(goal) && (
+                    <div className="timing" role="group" aria-label={b.time(name)}>
+                      <label>{b.from}<span className="field"><input type="date" value={goal.from ?? ""} max={goal.to} onChange={(event) => setTime(goal, event.target.value, goal.to)} /></span></label>
+                      <label>{b.to}<span className="field"><input type="date" value={goal.to ?? ""} min={goal.from} onChange={(event) => setTime(goal, goal.from, event.target.value)} /></span></label>
+                      <p role="status">{isBackwards(goal) ? b.backwards : b.timeHint}</p>
+                      {isTimed(goal) && <button type="button" className="link" onClick={() => setTime(goal)}>{b.dropTime}</button>}
+                    </div>
+                  )}
                 </li>
               );
             })}
@@ -225,7 +242,7 @@ export function Builder({ draft, game, view, finder, onDraft, onSave, onCancel }
 
       <label className="last">{b.about}<textarea value={about} maxLength={MOST.about} rows={3} placeholder={b.aboutHint} onChange={(event) => change({ about: event.target.value })} /></label>
 
-      {!file && isHarder && <p className="note" role="status">{where === "circle" && !spot ? b.moveMap : b.missing}</p>}
+      {!file && isHarder && <p className="note" role="status">{where === "circle" && !spot ? b.moveMap : goals.some(isBackwards) ? b.backwards : b.missing}</p>}
       <div className="ends">
         <button type="submit" className="primary" disabled={!file}>{b.save}</button>
         <button type="button" className="quiet" onClick={onCancel}>{b.cancel}</button>

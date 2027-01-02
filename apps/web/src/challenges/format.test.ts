@@ -17,6 +17,7 @@ describe("a file", () => {
     ["no object", []], ["a later format", { ...good, format: 2 }], ["no title", { ...good, title: " " }], ["a long title", { ...good, title: "a".repeat(MOST.title + 1) }],
     ["no goals", { ...good, goals: [] }], ["an empty goal", { ...good, goals: [{ name: "Anything" }], levels: [{}] }], ["an unknown tag", { ...good, goals: [{ tags: ["fluffy"] }], levels: [{}] }],
     ["more goals needed than there are", { ...good, levels: [{ goals: 3 }] }], ["an easier level after a harder one", { ...good, levels: [{}, { goals: 1 }] }], ["the same level twice", { ...good, levels: [{}, {}] }],
+    ["a time range that ends before it starts", { ...good, goals: [{ taxa: [4956], from: "2027-06-01", to: "2027-05-31" }], levels: [{}] }], ["a goal from an impossible day", { ...good, goals: [{ taxa: [4956], from: "2027-02-30" }], levels: [{}] }],
     ["an impossible day", { ...good, on: "2027-02-30" }], ["a day in words", { ...good, on: "today" }], ["two places", { ...good, regions: ["AT"] }], ["a place far away", { ...good, circle: [-33.9, 151.2, 10] }], ["a huge circle", { ...good, circle: [48, 11, 5000] }],
   ])("is refused with %s", (_, file) => expect(() => readFile(file)).toThrow(BadFile));
 });
@@ -29,6 +30,13 @@ describe("a link", () => {
       expect(await unpack(code)).toEqual(file);
       expect(idOf(await unpack(code))).toBe(idOf(file));
     }
+  });
+  it("holds the time range of a goal, and one from before there were any keeps its id", async () => {
+    const timed = readFile({ ...good, goals: [{ taxa: [4956], from: "2027-05-01", to: "2027-05-31" }, { tags: ["wetland"], from: "2027-05-01" }] });
+    expect(timed.goals).toEqual([{ taxa: [4956], from: "2027-05-01", to: "2027-05-31" }, { tags: ["wetland"], from: "2027-05-01" }]);
+    expect(await unpack(await pack(timed))).toEqual(timed);
+    expect(idOf(timed)).not.toBe(idOf(readFile(good)));
+    expect(JSON.stringify(readFile(good))).toBe(JSON.stringify(good));
   });
   it("is short for what a player would make", async () => expect(privateLink(HOME, [await pack(readFile(good))]).length).toBeLessThan(300));
   it("leads to one public challenge, or to several private ones", () => {

@@ -49,7 +49,7 @@ export function searchGoals(country: Country, tags: Tags, whole: AreaView, tagNa
   };
 }
 
-/** What a goal asks for, without its name and hint. Two goals with the same key count the same finds. */
+/** What a goal asks for, without its name, its hint and its time range. So a species is the same goal before and after it gets one. */
 export const keyOf = ({ taxa, not, tags, each }: Goal): string => JSON.stringify([taxa, not, tags, each]);
 
 /** The group or species that a goal is about, or null if it is about several or about tags. */

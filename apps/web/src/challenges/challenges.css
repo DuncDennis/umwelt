@@ -183,6 +183,9 @@
 .challenge .picture { position: relative; display: block; }
 .challenge .picture small { font-size: 11px; line-height: 1.1; text-align: center; }
 .goal p { font-size: 15px; color: var(--soft); }
+/* The days of which finds count */
+.time-range { display: flex; align-items: center; gap: 5px; font-size: 15px; font-weight: 600; }
+.time-range svg { flex: none; width: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .goal .tally { color: var(--ink); font-weight: 600; }
 .goal .tally small { font-weight: 400; }
 .goal .gauge { margin-top: 5px; }
@@ -248,6 +251,16 @@
 .builder :is(.picked, .hits) li > button > span:last-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .builder :is(.picked, .hits) li > button > span:last-child > :is(b, small) { display: block; }
 @media (hover: hover) { .builder :is(.picked, .hits) li > button:first-child:hover b { text-decoration: underline; text-underline-offset: 3px; } }
+.builder .picked li { flex-wrap: wrap; }
+.builder .picked .time-range { margin-top: 2px; text-wrap: balance; }
+.builder .picked .tool { margin-right: -6px; }
+.builder .picked .tool + .tool { margin-right: -10px; }
+.builder .timed { color: var(--hot); }
+.timing { flex: 0 0 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 8px; padding-bottom: 12px; font-size: 15px; }
+.timing label { margin-top: 0; }
+.timing input { min-width: 0; padding: 0 12px; appearance: none; }
+.timing :is(p, .link) { grid-column: 1 / -1; }
+.timing p { margin-top: 8px; line-height: 1.35; color: var(--soft); }
 .builder .hits + .quiet { width: 100%; margin-top: 10px; }
 .builder .hits .pick { flex: none; display: grid; place-items: center; width: 44px; min-height: 44px; border: 0; border-radius: 50%; background: var(--ground); }
 .pick svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; }
