@@ -1,3 +1,4 @@
+import { pageTop } from "../ui/scroll";
 import { yielding } from "./spring";
 
 /** A pause of this many milliseconds ends a turn of the wheel, which has no end of its own. */
@@ -176,7 +177,7 @@ export function watchHands(target: HTMLElement, grasp: Grasp): () => void {
     if (grip || (!ctrlKey && Math.abs(deltaX) > Math.abs(deltaY))) return;
     const delta = deltaY * LINES[deltaMode]!;
     // The page can be scrolled as well. It comes first on the way back up, and where the map has nothing left to show.
-    const free = !ctrlKey && (delta < 0 ? scrollY > 0 || (target.closest("main")?.scrollTop ?? 0) > 0 : !grasp.canLeave());
+    const free = !ctrlKey && (delta < 0 ? scrollY > pageTop() || (target.closest("main")?.scrollTop ?? 0) > 0 : !grasp.canLeave());
     if (mind(timeStamp, free) === "page") return;
     event.preventDefault();
     if (turned === null) {
