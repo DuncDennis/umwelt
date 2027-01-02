@@ -457,6 +457,7 @@ function Tiles({ challenges, login, progress, onOpen, removing }: { challenges: 
                 <Badge icon={challenge.icon} standing={own} />
                 <b>{say(challenge.title, language)}</b>
                 {challenge.by && <span className="by">{isOwn(challenge, login) ? t.challenges.yours : t.challenges.by(challenge.by)}</span>}
+                {challenge.on && <span>{t.challenges.day(challenge.on)}</span>}
                 <span>{needsText(t, challenge, own.level)}</span>
                 <small>{challenge.secret && <Lock />}{t.challenges.standing(own)}</small>
               </button>
