@@ -456,7 +456,13 @@ export const en = {
     /** Ends the wiggling of the private challenges. */
     stopRemoving: "Done",
     stay: "Keep it",
-    change: "Change a copy",
+    /** The menu of a challenge. Modifying replaces it, and a copy stands beside it. */
+    options: "Options",
+    modify: "Modify",
+    duplicate: "Duplicate",
+    nameOfCopy: "Name of the copy",
+    copyOf: (name: string) => `${name} copy`,
+    taken: "You have this copy already. Choose another name.",
     fromLink: "Somebody sent you this challenge. It is in no public list, and nobody has checked it.",
     secretHint: "Only people with the link can see it. Whoever has the link can pass it on.",
     secretIntro: "Private challenges are in no list. Make one, and share its link with whoever should have it.",
@@ -472,8 +478,8 @@ export const en = {
     create: "Make a challenge",
     builder: {
       title: "Make a challenge",
-      changing: "Change a copy",
-      changingHint: "The link always holds the same challenge. After a change there is a new link, and the old one still leads to the old version.",
+      changing: "Modify the challenge",
+      changingHint: "The new version replaces this one on your device and has a new link. The old link still leads to the old version.",
       name: "Title",
       nameHint: "A Sunday by the lake",
       about: "What is it about?",

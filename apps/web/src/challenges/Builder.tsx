@@ -25,12 +25,12 @@ export interface Draft {
   km: number;
   goals: Goal[];
   levels: LevelFile[];
-  /** The challenge that this one is a copy of. */
+  /** The challenge that this one replaces once it is saved. */
   from: Challenge | null;
 }
 export const EMPTY: Draft = { title: "", about: "", icon: null, where: "anywhere", regions: [], spot: null, km: 10, goals: [], levels: [{}], from: null };
 
-/** A copy has its texts in one language, which is the one in which the player changes them. */
+/** A challenge that is modified has its texts in one language, which is the one in which the player changes them. */
 export const draftOf = (challenge: Challenge, language: Language): Draft => ({
   title: say(challenge.title, language), about: challenge.about ? say(challenge.about, language) : "", icon: challenge.icon,
   where: challenge.border ? "border" : challenge.circle ? "circle" : challenge.regions ? "region" : "anywhere",
