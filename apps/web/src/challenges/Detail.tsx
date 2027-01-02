@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { commonName } from "../data/country";
-import { sizedUrl } from "../data/photos";
+import { sourceOf } from "../data/photos";
 import { Avatar } from "../game/Avatar";
 import { useBefriend } from "../game/AccountSheet";
 import { sameLogin } from "../game/accounts";
@@ -202,7 +202,7 @@ function OwnFinds({ finds, onSpecies }: { finds: readonly Found[]; onSpecies: (s
               const picture = (
                 <>
                   <span className="picture">
-                    {find.photo ? <img src={sizedUrl(find.photo, "small")} alt="" loading="lazy" decoding="async" /> : species !== null && find.id === null ? <SpeciesIcon species={species} /> : <i><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8v4M6.500 5v10M10 7v6M13.500 3v14M17 8v4" /></svg></i>}
+                    {find.photo ? <img {...sourceOf(find.photo, "small")} alt="" loading="lazy" decoding="async" /> : species !== null && find.id === null ? <SpeciesIcon species={species} /> : <i><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8v4M6.500 5v10M10 7v6M13.500 3v14M17 8v4" /></svg></i>}
                     <LevelSign confirmed={find.confirmed} />
                   </span>
                   <small>{day}</small>

@@ -25,26 +25,32 @@ export function mayAdapt({ licence }: Credit): boolean {
   return licence !== null && !licence.includes("ND");
 }
 
-/** Whether it lies where other sites may read its pixels. */
-export const isOpenData = (url: string): boolean => url.startsWith(PHOTO_HOST);
-
 /** A square with 75 pixels to each side, or the whole photo with up to 240, 500, 1024 or 2048. */
 export type PhotoSize = "square" | "small" | "medium" | "large" | "original";
 
-/** The address of the same photo in another size. */
-export function sizedUrl(square: string, size: PhotoSize): string {
-  return square.replace(/\/square\./, `/${size}.`);
+/** What an image element needs to show a photo. */
+export interface PhotoSource {
+  crossOrigin?: "anonymous";
+  src: string;
 }
 
-export function photoUrl(
-  country: Country,
-  photos: PhotoFile,
-  species: number,
-  size: PhotoSize,
-): string | undefined {
+/**
+ * Where to load a photo from in one of its sizes, and how. Every image of a photo has to use both. The browser keeps a
+ * file in the way in which it was first asked for. If that was without `crossOrigin`, the same address fails for
+ * everyone who asks with it later, such as an icon, which reads the pixels. Only the host of the open data allows that.
+ * `crossOrigin` comes first, because Safari may start to load as soon as it has the address.
+ * The end of the address leaves behind the files that earlier versions made the browser keep in the wrong way.
+ */
+export function sourceOf(square: string, size: PhotoSize): PhotoSource {
+  const url = square.replace(/\/square\./, `/${size}.`);
+  return url.startsWith(PHOTO_HOST) ? { crossOrigin: "anonymous", src: `${url}?pixels` } : { src: url };
+}
+
+/** The address of the small square of a species in the photo file. */
+export function photoUrl(country: Country, photos: PhotoFile, species: number): string | undefined {
   const row = species - country.firstSpecies;
   const id = photos.id[row];
-  return id ? `${PHOTO_HOST}/${id}/${size}.${photos.extension[row]}` : undefined;
+  return id ? `${PHOTO_HOST}/${id}/square.${photos.extension[row]}` : undefined;
 }
 
 export function photoCredit(country: Country, photos: PhotoFile, species: number): Credit | undefined {

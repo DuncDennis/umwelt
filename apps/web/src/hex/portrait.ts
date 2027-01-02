@@ -1,6 +1,6 @@
 import type { Country, PhotoFile } from "../data/country";
 import { defaultPhoto } from "../data/defaultPhoto";
-import { mayAdapt, photoUrl, sizedUrl, type PhotoSize } from "../data/photos";
+import { mayAdapt, photoUrl, sourceOf, type PhotoSize } from "../data/photos";
 import { loadPixels, type Pixels } from "../host";
 import { hexagon } from "./frame";
 import { mistOf } from "./mist";
@@ -29,13 +29,13 @@ async function find(country: Country, photos: PhotoFile, species: number, size: 
   const row = species - country.firstSpecies;
   try {
     const photo = await defaultPhoto(country.file.taxa.id[species]!);
-    if (photo && mayAdapt(photo)) return await loadPixels(sizedUrl(photo.url, size), row);
+    if (photo && mayAdapt(photo)) return await loadPixels(sourceOf(photo.url, size).src, row);
   } catch {
     // The photo file has one for nearly every species.
   }
-  const url = photoUrl(country, photos, species, size);
+  const url = photoUrl(country, photos, species);
   if (!url) throw new Error("no photo");
-  return loadPixels(url, row);
+  return loadPixels(sourceOf(url, size).src, row);
 }
 
 /** The photo for an icon with this many pixels to each side. Rejects when there is none. */

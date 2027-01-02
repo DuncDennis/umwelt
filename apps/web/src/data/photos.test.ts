@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { TEXTS } from "../text";
 import { toDefaultPhoto } from "./defaultPhoto";
-import { creditText, licenceName, mayAdapt, sizedUrl } from "./photos";
+import { creditText, licenceName, mayAdapt, sourceOf } from "./photos";
 
 const answer = (license_code: string | null) => toDefaultPhoto({
   id: 1,
@@ -25,5 +25,11 @@ test("only photos that may be changed become pixel art", () => {
 
 test("a taxon may have no photo", () => {
   expect(toDefaultPhoto({ id: 1, default_photo: null })).toBeNull();
-  expect(sizedUrl(answer("cc0").url, "medium")).toBe("https://inaturalist-open-data.s3.amazonaws.com/photos/7/medium.jpg");
+});
+
+test("every image asks for a photo in the same way", () => {
+  // Other ways would make the browser keep a file that an icon may not read.
+  expect(sourceOf(answer("cc0").url, "medium")).toEqual({ src: "https://inaturalist-open-data.s3.amazonaws.com/photos/7/medium.jpg?pixels", crossOrigin: "anonymous" });
+  // This host lets nobody read the pixels, and a photo that is asked for with `crossOrigin` would not show.
+  expect(sourceOf("https://static.inaturalist.org/photos/7/square.jpg", "small")).toEqual({ src: "https://static.inaturalist.org/photos/7/small.jpg" });
 });

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { commonName } from "../data/country";
 import { defaultPhoto } from "../data/defaultPhoto";
-import { isOpenData, mayAdapt, photoCredit, photoUrl, sizedUrl, type OnlinePhoto } from "../data/photos";
+import { mayAdapt, photoCredit, photoUrl, sourceOf, type OnlinePhoto } from "../data/photos";
 import { DarkHex } from "../hex/DarkHex";
 import { SpeciesIcon } from "../hex/SpeciesIcon";
 import { ONLINE } from "../host";
@@ -24,7 +24,7 @@ export function useMainPhoto(species: number): OnlinePhoto | null | undefined {
   useEffect(() => {
     let current = true;
     const stored = (): OnlinePhoto | null => {
-      const [url, credit] = [photoUrl(country, photos, species, "square"), photoCredit(country, photos, species)];
+      const [url, credit] = [photoUrl(country, photos, species), photoCredit(country, photos, species)];
       return url && credit ? { url, ...credit } : null;
     };
     defaultPhoto(country.file.taxa.id[species]!).catch(() => null).then((photo) => current && setMain(photo ?? stored()));
@@ -124,8 +124,7 @@ function Picture({ photo, name, later, onOpen, onPhoto }: {
         if (from.naturalWidth > 0) onOpen({ photo, name, from });
       }}
     >
-      {/* The browser keeps the photo in the way it was asked for. An icon reads the pixels of the same file, which needs this way. */}
-      <img className={lookOf(photo)} {...(isOpenData(photo.url) && { crossOrigin: "anonymous" })} src={sizedUrl(photo.url, "medium")} alt="" {...(later && { loading: "lazy", decoding: "async" })} onLoad={onPhoto} onError={onPhoto} />
+      <img className={lookOf(photo)} {...sourceOf(photo.url, "medium")} alt="" {...(later && { loading: "lazy", decoding: "async" })} onLoad={onPhoto} onError={onPhoto} />
     </button>
   );
 }
