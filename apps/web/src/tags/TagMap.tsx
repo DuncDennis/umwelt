@@ -1,4 +1,5 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { isSpecies, type AreaView } from "../data/country";
 import { traceHex } from "../hex/grid";
 import { useApp } from "../ui/app";
@@ -16,6 +17,9 @@ import { LAYERS, TAGS, layerOf, progressOf, within, type Layer, type Progress, t
 
 /** So long does the legend tell why a tag cannot be chosen, in milliseconds. */
 const WHY_MS = 2500;
+/** How the legend opens. It closes the same way backwards. */
+const UNROLL = [{ clipPath: "inset(100% 0 0)" }, { clipPath: "inset(0)" }];
+const UNROLL_MS = 200;
 /** The light of a find, and that of species still to find in the colour of each layer. */
 const FOUND = "#fff8e6";
 const WAITING = { role: "#74b3e0", habitat: "#e5b233", badge: "#b48ed2" };
@@ -114,17 +118,18 @@ export function TagLegend({ open, onToggle, tag, focus, unlocked, onChoose }: {
     return () => clearTimeout(over);
   }, [refused]);
   useLayoutEffect(() => setRefused(null), [tag, focus, open]);
+  const { box, rows } = useUnroll(open);
   const said = refused ?? progress;
   const label = open ? t.tags.shut : tag ? t.tags.chosen(t.tags.names[tag]) : t.tags.choose;
   return (
-    <div className="tag-legend">
-      {open && <TagRows {...{ tag, focus, unlocked, onChoose }} onRefuse={setRefused} />}
+    <div ref={box} className="tag-legend">
+      {rows && <TagRows inert={!open} {...{ tag, focus, unlocked, onChoose }} onRefuse={setRefused} />}
       <div className="tag-now">
         <button type="button" className="tag-open" aria-expanded={open} aria-label={label} title={label} onClick={onToggle}>
           {tag ? <TagIcon tag={tag} /> : <TagsSign />}
           <svg className="arrow" viewBox="0 0 20 10" aria-hidden="true"><path d="m5 7.500 5-5 5 5" /></svg>
         </button>
-        {(tag || open) && (
+        {(tag || rows) && (
           <p role="status">
             <b>{said ? t.tags.names[said.tag] : t.tags.none}</b>
             {said && <small>{said.locked ? t.tags.locked : said.all === 0 ? t.tags.nothing : t.outOf(said.known, said.all)}</small>}
@@ -136,8 +141,31 @@ export function TagLegend({ open, onToggle, tag, focus, unlocked, onChoose }: {
   );
 }
 
+/** Unrolls the legend and rolls it up again. The rows stay until that is over. A change of mind turns it around where it is. */
+function useUnroll(open: boolean) {
+  const box = useRef<HTMLDivElement>(null);
+  const [rows, setRows] = useState(open);
+  if (open && !rows) setRows(true);
+  const rolling = useRef<Animation | null>(null);
+  useLayoutEffect(() => {
+    if (!rows) {
+      rolling.current?.cancel();
+      rolling.current = null;
+    } else if (!rolling.current) {
+      const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      rolling.current = box.current!.animate(UNROLL, { duration: calm ? 0 : UNROLL_MS, easing: "cubic-bezier(0.2, 0.8, 0.3, 1)", fill: "backwards" });
+    } else {
+      rolling.current.reverse();
+      // At once, so that the closed label does not wait for another frame.
+      rolling.current.onfinish = open ? null : () => flushSync(() => setRows(false));
+    }
+  }, [open, rows]);
+  return { box, rows };
+}
+
 /** A row of tags for each layer. Those without a find, and those that the open group does not have, are grey and cannot be chosen. */
-function TagRows({ tag, focus, unlocked, onChoose, onRefuse }: {
+function TagRows({ inert, tag, focus, unlocked, onChoose, onRefuse }: {
+  inert: boolean;
   tag: Tag | null;
   focus: number;
   unlocked: ReadonlySet<number>;
@@ -147,7 +175,7 @@ function TagRows({ tag, focus, unlocked, onChoose, onRefuse }: {
   const { country, tags, t } = useApp();
   const progress = useMemo(() => new Map(TAGS.map((one) => [one, progressOf(country, tags, one, focus, unlocked)])), [country, tags, focus, unlocked]);
   return (Object.keys(LAYERS) as Layer[]).map((layer) => (
-    <div key={layer} className="tag-layer">
+    <div key={layer} className="tag-layer" inert={inert}>
       <h3 id={`tags-${layer}`}>{t.tags.layers[layer].title}</h3>
       <ul aria-labelledby={`tags-${layer}`}>
         {LAYERS[layer].map((one) => {
