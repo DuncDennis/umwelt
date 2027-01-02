@@ -81,7 +81,7 @@ export function ChallengeCard({ challenge, site, km, progress, game, state, onMa
         ))}
       </ol>
       {children}
-      {site && <div className="ways"><MapButton onClick={onMap} /></div>}
+      {site && <div className="ways"><MapButton location onClick={onMap} /></div>}
       {game.login || game.finds.length > 0 ? (
         <ul className="levels-key">
           <li><LevelSign confirmed={false} /><span>{t.challenges.waiting}</span></li>
