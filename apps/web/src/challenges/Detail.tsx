@@ -14,7 +14,6 @@ import type { Tag } from "../tags/tags";
 import type { Texts } from "../text";
 import { useApp } from "../ui/app";
 import { isSolved } from "./Badge";
-import { Collage, DESIGN } from "./Collage";
 import { bestOf, needsOf, pictureOf, say, speciesFor, speciesOf, type Challenge, type Found, type Goal, type Progress, type Reached } from "./challenges";
 import { pack, privateLink, publicLink } from "./format";
 import type { Site } from "./land";
@@ -59,7 +58,7 @@ export function ChallengeCard({ challenge, site, km, progress, game, state, onMa
   const title = say(challenge.title, language);
   return (
     <Sheet label={title} className="challenge" frame={isSolved(progress) ? "earned" : "open"} onClose={onClose}>
-      <Stage icon={challenge.icon} standing={progress} site={site}>{DESIGN && <Collage design={DESIGN} {...{ challenge, site, game, progress }} />}</Stage>
+      <Stage challenge={challenge} progress={progress} site={site} game={game} />
       <h2>{title}</h2>
       <p className="chips">
         <span>{challenge.secret && <Lock />}{challenge.secret ? t.challenges.secret : t.challenges.shared}</span>
