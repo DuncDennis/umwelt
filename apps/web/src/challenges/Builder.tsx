@@ -4,12 +4,13 @@ import { isSpecies, type Country, type Language } from "../data/country";
 import type { Game } from "../game/useGame";
 import { SpeciesIcon } from "../hex/SpeciesIcon";
 import { useApp } from "../ui/app";
-import { Badge, DRAWINGS, NOT_STARTED, drawingOf, iconOf } from "./Badge";
+import { Badge, NOT_STARTED, drawingOf, iconOf } from "./Badge";
 import { say, speciesFor, type Challenge, type Goal, type Spot } from "./challenges";
 import { GoalCard } from "./GoalCard";
 import { GoalSearch, type Picks } from "./GoalSearch";
 import { MOST, readFile, type ChallengeFile, type LevelFile } from "./format";
 import { LANDS, spotAt, type Box } from "./land";
+import { LogoMaker } from "./LogoMaker";
 import { keyOf, taxonOf } from "./search";
 import { nameOfArea, nameOfGoal, needsText } from "./words";
 
@@ -19,6 +20,8 @@ export interface Draft {
   about: string;
   /** Null while the first goal gives the picture. */
   icon: string | null;
+  /** The logo, see logo.ts, or null while the plain drawing shows. */
+  logo: string | null;
   where: "anywhere" | "region" | "circle" | "border";
   regions: string[];
   spot: Spot | null;
@@ -28,11 +31,11 @@ export interface Draft {
   /** The challenge that this one is a copy of. */
   from: Challenge | null;
 }
-export const EMPTY: Draft = { title: "", about: "", icon: null, where: "anywhere", regions: [], spot: null, km: 10, goals: [], levels: [{}], from: null };
+export const EMPTY: Draft = { title: "", about: "", icon: null, logo: null, where: "anywhere", regions: [], spot: null, km: 10, goals: [], levels: [{}], from: null };
 
 /** A copy has its texts in one language, which is the one in which the player changes them. */
 export const draftOf = (challenge: Challenge, language: Language): Draft => ({
-  title: say(challenge.title, language), about: challenge.about ? say(challenge.about, language) : "", icon: challenge.icon,
+  title: say(challenge.title, language), about: challenge.about ? say(challenge.about, language) : "", icon: challenge.icon, logo: challenge.logo ?? null,
   where: challenge.border ? "border" : challenge.circle ? "circle" : challenge.regions ? "region" : "anywhere",
   regions: challenge.regions ?? [], spot: challenge.circle ? [challenge.circle[0], challenge.circle[1]] : null, km: challenge.circle?.[2] ?? EMPTY.km,
   goals: challenge.goals, levels: challenge.levels, from: challenge,
@@ -59,7 +62,7 @@ export function fileOf(country: Country, draft: Draft): ChallengeFile | null {
   const tips = draft.from?.tips;
   try {
     return readFile({
-      format: 1, title: draft.title, ...(draft.about.trim() && { about: draft.about }), ...(tips && { tips }), icon: iconOfDraft(country, draft), ...place, levels: draft.levels, goals: draft.goals,
+      format: 1, title: draft.title, ...(draft.about.trim() && { about: draft.about }), ...(tips && { tips }), icon: iconOfDraft(country, draft), ...(draft.logo && { logo: draft.logo }), ...place, levels: draft.levels, goals: draft.goals,
     });
   } catch {
     return null;
@@ -81,9 +84,9 @@ export function Builder({ draft, game, view, finder, onDraft, onSave, onCancel }
 }) {
   const { country, tags, language, t } = useApp();
   const b = t.challenges.builder;
-  const [picking, setPicking] = useState(false);
+  const [drawing, setDrawing] = useState(false);
   const change = (part: Partial<Draft>) => onDraft({ ...draft, ...part });
-  const { title, about, where, regions, spot, km, goals, levels, from } = draft;
+  const { title, about, logo, where, regions, spot, km, goals, levels, from } = draft;
   const icon = iconOfDraft(country, draft);
   const file = fileOf(country, draft);
 
@@ -129,18 +132,13 @@ export function Builder({ draft, game, view, finder, onDraft, onSave, onCancel }
       if (file) onSave(file);
     }}>
       <div className="title">
-        <Badge icon={icon} standing={{ ...NOT_STARTED, confirmed: 1, found: 1, level: levels.length, levels: levels.length }} />
+        <Badge icon={icon} logo={logo ?? undefined} standing={{ ...NOT_STARTED, confirmed: 1, found: 1, level: levels.length, levels: levels.length }} />
         <div>
           <h3>{title.trim() || (from ? b.changing : b.title)}</h3>
-          <button type="button" className="link" aria-expanded={picking} onClick={() => setPicking(!picking)}>{picking ? b.fewer : b.icons}</button>
+          <button type="button" className="link" onClick={() => setDrawing(true)}>{logo ? b.logo.change : b.logo.open}</button>
         </div>
       </div>
       {from && <p className="note">{b.changingHint}</p>}
-      {picking && (
-        <ul className="drawings">
-          {DRAWINGS.map((name) => <li key={name}><button type="button" aria-label={name} aria-pressed={name === icon} onClick={() => change({ icon: name })}><img src={iconOf(name)} alt="" loading="lazy" draggable={false} /></button></li>)}
-        </ul>
-      )}
 
       <label>{b.name}<span className="field"><input value={title} maxLength={MOST.title} placeholder={b.nameHint} onChange={(event) => change({ title: event.target.value })} autoComplete="off" /></span></label>
       <h4>{b.where}</h4>
@@ -238,6 +236,15 @@ export function Builder({ draft, game, view, finder, onDraft, onSave, onCancel }
       {createPortal(cards.map((goal, i) => (
         <GoalCard key={keyOf(goal)} {...{ goal, game, picks }} onOpen={openCard} onClose={() => setCards((cards) => cards.slice(0, i))} />
       )), document.body)}
+      {drawing && createPortal(
+        <LogoMaker
+          icon={icon} logo={logo} goals={[...new Set(goals.map((goal) => iconOfDraft(country, { icon: null, goals: [goal] })))]}
+          onClose={(made) => {
+            setDrawing(false);
+            if (made) change(made);
+          }}
+        />, document.body,
+      )}
     </>
   );
 }

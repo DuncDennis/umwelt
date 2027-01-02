@@ -43,6 +43,8 @@ export interface ChallengeFile {
   on?: string;
   /** The name of a drawing of the game. It becomes the badge. */
   icon: string;
+  /** The logo that its maker gave it in place of the plain drawing, see logo.ts. One that this version does not know is kept, and the drawing shows. */
+  logo?: string;
   /** One of these three says where finds count. Without them, all of Central Europe does. */
   border?: Corner[];
   circle?: [lat: number, lon: number, km: number];
@@ -53,7 +55,7 @@ export interface ChallengeFile {
   goals: GoalFile[];
 }
 
-export const MOST = { title: 60, by: 40, about: 400, name: 80, hint: 200, tip: 240, tips: 8, goals: 30, taxa: 60, levels: 3, corners: 200, km: 300, regions: 40, names: 80 };
+export const MOST = { title: 60, by: 40, about: 400, name: 80, hint: 200, tip: 240, tips: 8, goals: 30, taxa: 60, levels: 3, logo: 400, corners: 200, km: 300, regions: 40, names: 80 };
 const ROLES = ["producer", "eater", "predator", "omnivore", "recycler", "parasite", "partner"];
 const HABITATS = ["forest", "meadow", "freshwater", "wetland", "coast", "mountains", "rock", "town"];
 const BADGES = ["poisonous", "venomous", "pollinator", "nocturnal", "migratory", "carnivorous", "threatened", "introduced"];
@@ -145,6 +147,7 @@ export function readFile(value: unknown): ChallengeFile {
     ...some("by", value["by"], (one) => words(one, "by", MOST.by)),
     ...some("on", value["on"], (one) => day(one, "on")),
     icon: words(value["icon"], "icon", 40),
+    ...some("logo", value["logo"], (one) => (typeof one === "string" && one.length <= MOST.logo && /^[\w.]+$/.test(one) ? one : fail("logo is not made of letters, digits and dots"))),
     ...some("border", value["border"], (one) => {
       const corners = list(one, "border", MOST.corners, (corner, where): Corner => (Array.isArray(corner) && corner.length === 2 ? [lat(corner[0], where), lon(corner[1], where)] : fail(`${where} is not a corner`)));
       return corners.length < 3 ? fail("border has fewer than three corners") : corners;

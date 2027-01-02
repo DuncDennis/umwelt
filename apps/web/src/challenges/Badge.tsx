@@ -1,6 +1,9 @@
 import cuts from "../../icons/woodcut.json";
+import { useMemo } from "react";
 import { lineage, type Country } from "../data/country";
 import { woodcutOf } from "../hex/woodcuts";
+import { LogoPicture, usePrints } from "./LogoPicture";
+import { parseLogo } from "./logo";
 
 const tagIcons = import.meta.glob<string>("../tags/icons/*.png", { eager: true, import: "default", query: "?url&no-inline" });
 /** The drawings by name, as in icons/woodcut.json. The prints of groups are named after the group. */
@@ -35,15 +38,18 @@ const RING = "M0-36A36 36 0 1 1 0 36A36 36 0 1 1 0-36";
 
 /**
  * The icon of a challenge. It is gray until the challenge is solved. Then it gets its colour and a tick, and is the badge.
+ * A logo that the maker gave it has its colours from the start, because they are what its maker chose.
  * The ring fills with the finds: yellow for those that wait, and green for the confirmed ones. Dots count the levels if there are several.
  */
-export function Badge({ icon, standing }: { icon: string; standing: Standing }) {
+export function Badge({ icon, logo: code, standing }: { icon: string; logo?: string | undefined; standing: Standing }) {
+  const logo = useMemo(() => parseLogo(code), [code]);
+  const cells = usePrints(logo?.kind === "print")?.[icon];
   const { confirmed, found, level, levels } = standing;
   const part = (share: number) => `${Math.min(1, share) * 100} 100`;
   const all = level === levels;
   return (
     <span className={isSolved(standing) ? "badge solved" : "badge"} aria-hidden="true">
-      <img src={iconOf(icon)} alt="" draggable={false} />
+      {logo && (logo.kind === "paint" || cells) ? <LogoPicture logo={logo} cells={cells} /> : <img src={iconOf(icon)} alt="" draggable={false} />}
       <svg viewBox="-40 -40 80 80">
         <path className="edge" d={RING} />
         <path className="track" d={RING} />

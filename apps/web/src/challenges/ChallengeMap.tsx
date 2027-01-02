@@ -241,7 +241,7 @@ export function ChallengeMap({ challenges, sites, standingOf, chosen, wish, onVi
             const [first] = members;
             return (
               <div key={members.join()} className={["symbol", cluster === pointed && "pointed", members.length === 1 && first === chosen && "chosen"].filter(Boolean).join(" ")} data-x={x} data-y={y}>
-                {members.length === 1 ? <Badge icon={challenges[first!]!.icon} standing={standingOf(first!)} /> : (
+                {members.length === 1 ? <Badge icon={challenges[first!]!.icon} logo={challenges[first!]!.logo} standing={standingOf(first!)} /> : (
                   <span className={members.every((one) => isSolved(standingOf(one))) ? "cluster solved" : "cluster"}>{members.length}</span>
                 )}
               </div>

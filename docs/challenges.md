@@ -21,6 +21,7 @@ Every text is either one text, or has one for `en`, for `de` or for both.
 | `about`, `tips` | What it is about, and lists of tips for `en` and `de` |
 | `by`, `on` | Who made it, and the day, such as `2027-01-02`. The game adds both to a private challenge, with the username on iNaturalist. Links from before version 0.1.25 have neither |
 | `icon` | The name of a drawing in `apps/web/icons/woodcut.json`, or of a tag. It becomes the badge. Needed |
+| `logo` | The logo that a player made for a private challenge, in place of the plain drawing, see below |
 | `border`, `circle` or `regions` | Where finds count: corners as latitude and longitude, a middle with its radius in kilometres, or ids such as `AT` and `DE-BY`. Without any of them, all of Central Europe counts |
 | `names` | Names of places that lead to it in the search, in lower case |
 | `levels` | One to three, each harder than the one before. `goals` is the number of goals needed, and all of them without it. `species` is the number of different species for each goal, and one without it |
@@ -39,6 +40,15 @@ A goal has:
 | `picture` | The id of the species on the picture. Without it, the one recorded most |
 
 A goal needs `taxa`, `tags` or `each`. Rarer species that are not on the map count for `taxa`, but not for tags, because those are not known.
+
+## Logos
+
+A logo is a few letters, which `apps/web/src/challenges/logo.ts` turns into a picture. Links hold them, so a letter never changes its meaning. A version of the game that does not know a logo shows the plain drawing of `icon`, and so do all versions up to 0.1.25.
+
+- **A drawing** has three letters: the colour of the figure, the colour of the background, and what is cut into the background. `jkh` is sky blue on teal with grass. The drawing itself is `icon`.
+- **A painted logo** begins with its mirror: `1` for none, `2` for left and right, `6` for a snowflake. Then come the colour of the background, what is cut into it, and one letter for each dot, row by row, with a full stop where the background shows. Dots that follow from the mirror are left out, so there are 265, 137 or 29 of them.
+
+The colours are `a` to `p`, and the backgrounds `a` to `i`: rays, plain, water, rings, snow, sun, hills, grass and dots.
 
 ## Links
 

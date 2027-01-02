@@ -58,7 +58,7 @@ export function ChallengeCard({ challenge, site, km, progress, game, state, onMa
   const title = say(challenge.title, language);
   return (
     <Sheet label={title} className="challenge" frame={isSolved(progress) ? "earned" : "open"} onClose={onClose}>
-      <Stage icon={challenge.icon} standing={progress} site={site} />
+      <Stage icon={challenge.icon} logo={challenge.logo} standing={progress} site={site} />
       <h2>{title}</h2>
       <p className="chips">
         <span>{challenge.secret && <Lock />}{challenge.secret ? t.challenges.secret : t.challenges.shared}</span>

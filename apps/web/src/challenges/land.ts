@@ -146,6 +146,8 @@ export interface Mapped {
   title: string | Partial<Record<Language, string>>;
   /** The name of a drawing, see Badge.tsx. */
   icon: string;
+  /** The logo that its maker gave it, see logo.ts. */
+  logo?: string;
   /** One of these three tells where it holds: the corners of a place, a circle with its radius in kilometres, or whole countries and states by id. */
   border?: readonly Spot[];
   circle?: readonly [lat: number, lon: number, km: number];

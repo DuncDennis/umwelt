@@ -10,7 +10,7 @@ const ROOM = 1.5;
 const WHOLE_ROOM = 1.04;
 
 /** The top of the card of a challenge: its badge on the land where finds count. Without a `site`, that is all of Central Europe. */
-export function Stage({ icon, standing, site }: { icon: string; standing: Standing; site: Site | null }) {
+export function Stage({ icon, logo, standing, site }: { icon: string; logo?: string | undefined; standing: Standing; site: Site | null }) {
   const { dark } = useApp();
   const canvas = useRef<HTMLCanvasElement>(null);
   const areas = useMemo(() => areasOf(site ? [site] : []), [site]);
@@ -26,7 +26,7 @@ export function Stage({ icon, standing, site }: { icon: string; standing: Standi
   return (
     <div className="stage">
       <canvas ref={canvas} aria-hidden="true" />
-      <Badge icon={icon} standing={standing} />
+      <Badge icon={icon} logo={logo} standing={standing} />
     </div>
   );
 }

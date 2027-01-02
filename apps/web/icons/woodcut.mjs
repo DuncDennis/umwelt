@@ -5,8 +5,9 @@
  * Names of groups after `--`, as in `-- Aves Mammalia`, print only those, which is quick while drawing.
  * The name `logo` prints the logo and the app icons.
  * The name `tags` prints the icons of the tags, whose drawings are in icons/woodcut/tags.
+ * The name `logos` cuts all drawings for the logos that players make, see logos below.
  * It writes the icons of the groups and the lock to src/hex/woodcuts, those of the tags to src/tags/icons, the app icons
- * to public and the logo to art.
+ * to public, the logo to art and the cells for the logos of players to src/challenges/prints.json.
  *
  * A drawing is flat. Its colours only name the surfaces, see SURFACES.
  */
@@ -102,6 +103,33 @@ function distances(width, height, starts) {
   return far;
 }
 
+/** The surface that covers most of a cell, and a pixel in it. `at` finds the pixel for a place. */
+function covering(art, at, x, y) {
+  const votes = new Map();
+  for (let k = 0; k < 19; k++) {
+    const [turn, reach] = [k * 2.4, 0.85 * Math.sqrt(k / 19)];
+    const i = at(x + reach * Math.cos(turn), y + reach * Math.sin(turn));
+    const kind = i < 0 ? "" : art.surface[i];
+    const vote = votes.get(kind) ?? { count: 0, i };
+    vote.count += 1;
+    votes.set(kind, vote);
+  }
+  const [kind, { i }] = [...votes].sort((a, b) => b[1].count - a[1].count)[0];
+  return [kind, i];
+}
+
+/** How a cell of the figure is cut: as ink, as paper, or as the colour of its surface, which is "fill" or "body". X and Y are in units of the drawing, in which a cell is as large as `dot`. */
+function carve(art, kind, i, X, Y, dot) {
+  const inner = art.edge[i] / art.scale;
+  if (kind === "black") return INK;
+  if (kind === "dark") return inner > dot && fraction((X + 2 * Y + 200) / 5) < 0.32 ? PAPER : INK;
+  if (kind === "eye") return PAPER;
+  if (kind === "light") return PAPER;
+  const light = (-X * 0.55 - Y * 0.8) / 60;
+  const line = fraction((inner + noise(X / 12 + 50, Y / 12 + 50, 7) * 2) / 4.2);
+  return inner > 1.6 * dot && line < LINES[kind] - light * 0.28 ? INK : kind === "coloured" || kind === "leaf" ? "fill" : "body";
+}
+
 /** One hexagon with a print, as cells [q, r, colour] around its middle. */
 function print(name, colour, { size = 0.76, lift = 0, plain = false } = {}) {
   const radius = 1.5 * HALF + 1.2;
@@ -138,17 +166,7 @@ function print(name, colour, { size = 0.76, lift = 0, plain = false } = {}) {
     let x = W * (q + r / 2);
     const y = 1.5 * r;
     if (art.symmetrical) x = -Math.abs(x);
-    // The surface that covers most of the cell
-    const votes = new Map();
-    for (let k = 0; k < 19; k++) {
-      const [turn, reach] = [k * 2.4, 0.85 * Math.sqrt(k / 19)];
-      const i = at(x + reach * Math.cos(turn), y + reach * Math.sin(turn));
-      const kind = i < 0 ? "" : art.surface[i];
-      const vote = votes.get(kind) ?? { count: 0, i };
-      vote.count += 1;
-      votes.set(kind, vote);
-    }
-    const [kind, { i }] = [...votes].sort((a, b) => b[1].count - a[1].count)[0];
+    const [kind, i] = covering(art, at, x, y);
     const [X, Y] = [x / unit, y / unit];
     if (kind === "") {
       // A dark seam around the figure, and rays behind it
@@ -158,17 +176,55 @@ function print(name, colour, { size = 0.76, lift = 0, plain = false } = {}) {
       const turn = (Math.atan2(Y + 4, -Math.abs(X)) * 19.5) / Math.PI + noise(X / 9 + 50, Y / 9 + 50, 2) * 0.7;
       return fraction(turn) < 0.3 + Math.max(0, Math.hypot(X, Y + 4) - 14) / 130 ? INK : colour;
     }
-    const inner = art.edge[i] / art.scale;
-    if (kind === "black") return INK;
-    if (kind === "dark") return inner > dot && fraction((X + 2 * Y + 200) / 5) < 0.32 ? PAPER : INK;
-    if (kind === "eye") return PAPER;
-    if (kind === "light") return PAPER;
-    const fill = kind === "coloured" || kind === "leaf" ? colour : PAPER;
-    const light = (-X * 0.55 - Y * 0.8) / 60;
-    const line = fraction((inner + noise(X / 12 + 50, Y / 12 + 50, 7) * 2) / 4.2);
-    return inner > 1.6 * dot && line < LINES[kind] - light * 0.28 ? INK : fill;
+    const cut = carve(art, kind, i, X, Y, dot);
+    return cut === "fill" ? colour : cut === "body" ? PAPER : cut;
   };
   return cells.map(([q, r]) => [q, r, paint(q, r)]);
+}
+
+/** The radius of a logo, in the unit of a cell. */
+const LOGO = 36;
+
+/** The middle and the radius of the smallest circle around the figure, found by moving towards the farthest point again and again. */
+function around(art) {
+  const { width, height, surface } = art;
+  const outline = [];
+  for (let y = 0; y < height; y += 3) for (let x = 0; x < width; x += 3) {
+    const i = y * width + x;
+    const inner = x > 2 && y > 2 && x < width - 3 && y < height - 3 && surface[i - 3] && surface[i + 3] && surface[i - 3 * width] && surface[i + 3 * width];
+    if (surface[i] && !inner) outline.push([x, y]);
+  }
+  let [x, y, far] = [width / 2, height / 2, 0];
+  for (let step = 2; step < 300; step++) {
+    let farthest = [x, y];
+    far = 0;
+    for (const [u, v] of outline) {
+      const reach = Math.hypot(u - x, v - y);
+      if (reach > far) [far, farthest] = [reach, [u, v]];
+    }
+    if (!art.symmetrical) x += (farthest[0] - x) / step;
+    y += (farthest[1] - y) / step;
+  }
+  return [x, y, far];
+}
+
+/** The cells of a drawing in a circle. */
+function forLogo(art, cells) {
+  const [middle, centre, far] = around(art);
+  // One unit of the drawing in cells. A dark seam still fits around the figure.
+  const unit = Math.min(1, ((LOGO - 2.2) * art.scale) / far);
+  const at = (x, y) => {
+    const [u, v] = [Math.round(middle + (x / unit) * art.scale), Math.round(centre + (y / unit) * art.scale)];
+    return u < 0 || v < 0 || u >= art.width || v >= art.height ? -1 : v * art.width + u;
+  };
+  const dot = 1 / unit;
+  return cells.map(([q, r]) => {
+    const [x, y] = [W * (q + r / 2), 1.5 * r];
+    const [kind, i] = covering(art, at, art.symmetrical ? -Math.abs(x) : x, y);
+    if (kind === "") return i >= 0 && art.away[i] / art.scale < 1.35 * dot ? 1 : 0;
+    const cut = carve(art, kind, i, (art.symmetrical ? -Math.abs(x) : x) / unit, y / unit, dot);
+    return { [INK]: 1, [PAPER]: 2, fill: 3, body: 4 }[cut];
+  });
 }
 
 /** Cells as an SVG. The box is in units of a cell, with 0, 0 in the middle. */
@@ -253,6 +309,24 @@ if (only.length === 0 || only.includes("tags")) {
   for (const { colour, drawings } of Object.values(tags)) {
     for (const name of drawings) save(new URL(`${name}.png`, folder), draw(print(`tags/${name}`, colour, { size: 0.7, plain: true }), box), 200);
   }
+}
+
+/**
+ * The logos that players make are round and take their colours from the player, so they are cells in place of a picture.
+ * Each drawing is as large as the circle allows. Its cells go row by row, as in logo.ts, and two of them are one letter:
+ * 0 is the background, 1 ink, 2 paper, 3 and 4 the colour of the figure.
+ */
+if (only.length === 0 || only.includes("logos")) {
+  const cells = [];
+  for (let r = -LOGO; r <= LOGO; r++) for (let q = -2 * LOGO; q <= 2 * LOGO; q++) if (Math.hypot(W * (q + r / 2), 1.5 * r) <= LOGO) cells.push([q, r]);
+  const names = [...new Set(Object.values(groups).map(({ drawing }) => drawing))];
+  const files = [...Object.values(tags).flatMap(({ drawings }) => drawings.map((name) => [name, `tags/${name}`])), ...names.map((name) => [name, name])];
+  const all = files.map(([name, file]) => {
+    const kinds = forLogo(trace(file, 6), cells);
+    if (kinds.length % 2) kinds.push(0);
+    return `${JSON.stringify(name)}: "${Array.from({ length: kinds.length / 2 }, (_, i) => String.fromCharCode(65 + kinds[2 * i] * 5 + kinds[2 * i + 1])).join("")}"`;
+  });
+  writeFileSync(new URL("../src/challenges/prints.json", here), `{\n${all.join(",\n")}\n}\n`);
 }
 
 if (only.length > 0 && !only.includes("logo")) process.exit();

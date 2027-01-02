@@ -53,7 +53,7 @@ function Question({ challenge, standing, onRemove, onClose }: { challenge: Chall
   const title = say(challenge.title, language);
   return (
     <Sheet label={t.challenges.removeOne(title)} className="really-remove" onClose={onClose}>
-      <Badge icon={challenge.icon} standing={standing} />
+      <Badge icon={challenge.icon} logo={challenge.logo} standing={standing} />
       <h2>{title}</h2>
       <p>{t.challenges.reallyRemove}</p>
       <div className="ends">

@@ -72,8 +72,8 @@ export function ChallengesPage({ game, chart, onCard, onAccounts, ...opens }: {
   const place = useMemo(() => draft && placeOf(draft), [draft]);
   const drawn = draft && iconOfDraft(country, draft);
   /** The challenges on the map. The one that the player is making is the last of them. */
-  const mapped = useMemo((): readonly Mapped[] => (place && isLocal(place) && drawn ? [...local, { id: "draft", title: draft!.title || t.challenges.builder.title, icon: drawn, ...place }] : local),
-    [local, place && JSON.stringify(place), drawn, draft?.title, t]);
+  const mapped = useMemo((): readonly Mapped[] => (place && isLocal(place) && drawn ? [...local, { id: "draft", title: draft!.title || t.challenges.builder.title, icon: drawn, ...(draft!.logo && { logo: draft!.logo }), ...place }] : local),
+    [local, place && JSON.stringify(place), drawn, draft?.logo, draft?.title, t]);
   const sites = useMemo(() => sitesOf(mapped), [mapped]);
   const litOnMap = mapped.findIndex(({ id }) => id === (draft ? "draft" : lit));
 
@@ -414,7 +414,7 @@ function Hero({ challenges, progress, onOpen }: { challenges: readonly Challenge
     <div className="hero">
       <p><b>{earned.length}</b> {t.challenges.earned(earned.length, challenges.length)}</p>
       <ul>
-        {order.slice(0, SHOWN_BADGES).map((challenge) => <li key={challenge.id}><button type="button" aria-label={say(challenge.title, language)} onClick={() => onOpen(challenge.id)}><Badge icon={challenge.icon} standing={of(challenge)} /></button></li>)}
+        {order.slice(0, SHOWN_BADGES).map((challenge) => <li key={challenge.id}><button type="button" aria-label={say(challenge.title, language)} onClick={() => onOpen(challenge.id)}><Badge icon={challenge.icon} logo={challenge.logo} standing={of(challenge)} /></button></li>)}
       </ul>
       {left.length === 0 ? <p>{t.challenges.allDone}</p> : next && (
         <button type="button" className="next-up" onClick={() => onOpen(next.id)}>
@@ -454,7 +454,7 @@ function Tiles({ challenges, login, progress, onOpen, removing }: { challenges: 
           return (
             <li key={challenge.id}>
               <button type="button" className={isSolved(own) ? "earned" : undefined} aria-disabled={removing?.on || undefined} onClick={() => removing?.on || onOpen(challenge.id)} {...removing?.hold}>
-                <Badge icon={challenge.icon} standing={own} />
+                <Badge icon={challenge.icon} logo={challenge.logo} standing={own} />
                 <b>{say(challenge.title, language)}</b>
                 {challenge.by && <span className="by">{isOwn(challenge, login) ? t.challenges.yours : t.challenges.by(challenge.by)}</span>}
                 {challenge.on && <span>{t.challenges.day(challenge.on)}</span>}
@@ -481,7 +481,7 @@ function Row({ challenge, progress, where, km, onOpen }: { challenge: Challenge;
   return (
     <li>
       <button type="button" onClick={onOpen}>
-        <Badge icon={challenge.icon} standing={progress} />
+        <Badge icon={challenge.icon} logo={challenge.logo} standing={progress} />
         <span>
           <b>{challenge.secret && <Lock />}{say(challenge.title, language)}</b>
           <small>{where}{km !== null && ` · ${km === 0 ? t.challenges.here : t.challenges.away(Math.max(1, Math.round(km)))}`}</small>
